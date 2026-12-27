@@ -33,6 +33,16 @@ const slicesOf = (wrapper: ReturnType<typeof draw>) =>
     wrapper.findAll('[data-slot="pie-chart-slice"]');
 
 describe('PieChart', () => {
+    it('gives the ring back for a Tab in after a pointer press that left the focus outside', async () => {
+        const wrapper = draw();
+        // A press that moves no focus there leaves nothing stale behind it.
+        await wrapper.get('[data-slot="pie-chart-slices"]').trigger('pointerdown');
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        await wrapper.findAll('[data-slot="pie-chart-slice"]')[0]!.trigger('focus');
+        expect(wrapper.find('[data-slot="pie-chart-focus"]').exists()).toBe(true);
+        wrapper.unmount();
+    });
+
     it('draws five coloured slices and a hatched "Other" last, with its inner ring', () => {
         const wrapper = draw();
         const slices = slicesOf(wrapper);

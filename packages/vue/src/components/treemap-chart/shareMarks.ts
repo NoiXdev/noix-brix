@@ -1,6 +1,7 @@
 import {
     TREE_NAV_TYPEAHEAD_MS,
     carryEscapeGuard,
+    onNextKeydown,
     shareKeyAction,
     treeNavTypeAhead,
 } from '@noix-dev/brix-core';
@@ -57,6 +58,15 @@ export function useShareMarks(options: ShareMarksOptions) {
     const rover = ref(0);
     const focusInside = ref(false);
     const byPointer = ref(false);
+    let disarmKey = (): void => {};
+    /** A pointer going down hides the ring until the next key, a Tab back in included. */
+    function onPointerDown(): void {
+        byPointer.value = true;
+        disarmKey();
+        disarmKey = onNextKeydown(() => {
+            byPointer.value = false;
+        });
+    }
     const status = ref('');
     const groupEl: Ref<SVGGElement | null> = ref(null);
     const els: Array<SVGElement | null> = [];
@@ -134,6 +144,7 @@ export function useShareMarks(options: ShareMarksOptions) {
         guard.dispose();
         clearTimeout(prefixTimer);
         drop();
+        disarmKey();
     });
 
     /** The chart's own box, which the focus has to be in (or nowhere) for a request to take it. */
@@ -286,6 +297,7 @@ export function useShareMarks(options: ShareMarksOptions) {
         onFocus,
         onFocusOut,
         onKeydown,
+        onPointerDown,
         onPointerEnter,
         onPointerLeave,
     };

@@ -450,7 +450,7 @@ const summaryText = computed(() => {
                         :class="TREEMAP_CHART_TILES"
                         @keydown="keys.onKeydown"
                         @focusout="keys.onFocusOut"
-                        @pointerdown="keys.byPointer.value = true"
+                        @pointerdown="keys.onPointerDown"
                         @pointerleave="keys.onPointerLeave"
                     >
                         <g v-for="(mark, index) in marks" :key="mark.key">

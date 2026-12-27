@@ -69,6 +69,16 @@ afterEach(() => {
 });
 
 describe('TreemapChart', () => {
+    it('gives the ring back for a Tab in after a pointer press that left the focus outside', async () => {
+        const wrapper = draw();
+        // A press that moves no focus there leaves nothing stale behind it.
+        await wrapper.get('[data-slot="treemap-chart-tiles"]').trigger('pointerdown');
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        await wrapper.findAll('[data-slot="treemap-chart-tile"]')[0]!.trigger('focus');
+        expect(wrapper.find('[data-slot="treemap-chart-focus"]').exists()).toBe(true);
+        wrapper.unmount();
+    });
+
     it('draws the level largest first, Other last and hatched inside its ring', () => {
         const wrapper = draw();
         const tiles = tilesOf(wrapper);

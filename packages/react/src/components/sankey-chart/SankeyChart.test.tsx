@@ -73,6 +73,15 @@ const byLabel = (root: ParentNode, label: string): HTMLElement =>
     )!;
 
 describe('SankeyChart', () => {
+    it('gives the ring back for a Tab in after a pointer press that left the focus outside', () => {
+        const root = draw();
+        // A press that moves no focus there leaves nothing stale behind it.
+        fireEvent.pointerDown(one(root, 'sankey-chart-marks'));
+        fireEvent.keyDown(document.body, { key: 'Tab' });
+        act(() => all(root, 'sankey-chart-node')[0]!.focus());
+        expect(root.querySelector('[data-slot="sankey-chart-focus"]')).not.toBeNull();
+    });
+
     it("draws a bar per node in its group's colour, and a link per flow at rest", () => {
         const root = draw();
         const nodes = all(root, 'sankey-chart-node');

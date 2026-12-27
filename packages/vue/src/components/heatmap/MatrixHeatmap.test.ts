@@ -32,6 +32,16 @@ const draw = (props: Record<string, unknown> = {}) =>
 const cellsOf = (wrapper: ReturnType<typeof draw>) => wrapper.findAll('[data-slot="heatmap-cell"]');
 
 describe('MatrixHeatmap', () => {
+    it('gives the ring back for a Tab in after a pointer press that left the focus outside', async () => {
+        const wrapper = draw();
+        // A press that moves no focus there leaves nothing stale behind it.
+        await wrapper.get('[data-slot="heatmap-grid"]').trigger('pointerdown');
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        await wrapper.findAll('[data-slot="heatmap-cell"]')[0]!.trigger('focus');
+        expect(wrapper.find('[data-slot="heatmap-focus"]').exists()).toBe(true);
+        wrapper.unmount();
+    });
+
     it('draws each cell a step of the scale, a missing one zero and a null one hatched', () => {
         const wrapper = draw();
         const cells = cellsOf(wrapper);

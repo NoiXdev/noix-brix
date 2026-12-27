@@ -16,6 +16,7 @@ import {
     pieReadoutAnchor,
     pieSliceLift,
     pieSlicePath,
+    onNextKeydown,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, ref, useId, useSlots, watch } from 'vue';
 import { useUiLanguage } from '../../language';
@@ -157,6 +158,15 @@ const slicesEl = ref<SVGGElement | null>(null);
 const rover = ref(0);
 const focusInside = ref(false);
 const byPointer = ref(false);
+let disarmKey = (): void => {};
+/** A pointer going down hides the ring until the next key, a Tab back in included. */
+function onPointerDown(): void {
+    byPointer.value = true;
+    disarmKey();
+    disarmKey = onNextKeydown(() => {
+        byPointer.value = false;
+    });
+}
 const status = ref('');
 // Keyed by the slice's place, not collected by `v-for`, whose ref array keeps no order.
 const sliceEls: Array<SVGPathElement | null> = [];
@@ -332,7 +342,10 @@ watch(
     () => focusInside.value && active.value >= 0,
     (holding) => (holding ? guard.arm() : guard.disarm()),
 );
-onBeforeUnmount(() => guard.dispose());
+onBeforeUnmount(() => {
+    guard.dispose();
+    disarmKey();
+});
 
 function press(index: number): void {
     const mark = marks.value[index];
@@ -469,7 +482,7 @@ function onPointerLeave(): void {
                             :class="PIE_CHART_SLICES"
                             @keydown="onKeydown"
                             @focusout="onFocusOut"
-                            @pointerdown="byPointer = true"
+                            @pointerdown="onPointerDown"
                             @pointerleave="onPointerLeave"
                         >
                             <g

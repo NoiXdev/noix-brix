@@ -40,6 +40,15 @@ const texts = (root: ParentNode, selector: string): string[] =>
     [...root.querySelectorAll(selector)].map((element) => element.textContent ?? '');
 
 describe('PieChart', () => {
+    it('gives the ring back for a Tab in after a pointer press that left the focus outside', () => {
+        const root = draw();
+        // A press that moves no focus there leaves nothing stale behind it.
+        fireEvent.pointerDown(one(root, 'pie-chart-slices'));
+        fireEvent.keyDown(document.body, { key: 'Tab' });
+        act(() => all(root, 'pie-chart-slice')[0]!.focus());
+        expect(root.querySelector('[data-slot="pie-chart-focus"]')).not.toBeNull();
+    });
+
     it('draws five coloured slices and a hatched "Other" last, with its inner ring', () => {
         const root = draw();
         const slices = all(root, 'pie-chart-slice');

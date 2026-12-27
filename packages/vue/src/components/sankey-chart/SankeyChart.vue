@@ -12,6 +12,7 @@ import {
     sankeyKeyAction,
     sankeyLayout,
     sankeyNamed,
+    onNextKeydown,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue';
 import { useUiLanguage } from '../../language';
@@ -163,6 +164,15 @@ const marksEl = ref<SVGGElement | null>(null);
 const rover = ref(-1);
 const focusInside = ref(false);
 const byPointer = ref(false);
+let disarmKey = (): void => {};
+/** A pointer going down hides the ring until the next key, a Tab back in included. */
+function onPointerDown(): void {
+    byPointer.value = true;
+    disarmKey();
+    disarmKey = onNextKeydown(() => {
+        byPointer.value = false;
+    });
+}
 const status = ref('');
 const nodeEls: Array<SVGRectElement | null> = [];
 function nodeRef(element: unknown, index: number): void {
@@ -397,7 +407,10 @@ watch(
     () => focusInside.value && active.value >= 0,
     (holding) => (holding ? guard.arm() : guard.disarm()),
 );
-onBeforeUnmount(() => guard.dispose());
+onBeforeUnmount(() => {
+    guard.dispose();
+    disarmKey();
+});
 
 // A press on a hit area focuses its bar as a press on the bar does, at the same moment (the
 // pointer going down), so the focus never passes through the page and no ring is drawn for it.
@@ -568,7 +581,7 @@ const LOADING_BARS = [
                         :class="SANKEY_CHART_MARKS"
                         @keydown="onKeydown"
                         @focusout="onFocusOut"
-                        @pointerdown="byPointer = true"
+                        @pointerdown="onPointerDown"
                         @pointerleave="onPointerLeave"
                     >
                         <g data-slot="sankey-chart-links" aria-hidden="true">

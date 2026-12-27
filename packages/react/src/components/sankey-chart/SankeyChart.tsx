@@ -10,6 +10,7 @@ import {
     sankeyKeyAction,
     sankeyLayout,
     sankeyNamed,
+    onNextKeydown,
 } from '@noix-dev/brix-core';
 import type { CarryEscapeGuard } from '@noix-dev/brix-core';
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -217,6 +218,14 @@ export function SankeyChart({
     const [rover, setRover] = useState(-1);
     const [focusInside, setFocusInside] = useState(false);
     const [byPointer, setByPointer] = useState(false);
+    const disarmKey = useRef<() => void>(() => {});
+    useEffect(() => () => disarmKey.current(), []);
+    // A pointer going down hides the ring until the next key, a Tab back in included.
+    const onPointerDown = (): void => {
+        setByPointer(true);
+        disarmKey.current();
+        disarmKey.current = onNextKeydown(() => setByPointer(false));
+    };
     const [status, setStatus] = useState('');
     const nodeEls = useRef<Array<SVGRectElement | null>>([]);
     const marksEl = useRef<SVGGElement | null>(null);
@@ -554,7 +563,7 @@ export function SankeyChart({
                                 className={SANKEY_CHART_MARKS}
                                 onKeyDown={onKeyDown}
                                 onBlur={onBlur}
-                                onPointerDown={() => setByPointer(true)}
+                                onPointerDown={onPointerDown}
                                 onPointerLeave={() =>
                                     setActive(focusInside && !released ? focused : -1)
                                 }

@@ -1,4 +1,4 @@
-import { carryEscapeGuard } from '@noix-dev/brix-core';
+import { carryEscapeGuard, onNextKeydown } from '@noix-dev/brix-core';
 import type { CarryEscapeGuard, ChartMarkAction, ChartMarkKeyEvent } from '@noix-dev/brix-core';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FocusEvent, KeyboardEvent, RefObject } from 'react';
@@ -177,7 +177,14 @@ export function useHeatmapMarks(options: HeatmapMarksOptions) {
     };
 
     const onPointerLeave = (): void => setActive(focusInside && !released ? focused : -1);
-    const onPointerDown = (): void => setByPointer(true);
+    const disarmKey = useRef<() => void>(() => {});
+    useEffect(() => () => disarmKey.current(), []);
+    // A pointer going down hides the ring until the next key, a Tab back in included.
+    const onPointerDown = (): void => {
+        setByPointer(true);
+        disarmKey.current();
+        disarmKey.current = onNextKeydown(() => setByPointer(false));
+    };
 
     return {
         active,

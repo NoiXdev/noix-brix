@@ -14,6 +14,7 @@ import {
     pieReadoutAnchor,
     pieSliceLift,
     pieSlicePath,
+    onNextKeydown,
 } from '@noix-dev/brix-core';
 import type { CarryEscapeGuard } from '@noix-dev/brix-core';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -180,6 +181,14 @@ export function PieChart({
     const [rover, setRover] = useState(0);
     const [focusInside, setFocusInside] = useState(false);
     const [byPointer, setByPointer] = useState(false);
+    const disarmKey = useRef<() => void>(() => {});
+    useEffect(() => () => disarmKey.current(), []);
+    // A pointer going down hides the ring until the next key, a Tab back in included.
+    const onPointerDown = (): void => {
+        setByPointer(true);
+        disarmKey.current();
+        disarmKey.current = onNextKeydown(() => setByPointer(false));
+    };
     const [status, setStatus] = useState('');
     const sliceEls = useRef<Array<SVGPathElement | null>>([]);
     const slicesEl = useRef<SVGGElement | null>(null);
@@ -445,7 +454,7 @@ export function PieChart({
                                     className={PIE_CHART_SLICES}
                                     onKeyDown={onKeyDown}
                                     onBlur={onBlur}
-                                    onPointerDown={() => setByPointer(true)}
+                                    onPointerDown={onPointerDown}
                                     onPointerLeave={() =>
                                         setActive(focusInside && !released ? focused : -1)
                                     }

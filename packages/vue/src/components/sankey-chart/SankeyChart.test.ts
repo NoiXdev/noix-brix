@@ -62,6 +62,16 @@ const byLabel = (wrapper: ReturnType<typeof draw>, label: string) =>
 afterEach(() => vi.restoreAllMocks());
 
 describe('SankeyChart', () => {
+    it('gives the ring back for a Tab in after a pointer press that left the focus outside', async () => {
+        const wrapper = draw();
+        // A press that moves no focus there leaves nothing stale behind it.
+        await wrapper.get('[data-slot="sankey-chart-marks"]').trigger('pointerdown');
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        await wrapper.findAll('[data-slot="sankey-chart-node"]')[0]!.trigger('focus');
+        expect(wrapper.find('[data-slot="sankey-chart-focus"]').exists()).toBe(true);
+        wrapper.unmount();
+    });
+
     it("draws a bar per node in its group's colour, and a link per flow at rest", () => {
         const wrapper = draw();
         const nodes = nodesOf(wrapper);

@@ -44,6 +44,15 @@ const at = (root: ParentNode, name: string): HTMLElement =>
 const classesOf = (element: Element): string[] => element.getAttribute('class')!.split(' ');
 
 describe('CalendarHeatmap', () => {
+    it('gives the ring back for a Tab in after a pointer press that left the focus outside', () => {
+        const root = draw();
+        // A press that moves no focus there leaves nothing stale behind it.
+        fireEvent.pointerDown(one(root, 'heatmap-grid'));
+        fireEvent.keyDown(document.body, { key: 'Tab' });
+        act(() => all(root, 'heatmap-cell')[0]!.focus());
+        expect(root.querySelector('[data-slot="heatmap-focus"]')).not.toBeNull();
+    });
+
     it('draws every day of the range on its card box, each a step of the scale or hatched', () => {
         const root = draw();
         expect(all(root, 'heatmap-cell')).toHaveLength(44);

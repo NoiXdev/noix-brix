@@ -33,6 +33,16 @@ const at = (wrapper: ReturnType<typeof draw>, label: string) =>
     daysOf(wrapper).find((day) => day.attributes('aria-label')!.startsWith(label))!;
 
 describe('CalendarHeatmap', () => {
+    it('gives the ring back for a Tab in after a pointer press that left the focus outside', async () => {
+        const wrapper = draw();
+        // A press that moves no focus there leaves nothing stale behind it.
+        await wrapper.get('[data-slot="heatmap-grid"]').trigger('pointerdown');
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+        await wrapper.findAll('[data-slot="heatmap-cell"]')[0]!.trigger('focus');
+        expect(wrapper.find('[data-slot="heatmap-focus"]').exists()).toBe(true);
+        wrapper.unmount();
+    });
+
     it('draws every day of the range on its card box, each a step of the scale or hatched', () => {
         const wrapper = draw();
         expect(daysOf(wrapper)).toHaveLength(44);

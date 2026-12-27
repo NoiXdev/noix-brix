@@ -1,6 +1,7 @@
 import {
     TREE_NAV_TYPEAHEAD_MS,
     carryEscapeGuard,
+    onNextKeydown,
     shareKeyAction,
     treeNavTypeAhead,
 } from '@noix-dev/brix-core';
@@ -79,6 +80,14 @@ export function useShareMarks(options: ShareMarksOptions) {
     const [rover, setRover] = useState(0);
     const [focusInside, setFocusInside] = useState(false);
     const [byPointer, setByPointer] = useState(false);
+    const disarmKey = useRef<() => void>(() => {});
+    useEffect(() => () => disarmKey.current(), []);
+    // A pointer going down hides the ring until the next key, a Tab back in included.
+    const onPointerDown = (): void => {
+        setByPointer(true);
+        disarmKey.current();
+        disarmKey.current = onNextKeydown(() => setByPointer(false));
+    };
     const [status, setStatus] = useState('');
     const els = useRef<Array<SVGElement | null>>([]);
     const prefix = useRef('');
@@ -291,7 +300,7 @@ export function useShareMarks(options: ShareMarksOptions) {
         onFocus,
         onBlur,
         onKeyDown,
-        onPointerDown: () => setByPointer(true),
+        onPointerDown,
         onPointerEnter: (index: number) => setActive(index),
         onPointerLeave: () => setActive(focusInside && !released ? focused : -1),
     };

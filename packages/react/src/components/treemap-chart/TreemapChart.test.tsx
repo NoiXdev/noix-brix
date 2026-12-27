@@ -71,6 +71,15 @@ const key = (key: string, init: Record<string, unknown> = {}) =>
     fireEvent.keyDown(document.activeElement!, { key, ...init });
 
 describe('TreemapChart', () => {
+    it('gives the ring back for a Tab in after a pointer press that left the focus outside', () => {
+        const root = draw();
+        // A press that moves no focus there leaves nothing stale behind it.
+        fireEvent.pointerDown(one(root, 'treemap-chart-tiles'));
+        fireEvent.keyDown(document.body, { key: 'Tab' });
+        act(() => all(root, 'treemap-chart-tile')[0]!.focus());
+        expect(root.querySelector('[data-slot="treemap-chart-focus"]')).not.toBeNull();
+    });
+
     it('draws the level largest first, Other last and hatched inside its ring', () => {
         const root = draw();
         expect(names(root)).toEqual([

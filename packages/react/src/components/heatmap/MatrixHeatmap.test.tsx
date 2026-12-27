@@ -42,6 +42,15 @@ const one = (root: ParentNode, slot: string): HTMLElement => {
 const classesOf = (element: Element): string[] => element.getAttribute('class')!.split(' ');
 
 describe('MatrixHeatmap', () => {
+    it('gives the ring back for a Tab in after a pointer press that left the focus outside', () => {
+        const root = draw();
+        // A press that moves no focus there leaves nothing stale behind it.
+        fireEvent.pointerDown(one(root, 'heatmap-grid'));
+        fireEvent.keyDown(document.body, { key: 'Tab' });
+        act(() => all(root, 'heatmap-cell')[0]!.focus());
+        expect(root.querySelector('[data-slot="heatmap-focus"]')).not.toBeNull();
+    });
+
     it('draws each cell a step of the scale, a missing one zero and a null one hatched', () => {
         const root = draw();
         const cells = all(root, 'heatmap-cell');

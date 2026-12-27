@@ -1,4 +1,4 @@
-import { carryEscapeGuard } from '@noix-dev/brix-core';
+import { carryEscapeGuard, onNextKeydown } from '@noix-dev/brix-core';
 import { heatmapReadoutPlace } from './heatmapPlace';
 import type { ChartMarkAction, ChartMarkKeyEvent } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -135,9 +135,16 @@ export function useHeatmapMarks(options: HeatmapMarksOptions) {
         active.value = focusInside.value && !released.value ? focused.value : -1;
     }
 
+    let disarmKey = (): void => {};
+    /** A pointer going down hides the ring until the next key, a Tab back in included. */
     function onPointerDown(): void {
         byPointer.value = true;
+        disarmKey();
+        disarmKey = onNextKeydown(() => {
+            byPointer.value = false;
+        });
     }
+    onBeforeUnmount(() => disarmKey());
 
     function onClick(index: number): void {
         if (options.canPress()) options.press(index);

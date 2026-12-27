@@ -55,6 +55,15 @@ const key = (key: string, init: Record<string, unknown> = {}) =>
     fireEvent.keyDown(document.activeElement!, { key, ...init });
 
 describe('SunburstChart', () => {
+    it('gives the ring back for a Tab in after a pointer press that left the focus outside', () => {
+        const root = draw();
+        // A press that moves no focus there leaves nothing stale behind it.
+        fireEvent.pointerDown(one(root, 'sunburst-chart-arcs'));
+        fireEvent.keyDown(document.body, { key: 'Tab' });
+        act(() => all(root, 'sunburst-chart-arc')[0]!.focus());
+        expect(root.querySelector('[data-slot="sunburst-chart-focus"]')).not.toBeNull();
+    });
+
     it('draws two rings depth first, in full series fills 2px apart', () => {
         const root = draw();
         expect(names(root)).toEqual([
