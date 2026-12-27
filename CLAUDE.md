@@ -116,7 +116,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **six** kinds of entry — **124**
-`pairs`, ink on a ground at 4.5:1, **155** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **156** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -1360,8 +1360,7 @@ kind of its own is `ramps`. Its `sequential`
 entry holds `--muted` for zero, then `--primary` at 30, 53, 77 and 100% over `--card`. Each step
 is held 0.09 ΔEok from the step below it in every vision, and the gate enforces it: 0.0994 at
 worst, in graphite dark under deuteranopia, between 77 and 100%. `checkTheme` reads it in every
-theme and both dark preludes. The `sets` entry `rise-fall-total` waits for the waterfall (25c),
-and the resting sankey link's indicator for the sankey (25f). Figures are the gate's own: pair
+theme and both dark preludes. The `sets` entry `rise-fall-total` waits for the waterfall (25c). Figures are the gate's own: pair
 path for the pairs, indicator path for the indicators.
 
 **One more family, and no new entry, arrived with the heatmaps** (25b): `CalendarHeatmap` and
@@ -1412,6 +1411,17 @@ name and value are `--foreground` on its series' 10% wash over `--card` (`TREEMA
 ring against a card, the level trail the breadcrumbs' inks on the page, and the focus ring
 `CHART_MARK_FOCUS`, `--ring` against `--card` (4.09 at worst, noix light). Each of those entries
 names the family as a site.
+
+**One indicator arrived with the sankey** (25f), the hundred-and-fifty-sixth of `indicators`,
+recorded and not enforced: a resting link, 20% `--muted-foreground` over `--card`, read against the
+card (`SANKEY_LINK`, `sankey-chart/sankeyChartClasses.ts`), 1.31 1.42 1.31 1.46 1.31 1.47 in house
+order. A link is a faint band of the card by design; the node bars and the lit links carry the cue.
+A lit link is the sequential scale's 30% step, whose entry names it (`SANKEY_LINK_LIT`). A node bar
+against a resting link reads 2.30 at worst, by hand and by no entry, because its other three sides
+are on the card. The names are `--foreground` and the values `--muted-foreground` on the card, the
+readout the panel's inks on `--popover`, and the focus ring `CHART_MARK_FOCUS`, `--ring` against
+`--card` (4.09 at worst, noix light): entries already, which name the family. Figures are the
+gate's own, indicator path, in all three themes and both dark preludes.
 
 #### Five pairings this system drew that nothing measured
 
@@ -2781,7 +2791,10 @@ aria-expanded:ring-1` — a 1px ring with no offset. It is **not** a focus indic
   geometry over `--brix-heatmap-scale` (`heatmapRingStyle`), so at the touch size it is still 2px
   past a 1px gap, as the tree diagram's ring is 2px at every zoom. A treemap's ring is a rect 2 out
   from its tile (`TREEMAP_RING_OFFSET`), rounded 5, and a sunburst's the arc's outline 2 out
-  (`pieSlicePath` with `PIE_CHART_RING_OFFSET`), drawn once after every mark on the same terms.
+  (`pieSlicePath` with `PIE_CHART_RING_OFFSET`), drawn once after every mark on the same terms. A
+  sankey's ring is a rect 2 out from its bar (`SANKEY_RING_OFFSET`), rounded 4, past the 1px gap the
+  bar leaves; a pointer takes the bar by a transparent hit area under it (`SANKEY_HIT`), 24px square
+  where its column has room, and a press there focuses the bar without drawing the ring.
 
 ### Disabled
 
@@ -2962,6 +2975,13 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   otherwise the page's. Escape, the ring and the held cell are the pie's: Escape lets the held cell
   go under `carryEscapeGuard`, so a dialog round the chart stays open and the next Escape is its,
   and the keys act on the focused cell. Any other key with Alt, Ctrl or Meta is the browser's.
+  `SankeyChart` clamps on both axes, in both packages: one tab stop with a roving `tabindex` over
+  its nodes, whose ArrowUp and ArrowDown move within a column, whose ArrowLeft and ArrowRight in the
+  reading direction go to the node of the column before or after whose middle is nearest, the upper
+  one on a tie, and whose Home and End go to the column's first and last node (core's
+  `sankeyKeyAction`). Enter or Space presses once however long it is held, only where `node-press`
+  (`onNodePress`) is listened for. Escape lets the held node go under `carryEscapeGuard`, as the
+  pie's does. An arrow, Home or End with Alt, Ctrl or Meta is the browser's. Links are not stops.
   `NetworkGraph` clamps too, in both packages: one tab stop with a roving `tabindex` over its node
   buttons, whose arrows go to the nearest node whose centre lies within 45 degrees of that
   direction (ArrowLeft and ArrowRight in the reading direction) and do nothing when none does
