@@ -389,6 +389,13 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   bar from the inline start. One tab stop: ArrowUp and ArrowDown move along the steps and clamp,
   Home and End reach the ends, Escape lets go, and Enter or a click calls `onStepPress` where it is
   given. `table="toggle"`, `printTable`, `loading`, `error` and `onRetry` as on the pie chart.
+- `WaterfallChart`, with the type `WaterfallStep`: how a total is built up step by step. A change
+  floats from the running total, a rise in the success colour and a fall in the destructive one,
+  each with its sign and a ▲ or ▼, and a `total` step stands from zero in the foreground colour,
+  with a legend naming the three. Under 480px the steps are rows. One tab stop: ArrowLeft and
+  ArrowRight move in the reading direction and clamp, Home and End reach the ends, Escape lets go;
+  the readout gives the change and the running total. `table="toggle"`, `printTable`, `loading`,
+  `error` and `onRetry` as on the pie chart.
 - `Meter` and `MeterList`, with the type `MeterItem`: one horizontal bar for a value out of a
   `max` (100 by default), with a `label` and a readout of the value and its share, drawn in HTML,
   and the same bar option by option for results counted per option. The track is `role="meter"`,

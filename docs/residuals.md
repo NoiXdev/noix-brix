@@ -8642,6 +8642,29 @@ they leave. Figures are the gate's own maths, in house order where six are given
   press, a move of the focus out of the chart, or another path; a caller that writes later than
   that gets the level drawn and the focus left where it is.
 
+## Box plot, histogram, funnel and waterfall: what no browser has seen, and what is left
+
+- **No browser has drawn them.** The families' suites and both playground pages' suites run in
+  jsdom. The right-to-left keys are proven there through `readsRightToLeft`'s `closest('[dir]')`
+  fallback, because jsdom does not inherit `direction`; the computed path a browser takes has not
+  been looked at. Nor have the funnel's container query, its subgrid rows, its band's `clip-path`
+  from a custom property and its percentage starts and widths (each compiles to a rule, checked
+  with the workspace's Tailwind), the rings' paint, the readouts' places, the print rules, and the
+  playground's contrast walk over the three pages.
+- **A phone redraws the box plot and the waterfall after hydration.** Both measure their width in
+  script (`useChartFrame`), so a server and the first render lay them out at 640px: the box plot
+  with no `orientation` draws columns and the waterfall its wide bars, and on a phone both redraw
+  as rows once mounted. The funnel does not: its phone rows are a container query. A caller who
+  knows the device can pass `orientation="horizontal"` to the box plot; the waterfall has no such
+  prop.
+- **A long name on a row is neither wrapped nor cut**, on the box plot's rows and the waterfall's
+  phone rows: it runs under the plot past its column, which is at most 35% and 34% of the drawing.
+  The readout, the status line and the table carry it whole. The funnel's names are text and wrap.
+  The approved mockups (`#q-rows`, `#v-rows`) draw it so.
+- **The marks of the three drawn kinds stay `role="img"`** and press nothing; the funnel's rows are
+  `button`s where `step-press` is listened for and `img`s otherwise, because they are HTML, as the
+  network graph's nodes are.
+
 ## Scatter chart: what no browser has seen, and what is left
 
 - **No browser has drawn it.** The component suites run in jsdom with chart.js replaced, so what
@@ -8693,7 +8716,7 @@ they leave. Figures are the gate's own maths, in house order where six are given
 ## Stage 25 chart kinds: no `empty` slot
 
 - **No stage-25 kind takes X-9 A's `empty` slot.** The pie, the heatmaps, the treemap and the
-  sunburst, the radar and the scatter all draw the `EmptyState` with the common "No data" title
-  and no slot or prop to replace it, where the line chart's `empty` slot is the precedent X-9 A
-  names. One owner question for every kind: add the slot (a Vue `empty` slot and a React `empty`
+  sunburst, the radar, the scatter, the box plot, the histogram, the funnel and the waterfall all
+  draw the `EmptyState` with the common "No data" title and no slot or prop to replace it, where
+  the line chart's `empty` slot is the precedent X-9 A names. One owner question for every kind: add the slot (a Vue `empty` slot and a React `empty`
   node prop) to each, or record the exception once in the Stage 25 section.

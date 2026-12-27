@@ -78,6 +78,7 @@ import { TREEMAP_CHART_LABELS } from './labels/treemap-chart';
 import { SANKEY_CHART_LABELS } from './labels/sankey-chart';
 import { DISTRIBUTION_CHART_LABELS } from './labels/distribution-chart';
 import { FUNNEL_CHART_LABELS } from './labels/funnel-chart';
+import { WATERFALL_CHART_LABELS } from './labels/waterfall-chart';
 import { METER_LABELS } from './labels/meter';
 import { PROGRESS_BAR_LABELS } from './labels/progress-bar';
 import { TASK_LIST_LABELS } from './labels/task-list';
@@ -519,6 +520,24 @@ export interface UiLabels {
     funnelSummary: string;
     /** What a funnel's summary adds when a step is larger than the one before. */
     funnelLarger: string;
+    /** The head of a waterfall table's step column. */
+    waterfallStepHead: string;
+    /** A waterfall step's change, in its readout and the head of its table's column. */
+    waterfallChange: string;
+    /** The running total after a waterfall step, in its readout and its table. */
+    waterfallRunningTotal: string;
+    /** The waterfall legend's word for a rise. */
+    waterfallRise: string;
+    /** The waterfall legend's word for a fall. */
+    waterfallFall: string;
+    /** The waterfall legend's word for a total, and a total step's change cell. */
+    waterfallTotal: string;
+    /** A change step of a waterfall as it is read; `{label}`, `{change}`, `{total}` (formatted). */
+    waterfallStepName: string;
+    /** A total step of a waterfall as it is read; `{label}`, `{total}` (formatted). */
+    waterfallTotalName: string;
+    /** A waterfall's computed summary; `{count}`, its steps, `{total}`, where it ends. */
+    waterfallSummary: string;
     /** A meter's value as it is read, after its name; `{value}` (with its unit), `{share}`. */
     meterValueText: string;
     /** The word on a meter list's leading option, read in that option's name as well. */
@@ -3256,6 +3275,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SANKEY_CHART_LABELS,
     ...DISTRIBUTION_CHART_LABELS,
     ...FUNNEL_CHART_LABELS,
+    ...WATERFALL_CHART_LABELS,
     ...METER_LABELS,
     ...PROGRESS_BAR_LABELS,
     ...TASK_LIST_LABELS,

@@ -492,6 +492,11 @@ export {
 } from './components/distribution-chart';
 export { FunnelChart, type FunnelChartProps, type FunnelStep } from './components/funnel-chart';
 export {
+    WaterfallChart,
+    type WaterfallChartProps,
+    type WaterfallStep,
+} from './components/waterfall-chart';
+export {
     Meter,
     MeterList,
     type MeterItem,

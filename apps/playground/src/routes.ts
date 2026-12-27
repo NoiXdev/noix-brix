@@ -547,6 +547,12 @@ export const routes = [
         component: () => import('./views/FunnelChartView.vue'),
     },
     {
+        path: '/waterfall-chart',
+        name: 'waterfall-chart',
+        meta: { nav: 'Waterfall chart' },
+        component: () => import('./views/WaterfallChartView.vue'),
+    },
+    {
         path: '/pie-chart',
         name: 'pie-chart',
         meta: { nav: 'Pie chart' },

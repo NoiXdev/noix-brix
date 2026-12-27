@@ -240,6 +240,7 @@ describe('the root barrel', () => {
             'UiLanguageProvider',
             'UpdateNotice',
             'UserMenu',
+            'WaterfallChart',
             'badgeVariants',
             'buttonVariants',
             'cardTitleVariants',

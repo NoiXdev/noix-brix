@@ -175,6 +175,7 @@ describe('familyFacts, over the real tree', () => {
             'treemap-chart',
             'update-notice',
             'user-menu',
+            'waterfall-chart',
             'workflow-builder',
         ]);
     });

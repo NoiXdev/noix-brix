@@ -218,6 +218,7 @@ import {
     TreemapChart,
     UpdateNotice,
     UserMenu,
+    WaterfallChart,
 } from '../src/index';
 import { CalendarView } from '../src/components/calendar-view/index';
 import { BarChart, LineChart, ScatterChart, StackedBarChart } from '../src/components/chart/index';
@@ -1714,6 +1715,10 @@ function noop(): void {}
     <UserMenu v-bind="need(UserMenu)" @click="noop" />
     <UserMenu v-bind="need(UserMenu)" @focus="noop" />
     <UserMenu v-bind="need(UserMenu)" :disabled="true" />
+    <WaterfallChart v-bind="need(WaterfallChart)" id="x" />
+    <WaterfallChart v-bind="need(WaterfallChart)" title="x" />
+    <WaterfallChart v-bind="need(WaterfallChart)" @click="noop" />
+    <WaterfallChart v-bind="need(WaterfallChart)" @focus="noop" />
     <WorkflowBuilder v-bind="need(WorkflowBuilder)" id="x" />
     <WorkflowBuilder v-bind="need(WorkflowBuilder)" title="x" />
     <WorkflowBuilder v-bind="need(WorkflowBuilder)" @click="noop" />

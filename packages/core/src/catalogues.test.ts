@@ -252,6 +252,7 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
     navMenu: 'The button word "Menu" is the same word in French and English.',
     stackedBarChartTotal: 'The stacked chart\'s "Total" is the same word in French and English.',
     pieChartTotal: 'A pie chart\'s "Total" is the same word in French and English.',
+    waterfallTotal: 'A waterfall\'s "Total" is the same word in French and English.',
     heatmapCellHeading:
         "A heatmap cell's readout heading is only its two placeholders and a comma in both languages.",
     sankeyFlowLink:
@@ -431,6 +432,9 @@ const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
         'A readout row with a range is only its three placeholders and a comma in both languages.',
     stackedBarChartTotal: 'The stacked chart\'s "Total" is the same word in Romanian and English.',
     pieChartTotal: 'A pie chart\'s "Total" is the same word in Romanian and English.',
+    waterfallTotal: 'A waterfall\'s "Total" is the same word in Romanian and English.',
+    waterfallTotalName:
+        'A total step\'s name is its label and "total" with the figure, the bare noun the other names take.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
     pieChartSlice:

@@ -1,0 +1,19 @@
+{
+  "chartShowChart": "Wykres",
+  "chartShowTable": "Tabela",
+  "chartViewLabel": "Pokaż jako",
+  "chartEmptyTitle": "Brak danych",
+  "chartLoading": "Wczytywanie wykresu",
+  "chartMarkPosition": "{index} z {count}",
+  "chartTableCaption": "{label}: dane",
+  "waterfallStepHead": "Krok",
+  "waterfallChange": "Zmiana",
+  "waterfallRunningTotal": "Suma bieżąca",
+  "waterfallRise": "Dodaje",
+  "waterfallFall": "Odejmuje",
+  "waterfallTotal": "Suma",
+  "waterfallStepName": "{label}: {change}, suma bieżąca {total}",
+  "waterfallTotalName": "{label}: suma {total}",
+  "waterfallSummary": "Kroki: {count}, wynik końcowy {total}.",
+  "statTileRetry": "Spróbuj ponownie"
+}

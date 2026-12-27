@@ -6256,6 +6256,13 @@
             "description": "The labels the user menu family reads, with their English defaults."
           },
           {
+            "name": "WATERFALL_CHART_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the waterfall chart family reads, with their English defaults."
+          },
+          {
             "name": "WORKFLOW_BUILDER_LABELS",
             "kind": "constant",
             "signature": null,
@@ -6371,6 +6378,7 @@
           "UiLabels",
           "UpdateNoticeLabels",
           "UserMenuLabels",
+          "WaterfallChartLabels",
           "WorkflowBuilderLabels"
         ]
       },
@@ -9756,6 +9764,56 @@
           }
         ],
         "types": ["FunnelMark", "FunnelRow"]
+      },
+      {
+        "id": "waterfall-chart",
+        "title": "Waterfall chart",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "WATERFALL_RING_OFFSET",
+            "kind": "constant",
+            "signature": "number",
+            "value": "3",
+            "description": "How far a waterfall bar's focus ring stands past the bar (the page's V-1 drawing)."
+          },
+          {
+            "name": "waterfallBars",
+            "kind": "function",
+            "signature": "(steps: readonly { value?: number; kind?: WaterfallKind; }[], start?: number) => WaterfallBar[]",
+            "value": null,
+            "description": "A waterfall's bars (V-1 A, V-2 A): each change floats from the running total, a rise when it is 0 or more and a fall below that; a `total` step draws the running total at that point from zero, so a subtotal and the end are the same kind, and its own value is not read. `start` is the opening level. A change that is not a finite number, or has none, counts as 0."
+          },
+          {
+            "name": "waterfallChartLayout",
+            "kind": "function",
+            "signature": "(bars: readonly WaterfallBar[], options: WaterfallLayoutOptions) => WaterfallLayout",
+            "value": null,
+            "description": "A waterfall's layout: a column per step with the value axis up its inline start, each bar from its `from` to its `to` (at least 2 high, so a change of 0 still shows its level), its value above it and its name under it, and a dashed line from each bar's level to the next. Under `BAR_CHART_NARROW` the steps are rows, their bars running in the reading direction over an axis along the foot, the name at the inline start and the value at the inline end."
+          },
+          {
+            "name": "waterfallGlyph",
+            "kind": "function",
+            "signature": "(bar: WaterfallBar) => string",
+            "value": null,
+            "description": "The glyph a change carries beside its sign (V-1 A): ▲ for a rise, ▼ for a fall."
+          },
+          {
+            "name": "waterfallSign",
+            "kind": "function",
+            "signature": "(bar: WaterfallBar) => string",
+            "value": null,
+            "description": "A change's sign as it is written: `+` for a rise (0 included), the minus sign for a fall."
+          }
+        ],
+        "types": [
+          "WaterfallBar",
+          "WaterfallKind",
+          "WaterfallLayout",
+          "WaterfallLayoutOptions",
+          "WaterfallMark"
+        ]
       },
       {
         "id": "meter",

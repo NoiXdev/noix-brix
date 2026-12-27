@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "family": "waterfall-chart",
+  "title": "Waterfall chart",
+  "group": "Data",
+  "summary": "A waterfall: how a total is built up step by step, each change floating from the running total.",
+  "playground": {
+    "vue": "/waterfall-chart",
+    "react": "/waterfall-chart"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "WaterfallChart",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A waterfall: how a total is built up step by step (V-1 A). Each change floats from the running total, a rise in `--success` and a fall in `--destructive`, and a `total` step (a subtotal or the end) draws the running total at that point from zero in `--foreground` (core's `waterfallBars`); a dashed line runs from each bar's level to the next. Hue is not enough, so every change prints its sign and a ▲ or ▼ above its bar, and a legend under the drawing names the three colours. Under 480px the steps are rows, their bars running in the reading direction.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "steps",
+            "type": "WaterfallStep[]",
+            "required": true,
+            "default": null,
+            "description": "The steps, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "start",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "The opening level the first change floats from; 0 by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Turns a value into text; the number in `locale`, then `unit`, when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The unit written after a value the chart formats itself (`EUR`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale numbers are written in; the provided language (`createUiLanguage`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The error's \"Try again\" was pressed.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["WaterfallChartProps", "WaterfallStep"],
+    "example": "<script setup lang=\"ts\">\nimport { WaterfallChart, type WaterfallStep } from '@noix-dev/brix-vue';\n\nconst steps: WaterfallStep[] = [\n    { id: 'labour', label: 'Labour', value: 180 },\n    { id: 'parts', label: 'Parts', value: 95 },\n    { id: 'discount', label: 'Loyalty discount', value: -30 },\n    { id: 'subtotal', label: 'Subtotal', value: 0, kind: 'total' },\n    { id: 'deposit', label: 'Deposit paid', value: -50 },\n    { id: 'due', label: 'Due on pick-up', value: 0, kind: 'total' },\n];\n</script>\n\n<template>\n    <WaterfallChart :steps=\"steps\" label=\"Bill for job 2417\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "WaterfallChart",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A waterfall: how a total is built up step by step (V-1 A). Each change floats from the running total, a rise in `--success` and a fall in `--destructive`, and a `total` step (a subtotal or the end) draws the running total at that point from zero in `--foreground` (core's `waterfallBars`); a dashed line runs from each bar's level to the next. Hue is not enough, so every change prints its sign and a ▲ or ▼ above its bar, and a legend under the drawing names the three colours. Under 480px the steps are rows, their bars running in the reading direction.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "steps",
+            "type": "WaterfallStep[]",
+            "required": true,
+            "default": null,
+            "description": "The steps, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name, which the group, the table's caption and the summary carry.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "start",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "The opening level the first change floats from; 0 by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Turns a value into text; the number in `locale`, then `unit`, when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The unit written after a value the chart formats itself (`EUR`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "table",
+            "type": "'hidden' | 'toggle'",
+            "required": false,
+            "default": "'hidden'",
+            "description": "`toggle` adds the Chart and Table choice; the table is always behind the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "printTable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Prints the data table under the drawing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the loading look; the chart is busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Draws the chart's error in its place, the caller's words.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The summary a screen reader hears, in place of the one the chart computes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale numbers are written in; the provided language (`UiLanguageProvider`) when not given, else the runtime's own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["WaterfallChartProps", "WaterfallStep"],
+    "example": "import { WaterfallChart, type WaterfallStep } from '@noix-dev/brix-react';\n\nconst steps: WaterfallStep[] = [\n    { id: 'labour', label: 'Labour', value: 180 },\n    { id: 'parts', label: 'Parts', value: 95 },\n    { id: 'discount', label: 'Loyalty discount', value: -30 },\n    { id: 'subtotal', label: 'Subtotal', value: 0, kind: 'total' },\n    { id: 'deposit', label: 'Deposit paid', value: -50 },\n    { id: 'due', label: 'Due on pick-up', value: 0, kind: 'total' },\n];\n\nexport function Example() {\n    return <WaterfallChart steps={steps} label=\"Bill for job 2417\" />;\n}\n"
+  }
+}

@@ -42,6 +42,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/sankey-chart', family: 'sankey-chart' },
     { path: '/distribution-chart', family: 'distribution-chart' },
     { path: '/funnel-chart', family: 'funnel-chart' },
+    { path: '/waterfall-chart', family: 'waterfall-chart' },
     { path: '/meter', family: 'meter' },
     { path: '/progress-bar', family: 'progress-bar' },
     { path: '/sparkline', family: 'sparkline' },

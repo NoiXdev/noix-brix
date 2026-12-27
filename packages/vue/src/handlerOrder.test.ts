@@ -127,6 +127,7 @@ import MatrixHeatmap from './components/heatmap/MatrixHeatmap.vue';
 import BoxPlot from './components/distribution-chart/BoxPlot.vue';
 import Histogram from './components/distribution-chart/Histogram.vue';
 import FunnelChart from './components/funnel-chart/FunnelChart.vue';
+import WaterfallChart from './components/waterfall-chart/WaterfallChart.vue';
 import TimelineRows from './components/timeline-rows/TimelineRows.vue';
 import GanttChart from './components/gantt-chart/GanttChart.vue';
 import Meter from './components/meter/Meter.vue';
@@ -2924,6 +2925,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
         "Each root is a bare group: a consumer listener lands there alone. The marks' focus and pointerenter, their group's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
     'funnel-chart':
         "The root is a bare group: a consumer listener lands there alone. The steps' focus, pointerenter and click, their group's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
+    'waterfall-chart':
+        "The root is a bare group: a consumer listener lands there alone. The steps' focus and pointerenter, their group's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
     heatmap:
         "Each root is a bare group: a consumer listener lands there alone. The cells' focus, pointerenter and click, their grid's keydown, focusout, pointerdown and pointerleave, the Chart and Table choice, the table's buttons and the retry button are on internal elements no consumer listener reaches.",
     'sankey-chart':
@@ -3303,6 +3306,14 @@ describe('where a part has no own handler', () => {
                 h(FunnelChart, {
                     label: 'From quote to paid',
                     steps: [{ id: 'quoted', label: 'Quotes sent', value: 220 }],
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
+        'waterfall-chart': {
+            waterfall: () =>
+                h(WaterfallChart, {
+                    label: 'Bill for job 2417',
+                    steps: [{ id: 'labour', label: 'Labour', value: 180 }],
                     ...onAll(NO_OWN_EVENTS),
                 }),
         },
@@ -3854,6 +3865,7 @@ describe('the families', () => {
             'task-list',
             'timeline-rows',
             'treemap-chart',
+            'waterfall-chart',
         ]);
     });
 });

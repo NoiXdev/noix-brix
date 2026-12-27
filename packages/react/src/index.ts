@@ -168,6 +168,8 @@ export { BoxPlot, Histogram } from './components/distribution-chart';
 export type { BoxPlotGroup, BoxPlotProps, HistogramProps } from './components/distribution-chart';
 export { FunnelChart } from './components/funnel-chart';
 export type { FunnelChartProps, FunnelStep } from './components/funnel-chart';
+export { WaterfallChart } from './components/waterfall-chart';
+export type { WaterfallChartProps, WaterfallStep } from './components/waterfall-chart';
 export { Meter, MeterList, type MeterProps, type MeterListProps } from './components/meter';
 export type { MeterItem } from './components/meter';
 export { ProgressBar, type ProgressBarProps } from './components/progress-bar';

@@ -169,6 +169,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Radar chart', 'radar-chart'),
             shipped('Distribution chart', 'distribution-chart'),
             shipped('Funnel chart', 'funnel-chart'),
+            shipped('Waterfall chart', 'waterfall-chart'),
             shipped('Meter', 'meter'),
             shipped('Sparkline', 'sparkline'),
             shipped('Stat tile', 'stat-tile'),

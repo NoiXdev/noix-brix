@@ -437,6 +437,20 @@ describe('package exports', () => {
         expect(Object.keys(barrel.FUNNEL_CHART_LABELS)).toHaveLength(16);
     });
 
+    it("offers the waterfall's bars, layout, sign, glyph and labels from the barrel", async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'waterfallBars',
+            'waterfallChartLayout',
+            'waterfallSign',
+            'waterfallGlyph',
+        ]) {
+            expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
+        }
+        expect(barrel.WATERFALL_RING_OFFSET).toBe(3);
+        expect(Object.keys(barrel.WATERFALL_CHART_LABELS)).toHaveLength(17);
+    });
+
     it("offers the meter's shares, leading options, reading and labels from the barrel", async () => {
         const barrel = await import('./index');
         for (const name of ['leadingIndexes', 'meterShares', 'readMeter']) {

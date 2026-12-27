@@ -1,0 +1,19 @@
+{
+  "chartShowChart": "Grafic",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Afișează ca",
+  "chartEmptyTitle": "Nu există date",
+  "chartLoading": "Se încarcă graficul",
+  "chartMarkPosition": "{index} din {count}",
+  "chartTableCaption": "{label}: datele",
+  "waterfallStepHead": "Pas",
+  "waterfallChange": "Modificare",
+  "waterfallRunningTotal": "Total parțial",
+  "waterfallRise": "Adaugă",
+  "waterfallFall": "Scade",
+  "waterfallTotal": "Total",
+  "waterfallStepName": "{label}: {change}, total parțial {total}",
+  "waterfallTotalName": "{label}: total {total}",
+  "waterfallSummary": "Pași: {count}, total final {total}.",
+  "statTileRetry": "Încercați din nou"
+}

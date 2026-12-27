@@ -1,0 +1,19 @@
+{
+  "chartShowChart": "Grafiek",
+  "chartShowTable": "Tabel",
+  "chartViewLabel": "Weergeven als",
+  "chartEmptyTitle": "Geen gegevens",
+  "chartLoading": "Grafiek wordt geladen",
+  "chartMarkPosition": "{index} van {count}",
+  "chartTableCaption": "{label}: de gegevens",
+  "waterfallStepHead": "Stap",
+  "waterfallChange": "Wijziging",
+  "waterfallRunningTotal": "Lopend totaal",
+  "waterfallRise": "Telt op",
+  "waterfallFall": "Trekt af",
+  "waterfallTotal": "Totaal",
+  "waterfallStepName": "{label}: {change}, lopend totaal {total}",
+  "waterfallTotalName": "{label}: totaal {total}",
+  "waterfallSummary": "Stappen: {count}, eindstand {total}.",
+  "statTileRetry": "Opnieuw proberen"
+}

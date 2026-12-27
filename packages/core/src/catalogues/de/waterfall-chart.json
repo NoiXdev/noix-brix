@@ -1,0 +1,19 @@
+{
+  "chartShowChart": "Diagramm",
+  "chartShowTable": "Tabelle",
+  "chartViewLabel": "Anzeigen als",
+  "chartEmptyTitle": "Keine Daten",
+  "chartLoading": "Diagramm wird geladen",
+  "chartMarkPosition": "{index} von {count}",
+  "chartTableCaption": "{label}: die Daten",
+  "waterfallStepHead": "Schritt",
+  "waterfallChange": "Änderung",
+  "waterfallRunningTotal": "Zwischenstand",
+  "waterfallRise": "Kommt hinzu",
+  "waterfallFall": "Geht ab",
+  "waterfallTotal": "Summe",
+  "waterfallStepName": "{label}: {change}, Zwischenstand {total}",
+  "waterfallTotalName": "{label}: Summe {total}",
+  "waterfallSummary": "Schritte: {count}, Endstand {total}.",
+  "statTileRetry": "Erneut versuchen"
+}
