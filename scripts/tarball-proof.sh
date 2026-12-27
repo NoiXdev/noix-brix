@@ -3298,8 +3298,8 @@ echo "custom element: the shadow root's stylesheet is $ELEMENT_SHEET_BYTES bytes
 # with no name in the header (`gzip -n`, as a server sends it), summed. And the stylesheet string
 # itself, gzipped the same way. Measured on 2026-12-20: JavaScript 93,956 bytes (entry 90,801,
 # tooltip chunks 1,670 and 1,485), beside 37,325 for the stylesheet's chunk, which no ceiling
-# counts; the stylesheet string 37,060. The ceilings are 108,000 and 42,000, about 15% and 13%
-# over. The second element's JavaScript, with the accent, is printed and not held: 98,740 bytes
+# counts; the stylesheet string 37,060. The ceilings were 108,000 and 42,000, about 15% and 13%
+# over; the second is 48,000 since 2026-12-27 (below). The second element's JavaScript, with the accent, is printed and not held: 98,740 bytes
 # (entry 92,503), against an entry of 75,656 built without `applyAccent`.
 #
 # The stylesheet's ceiling is the one that will trip first. It grows with every family the
@@ -3771,7 +3771,9 @@ read_widget_sheet shelf
 # The ceiling (see the measurement above). A build that writes a `.css` asset would link a
 # stylesheet from the document that neither ceiling counts and no root adopts, so there is none.
 WIDGET_JS_CEILING=108000
-WIDGET_CSS_CEILING=42000
+# Raised from 42000 on 2026-12-27, on purpose (ADR 0044): stage 25's chart kinds took the
+# stylesheet string to 42,256 bytes gzipped (309,816 raw), 256 over. The JavaScript read 96,580.
+WIDGET_CSS_CEILING=48000
 # Every chunk of one widget's build but the one that holds the stylesheet string, gzipped one file
 # at a time without a name in the header (`-n`, as a server sends it), summed into WIDGET_JS_GZIP.
 widget_js() {

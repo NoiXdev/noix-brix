@@ -20,8 +20,9 @@ Section 12a of `scripts/tarball-proof.sh` builds one custom element from the tar
 graphite, `host.css`, a `Button`, a `Dialog` and a `Select`, from a single entry. It gzips each
 JavaScript chunk the build writes but the one that holds the stylesheet string (gzip's default
 level 6, `-n`, so no file name in the header, as a server sends it), sums them, and fails above
-108,000 bytes; it gzips the stylesheet string the root adopts and fails above 42,000. The two are
-apart so that the stylesheet's growth spends one ceiling, not both. Measured on 2026-12-20:
+108,000 bytes; it gzips the stylesheet string the root adopts and fails above 48,000 (42,000
+until 2026-12-27, below). The two are apart so that the stylesheet's growth spends one ceiling,
+not both. Measured on 2026-12-20:
 
 | part                                          | bytes, gzipped |
 | --------------------------------------------- | -------------: |
@@ -34,9 +35,11 @@ apart so that the stylesheet's growth spends one ceiling, not both. Measured on 
 The ceilings are about 15% and 13% over. The stylesheet's is the one that will trip first: it
 grows with every family the catalogue gains, because `styles.css`'s `@source` compiles all of them
 whichever a widget draws. It was 26,514 bytes gzipped on 2026-12-11 and 37,060 on 2026-12-20,
-about 10.5 KB in nine days of slices. A ceiling that is reached is measured again and either raised
-on purpose, in the section's comment, with the measurement and the date, or met by narrowing what
-the widget compiles (below, and "If this turns out wrong").
+about 10.5 KB in nine days of slices. On 2026-12-27 stage 25's chart kinds took it to 42,256
+(309,816 bytes raw), 256 over, with the JavaScript at 96,580; the owner raised the stylesheet's
+ceiling to 48,000 and left narrowing what a widget compiles to a later piece of work. A ceiling
+that is reached is measured again and either raised on purpose, in the section's comment, with
+the measurement and the date, or met by narrowing what the widget compiles (below, and "If this turns out wrong").
 
 **The ceiling gates a release, not a pull request.** `pnpm proof` runs in `release.yml` and
 `publish.yml`, not in `ci.yml`, for the reason `release.yml` gives (it installs and builds a dozen
