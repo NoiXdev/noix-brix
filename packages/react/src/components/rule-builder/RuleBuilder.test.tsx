@@ -571,6 +571,27 @@ describe('RuleBuilder', () => {
         expect(ruleKeys()).toEqual(['r1']);
     });
 
+    it('draws an empty group, and keeps the parent in charge, once the parent gives undefined', async () => {
+        const heard: RuleGroup[] = [];
+        const draw = (value: RuleGroup | undefined) => (
+            <StrictMode>
+                <RuleBuilder fields={fields} value={value} onValueChange={(v) => heard.push(v)} />
+            </StrictMode>
+        );
+        const view = render(draw(sample()));
+        await settle();
+        expect(ruleKeys()).toEqual(['r1', 'r2', 'r3', 'r4', 'r5']);
+        view.rerender(draw(undefined));
+        await settle();
+        expect(ruleKeys()).toEqual([]);
+        expect($('[data-slot="rule-builder"]').getAttribute('aria-label')).toBe('All of these');
+        fireEvent.click($('[data-slot="rule-builder-add-rule"]'));
+        await settle();
+        expect(heard.at(-1)?.rules).toHaveLength(1);
+        // The parent still owns the state: it gave nothing back, so nothing is drawn.
+        expect(ruleKeys()).toEqual([]);
+    });
+
     it('lands every other prop on the root', () => {
         render(<RuleBuilder fields={fields} className="mt-4" id="rules" data-testid="rules" />);
         const root = $('[data-slot="rule-builder"]');

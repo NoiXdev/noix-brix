@@ -172,12 +172,18 @@ export function RuleBuilder({
 }: RuleBuilderProps) {
     const labels = useFamilyLabels(RULE_BUILDER_LABELS);
     const [start] = useState(() => defaultValue ?? emptyRuleGroup());
-    const [group, setGroup] = useControllableState<RuleGroup>({
+    const [held, setGroup] = useControllableState<RuleGroup>({
         value,
         defaultValue: start,
         onChange: onValueChange,
         latch: true,
     });
+    // A parent that gave a group and then gives `undefined` keeps the state (`latch`), so the
+    // hook hands that `undefined` back, which its type does not say: it is drawn an empty group,
+    // as the Vue builder draws it. One empty group per builder, so the identity the focus waits
+    // on holds across renders.
+    const [empty] = useState(emptyRuleGroup);
+    const group = (held as RuleGroup | undefined) ?? empty;
     const depth = ruleMaxDepth(maxDepth);
     const problems = useMemo(
         () => new Map(ruleProblems(group, fields).map((p) => [p.key, p.kind] as const)),

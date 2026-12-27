@@ -544,6 +544,31 @@ describe('RuleBuilder', () => {
         expect(ruleKeys()).toEqual(['r1']);
     });
 
+    it('draws an empty group, and keeps the parent in charge, once the parent gives undefined', async () => {
+        const values: RuleGroup[] = [];
+        const wrapper = mount(RuleBuilder, {
+            props: {
+                fields,
+                modelValue: sample(),
+                'onUpdate:modelValue': (v: RuleGroup) => values.push(v),
+            },
+            attachTo: document.body,
+        });
+        await settle();
+        expect(ruleKeys()).toEqual(['r1', 'r2', 'r3', 'r4', 'r5']);
+        await wrapper.setProps({ modelValue: undefined });
+        await settle();
+        expect(ruleKeys()).toEqual([]);
+        expect(wrapper.get('[data-slot="rule-builder"]').attributes('aria-label')).toBe(
+            'All of these',
+        );
+        await wrapper.get('[data-slot="rule-builder-add-rule"]').trigger('click');
+        await settle();
+        expect(values.at(-1)?.rules).toHaveLength(1);
+        // The parent still owns the state: it gave nothing back, so nothing is drawn.
+        expect(ruleKeys()).toEqual([]);
+    });
+
     it('lands every attribute on the root', () => {
         const wrapper = mount(RuleBuilder, {
             props: { fields, class: 'mt-4' },
