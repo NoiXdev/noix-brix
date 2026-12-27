@@ -38,7 +38,7 @@ function stubMatchMedia(matches: boolean) {
         addEventListener: (type: string, listener: (event: MediaQueryListEvent) => void) => {
             if (type === 'change') listeners.add(listener);
         },
-        removeEventListener: (type: string, listener: (event: MediaQueryListEvent) => void) => {
+        removeEventListener: (_type: string, listener: (event: MediaQueryListEvent) => void) => {
             listeners.delete(listener);
         },
     };

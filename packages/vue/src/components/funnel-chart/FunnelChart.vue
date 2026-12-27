@@ -118,7 +118,6 @@ const language = useUiLanguage();
 const listened = useListened();
 const summaryId = `${useId()}-summary`;
 
-const root = ref<HTMLElement | null>(null);
 const group = ref<HTMLElement | null>(null);
 const view = ref<'chart' | 'table'>('chart');
 const locale = computed(() => props.locale ?? language.value);
@@ -207,7 +206,6 @@ const quiet = computed(() => props.loading || Boolean(props.error) || marks.valu
 
 <template>
     <div
-        ref="root"
         data-slot="funnel-chart"
         role="group"
         :aria-label="props.label"

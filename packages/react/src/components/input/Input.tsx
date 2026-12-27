@@ -7,8 +7,10 @@ import { useControllableState } from '../../lib/useControllableState';
  * compiles in both; React's `value` and `defaultValue` stay `string | number` whatever it is, and
  * `onValueChange` is called with the field's text.
  */
+// The underscore keeps a consumer's `noUnusedParameters` quiet: the parameter is the Vue package's
+// shape and unused here (#254).
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the Vue package's shape, unused here
-export type InputProps<T extends string | number = string | number> = Omit<
+export type InputProps<_T extends string | number = string | number> = Omit<
     ComponentPropsWithRef<'input'>,
     'size' | 'value' | 'defaultValue'
 > & {

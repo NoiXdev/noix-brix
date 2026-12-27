@@ -17,7 +17,8 @@
 //    declare every `*.css` import and so hide what an application without them is told. A
 //    throwaway project imports the barrel and every door its exports map names, with
 //    `types: []`, no `vite/client`, and `noUncheckedSideEffectImports` on (TypeScript 6's default,
-//    set here so that 5.8 is held to it too). It imports each entry's source file by path, so it
+//    set here so that 5.8 is held to it too), and `noUnusedLocals` and `noUnusedParameters` on
+//    (Vite's application templates set both, and they reach the shipped source). It imports each entry's source file by path, so it
 //    does not exercise the exports map's resolution; `pnpm proof` does, from the packed tarballs.
 //
 // TypeScript 7's `typescript` package carries a native compiler and no JavaScript compiler API, so
@@ -61,14 +62,15 @@ export function sourceEntries(manifest) {
 }
 
 /**
- * The consumer's entry file: a namespace import of each entry, so that every module the entry
- * reaches is in the program, and no two doors' names can clash as `export *` would make them.
+ * The consumer's entry file: a namespace re-export of each entry, so that every module the entry
+ * reaches is in the program, no two doors' names can clash as `export *` would make them, and
+ * `noUnusedLocals` has no unread import of the file's own to report.
  * The extension is dropped, because a `.ts` import path needs `allowImportingTsExtensions`.
  */
 export function consumerImports(pkgDir, files) {
     return files.map((file, index) => {
         const path = join(pkgDir, file).replace(/\.tsx?$/, '');
-        return `import * as entry${index} from ${JSON.stringify(path)};`;
+        return `export * as entry${index} from ${JSON.stringify(path)};`;
     });
 }
 
@@ -83,6 +85,8 @@ export function consumerConfig({ jsx, vue }) {
             noEmit: true,
             skipLibCheck: true,
             noUncheckedSideEffectImports: true,
+            noUnusedLocals: true,
+            noUnusedParameters: true,
             lib: ['ES2022', 'DOM', 'DOM.Iterable'],
             types: [],
             jsx,

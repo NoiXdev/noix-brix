@@ -3821,9 +3821,9 @@
           {
             "name": "workflowStepSummary",
             "kind": "function",
-            "signature": "<Form>(doc: WorkflowDocument, step: WorkflowStep | null | undefined, catalogue: WorkflowCatalogue<Form> | undefined, labels: WorkflowWordsLabels) => string",
+            "signature": "<Form>(_doc: WorkflowDocument, step: WorkflowStep | null | undefined, catalogue: WorkflowCatalogue<Form> | undefined, labels: WorkflowWordsLabels) => string",
             "value": null,
-            "description": "A step's summary line: the caller's `summary` for its entry, or the builder's words."
+            "description": "A step's summary line: the caller's `summary` for its entry, or the builder's words. The document is taken in the same place as `workflowStepTitle` takes it, and is not read."
           },
           {
             "name": "workflowStepTitle",

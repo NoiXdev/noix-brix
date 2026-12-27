@@ -495,7 +495,7 @@ function onChange(event: Event): void {
 
 <template>
     <div ref="rootRef">
-        <ul v-for="(list, at) in readoutLists" :key="at" :class="READOUT_LIST">
+        <ul v-for="(_list, at) in readoutLists" :key="at" :class="READOUT_LIST">
             <li v-for="row in rows" :key="row.key" :class="readoutRowClass(thumbSize)">
                 <FilePreview
                     :preview-url="row.pictureUrl"

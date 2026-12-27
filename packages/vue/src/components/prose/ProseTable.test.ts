@@ -8,7 +8,7 @@ import ProseTable from './ProseTable.vue';
 class FakeResizeObserver {
     static all: FakeResizeObserver[] = [];
     readonly watched = new Set<Element>();
-    constructor(private readonly callback: ResizeObserverCallback) {
+    constructor(readonly callback: ResizeObserverCallback) {
         FakeResizeObserver.all.push(this);
     }
     observe(target: Element) {

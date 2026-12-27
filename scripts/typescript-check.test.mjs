@@ -57,8 +57,8 @@ describe('the consumer project', () => {
             './src/components/door/index.ts',
         ]);
         assert.deepEqual(consumerImports('/p', sourceEntries(manifest)), [
-            'import * as entry0 from "/p/src/index";',
-            'import * as entry1 from "/p/src/components/door/index";',
+            'export * as entry0 from "/p/src/index";',
+            'export * as entry1 from "/p/src/components/door/index";',
         ]);
     });
 
@@ -68,6 +68,9 @@ describe('the consumer project', () => {
             vue: true,
         });
         assert.equal(compilerOptions.noUncheckedSideEffectImports, true);
+        // A consumer on Vite's template checks its imports for unused names (#254).
+        assert.equal(compilerOptions.noUnusedLocals, true);
+        assert.equal(compilerOptions.noUnusedParameters, true);
         assert.deepEqual(compilerOptions.types, []);
         assert.equal(compilerOptions.strict, true);
         assert.deepEqual(vueCompilerOptions, { strictTemplates: true });

@@ -13,7 +13,7 @@ export function Example() {
     const [chosen, setChosen] = useState('none');
     return (
         <>
-            <Stepper steps={steps} onStepSelect={(index, step) => setChosen(step.label)} />
+            <Stepper steps={steps} onStepSelect={(_index, step) => setChosen(step.label)} />
             <p>Chosen: {chosen}</p>
         </>
     );

@@ -73,3 +73,26 @@ Two majors followed 5.8, and they differ in kind:
 If `vue-tsc` comes to run on 7, the Vue peer widens to 7 and the matrix's 7 leg stops skipping the
 Vue steps; nothing else changes. If a consumer reports that a later 6.x or 7.x fails, the pin
 moves to it and the fix lands like this one.
+
+## Amendment (2026-12-27): unused names in the shipped source
+
+**Context.** Vite's application templates set `noUnusedLocals` and `noUnusedParameters`, and a
+consumer's compiler reads the shipped source under them, as under every other option of its own.
+1.9.0 shipped two unused names, the React `InputProps`'s type parameter and `workflowStepSummary`'s
+first parameter, and such a consumer's `tsc --noEmit` failed on both (#254). `skipLibCheck` does not
+reach them, because they are `.ts` files and not declarations. Nothing here checked either flag.
+
+**Decision.** The consumer's check sets both flags, and its entry file re-exports each entry under
+a namespace (`export * as`), so that the file's own imports are not reported as unread. Under them
+the shipped source held four more names than the issue's two, all in Vue files: two template refs
+nothing read (`ChatStream`, `FunnelChart`), which are removed, and two unread loop or callback
+parameters (`MatrixHeatmap`, `FileUpload`). The repository's own `tsconfig.base.json` sets both as
+well, which held every workspace, tests, examples and applications included, for the cost of seven
+more names in suites and in the stepper's usage example. An unused name that is part of a public
+signature, or a position before a used parameter, stays with an underscore (`InputProps<_T>`,
+`_doc`, `_row`), which both flags exempt; one that is not is removed.
+
+**Consequence.** An unused local or parameter in any workspace fails `pnpm typecheck`, and one in
+a shipped file that a barrel or a door reaches fails the consumer's check under every admitted
+major. A parameter kept for a signature's shape takes an underscore. A type parameter renamed that
+way changes no consumer's code, since a type argument is passed by position.

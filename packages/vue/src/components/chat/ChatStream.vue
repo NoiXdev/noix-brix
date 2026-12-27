@@ -184,7 +184,6 @@ const locale = useLanguageOrRuntime(() => props.locale);
 const uid = useId();
 const jumpId = `chat-stream-${uid}-jump`;
 
-const root = ref<HTMLElement | null>(null);
 const scroller = ref<HTMLElement | null>(null);
 
 const clock = ref(Date.now());
@@ -646,12 +645,7 @@ defineExpose({
 </script>
 
 <template>
-    <div
-        ref="root"
-        v-bind="rootAttrs()"
-        data-slot="chat-stream"
-        :class="cn(CHAT_STREAM, props.class)"
-    >
+    <div v-bind="rootAttrs()" data-slot="chat-stream" :class="cn(CHAT_STREAM, props.class)">
         <EmptyState
             v-if="failed"
             variant="error"

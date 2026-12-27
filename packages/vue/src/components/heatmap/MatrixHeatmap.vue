@@ -226,7 +226,7 @@ const cells = computed(() =>
 );
 
 const gridRows = computed(() =>
-    props.rows.map((row, index) =>
+    props.rows.map((_row, index) =>
         cells.value.slice(index * props.columns.length, (index + 1) * props.columns.length),
     ),
 );

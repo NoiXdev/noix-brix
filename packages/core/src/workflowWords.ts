@@ -124,9 +124,12 @@ function rulesWords(
     return ruleWords(group as RuleGroup, fields, labels as RuleWordsLabels);
 }
 
-/** A step's summary line: the caller's `summary` for its entry, or the builder's words. */
+/**
+ * A step's summary line: the caller's `summary` for its entry, or the builder's words. The document
+ * is taken in the same place as `workflowStepTitle` takes it, and is not read.
+ */
 export function workflowStepSummary<Form>(
-    doc: WorkflowDocument,
+    _doc: WorkflowDocument,
     step: WorkflowStep | null | undefined,
     catalogue: WorkflowCatalogue<Form> | undefined,
     labels: WorkflowWordsLabels,

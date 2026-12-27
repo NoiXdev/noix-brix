@@ -209,7 +209,7 @@ describe('RepeatableRows', () => {
 
     it('wires a field message and a row message to the controls', async () => {
         const validate = (list: Part[]): (RowErrors | undefined)[] =>
-            list.map((row, index) =>
+            list.map((_row, index) =>
                 index === 1
                     ? {
                           row: 'Check this part.',

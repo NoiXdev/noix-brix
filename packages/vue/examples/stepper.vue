@@ -13,6 +13,6 @@ const chosen = ref<string>('none');
 </script>
 
 <template>
-    <Stepper :steps="steps" @step-select="(index, step) => (chosen = step.label)" />
+    <Stepper :steps="steps" @step-select="(_index, step) => (chosen = step.label)" />
     <p>Chosen: {{ chosen }}</p>
 </template>
