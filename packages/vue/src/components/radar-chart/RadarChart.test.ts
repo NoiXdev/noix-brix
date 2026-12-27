@@ -6,6 +6,8 @@ import type { RadarAxis, RadarSeries } from './radarTypes';
 import {
     RADAR_CASING,
     RADAR_CHART_LABEL_FOCUS,
+    RADAR_CHART_READOUT_BOTTOM,
+    RADAR_CHART_READOUT_TOP,
     RADAR_LINE,
     RADAR_POINT,
     RADAR_POINT_CROSS,
@@ -190,6 +192,48 @@ describe('RadarChart', () => {
         expect(readout.text()).toContain('3 of 5');
         expect(readout.attributes('aria-hidden')).toBe('true');
         wrapper.unmount();
+    });
+
+    it("puts the readout in the corner across from the held axis's name, keys or pointer", async () => {
+        // Six axes clockwise from twelve: a name in the upper half sends the readout to the bottom,
+        // one that runs to the inline end sends it to the start (core's `radarReadoutPlace`).
+        const expected = [
+            ['bottom', 'end'],
+            ['bottom', 'start'],
+            ['top', 'start'],
+            ['top', 'end'],
+            ['top', 'end'],
+            ['bottom', 'end'],
+        ];
+        const corner = (wrapper: ReturnType<typeof draw>) => {
+            const readout = wrapper.get('[data-slot="radar-chart-readout"]');
+            const classes = readout.classes();
+            const block = classes.includes(RADAR_CHART_READOUT_TOP)
+                ? 'top'
+                : classes.includes(RADAR_CHART_READOUT_BOTTOM)
+                  ? 'bottom'
+                  : 'none';
+            const style = readout.attributes('style') ?? '';
+            const inline = style.includes('inset-inline-start: 0')
+                ? 'start'
+                : style.includes('inset-inline-end: 0')
+                  ? 'end'
+                  : 'none';
+            return [block, inline];
+        };
+        const keys = draw();
+        for (const [index, place] of expected.entries()) {
+            (axesOf(keys)[index]!.element as SVGElement).focus();
+            await nextTick();
+            expect(corner(keys), `focus ${index}`).toEqual(place);
+        }
+        keys.unmount();
+        const pointer = draw();
+        for (const [index, place] of expected.entries()) {
+            await axesOf(pointer)[index]!.trigger('pointerenter');
+            expect(corner(pointer), `pointer ${index}`).toEqual(place);
+        }
+        pointer.unmount();
     });
 
     it('lets the held axis go with Escape, and the next Escape is the page’s', async () => {

@@ -9476,6 +9476,13 @@
             "description": "A series' points on `count` axes at a scale's `top`: each value as far out as its share of the top. A value under 0, one that is not a finite number, and one the series does not give, are drawn at the middle; one over the top at the outer ring."
           },
           {
+            "name": "radarReadoutPlace",
+            "kind": "function",
+            "signature": "(label: RadarChartLabelPlace) => RadarChartReadoutPlace",
+            "value": null,
+            "description": "The readout's corner while the axis whose name is at `label` is held, by the keys or the pointer (`RadarChartReadoutPlace`). It keeps clear of that name's box, the 2px gap and the 2px focus ring round it, for every axis of three to twelve and a readout five rows tall: one 170px wide (the panel's least) in a drawing at least 220px wide, and one grown to 260px in the full 300px."
+          },
+          {
             "name": "radarScaleTop",
             "kind": "function",
             "signature": "(axes: readonly RadarChartAxisInput[], series: readonly RadarChartSeriesInput[]) => number",
@@ -9489,6 +9496,7 @@
           "RadarChartLabelPlace",
           "RadarChartLayout",
           "RadarChartPoint",
+          "RadarChartReadoutPlace",
           "RadarChartSeriesInput",
           "RadarChartSeriesLayout"
         ]

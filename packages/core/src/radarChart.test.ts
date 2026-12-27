@@ -6,6 +6,7 @@ import {
     RADAR_CHART_WIDTH,
     radarChartLayout,
     radarPoints,
+    radarReadoutPlace,
     radarScaleTop,
 } from './radarChart';
 import { SERIES_SHAPES, seriesShape, seriesShapePath } from './seriesShapes';
@@ -132,6 +133,111 @@ describe('seriesShape', () => {
             'circle',
             'circle',
         ]);
+    });
+});
+
+describe('radarReadoutPlace', () => {
+    // Boxes in logical pixels from the inline start and the top of a drawing `width` wide. The
+    // names and the readout both take logical insets, so the same boxes hold right to left.
+    interface Box {
+        start: number;
+        top: number;
+        end: number;
+        bottom: number;
+    }
+    const NAME_HEIGHT = 11; // text-[11px] leading-none
+    const RING = 4; // a 2px gap and a 2px ring round the name's box
+    const READOUT_HEIGHT = 136; // the panel with its heading and five rows
+
+    function nameBox(
+        label: ReturnType<typeof radarChartLayout>['axes'][number]['label'],
+        width: number,
+        nameWidth: number,
+    ): Box {
+        const height = (width * RADAR_CHART_HEIGHT) / RADAR_CHART_WIDTH;
+        const x = label.x * width;
+        const y = label.y * height;
+        const start =
+            label.side === 'end' ? x : label.side === 'start' ? x - nameWidth : x - nameWidth / 2;
+        const top =
+            label.place === 'above'
+                ? y - NAME_HEIGHT
+                : label.place === 'centre'
+                  ? y - NAME_HEIGHT / 2
+                  : y;
+        return {
+            start: start - RING,
+            top: top - RING,
+            end: start + nameWidth + RING,
+            bottom: top + NAME_HEIGHT + RING,
+        };
+    }
+
+    function readoutBox(
+        place: ReturnType<typeof radarReadoutPlace>,
+        width: number,
+        readoutWidth: number,
+    ): Box {
+        const height = (width * RADAR_CHART_HEIGHT) / RADAR_CHART_WIDTH;
+        const start = place.inline === 'start' ? 0 : width - readoutWidth;
+        const top = place.block === 'top' ? 0 : height - READOUT_HEIGHT;
+        return { start, top, end: start + readoutWidth, bottom: top + READOUT_HEIGHT };
+    }
+
+    const overlaps = (a: Box, b: Box): boolean =>
+        a.start < b.end && b.start < a.end && a.top < b.bottom && b.top < a.bottom;
+
+    function clashes(width: number, readoutWidth: number): string[] {
+        const found: string[] = [];
+        for (let count = 3; count <= 12; count += 1) {
+            const axes = Array.from({ length: count }, (_, index) => ({
+                id: `a${index}`,
+                label: 'Brakes',
+            }));
+            const layout = radarChartLayout(axes, [BEFORE]);
+            for (const [index, axis] of layout.axes.entries()) {
+                for (const nameWidth of [30, 90]) {
+                    const name = nameBox(axis.label, width, nameWidth);
+                    const readout = readoutBox(radarReadoutPlace(axis.label), width, readoutWidth);
+                    if (overlaps(name, readout)) found.push(`${count} axes, axis ${index}`);
+                }
+            }
+        }
+        return found;
+    }
+
+    it('puts the readout across from a name above the middle, at the bottom', () => {
+        const top = radarChartLayout(AXES, [BEFORE]).axes[0]!.label;
+        expect(top.side).toBe('middle');
+        expect(radarReadoutPlace(top)).toEqual({ block: 'bottom', inline: 'end' });
+    });
+
+    it('puts it at the top for a name under the middle, and across from a name beside it', () => {
+        const [, upperEnd, lowerEnd, bottom, lowerStart, upperStart] = radarChartLayout(AXES, [
+            BEFORE,
+        ]).axes.map((axis) => radarReadoutPlace(axis.label));
+        expect(upperEnd).toEqual({ block: 'bottom', inline: 'start' });
+        expect(lowerEnd).toEqual({ block: 'top', inline: 'start' });
+        expect(bottom).toEqual({ block: 'top', inline: 'end' });
+        expect(lowerStart).toEqual({ block: 'top', inline: 'end' });
+        expect(upperStart).toEqual({ block: 'bottom', inline: 'end' });
+    });
+
+    it('keeps a 170px readout clear of every held name and its ring, down to a 220px drawing', () => {
+        for (const width of [300, 260, 240, 220])
+            expect(clashes(width, 170), `${width}`).toEqual([]);
+    });
+
+    it('keeps a readout grown to 260px clear in the full 300px drawing', () => {
+        expect(clashes(300, 260)).toEqual([]);
+    });
+
+    it('would cover the top name in the corner the readout took before', () => {
+        // The old place: always the top, at the inline end unless the name runs to the end.
+        const top = radarChartLayout(AXES, [BEFORE]).axes[0]!.label;
+        const name = nameBox(top, 300, 40);
+        const before = readoutBox({ block: 'top', inline: 'end' }, 300, 170);
+        expect(overlaps(name, before)).toBe(true);
     });
 });
 

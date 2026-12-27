@@ -58,6 +58,18 @@ export interface RadarChartLabelPlace {
     place: 'above' | 'centre' | 'below';
 }
 
+/**
+ * Where the readout goes while an axis is held: the corner diagonally across from the axis's name,
+ * logical in both axes, so it mirrors right to left with the names. A name in the drawing's upper
+ * half puts the readout at the bottom and one in the lower half at the top, which keeps it clear of
+ * a name above or under the middle at any width; a name that runs to the inline end puts it at the
+ * start, and any other at the end, which keeps it clear of a name beside the drawing.
+ */
+export interface RadarChartReadoutPlace {
+    block: 'top' | 'bottom';
+    inline: 'start' | 'end';
+}
+
 /** One axis as laid out. */
 export interface RadarChartAxisLayout<A> {
     axis: A;
@@ -156,6 +168,19 @@ function labelPlace(angle: number): RadarChartLabelPlace {
         y: n(y / RADAR_CHART_HEIGHT),
         side: sin > 0.1 ? 'end' : sin < -0.1 ? 'start' : 'middle',
         place: cos > 0.6 ? 'above' : cos < -0.6 ? 'below' : 'centre',
+    };
+}
+
+/**
+ * The readout's corner while the axis whose name is at `label` is held, by the keys or the pointer
+ * (`RadarChartReadoutPlace`). It keeps clear of that name's box, the 2px gap and the 2px focus ring
+ * round it, for every axis of three to twelve and a readout five rows tall: one 170px wide (the
+ * panel's least) in a drawing at least 220px wide, and one grown to 260px in the full 300px.
+ */
+export function radarReadoutPlace(label: RadarChartLabelPlace): RadarChartReadoutPlace {
+    return {
+        block: label.y < 0.5 ? 'bottom' : 'top',
+        inline: label.side === 'end' ? 'start' : 'end',
     };
 }
 

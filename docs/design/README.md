@@ -12330,8 +12330,16 @@ otherwise:
   `chartMarkKey`) and Escape lets the held axis go under `carryEscapeGuard`, as on the pie.
 - **The axis names are HTML**, placed by core's label place (a side and a vertical place, chosen
   at sin ±0.1 and cos ±0.6) with `inset-inline-*`, so right to left only the drawing is mirrored
-  and the names read in their own direction. The readout opens in the drawing's top corner away
-  from the held axis's name.
+  and the names read in their own direction. The readout opens in the corner diagonally across
+  from the held axis's name (core's `radarReadoutPlace`, 2026-12-27): at the bottom for a name in
+  the drawing's upper half, at the top for one in the lower half, and at the inline start for a
+  name that runs to the end, else at the end. The page's top corner covered the top axis's name
+  and the lower half of its focus ring, measured in Chromium (the name at y
+  306-317, the readout from 312). Core's suite holds the name's box, its 2px gap and 2px ring clear
+  of a five-row readout for three to twelve axes: 170px wide down to a 220px drawing, and up to
+  260px wide in the full 300px. A narrower drawing, or a readout grown wider, can still meet a
+  name beside the drawing. The page's panels hold Lights, a lower name, whose readout stays at the
+  top end, so they are unchanged.
 - **The legend is a group of toggles** (`LEGEND_BUTTON`) named "Series", each with its series'
   shape; a hidden series' mark is an empty ring of the secondary ink. `hiddenSeries` is a named
   model (`v-model:hidden-series`; `hiddenSeries`, `onHiddenSeriesChange`, `defaultHiddenSeries`).

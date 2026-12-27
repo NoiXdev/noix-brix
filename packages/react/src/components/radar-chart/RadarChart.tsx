@@ -8,6 +8,7 @@ import {
     formatLabel,
     onNextKeydown,
     radarChartLayout,
+    radarReadoutPlace,
     seriesShapePath,
 } from '@noix-dev/brix-core';
 import type { CarryEscapeGuard, RadarChartLabelPlace } from '@noix-dev/brix-core';
@@ -63,7 +64,8 @@ import {
     RADAR_CHART_NUMBER_HEAD,
     RADAR_CHART_PLOT,
     RADAR_CHART_PRINT_HIDDEN,
-    RADAR_CHART_READOUT,
+    RADAR_CHART_READOUT_BOTTOM,
+    RADAR_CHART_READOUT_TOP,
     RADAR_CHART_RETRY,
     RADAR_CHART_SHAPE,
     RADAR_CHART_SHAPE_OFF,
@@ -347,9 +349,11 @@ export function RadarChart({
     // The axis whose name takes the focus ring: the focused one, while the keyboard holds it.
     const ringed = focusInside && !byPointer ? focused : -1;
 
-    // The readout sits in the drawing's top corner away from the held axis's name.
-    const readoutStyle: CSSProperties | undefined = held
-        ? held.label.side === 'end'
+    // The readout sits in the corner diagonally across from the held axis's name, clear of the
+    // name and its focus ring, whether the keys or the pointer hold the axis.
+    const readoutPlace = held ? radarReadoutPlace(held.label) : null;
+    const readoutStyle: CSSProperties | undefined = readoutPlace
+        ? readoutPlace.inline === 'start'
             ? { insetInlineStart: '0' }
             : { insetInlineEnd: '0' }
         : undefined;
@@ -520,7 +524,9 @@ export function RadarChart({
                                     aria-hidden="true"
                                     className={cn(
                                         READOUT,
-                                        RADAR_CHART_READOUT,
+                                        readoutPlace?.block === 'top'
+                                            ? RADAR_CHART_READOUT_TOP
+                                            : RADAR_CHART_READOUT_BOTTOM,
                                         RADAR_CHART_PRINT_HIDDEN,
                                     )}
                                     style={readoutStyle}

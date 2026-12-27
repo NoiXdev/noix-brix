@@ -65,8 +65,12 @@ export const RADAR_CHART_LEGEND = 'flex flex-wrap gap-x-1.5 gap-y-1';
 export const RADAR_CHART_SHAPE = 'block size-3 overflow-visible';
 /** A hidden series' mark in the legend: an empty ring. */
 export const RADAR_CHART_SHAPE_OFF = 'fill-none stroke-muted-foreground [stroke-width:1.5]';
-/** The readout's place, in the drawing's top corner away from the held axis. */
-export const RADAR_CHART_READOUT = 'top-0';
+/**
+ * The readout's place, in the corner diagonally across from the held axis's name (core's
+ * `radarReadoutPlace`): at the top for a name in the drawing's lower half, else at the bottom.
+ */
+export const RADAR_CHART_READOUT_TOP = 'top-0';
+export const RADAR_CHART_READOUT_BOTTOM = 'bottom-0';
 /**
  * The data table while the chart is drawn: there for a screen reader, and on paper under the
  * drawing with `printTable`.

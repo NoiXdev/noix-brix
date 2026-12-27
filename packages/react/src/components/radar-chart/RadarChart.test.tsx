@@ -6,6 +6,8 @@ import type { RadarAxis, RadarSeries } from './radarTypes';
 import {
     RADAR_CASING,
     RADAR_CHART_LABEL_FOCUS,
+    RADAR_CHART_READOUT_BOTTOM,
+    RADAR_CHART_READOUT_TOP,
     RADAR_LINE,
     RADAR_POINT,
     RADAR_POINT_CROSS,
@@ -247,6 +249,46 @@ describe('RadarChart', () => {
         act(() => axis.focus());
         for (const init of [{ key: 'Enter' }, { key: ' ' }, { key: 'ArrowRight', altKey: true }]) {
             expect(fireEvent.keyDown(axis, init), init.key).toBe(true);
+        }
+    });
+
+    it("puts the readout in the corner across from the held axis's name, keys or pointer", () => {
+        // Six axes clockwise from twelve: a name in the upper half sends the readout to the bottom,
+        // one that runs to the inline end sends it to the start (core's `radarReadoutPlace`).
+        const expected = [
+            ['bottom', 'end'],
+            ['bottom', 'start'],
+            ['top', 'start'],
+            ['top', 'end'],
+            ['top', 'end'],
+            ['bottom', 'end'],
+        ];
+        const corner = (root: HTMLElement) => {
+            const readout = one(root, 'radar-chart-readout');
+            const classes = classesOf(readout);
+            const block = classes.includes(RADAR_CHART_READOUT_TOP)
+                ? 'top'
+                : classes.includes(RADAR_CHART_READOUT_BOTTOM)
+                  ? 'bottom'
+                  : 'none';
+            const style = readout.getAttribute('style') ?? '';
+            const inline = style.includes('inset-inline-start: 0')
+                ? 'start'
+                : style.includes('inset-inline-end: 0')
+                  ? 'end'
+                  : 'none';
+            return [block, inline];
+        };
+        const keys = draw();
+        for (const [index, place] of expected.entries()) {
+            act(() => all(keys, 'radar-chart-axis')[index]!.focus());
+            expect(corner(keys), `focus ${index}`).toEqual(place);
+        }
+        cleanup();
+        const pointer = draw();
+        for (const [index, place] of expected.entries()) {
+            fireEvent.pointerEnter(all(pointer, 'radar-chart-axis')[index]!);
+            expect(corner(pointer), `pointer ${index}`).toEqual(place);
         }
     });
 

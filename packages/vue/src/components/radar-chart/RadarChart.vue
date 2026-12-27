@@ -10,6 +10,7 @@ import {
     formatLabel,
     onNextKeydown,
     radarChartLayout,
+    radarReadoutPlace,
     seriesShapePath,
     type SeriesShape,
 } from '@noix-dev/brix-core';
@@ -58,7 +59,8 @@ import {
     RADAR_CHART_NUMBER_HEAD,
     RADAR_CHART_PLOT,
     RADAR_CHART_PRINT_HIDDEN,
-    RADAR_CHART_READOUT,
+    RADAR_CHART_READOUT_BOTTOM,
+    RADAR_CHART_READOUT_TOP,
     RADAR_CHART_RETRY,
     RADAR_CHART_SHAPE,
     RADAR_CHART_SHAPE_OFF,
@@ -268,9 +270,16 @@ function labelClass(place: { side: string; place: string }, index: number): stri
 /** The axis whose name takes the focus ring: the focused one, while the keyboard holds it. */
 const ringed = computed(() => (focusInside.value && !byPointer.value ? focused.value : -1));
 
-/** The readout sits in the drawing's top corner away from the held axis's name. */
+/**
+ * The readout sits in the corner diagonally across from the held axis's name, clear of the name and
+ * its focus ring, whether the keys or the pointer hold the axis.
+ */
+const readoutPlace = computed(() => (held.value ? radarReadoutPlace(held.value.label) : null));
+
 function readoutStyle(): Record<string, string> {
-    return held.value!.label.side === 'end' ? { insetInlineStart: '0' } : { insetInlineEnd: '0' };
+    return readoutPlace.value?.inline === 'start'
+        ? { insetInlineStart: '0' }
+        : { insetInlineEnd: '0' };
 }
 
 function tabIndexOf(index: number): number {
@@ -507,7 +516,15 @@ function lit(index: number): boolean {
                         v-if="held"
                         data-slot="radar-chart-readout"
                         aria-hidden="true"
-                        :class="cn(READOUT, RADAR_CHART_READOUT, RADAR_CHART_PRINT_HIDDEN)"
+                        :class="
+                            cn(
+                                READOUT,
+                                readoutPlace?.block === 'top'
+                                    ? RADAR_CHART_READOUT_TOP
+                                    : RADAR_CHART_READOUT_BOTTOM,
+                                RADAR_CHART_PRINT_HIDDEN,
+                            )
+                        "
                         :style="readoutStyle()"
                     >
                         <span :class="READOUT_HEADING">{{ held.axis.label }}</span>

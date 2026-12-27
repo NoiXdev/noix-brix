@@ -942,7 +942,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 1176,
+    "lines": 1241,
     "roles": 13,
     "source": "brix",
     "tests": 1
