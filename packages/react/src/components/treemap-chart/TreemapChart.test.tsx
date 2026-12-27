@@ -385,4 +385,23 @@ describe('TreemapChart', () => {
             'No data',
         );
     });
+
+    it('keeps the level the parent last gave once it stops giving a path', () => {
+        const props = { root: STOCK, label: 'Stock', locale: 'en', width: 480, height: 270 };
+        const { container, rerender } = render(
+            <TreemapChart {...props} path={['brakes', 'pads']} />,
+        );
+        expect(tiles(container)).toHaveLength(2);
+        rerender(<TreemapChart {...props} />);
+        expect(tiles(container)).toHaveLength(2);
+    });
+
+    it('keeps the level given, not one asked for and declined, on release', () => {
+        const props = { root: STOCK, label: 'Stock', locale: 'en', width: 480, height: 270 };
+        const { container, rerender } = render(<TreemapChart {...props} path={[]} />);
+        act(() => tiles(container)[0]!.focus());
+        key('Enter');
+        rerender(<TreemapChart {...props} />);
+        expect(tiles(container)).toHaveLength(6);
+    });
 });

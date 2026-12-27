@@ -191,6 +191,8 @@ export function TreemapChart({
         value: pathProp,
         defaultValue: defaultPath,
         onChange: onPathChange,
+        // A parent that stops giving `path` leaves the level it last gave, as the Vue twin does.
+        keepOnRelease: true,
     });
     // The plot is drawn only once there is something to draw, and again after Table, so the box
     // is held as state and watched wherever it is drawn.

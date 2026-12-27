@@ -135,6 +135,8 @@ export function SunburstChart({
         value: pathProp,
         defaultValue: defaultPath,
         onChange: onPathChange,
+        // A parent that stops giving `path` leaves the level it last gave, as the Vue twin does.
+        keepOnRelease: true,
     });
 
     const tree = useMemo(() => shareTree(root, maxCategories), [root, maxCategories]);

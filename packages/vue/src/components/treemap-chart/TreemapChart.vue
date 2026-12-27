@@ -169,12 +169,20 @@ onMounted(() => {
 });
 onBeforeUnmount(() => observer?.disconnect());
 
-const ownPath = shallowRef<string[]>([]);
+// The chart's own path, which follows a given one: a parent that stops giving `path` leaves the
+// level it last gave, as React's twin keeps it.
+const ownPath = shallowRef<string[]>(props.path ?? []);
+watch(
+    () => props.path,
+    (given) => {
+        if (given !== undefined) ownPath.value = given;
+    },
+);
 const tree = computed(() => shareTree(props.root, props.maxCategories));
 const shown = computed(() => shareTreeShown(tree.value, props.path ?? ownPath.value));
 const shownNode = computed(() => shown.value.chain.at(-1)!);
 function writePath(path: string[]): void {
-    ownPath.value = path;
+    if (props.path === undefined) ownPath.value = path;
     emit('update:path', path);
 }
 

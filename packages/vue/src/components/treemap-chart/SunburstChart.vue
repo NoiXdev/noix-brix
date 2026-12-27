@@ -14,7 +14,7 @@ import {
     sunburstArcs,
     sunburstCentreFit,
 } from '@noix-dev/brix-core';
-import { computed, ref, shallowRef, useId, useSlots } from 'vue';
+import { computed, ref, shallowRef, useId, useSlots, watch } from 'vue';
 import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
@@ -139,12 +139,20 @@ const summaryId = `${id}-summary`;
 const HALF = SUNBURST_SIZE / 2;
 const view = ref<'chart' | 'table'>('chart');
 
-const ownPath = shallowRef<string[]>([]);
+// The chart's own path, which follows a given one: a parent that stops giving `path` leaves the
+// level it last gave, as React's twin keeps it.
+const ownPath = shallowRef<string[]>(props.path ?? []);
+watch(
+    () => props.path,
+    (given) => {
+        if (given !== undefined) ownPath.value = given;
+    },
+);
 const tree = computed(() => shareTree(props.root, props.maxCategories));
 const shown = computed(() => shareTreeShown(tree.value, props.path ?? ownPath.value));
 const shownNode = computed(() => shown.value.chain.at(-1)!);
 function writePath(path: string[]): void {
-    ownPath.value = path;
+    if (props.path === undefined) ownPath.value = path;
     emit('update:path', path);
 }
 

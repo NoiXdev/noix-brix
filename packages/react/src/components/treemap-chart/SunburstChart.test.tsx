@@ -196,4 +196,14 @@ describe('SunburstChart', () => {
             'No data',
         );
     });
+
+    it('keeps the level the parent last gave once it stops giving a path', () => {
+        const props = { root: STOCK, label: 'Stock', locale: 'en' };
+        const { container, rerender } = render(
+            <SunburstChart {...props} path={['drivetrain', 'cassettes']} />,
+        );
+        expect(names(container)).toEqual(['Road', 'Gravel']);
+        rerender(<SunburstChart {...props} />);
+        expect(names(container)).toEqual(['Road', 'Gravel']);
+    });
 });

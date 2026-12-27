@@ -450,4 +450,21 @@ describe('TreemapChart', () => {
         const empty = draw({ root: { id: 'r', label: 'R', children: [] } });
         expect(empty.text()).toContain('No data');
     });
+
+    it('keeps the level the parent last gave once it stops giving a path', async () => {
+        const wrapper = draw({ path: ['brakes', 'pads'] });
+        expect(tilesOf(wrapper)).toHaveLength(2);
+        await wrapper.setProps({ path: undefined });
+        expect(tilesOf(wrapper)).toHaveLength(2);
+    });
+
+    it('keeps the level given, not one asked for and declined, on release', async () => {
+        const wrapper = draw({ path: [] });
+        (tilesOf(wrapper)[0]!.element as SVGElement).focus();
+        await nextTick();
+        await press(document.activeElement!, 'Enter');
+        expect(wrapper.emitted('update:path')).toEqual([[['drivetrain']]]);
+        await wrapper.setProps({ path: undefined });
+        expect(tilesOf(wrapper)).toHaveLength(6);
+    });
 });

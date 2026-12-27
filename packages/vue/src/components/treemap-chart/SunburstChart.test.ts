@@ -213,4 +213,11 @@ describe('SunburstChart', () => {
         expect(draw({ error: 'Not read' }).get('[role="alert"]').text()).toBe('Not read');
         expect(draw({ root: { id: 'r', label: 'R', children: [] } }).text()).toContain('No data');
     });
+
+    it('keeps the level the parent last gave once it stops giving a path', async () => {
+        const wrapper = draw({ path: ['drivetrain', 'cassettes'] });
+        expect(arcsOf(wrapper).map(nameOf)).toEqual(['Road', 'Gravel']);
+        await wrapper.setProps({ path: undefined });
+        expect(arcsOf(wrapper).map(nameOf)).toEqual(['Road', 'Gravel']);
+    });
 });
