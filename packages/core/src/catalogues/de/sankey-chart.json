@@ -7,6 +7,8 @@
   "chartLoading": "Diagramm wird geladen",
   "chartTableCaption": "{label}: die Daten",
   "sankeyNode": "{label}: {in} eingehend, {out} ausgehend",
+  "sankeyNodeIn": "{label}: {in} eingehend",
+  "sankeyNodeOut": "{label}: {out} ausgehend",
   "sankeyFrom": "Von {label}",
   "sankeyTo": "Nach {label}",
   "sankeyLoop": "Eine Verbindung, die zurückführt, ist ausgelassen",
@@ -18,6 +20,6 @@
   "sankeyLinkFrom": "Von",
   "sankeyLinkTo": "Nach",
   "sankeyLinkValue": "Wert",
-  "sankeyOtherNode": "{other}: {label}",
+  "sankeyOtherNode": "{label} ({other})",
   "statTileRetry": "Erneut versuchen"
 }

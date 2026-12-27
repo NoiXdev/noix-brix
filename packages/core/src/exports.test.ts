@@ -406,7 +406,7 @@ describe('package exports', () => {
             expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
         }
         expect(barrel.SANKEY_CHART_WIDTH).toBe(640);
-        expect(Object.keys(barrel.SANKEY_CHART_LABELS)).toHaveLength(21);
+        expect(Object.keys(barrel.SANKEY_CHART_LABELS)).toHaveLength(23);
         expect(barrel.SANKEY_CHART_LABELS.chartOther).toBe(barrel.PIE_CHART_LABELS.chartOther);
     });
 

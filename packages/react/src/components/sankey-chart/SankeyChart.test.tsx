@@ -110,13 +110,17 @@ describe('SankeyChart', () => {
         expect(rings).toHaveLength(3);
         expect(classesOf(rings[0]!)).toEqual(SANKEY_OTHER.split(' '));
         // Its bar, its readout, the flows of its neighbours and the table say what Other holds.
-        const returned = byLabel(root, 'Other: Returned');
-        expect(returned.getAttribute('aria-label')).toBe('Other: Returned: 30 in, 0 out');
+        const returned = byLabel(root, 'Returned (Other)');
+        // A sink names no flow out, and the name holds one colon.
+        expect(returned.getAttribute('aria-label')).toBe('Returned (Other): 30 in');
+        expect(byLabel(root, "Customer's own (Other)").getAttribute('aria-label')).toBe(
+            "Customer's own (Other): 20 out",
+        );
         fireEvent.pointerEnter(returned);
-        expect(one(root, 'sankey-chart-readout').textContent).toContain('Other: Returned');
+        expect(one(root, 'sankey-chart-readout').textContent).toContain('Returned (Other)');
         const cells = [...root.querySelectorAll('td')].map((cell) => cell.textContent);
-        expect(cells).toContain('Other: Returned');
-        expect(cells).toContain("Other: Customer's own");
+        expect(cells).toContain('Returned (Other)');
+        expect(cells).toContain("Customer's own (Other)");
     });
 
     it('draws every node in one colour when no node names a group, and hatches none', () => {
@@ -221,6 +225,11 @@ describe('SankeyChart', () => {
         expect(byLabel(root, 'Fitted to a bike').getAttribute('aria-label')).toBe(
             'Fitted to a bike: 150 parts in, 150 parts out',
         );
+        // A source names only its flow out, a sink only its flow in.
+        expect(byLabel(root, 'Wholesaler').getAttribute('aria-label')).toBe(
+            'Wholesaler: 120 parts out',
+        );
+        expect(byLabel(root, 'Billed').getAttribute('aria-label')).toBe('Billed: 128 parts in');
         const chart = one(root, 'sankey-chart');
         expect(chart.getAttribute('role')).toBe('group');
         expect(chart.getAttribute('aria-label')).toBe('Where the parts went');

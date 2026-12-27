@@ -7,6 +7,8 @@
   "chartLoading": "Se încarcă graficul",
   "chartTableCaption": "{label}: datele",
   "sankeyNode": "{label}: intrare {in}, ieșire {out}",
+  "sankeyNodeIn": "{label}: intrare {in}",
+  "sankeyNodeOut": "{label}: ieșire {out}",
   "sankeyFrom": "De la {label}",
   "sankeyTo": "La {label}",
   "sankeyLoop": "O legătură care se întoarce este omisă",
@@ -18,6 +20,6 @@
   "sankeyLinkFrom": "De la",
   "sankeyLinkTo": "La",
   "sankeyLinkValue": "Valoare",
-  "sankeyOtherNode": "{other}: {label}",
+  "sankeyOtherNode": "{label} ({other})",
   "statTileRetry": "Încercați din nou"
 }

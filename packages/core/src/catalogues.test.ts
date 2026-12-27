@@ -82,7 +82,7 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     sankeyStatus:
         "A sankey's status line is only its two placeholders and a colon in both languages.",
     sankeyOtherNode:
-        'A sankey node folded into Other is only its two placeholders and a colon in both languages.',
+        'A sankey node folded into Other is only its two placeholders and brackets in both languages.',
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
     boxPlotMedian: 'The readout\'s "Median" is the same word in German and English.',
@@ -183,7 +183,7 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
     sankeyStatus:
         "A sankey's status line is only its two placeholders and a colon in both languages.",
     sankeyOtherNode:
-        'A sankey node folded into Other is only its two placeholders and a colon in both languages.',
+        'A sankey node folded into Other is only its two placeholders and brackets in both languages.',
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
     progressBarAnnounce:
@@ -216,6 +216,8 @@ const SAME_IN_POLISH_AND_GERMAN: Record<string, string> = {
  * no-break space before a colon, so a template of placeholders round a colon is not on it.
  */
 const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
+    sankeyOtherNode:
+        'A sankey node folded into Other is only its two placeholders and brackets in both languages.',
     scatterChartPointHead: 'The table head "Point" is the same word in French and English.',
     scatterChartPointName:
         "A scatter point's heading is only its two placeholders and a middle dot in both languages.",
@@ -299,6 +301,7 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
  * above: a reason each, because this is where an untranslated key would hide.
  */
 const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
+    sankeyNodeIn: 'A sink is its name and its flow "in", the same word in Dutch.',
     ganttChartWeek: 'A week is "week" and its number in Dutch too.',
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
     timelineRowsWindowDays:
@@ -352,7 +355,7 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
     sankeyStatus:
         "A sankey's status line is only its two placeholders and a colon in both languages.",
     sankeyOtherNode:
-        'A sankey node folded into Other is only its two placeholders and a colon in both languages.',
+        'A sankey node folded into Other is only its two placeholders and brackets in both languages.',
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
     progressBarAnnounce:
@@ -465,7 +468,7 @@ const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
     sankeyStatus:
         "A sankey's status line is only its two placeholders and a colon in both languages.",
     sankeyOtherNode:
-        'A sankey node folded into Other is only its two placeholders and a colon in both languages.',
+        'A sankey node folded into Other is only its two placeholders and brackets in both languages.',
     meterValueText:
         "A meter's value text is only its two placeholders and a comma in both languages.",
     progressBarAnnounce:

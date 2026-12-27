@@ -256,8 +256,8 @@ export function SankeyChart({
     const nameOf = (laid: (typeof layout.nodes)[number]): string =>
         laid.colour === 'other'
             ? formatLabel(labels.sankeyOtherNode, {
-                  other: labels.chartOther,
                   label: laid.node.label,
+                  other: labels.chartOther,
               })
             : laid.node.label;
     const named = sankeyNamed(layout, narrow ? NAME_SPACE_NARROW : NAME_SPACE);
@@ -310,6 +310,14 @@ export function SankeyChart({
                 value: valueText(layout.links[at]!.value),
             })),
         ];
+        const nodeTemplate =
+            laid.in > 0 && laid.out > 0
+                ? labels.sankeyNode
+                : laid.in > 0
+                  ? labels.sankeyNodeIn
+                  : laid.out > 0
+                    ? labels.sankeyNodeOut
+                    : null;
         const start = laid.column === last && last > 0;
         const middle = ((laid.y + laid.height / 2) / layout.height) * 100;
         const along: CSSProperties = start
@@ -324,11 +332,15 @@ export function SankeyChart({
             other,
             fill,
             value: valueText(laid.value),
-            name: formatLabel(labels.sankeyNode, {
-                label: name,
-                in: valueText(laid.in),
-                out: valueText(laid.out),
-            }),
+            // A source names no flow in, a sink none out.
+            name:
+                nodeTemplate === null
+                    ? name
+                    : formatLabel(nodeTemplate, {
+                          label: name,
+                          in: valueText(laid.in),
+                          out: valueText(laid.out),
+                      }),
             status: formatLabel(labels.sankeyStatus, { label: name, flows: said.join('; ') }),
             rows,
             start,

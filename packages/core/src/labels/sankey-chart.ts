@@ -23,6 +23,8 @@ const sankeyChart = {
     chartOther,
     statTileRetry,
     sankeyNode: '{label}: {in} in, {out} out',
+    sankeyNodeIn: '{label}: {in} in',
+    sankeyNodeOut: '{label}: {out} out',
     sankeyFrom: 'From {label}',
     sankeyTo: 'To {label}',
     sankeyLoop: 'A link that loops back is left out',
@@ -34,7 +36,7 @@ const sankeyChart = {
     sankeyLinkFrom: 'From',
     sankeyLinkTo: 'To',
     sankeyLinkValue: 'Value',
-    sankeyOtherNode: '{other}: {label}',
+    sankeyOtherNode: '{label} ({other})',
 } satisfies Partial<UiLabels>;
 
 /** The labels the sankey family reads, with their English defaults. */

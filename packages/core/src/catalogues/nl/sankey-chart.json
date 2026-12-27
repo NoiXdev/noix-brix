@@ -7,6 +7,8 @@
   "chartLoading": "Grafiek wordt geladen",
   "chartTableCaption": "{label}: de gegevens",
   "sankeyNode": "{label}: {in} in, {out} uit",
+  "sankeyNodeIn": "{label}: {in} in",
+  "sankeyNodeOut": "{label}: {out} uit",
   "sankeyFrom": "Van {label}",
   "sankeyTo": "Naar {label}",
   "sankeyLoop": "Een koppeling die terugloopt is weggelaten",
@@ -18,6 +20,6 @@
   "sankeyLinkFrom": "Van",
   "sankeyLinkTo": "Naar",
   "sankeyLinkValue": "Waarde",
-  "sankeyOtherNode": "{other}: {label}",
+  "sankeyOtherNode": "{label} ({other})",
   "statTileRetry": "Opnieuw proberen"
 }

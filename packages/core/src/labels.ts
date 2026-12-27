@@ -448,8 +448,12 @@ export interface UiLabels {
     heatmapDate: string;
     /** The heatmaps' value: their readout's row and a calendar table's value column. */
     heatmapValue: string;
-    /** A sankey node as it is read; `{label}`, `{in}` and `{out}` (its flows, formatted). */
+    /** A sankey node with flow in and out, as it is read; `{label}`, `{in}` and `{out}` (formatted). */
     sankeyNode: string;
+    /** A sankey node with flow in only (a sink), as it is read; `{label}` and `{in}` (formatted). */
+    sankeyNodeIn: string;
+    /** A sankey node with flow out only (a source), as it is read; `{label}` and `{out}` (formatted). */
+    sankeyNodeOut: string;
     /** A row of a sankey node's readout for a link into it; `{label}`, the node at its other end. */
     sankeyFrom: string;
     /** A row of a sankey node's readout for a link out of it; `{label}`, the node at its other end. */

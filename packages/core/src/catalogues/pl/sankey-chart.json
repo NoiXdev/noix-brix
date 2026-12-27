@@ -7,6 +7,8 @@
   "chartLoading": "Wczytywanie wykresu",
   "chartTableCaption": "{label}: dane",
   "sankeyNode": "{label}: wpływ {in}, wypływ {out}",
+  "sankeyNodeIn": "{label}: wpływ {in}",
+  "sankeyNodeOut": "{label}: wypływ {out}",
   "sankeyFrom": "Od {label}",
   "sankeyTo": "Do {label}",
   "sankeyLoop": "Połączenie, które wraca, zostało pominięte",
@@ -18,6 +20,6 @@
   "sankeyLinkFrom": "Od",
   "sankeyLinkTo": "Do",
   "sankeyLinkValue": "Wartość",
-  "sankeyOtherNode": "{other}: {label}",
+  "sankeyOtherNode": "{label} ({other})",
   "statTileRetry": "Spróbuj ponownie"
 }

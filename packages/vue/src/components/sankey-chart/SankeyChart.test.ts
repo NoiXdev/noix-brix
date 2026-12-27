@@ -96,15 +96,19 @@ describe('SankeyChart', () => {
         expect(rings).toHaveLength(3);
         expect(rings[0]!.classes()).toEqual(SANKEY_OTHER.split(' '));
         // Its bar, its readout, the flows of its neighbours and the table say what Other holds.
-        const returned = byLabel(wrapper, 'Other: Returned');
-        expect(returned.attributes('aria-label')).toBe('Other: Returned: 30 in, 0 out');
+        const returned = byLabel(wrapper, 'Returned (Other)');
+        // A sink names no flow out, and the name holds one colon.
+        expect(returned.attributes('aria-label')).toBe('Returned (Other): 30 in');
+        expect(byLabel(wrapper, "Customer's own (Other)").attributes('aria-label')).toBe(
+            "Customer's own (Other): 20 out",
+        );
         await returned.trigger('pointerenter');
         expect(wrapper.get('[data-slot="sankey-chart-readout"]').text()).toContain(
-            'Other: Returned',
+            'Returned (Other)',
         );
         const cells = wrapper.findAll('td').map((cell) => cell.text());
-        expect(cells).toContain('Other: Returned');
-        expect(cells).toContain("Other: Customer's own");
+        expect(cells).toContain('Returned (Other)');
+        expect(cells).toContain("Customer's own (Other)");
         wrapper.unmount();
     });
 
@@ -228,6 +232,11 @@ describe('SankeyChart', () => {
         expect(byLabel(wrapper, 'Fitted to a bike').attributes('aria-label')).toBe(
             'Fitted to a bike: 150 parts in, 150 parts out',
         );
+        // A source names only its flow out, a sink only its flow in.
+        expect(byLabel(wrapper, 'Wholesaler').attributes('aria-label')).toBe(
+            'Wholesaler: 120 parts out',
+        );
+        expect(byLabel(wrapper, 'Billed').attributes('aria-label')).toBe('Billed: 128 parts in');
         const root = wrapper.get('[data-slot="sankey-chart"]');
         expect(root.attributes('role')).toBe('group');
         expect(root.attributes('aria-label')).toBe('Where the parts went');

@@ -613,6 +613,7 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
     <div class="cols">
       <div class="vr full"><p class="st">K-2 A · where the parts went, Fitted to a bike focused, its links lit</p><div data-draw="sankey" data-o='{"focus":[1,0]}'></div></div>
       <div class="vr full"><p class="st">at rest</p><div data-draw="sankey"></div></div>
+      <div class="vr full" data-new><p class="st">changed 2026-12-27 (the coordinator's wording, the owner's to overturn) · Returned folded into Other and focused: a folded node is named "{label} (Other)", and a node's name says only the sides that carry flow (its accessible names below the drawing)</p><div data-draw="sankey" data-o='{"focus":[2,2],"fold":[2,2],"ro":{"x":300,"y":170,"h":"Returned (Other) · 30 parts","rows":[{"l":"From Kept as spares","v":"30"}]},"names":["Returned (Other): 30 in","Wholesaler: 120 out","Billed: 128 in","Fitted to a bike: 150 in, 150 out"]}'></div></div>
     </div>
   </div>
   <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
@@ -1319,11 +1320,13 @@ type GraphChange =
     cols.forEach(function(c,ci){c.forEach(function(n,ni){var p=pos[ci+'-'+ni];
       var foc=o.focus&&o.focus[0]===ci&&o.focus[1]===ni;
       if(foc)out.push('<rect x="'+(p.x-3)+'" y="'+f1(p.y-3)+'" width="'+(nw+6)+'" height="'+f1(p.h+6)+'" rx="4" fill="none" stroke="var(--ring)" stroke-width="2" data-new/>');
-      out.push('<rect x="'+p.x+'" y="'+f1(p.y)+'" width="'+nw+'" height="'+f1(p.h)+'" rx="2" fill="'+SER(ci===2?ni+5:(ci===1?3+ni:ni))+'" data-new/>');
+      var folded=o.fold&&o.fold[0]===ci&&o.fold[1]===ni; // 2026-12-27: a folded node is "{label} (Other)"
+      out.push('<rect x="'+p.x+'" y="'+f1(p.y)+'" width="'+nw+'" height="'+f1(p.h)+'" rx="2" fill="'+(folded?'url(#'+hid+')':SER(ci===2?ni+5:(ci===1?3+ni:ni)))+'" data-new/>');
       var left=ci===2,tx=left?p.x-6:p.x+nw+6,an=left?'end':'start';
-      out.push('<text x="'+tx+'" y="'+f1(p.y+p.h/2-1)+'" text-anchor="'+an+'" class="lbl">'+esc(n[0])+'</text><text x="'+tx+'" y="'+f1(p.y+p.h/2+12)+'" text-anchor="'+an+'" class="val">'+n[1]+' parts</text>');
+      out.push('<text x="'+tx+'" y="'+f1(p.y+p.h/2-1)+'" text-anchor="'+an+'" class="lbl"'+(folded?' data-new':'')+'>'+esc(folded?n[0]+' (Other)':n[0])+'</text><text x="'+tx+'" y="'+f1(p.y+p.h/2+12)+'" text-anchor="'+an+'" class="val">'+n[1]+' parts</text>');
     })});
     var svg='<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" class="plot" aria-hidden="true"><defs>'+hatch(hid)+'</defs>'+out.join('')+'</svg>';
+    if(o.ro)return boxWrap(head('Where the parts went','December · 180 parts')+'<div style="position:relative">'+svg+readout(o.ro.x,o.ro.y,o.ro.h,o.ro.rows)+'</div>'+(o.names?'<p class="st" data-new>'+o.names.map(esc).join(' · ')+'</p>':''),{w:o.w});
     var ro=o.focus?readout(300,130,'Fitted to a bike · 150 parts',[{l:'From Wholesaler',v:'100'},{l:'From Second-hand',v:'30'},{l:'From Customer\'s own',v:'20'},{l:'To Billed',v:'128'},{l:'To Under warranty',v:'22'}]):'';
     return boxWrap(head('Where the parts went','December · 180 parts')+'<div style="position:relative">'+svg+ro+'</div>',{w:o.w});
   }

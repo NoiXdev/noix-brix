@@ -203,6 +203,20 @@ function valueText(value: number): string {
         : createNumberFormat(locale.value).format(value);
 }
 
+/** A node's name with the sides that carry flow: a source names no flow in, a sink none out. */
+function nodeName(label: string, flowIn: number, flowOut: number): string {
+    const template =
+        flowIn > 0 && flowOut > 0
+            ? labels.value.sankeyNode
+            : flowIn > 0
+              ? labels.value.sankeyNodeIn
+              : flowOut > 0
+                ? labels.value.sankeyNodeOut
+                : null;
+    if (template === null) return label;
+    return formatLabel(template, { label, in: valueText(flowIn), out: valueText(flowOut) });
+}
+
 const marks = computed(() => {
     const { nodes, links, columns, width: wide, height: tall } = layout.value;
     const last = columns.length - 1;
@@ -210,8 +224,8 @@ const marks = computed(() => {
     const nameOf = (laid: (typeof nodes)[number]): string =>
         laid.colour === 'other'
             ? formatLabel(labels.value.sankeyOtherNode, {
-                  other: labels.value.chartOther,
                   label: laid.node.label,
+                  other: labels.value.chartOther,
               })
             : laid.node.label;
     const named = sankeyNamed(layout.value, narrow.value ? NAME_SPACE_NARROW : NAME_SPACE);
@@ -281,11 +295,7 @@ const marks = computed(() => {
             other,
             fill,
             value: valueText(laid.value),
-            name: formatLabel(labels.value.sankeyNode, {
-                label,
-                in: valueText(laid.in),
-                out: valueText(laid.out),
-            }),
+            name: nodeName(label, laid.in, laid.out),
             status: formatLabel(labels.value.sankeyStatus, { label, flows: said.join('; ') }),
             rows,
             start,

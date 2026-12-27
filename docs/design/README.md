@@ -12163,8 +12163,10 @@ shown; where it left a choice, or a look it does not draw, this is what was done
   custom property) replaces its colour. A group's `label` is read nowhere yet: the page draws no
   legend.
 - **"Other" says what it holds**, as X-2 A asks of the readout and the table: a folded node is
-  named "Other: {label}" (`sankeyOtherNode` over `chartOther`) by its bar, the readout, the status
-  line, its neighbours' flows and the table's cells.
+  named "{label} (Other)" (`sankeyOtherNode` over `chartOther`) by its bar, the readout, the
+  status line, its neighbours' flows and the table's cells. It read "Other: {label}" until
+  2026-12-27, which a node's name doubled into "Other: Returned: …"; the new wording is the
+  coordinator's call, not the owner's (below), and is the owner's to overturn.
 - **A pointer's target is a hit area, not the bar.** Under each bar lies a transparent rect
   (`SANKEY_HIT`) 24px wide and tall (core's `SANKEY_HIT_MIN`, X-12), cut halfway to the nodes
   above and below it, which takes the pointer's hover and press only; the bar keeps the tab stop,
@@ -12197,13 +12199,15 @@ shown; where it left a choice, or a look it does not draw, this is what was done
 - **The breakpoints are the family's own.** "A phone" is 480px, where the values leave the bars;
   360px, where the table is the chart, is the page's. The loading look is three columns of
   `--muted` bars, the kind's own shape (X-9 A).
-- **Eight label keys the page does not name**: the status line and its parts (`sankeyStatus`,
+- **Ten label keys the page does not name**: the status line and its parts (`sankeyStatus`,
   `sankeyFlowIn`, `sankeyFlowOut`, `sankeyFlowLink`), the table's three heads (`sankeyLinkFrom`,
-  `sankeyLinkTo`, `sankeyLinkValue`) and a folded node's name (`sankeyOtherNode`), in all six
-  catalogues.
-- **A source and a sink name a zero side**: a node's name is the page's "{label}: {in} in, {out}
-  out", so a source reads "Wholesaler: 0 in, 120 out"; the status line names only the sides that
-  carry flow. Naming only those sides in the bar's name too is the owner's wording call.
+  `sankeyLinkTo`, `sankeyLinkValue`), a folded node's name (`sankeyOtherNode`) and the names of a
+  sink and a source (`sankeyNodeIn`, `sankeyNodeOut`), in all six catalogues.
+- **A node's name says only the sides that carry flow** (2026-12-27, the coordinator's wording
+  call where this record left it to the owner, and the owner's to overturn): a
+  node with flow both ways is the page's "{label}: {in} in, {out} out", a sink "{label}: {in} in"
+  (`sankeyNodeIn`, "Billed: 128 in") and a source "{label}: {out} out" (`sankeyNodeOut`,
+  "Wholesaler: 120 out"), as the status line already did; it named a zero side before.
 
 ### Stage 25, N: the network graph, editing (25h), as built (2026-12-27)
 
