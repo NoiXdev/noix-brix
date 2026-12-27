@@ -57,6 +57,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-26-availability-press.html`                                   | block press in the availability grid's day columns and phone bars, coloured titles: approved 2026-12-25 | —    |
 | `stage-27-stat-tile-edge.html`                                       | an accent edge on the stat tile's start side in a state tone (#228): approved 2026-12-26                | —    |
 | `slider-number-field.html`                                           | a number field beside the slider's track for an exact value (#242): approved 2026-12-27                 | —    |
+| `issues-256-258.html`                                                | a short block's title (#256) and a long timeline row label (#258): approved 2026-12-27                  | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                               | —    |
@@ -12821,3 +12822,13 @@ ninety-third and ninety-fourth of `indicators`). The number field is a row of
 examples are unchanged, because they set no optional prop. Not seen in a browser: the field's
 width in each theme's type, its focus ring beside a focused thumb, the touch row, and a screen
 reader's reading of the field with its unit.
+
+## A short block's title and a long row label (`issues-256-258.html`, 2026-12-27)
+
+**Status: approved on 2026-12-27.** The owner took every recommendation on the page. For #256,
+`AvailabilityGrid` prints a block's title from 28px of text room (A-2 A) and takes
+`hourWidth` (A-3 A), both at once (A-1 C); `TimelineRows` does not take the prop in this change
+(A-4 A). For #258, `TimelineRows` shows a cut label whole in a tooltip (B-2 A) and, below
+`compactBelow`, draws the label as a wrapping line above its row (B-1 A and C, B-3 A to B-6 A);
+it takes no `labelWidth` and no opt-in wrap (B-7 A). Every pairing either change draws is an
+entry already, so no contract entry arrives.

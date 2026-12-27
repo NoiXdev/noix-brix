@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — a short block's title, a long row label</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Drawn for the owner's approval before any code was written (issues #256
+   and #258), and approved on 2026-12-27 with every recommendation.
+
+   #256: AvailabilityGrid prints a block's title only from 64px of block width
+   (AvailabilityGrid.vue, the `>= 64` test around line 2322), and the hour is
+   56px for one day and 40px for several (`timelineWidth`, around line 380).
+   #258: TimelineRows draws its row labels in a fixed 160px column
+   (TIMELINE_ROWS_LABEL, `w-40`) and truncates them, with no tooltip.
+
+   Every colour is a role. The parts are restated from their class strings:
+   availability-grid/availabilityGridClasses.ts (AVAILABILITY_BOX,
+   AVAILABILITY_SCROLL, AVAILABILITY_HEAD, AVAILABILITY_HEAD_NAME,
+   AVAILABILITY_ROW, AVAILABILITY_NAME, AVAILABILITY_NAME_TEXT,
+   AVAILABILITY_NAME_SECONDARY, AVAILABILITY_CELL, AVAILABILITY_TIMELINE,
+   AVAILABILITY_HOUR_LABEL, AVAILABILITY_DAY_LABEL, AVAILABILITY_BLOCK,
+   AVAILABILITY_BLOCK_TITLE, AVAILABILITY_BLOCK_GLYPH,
+   AVAILABILITY_BLOCK_TENTATIVE, the INK map and `stateToneDotClasses`);
+   timeline-rows/timelineRowsClasses.ts (TIMELINE_ROWS_BOX, _SCROLL, _CONTENT,
+   _HEAD, _HEAD_LABEL, _ROW, _LABEL, _LABEL_TEXT, _LABEL_SECONDARY,
+   _HOUR_LABEL, _HOUR_LINE, _CLOSED, _BLOCK, _BLOCK_TITLE, _BLOCK_TIME, _EDGE,
+   `stateToneClasses`); and tooltip/Tooltip.vue (TIP).
+
+   The shipped themes bind no info role, so `--info` is read through the
+   wiring's fallback, `var(--info, var(--primary))`, as the application does.
+   Each states pane is drawn twice: once in light, and once in a pane that
+   carries the theme and the `dark` class itself, filled from the light pane
+   by the script. Parts that are NEW carry `data-new`, outlined by the review
+   bar.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.ns code,table.ch code,.lede code,.st code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes and option cards ------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr));gap:24px 28px}
+.opt{min-width:0;display:grid;gap:10px;align-content:start}
+.opt>h3{font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.opt>h3 .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted-foreground);font-weight:600}
+.opt>p{font-size:13px;color:var(--muted-foreground)}
+.opt>p b{color:var(--foreground)}
+.opt .cost{font-size:12.5px;color:var(--foreground)}
+.opt .cost::before{content:"What it costs: ";font-weight:700}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:4px 0 2px}
+
+/* ---- AvailabilityGrid, restated ------------------------------------------------ */
+.ag{overflow:hidden;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12px}
+.ag-scroll{overflow-x:auto;padding:4px 0}
+.ag-content{position:relative;width:max-content;min-width:100%}
+.ag-head{display:flex;height:44px;border-bottom:1px solid var(--border)}
+.ag-head.several{height:56px}
+.ag-headname{position:sticky;inset-inline-start:0;z-index:10;display:flex;align-items:flex-end;width:220px;flex:none;border-inline-end:1px solid var(--border);background:var(--card);padding:0 12px 6px;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.ag-row{display:flex;height:48px;border-bottom:1px solid var(--border)}
+.ag-row:last-child{border-bottom:0}
+.ag-name{position:sticky;inset-inline-start:0;z-index:10;display:flex;align-items:center;gap:10px;width:220px;flex:none;border-inline-end:1px solid var(--border);background:var(--card);padding:0 12px}
+.ag-lines{display:grid;min-width:0}
+.ag-nt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:var(--foreground)}
+.ag-ns{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:var(--muted-foreground)}
+.ag-cell{position:relative;isolation:isolate;flex:none;padding:0 18px}
+.ag-tl{position:relative;height:100%;background:repeating-linear-gradient(to right,var(--border) 0 1px,transparent 1px var(--hw,56px))}
+.ag-hl{pointer-events:none;position:absolute;top:4px;padding-inline-start:4px;font-size:10.5px;line-height:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.ag-hl.under{top:18px}
+.ag-dl{pointer-events:none;position:absolute;top:0;padding:3px 6px 0;font-size:11.5px;line-height:14px;font-weight:700;white-space:nowrap;color:var(--foreground)}
+.ag-off{pointer-events:none;position:absolute;top:0;bottom:0;background:var(--muted)}
+.ag-b{position:absolute;top:8px;bottom:8px;display:flex;min-width:0;align-items:center;gap:5px;overflow:hidden;border-radius:5px;padding:0 6px;font-size:11.5px;line-height:15px;font-weight:600;white-space:nowrap}
+.ag-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-g{width:12px;height:12px;flex:none}
+.ag-b.neutral{background:var(--muted-foreground);color:var(--card)}
+.ag-b.info{background:var(--info,var(--primary));color:var(--info-foreground,var(--primary-foreground))}
+.ag-b.success{background:var(--success);color:var(--success-foreground)}
+.ag-b.warning{background:var(--warning);color:var(--warning-foreground)}
+.ag-b.danger{background:var(--destructive);color:var(--destructive-foreground,var(--background))}
+.ag-b.tentative{border:1.5px dashed var(--muted-foreground);background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--muted-foreground) 35%,transparent) 0 3px,transparent 3px 7px);color:var(--foreground)}
+.ag-b.foc{z-index:10;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* Tooltip.vue, TIP */
+.tip{position:absolute;z-index:60;width:max-content;max-width:240px;border-radius:6px;background:var(--foreground);color:var(--background);padding:5px 9px;font-size:12px;line-height:1.35;font-weight:500;overflow-wrap:break-word;pointer-events:none}
+.tip::after{content:"";position:absolute;left:14px;bottom:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--foreground)}
+
+/* ---- TimelineRows, restated ------------------------------------------------------ */
+.tr{overflow:hidden;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12px}
+.tr-scroll{overflow-x:auto}
+.tr-content{min-width:640px}
+.tr-head{display:flex;height:28px;border-bottom:1px solid var(--border)}
+.tr-corner{width:var(--lw,160px);flex:none;border-inline-end:1px solid var(--border)}
+.tr-haxis{position:relative;flex:1}
+.tr-row{display:flex;border-bottom:1px solid var(--border)}
+.tr-row:last-child{border-bottom:0}
+.tr-label{display:grid;align-content:center;width:var(--lw,160px);flex:none;border-inline-end:1px solid var(--border);padding:8px 12px;position:relative}
+.tr-lt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:var(--foreground)}
+.tr-ls{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.tr-row.wrap .tr-lt{white-space:normal;overflow-wrap:break-word}
+.tr-axis{position:relative;flex:1}
+.tr-hl{pointer-events:none;position:absolute;top:4px;padding-inline-start:4px;font-size:10.5px;line-height:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.tr-line{pointer-events:none;position:absolute;top:0;bottom:0;width:1px;background:var(--border)}
+.tr-closed{pointer-events:none;position:absolute;top:0;bottom:0;background:var(--muted)}
+.tr-closed.before{border-inline-end:1px solid var(--muted-foreground)}
+.tr-closed.after{border-inline-start:1px solid var(--muted-foreground)}
+.tr-b{position:absolute;height:36px;display:grid;align-content:start;gap:1px;overflow:hidden;border-radius:5px;padding:3px 6px 3px 3px;text-align:start;font-size:11.5px;line-height:15px;border-inline-start:3px solid var(--edge)}
+.tr-bt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.tr-bm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tr-b.neutral{background:var(--muted);color:var(--foreground);--edge:var(--muted-foreground)}
+.tr-b.info{background:color-mix(in oklab,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash));--edge:var(--info,var(--primary))}
+.tr-b.success{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash);--edge:var(--success)}
+.tr-b.warning{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);--edge:var(--warning)}
+.tr-b.danger{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash);--edge:var(--destructive)}
+/* NEW, #258 C: the label as a line above its row (proposed TIMELINE_ROWS_LABEL_ABOVE) */
+.tr.above .tr-corner{display:none}
+.tr.above .tr-content{min-width:max(100%,var(--axis-min,480px))}
+.tr.above .tr-row{flex-direction:column}
+.tr-above{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;padding:8px 12px 2px}
+.tr-above .tr-lt{white-space:normal;overflow:visible;overflow-wrap:break-word}
+.tr-above .tr-ls{overflow:visible}
+
+/* a 375px phone */
+.phone{width:375px;max-width:100%;padding:16px;box-shadow:0 0 0 1px var(--border);border-radius:24px;background:var(--background)}
+.phone .cap{margin:0 0 10px;font-size:11px;color:var(--muted-foreground)}
+.measure{font-size:11px;color:var(--muted-foreground);margin-top:6px;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body class="mark">
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>A short block's title, and a long row label</h1>
+<p class="lede"><b>APPROVED by the owner on 2026-12-27, with every recommendation</b>: for #256, A-1 C with A-2 A, A-3 A and A-4 A; for #258, B-1 A and C with B-2 A to B-6 A, and B-7 A (no <code>labelWidth</code>, no wrap). The cards and tags below still read as the page was drawn. Two issues, one page. <b>#256</b>: <code>AvailabilityGrid</code> prints a block's title only once the block is 64px wide, and an hour is a fixed 56px for one day and 40px for several, so a one-hour booking shows no name in either view, and a booking of an hour and a half shows none over several days. <b>#258</b>: <code>TimelineRows</code> draws its row labels in a fixed 160px column and cuts a long one short, with no tooltip and no wrap; the row's accessible name stays whole. On a phone, that column takes 161px of the box. Each choice below is numbered, the recommended option first.</p>
+<p class="lede">The examples come from the bicycle workshop: the truing stand and a mechanic's day, bookings such as "Brake bleed – R. Okafor", and benches such as "Wheel truing and spoke tension bench, back workshop". Figures are in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), computed with <code>packages/tokens/src/contrast.ts</code> over the shipped theme files. Character counts are measured with the system's text engine in Figtree SemiBold at 11.5px, the block's font in kingfisher and noix; graphite draws the system font, which differs by about one character. The page draws the blocks with the real truncation, so what you see in a browser is the measurement too.</p>
+<p class="toc"><a class="lk" href="#s256">#256 Block titles</a><a class="lk" href="#f256">#256 Figures</a><a class="lk" href="#d256">#256 Decisions</a><a class="lk" href="#s258">#258 Row labels</a><a class="lk" href="#p258">#258 On a phone</a><a class="lk" href="#d258">#258 Decisions</a><a class="lk" href="#contrast">Contrast</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= #256 ======================= -->
+<section class="sec" id="s256">
+  <header>
+    <p class="n">AvailabilityGrid · a block's title below 64px (#256)</p>
+    <h2>The day view (56px an hour) and the week view (40px an hour), four ways</h2>
+    <p>Each card draws one stand and one mechanic from 08:00 to 14:00: a one-hour booking, one of an hour and a half, one of 30 minutes and one of 15, an out-of-office hour with its clock glyph, a free-text "Busy", a tentative hour and a danger block. The week view is a slice of its Monday. A block's text room is its width less its 6px padding on each side, and less 17px more (the 12px glyph and the 5px gap) where it carries the out-of-office glyph. <b>A</b> lowers the rule to 28px of text room, so a 40px block (57px with the glyph) prints its title cut with an ellipsis. <b>B</b> adds <code>hourWidth</code> and keeps the 64px rule. <b>C</b> does both. The options are drawn side by side; the light pane is repeated in dark below it.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts" data-ag-opts></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <div class="pane" data-pane="light">
+    <p class="pl">A very short block, light</p>
+    <div class="opts" data-ag-short></div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<section class="sec" id="f256">
+  <header>
+    <p class="n">AvailabilityGrid · figures</p>
+    <h2>How much of a title each width prints</h2>
+    <p>The title "Brake bleed – R. Okafor" is 121.6px wide in Figtree SemiBold 11.5px, the ellipsis 7.7px, an average lower-case letter 6.0px. "Busy", the word a block without a title prints, is 25.3px, which is why the floor A proposes is 28px of room: it is the narrowest width at which the default word prints whole, and three letters and an ellipsis of a name fit.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Length</th><th>Day view, 56px/h: block, room</th><th>Today</th><th>A (28px room)</th><th>Week view, 40px/h: block, room</th><th>Today</th><th>A (28px room)</th></tr></thead>
+    <tbody>
+      <tr><td>1 h</td><td class="fig">56px, 44px</td><td>nothing</td><td>"Brake …" (5 letters)</td><td class="fig">40px, 28px</td><td>nothing</td><td>"Bra…" (3); "Busy" whole</td></tr>
+      <tr><td>1.5 h</td><td class="fig">84px, 72px</td><td>"Brake bleed …" (11)</td><td>"Brake bleed …" (11)</td><td class="fig">60px, 48px</td><td>nothing</td><td>"Brake b…" (7)</td></tr>
+      <tr><td>1 h, out of office</td><td class="fig">56px, 27px</td><td>the glyph</td><td>the glyph (27 &lt; 28)</td><td class="fig">40px, 11px</td><td>the glyph</td><td>the glyph</td></tr>
+      <tr><td>30 min</td><td class="fig">28px, 16px</td><td>nothing</td><td>nothing (it would be "B…")</td><td class="fig">20px, 8px</td><td>nothing</td><td>nothing</td></tr>
+      <tr><td>15 min</td><td class="fig">14px, 2px</td><td>nothing</td><td>nothing</td><td class="fig">10px, 0px</td><td>nothing</td><td>nothing</td></tr>
+    </tbody>
+  </table>
+  <table class="ch">
+    <thead><tr><th>Length</th><th>B, <code>hourWidth</code> 96, the 64px rule: block, room</th><th>B prints</th><th>C, <code>hourWidth</code> 72 with the floor: block, room</th><th>C prints</th></tr></thead>
+    <tbody>
+      <tr><td>1 h</td><td class="fig">96px, 84px</td><td>"Brake bleed – …" (13)</td><td class="fig">72px, 60px</td><td>"Brake ble…" (9)</td></tr>
+      <tr><td>1.5 h</td><td class="fig">144px, 132px</td><td>"Brake bleed – R. Okafor", whole</td><td class="fig">108px, 96px</td><td>"Brake bleed – R. …" (16)</td></tr>
+      <tr><td>1 h, out of office</td><td class="fig">96px, 67px</td><td>"Out of offi…"</td><td class="fig">72px, 43px</td><td>"Out of…"</td></tr>
+      <tr><td>30 min</td><td class="fig">48px, 36px</td><td>nothing (48 &lt; 64)</td><td class="fig">36px, 24px</td><td>nothing (24 &lt; 28)</td></tr>
+      <tr><td>15 min</td><td class="fig">24px, 12px</td><td>nothing</td><td class="fig">18px, 6px</td><td>nothing</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The honest reading.</b> A alone brings a name to the day view's hour ("Brake …") and to the week view's hour and a half ("Brake b…"), and a whole "Busy" at 40px. At the week view's hour it shows three letters, which names nobody; that case needs room, which only B gives. B alone leaves every block under 64px as blank as today, at whatever width the caller picks. <b>Contrast does not change</b> under any option: the title and its ellipsis are the block's own ink on its own fill, the gated pairs listed under <a class="lk" href="#contrast">Contrast</a>. Below the floor nothing is printed, and the block keeps its tooltip (the title and the time) and, where it is pressable, its accessible name, as today.</p>
+</section>
+
+<section class="sec" id="d256">
+  <header>
+    <p class="n">AvailabilityGrid · open choices</p>
+    <h2>What the owner decides for #256</h2>
+    <p>Each with the recommendation first.</p>
+  </header>
+  <ol class="dec">
+    <li><b>A-1, what changes.</b> <span class="prop rec">recommended</span> C, both: the lower floor (A-2) for every grid, and <code>hourWidth</code> (A-3) for a caller whose readers need whole names. The floor makes the shipped widths useful without any prop, and the prop is the one way to fit a name into an hour of the week view. The other ways are A, the floor alone, which leaves the week view's hour at three letters; and B, the prop alone, which leaves every grid that does not set it as blank as today.</li>
+    <li><b>A-2, the floor.</b> <span class="prop rec">recommended</span> A, 28px of text room: the block's width less 12px of padding, less 17px more with the out-of-office glyph. A 40px block prints its title, a 57px one with the glyph. It is the narrowest room at which "Busy" prints whole and a name shows three letters and an ellipsis. The other ways are B, 20px of room (a 32px block), which prints one or two letters ("Br…"), a mark that reads as noise; and C, a caller-set threshold (the issue's third ask), a prop that only moves this number, which A-2 A and <code>hourWidth</code> make unneeded.</li>
+    <li><b>A-3, the prop's shape.</b> <span class="prop rec">recommended</span> A, <code>hourWidth?: number</code>, px per hour on the full layout's hours, the same for one day and for several; unset, today's 56 and 40. It is clamped to at least 24. The phone's bars and the day columns (<code>scale="days"</code>) keep their own widths and ignore it. The other ways are B, <code>{ one, several }</code>, two numbers for a reason no caller has given; and C, <code>'fit'</code>, the hours stretched to the box's width, measured from the container, which needs a ResizeObserver, a server width and a floor of its own, and can come later without changing A.</li>
+    <li><b>A-4, the timeline rows over several days.</b> <span class="prop rec">recommended</span> A, not in this change. <code>TimelineRows</code> restates the grid's 40 and 56 (<code>TIMELINE_ROWS_HOUR_DAYS</code>, <code>TIMELINE_ROWS_HOUR_DAY</code>) and a block there always prints its title, so it has no 64px rule to lower. The same prop there is a follow-up issue if a caller asks for it. The other way is B, the same prop on both families in one change.</li>
+  </ol>
+  <p class="ns"><b>What it costs, in sum.</b> A: one comparison, the <code>&gt;= 64</code> test, in both packages, and a test in each; <b>no new class string</b>, because <code>AVAILABILITY_BLOCK_TITLE</code> is already <code>min-w-0 truncate</code>. B: a prop in both packages, with its docblock, <code>pnpm api</code>, and tests. <code>timelineWidth</code> feeds the head's hour labels and day names, the range's bands, the range handles' pointer and key maths (minutes per px), the now line, the scroll padding's 18px ends (unchanged) and the hour lines' <code>--brix-availability-hour</code>; all of them read the one computed value today, so the prop changes one line, and the tests have to cover the handles at a width other than 56 and 40. The playgrounds' availability page gains an "Hour width" demonstration. No contract entry arrives.</p>
+</section>
+
+<!-- ======================= #258 ======================= -->
+<section class="sec" id="s258">
+  <header>
+    <p class="n">TimelineRows · a long row label (#258)</p>
+    <h2>On a desktop: today, a tooltip, a width, a wrap</h2>
+    <p>Three benches open from 08:00 to 18:00, the first with a long name. The label column is 160px with 12px padding each side, so 136px of room; "Wheel truing and spoke tension bench, back workshop" is 321.6px in Figtree SemiBold 13px and shows about its first 20 letters. <b>A</b> adds the tree navigation's full-name tooltip: the name stays the row's accessible name, as today, and a tooltip shows it whole while it is cut, measured on hover (<code>scrollWidth &gt; clientWidth</code>, as <code>TreeNav</code>'s <code>measure</code> does). <b>B</b> lets the caller widen the column. <b>D</b> lets the label wrap. <b>C</b>, the label above its row, is for a phone and is drawn below.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts" data-tr-opts></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<section class="sec" id="p258">
+  <header>
+    <p class="n">TimelineRows · on a 375px phone</p>
+    <h2>The label beside the row, or as a line above it</h2>
+    <p>A phone 375px wide with 16px of margin gives the box 343px. <b>Today</b> the content is at least 640px (<code>TIMELINE_ROWS_CONTENT</code>) and scrolls sideways, and the label column is not sticky in this form, so it scrolls away with the axis. Beside it, 182px of the axis is in view (343 less the 160px column and its 1px rule), little more than an hour of a three-hour morning drawn at 160px an hour. <b>C</b> draws the label as a full-width line above its row below <code>compactBelow</code>, and the axis takes the box's whole width: <b>161px more axis</b>, 343px instead of 182px, so the three hours from 09:00 to 12:00 are all in view at 114px an hour. The content's minimum becomes the axis's own: 40px an hour, the grid's several-days width, or the box, whichever is wider, so a twelve-hour row still scrolls at 40px an hour and shows about eight and a half hours at once.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts" data-tr-phone></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <p class="ns"><b>Keyboard order.</b> Unchanged. The label already comes before the axis in the document, and it is no tab stop; C changes the layout, not the order. The blocks stay one roving tab stop. <b>The row's accessible name.</b> Unchanged: the row is still a <code>role="group"</code> named by <code>aria-labelledby</code> the label's span and its second line's span, with the same ids. <b>Density.</b> Each row grows by its label line: 8px above, one 18px line, 2px below, 28px in all, the head's own height (<code>TIMELINE_ROWS_HEAD</code>, <code>h-7</code>); a label that wraps adds 18px a line. The head's empty corner is not drawn, so the hour labels start at the box's edge. <b>Reused.</b> <code>TIMELINE_ROWS_LABEL_TEXT</code> and <code>TIMELINE_ROWS_LABEL_SECONDARY</code> with their inks, the row's <code>border-b border-border</code>, and the availability grid's <code>layout</code> and <code>compactBelow</code> props with <code>useBreakpoint</code> (wide on the server and the first frame). <b>New.</b> One string, <code>TIMELINE_ROWS_LABEL_ABOVE</code> (<code>flex flex-wrap items-baseline gap-x-2 px-3 pt-2 pb-0.5</code>), and the label's <code>truncate</code> traded for <code>break-words</code> in it.</p>
+</section>
+
+<section class="sec" id="d258">
+  <header>
+    <p class="n">TimelineRows · open choices</p>
+    <h2>What the owner decides for #258</h2>
+    <p>Each with the recommendation first.</p>
+  </header>
+  <ol class="dec">
+    <li><b>B-1, what changes.</b> <span class="prop rec">recommended</span> A and C: the full-name tooltip at every width, and the label above its row on a phone. The tooltip alone does not reach a phone, which has no hover, nor a keyboard, because the label is no stop; C is what gives a phone both the name and the axis. The other ways are A alone; B, a caller-set <code>labelWidth</code>; D, an opt-in wrap; or any of them with C.</li>
+    <li><b>B-2, the tooltip.</b> <span class="prop rec">recommended</span> A, <code>TreeNav</code>'s precedent: the label's span is the trigger, and the tooltip (<code>Tooltip</code>'s TIP, <code>--background</code> on <code>--foreground</code>) opens on hover only while the label is cut, measured as the pointer enters, so a short name never shows a tooltip that repeats it. It has no keyboard trigger, because the labels are no tab stops; a screen reader already hears the whole name in the row's name. The other way is B, the label made a tab stop so focus opens the tooltip, which puts one extra stop per row before the blocks' roving stop.</li>
+    <li><b>B-3, when the label goes above.</b> <span class="prop rec">recommended</span> A, the grid's two props: <code>layout?: 'auto' | 'full' | 'compact'</code>, <code>'auto'</code> by default, and <code>compactBelow</code>, <code>'sm'</code> (640px) by default, so a phone gets it without a prop. It is a visible change for callers on a phone today, in a minor release. The other way is B, off by default (<code>layout</code> defaulting to <code>'full'</code>), which leaves every phone as it is until its caller opts in.</li>
+    <li><b>B-4, a long label above its row.</b> <span class="prop rec">recommended</span> A, it wraps (<code>break-words</code>), with the second line after it on the same line where it fits. The line has the box's width, so it rarely takes two lines; on a 343px box the bench above is 321.6px against 319px of room and takes two. The other way is B, it stays cut, which on a phone, with no hover, leaves a sighted reader where #258 started.</li>
+    <li><b>B-5, the axis on a phone.</b> <span class="prop rec">recommended</span> A, at least 40px an hour or the box's width, whichever is wider (<code>min-width: max(100%, hours × 40px)</code>). The other way is B, the 480px the column leaves today (640 less 160), which keeps a three-hour row scrolling at 160px an hour.</li>
+    <li><b>B-6, over several days.</b> <span class="prop rec">recommended</span> A, the same rule: below <code>compactBelow</code> the sticky 160px name column (<code>TIMELINE_ROWS_NAME</code>) becomes the line above, itself sticky at the start (<code>sticky start-0</code>) and as wide as the box, which needs the box's width measured (one ResizeObserver), and the scroll padding's <code>calc(160px+18px)</code> (<code>TIMELINE_ROWS_DAYS_SCROLL</code>) drops to 18px. The other way is B, the one-day form only, which leaves the several-days phone with the column.</li>
+    <li><b>B-7, a caller's width and a wrap on the desktop.</b> <span class="prop rec">recommended</span> A, neither now. <code>labelWidth</code> (B) is cheap in one form but over several days the 160px is written into the sticky column and the scroll padding as well, so it needs a custom property in three strings; and it moves the cut, it does not end it. An opt-in wrap (D) grows the row past its lanes while the axis keeps its explicit height, so the hour lines and the closed ground stop short of the row's foot (drawn above), which needs the axis to stretch. The other way is B, add either with this change.</li>
+  </ol>
+  <p class="ns"><b>What it costs, in sum.</b> A: a <code>Tooltip</code> round each label and a cut measure, in both packages, with tests; the label's name and ids are unchanged. C: <code>layout</code> and <code>compactBelow</code> in both packages with docblocks and <code>pnpm api</code>; one new class string; the head's corner hidden; the content minimum changed; tests for the breakpoint, the order and the name; both playgrounds' timeline rows page gains a "Phone" demonstration. No contract entry arrives: every ink is read on a ground it is gated on already.</p>
+</section>
+
+<!-- ======================= contrast ======================= -->
+<section class="sec" id="contrast">
+  <header>
+    <p class="n">Both issues · contrast</p>
+    <h2>Every ink on this page is a pair the contract holds already</h2>
+    <p>Computed with <code>contrast.ts</code> over the shipped themes, in house order. Ordinals are positions in <code>contract.json</code>'s <code>pairs</code> today (124). <b>No option adds or changes a pairing.</b> A title cut with an ellipsis is the block's ink on its fill; a label above its row is the label's ink on the card.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Spelling</th><th>Entry</th><th>Figures</th></tr></thead>
+    <tbody>
+      <tr><td>Grid: a busy block's title, "Busy"</td><td><code>--card</code> on <code>--muted-foreground</code></td><td>107th, 4.5:1</td><td class="fig">5.51 6.91 5.60 7.20 5.54 7.61</td></tr>
+      <tr><td>Grid: an info block's title</td><td><code>--info-foreground</code> on <code>--info</code></td><td>82nd</td><td class="fig">9.34 9.63 9.65 6.23 5.79 6.05</td></tr>
+      <tr><td>Grid: a success block's title</td><td><code>--success-foreground</code> on <code>--success</code></td><td>7th</td><td class="fig">5.48 7.71 5.48 7.71 5.48 7.71</td></tr>
+      <tr><td>Grid: a warning block's title</td><td><code>--warning-foreground</code> on <code>--warning</code></td><td>5th</td><td class="fig">5.02 9.95 5.02 9.95 5.02 9.95</td></tr>
+      <tr><td>Grid: a danger block's title</td><td><code>--destructive-foreground</code> on <code>--destructive</code></td><td>43rd</td><td class="fig">4.90 6.89 6.57 6.32 5.69 7.50</td></tr>
+      <tr><td>Grid: a tentative block's title</td><td><code>--foreground</code> on a 35% <code>--muted-foreground</code> hatch over <code>--card</code></td><td>108th</td><td class="fig">12.08 8.90 10.89 6.95 10.62 7.09</td></tr>
+      <tr><td>Rows: a neutral block</td><td><code>--foreground</code> on <code>--muted</code></td><td>24th</td><td class="fig">18.15 14.48 16.31 12.18 15.96 12.58</td></tr>
+      <tr><td>Rows: an info block</td><td><code>--info-on-wash</code> on a 10% <code>--info</code> wash over <code>--card</code></td><td>80th</td><td class="fig">7.89 9.80 8.21 5.50 5.03 6.36</td></tr>
+      <tr><td>Rows: a success block</td><td><code>--success-on-wash</code>, 10% wash over <code>--card</code></td><td>20th</td><td class="fig">6.70 9.84 6.70 9.09 6.70 9.33</td></tr>
+      <tr><td>Rows: a warning block</td><td><code>--warning-on-wash</code>, 10% wash over <code>--card</code></td><td>4th</td><td class="fig">6.94 8.89 6.96 8.25 6.96 8.54</td></tr>
+      <tr><td>Rows: a danger block</td><td><code>--destructive-on-wash</code>, 10% wash over <code>--card</code></td><td>11th</td><td class="fig">5.42 5.49 5.58 6.17 5.86 5.88</td></tr>
+      <tr><td>Both: a name or label, also above its row</td><td><code>--foreground</code> on <code>--card</code></td><td>29th</td><td class="fig">19.79 17.16 17.80 14.11 17.39 14.59</td></tr>
+      <tr><td>Both: a second line, the hour labels</td><td><code>--muted-foreground</code> on <code>--card</code></td><td>26th</td><td class="fig">5.51 6.91 5.60 7.20 5.54 7.61</td></tr>
+      <tr><td>The tooltip (#258 A, a block's tip in the grid)</td><td><code>--background</code> on <code>--foreground</code></td><td>27th</td><td class="fig">19.79 18.96 17.80 15.29 17.39 15.95</td></tr>
+      <tr><td>This page: body text</td><td><code>--foreground</code> on <code>--background</code></td><td>28th</td><td class="fig">19.79 18.96 17.80 15.29 17.39 15.95</td></tr>
+      <tr><td>This page: notes, headings' labels</td><td><code>--muted-foreground</code> on <code>--background</code></td><td>25th</td><td class="fig">5.51 7.63 5.60 7.80 5.54 8.32</td></tr>
+      <tr><td>This page: links</td><td><code>--primary-on-wash</code> on <code>--background</code></td><td>40th</td><td class="fig">9.34 13.38 9.65 7.00 5.79 8.21</td></tr>
+      <tr><td>This page: the "recommended" tag</td><td><code>--success-on-wash</code>, 10% wash over <code>--background</code></td><td>6th</td><td class="fig">6.70 11.32 6.70 9.98 6.70 10.42</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The lowest readings</b> are the danger block's title in kingfisher light, 4.90, and an info block's ink in noix light, 5.03. The block's focus ring and the closed ground's edge are drawn as today, by their own indicator entries.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function hhmm(m){var h=Math.floor(m/60),n=m%60;return (h<10?'0':'')+h+':'+(n<10?'0':'')+n}
+  var CLOCK='<svg class="ag-g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+  // ---- AvailabilityGrid ------------------------------------------------------------------------
+  // Each block: [from, to, title, tone, glyph?]. Minutes since midnight.
+  var AG_ROWS=[
+    {name:'Truing stand',sec:'Back workshop',blocks:[[480,540,'Brake bleed – R. Okafor','neutral'],[570,660,'Gear tune – J. Mensah','info'],[720,750,'Chain swap – P. Novak','success'],[780,795,'Tyre check – L. Brandt','warning']]},
+    {name:'M. Lindqvist',sec:'Mechanic',blocks:[[480,540,'Out of office','neutral',true],[600,660,'Busy','neutral'],[660,720,'Fitting – A. Haddad','tentative'],[750,810,'Frame check – S. Ito','danger']]}
+  ];
+  var FROM=480,TO=840;
+  // rule: 'today' prints from a 64px block; 'floor' from 28px of text room.
+  function shows(rule,w,glyph){return rule==='today'?w>=64:(w-12-(glyph?17:0))>=28}
+  function ag(o){
+    var hw=o.hw,several=o.view==='week',width=(TO-FROM)/60*hw;
+    var x=function(m){return (m-FROM)/60*hw};
+    var head='<div class="ag-head'+(several?' several':'')+'"><div class="ag-headname">'+(several?'Bench':'Bench')+'</div><div class="ag-cell"><div class="ag-tl" style="background:none;width:'+width+'px">';
+    if(several)head+='<span class="ag-dl" style="inset-inline-start:0">Mon 14</span>';
+    for(var h=FROM;h<TO;h+=60)head+='<span class="ag-hl'+(several?' under':'')+'" style="inset-inline-start:'+x(h)+'px">'+hhmm(h)+'</span>';
+    head+='</div></div></div>';
+    var rows=AG_ROWS.map(function(r){
+      var bl=r.blocks.map(function(b){
+        var w=(b[1]-b[0])/60*hw,glyph=!!b[4];
+        var t=shows(o.rule,w,glyph)?'<span class="ag-t"'+(o.rule!=='today'&&w<64?' data-new':'')+'>'+esc(b[2])+'</span>':'';
+        return '<span class="ag-b '+b[3]+'" style="inset-inline-start:'+x(b[0])+'px;width:'+w+'px" title="'+esc(b[2]+', '+hhmm(b[0])+'–'+hhmm(b[1]))+'">'+(glyph?CLOCK:'')+t+'</span>';
+      }).join('');
+      return '<div class="ag-row"><div class="ag-name"><div class="ag-lines"><span class="ag-nt">'+esc(r.name)+'</span><span class="ag-ns">'+esc(r.sec)+'</span></div></div><div class="ag-cell"><div class="ag-tl" style="--hw:'+hw+'px;width:'+width+'px">'+bl+'</div></div></div>';
+    }).join('');
+    return '<div class="ag"><div class="ag-scroll"><div class="ag-content">'+head+rows+'</div></div></div>';
+  }
+  function agOpt(id,title,rec,desc,cost,day,week){
+    return '<div class="opt"><h3><span class="id">'+id+'</span>'+title+(rec?'<span class="prop rec">recommended</span>':'')+'</h3><p>'+desc+'</p>'+
+      '<p class="st">'+day[0]+'</p>'+ag(day[1])+'<p class="st">'+week[0]+'</p>'+ag(week[1])+(cost?'<p class="cost">'+cost+'</p>':'')+'</div>';
+  }
+  document.querySelector('[data-ag-opts]').innerHTML=[
+    agOpt('Today','The 64px rule',false,'A block under 64px prints no title. The hour shows nothing in either view, the hour and a half nothing in the week view.','',
+      ['Day view, 56px an hour',{view:'day',hw:56,rule:'today'}],['Week view, 40px an hour',{view:'week',hw:40,rule:'today'}]),
+    agOpt('A-1 A','A floor of 28px of text room',false,'The title prints from a 40px block (57px with the glyph), cut with an ellipsis. The day view\'s hour reads "Brake …", the week view\'s hour "Bra…", its hour and a half "Brake b…", and "Busy" prints whole at 40px.','one comparison in both packages and a test in each; no new class string; no prop.',
+      ['Day view, 56px an hour',{view:'day',hw:56,rule:'floor'}],['Week view, 40px an hour',{view:'week',hw:40,rule:'floor'}]),
+    agOpt('A-1 B','A caller-set hourWidth, the 64px rule kept',false,'Drawn with <code>hour-width="96"</code> in both views. The hour prints "Brake bleed – …", the hour and a half the whole name; the 30 minutes, at 48px, still print nothing, nor does any grid that does not set the prop.','a prop in both packages, its docblock and <code>pnpm api</code>; tests for the handles\' maths at another width; the box scrolls sooner.',
+      ['Day view, hour-width 96',{view:'day',hw:96,rule:'today'}],['Week view, hour-width 96',{view:'week',hw:96,rule:'today'}]),
+    agOpt('A-1 C','Both: the floor, and hourWidth where names matter',true,'Every grid gets the floor (top, the shipped 56px). A caller whose readers find a booking by name sets a width (bottom, <code>hour-width="72"</code> in the week view): the hour reads "Brake ble…", the hour and a half "Brake bleed – R. …".','A\'s cost and B\'s together; the two are independent and can land as two commits.',
+      ['Day view, 56px an hour, the floor',{view:'day',hw:56,rule:'floor'}],['Week view, hour-width 72, the floor',{view:'week',hw:72,rule:'floor'}])
+  ].join('');
+
+  // A very short block: 15 minutes, with and without focus; its tooltip drawn open.
+  function shortDemo(label,hw,withTip){
+    var w=15/60*hw;
+    var tip=withTip?'<span class="tip" style="inset-inline-start:-6px;bottom:calc(100% + 8px)">Tyre check – L. Brandt, 13:00–13:15</span>':'';
+    return '<div class="opt"><h3>'+label+'</h3><div class="ag" style="overflow:visible"><div class="ag-scroll" style="overflow:visible;padding-top:44px"><div class="ag-content"><div class="ag-row" style="border:0"><div class="ag-name"><div class="ag-lines"><span class="ag-nt">Truing stand</span><span class="ag-ns">Back workshop</span></div></div><div class="ag-cell"><div class="ag-tl" style="--hw:'+hw+'px;width:'+(2*hw)+'px"><span class="ag-b warning foc" style="inset-inline-start:'+hw+'px;width:'+w+'px;overflow:visible"><span style="position:absolute;inset:0"></span>'+tip+'</span></div></div></div></div></div></div>'+
+      '<p>A '+w+'px block: no text under any option. Its tooltip shows the title and the time on hover and on keyboard focus, and a pressable block keeps its accessible name, its row\'s name and its title and time, as today.</p></div>';
+  }
+  document.querySelector('[data-ag-short]').innerHTML=shortDemo('15 minutes in the day view, focused, its tooltip open',56,true)+shortDemo('15 minutes in the week view',40,false);
+
+  // ---- TimelineRows ---------------------------------------------------------------------------
+  // Each row: label, secondary, window [from,to], blocks [from,to,title,tone,lane]
+  var TR_ROWS=[
+    {label:'Wheel truing and spoke tension bench, back workshop',sec:'08:00–17:00',win:[480,1020],blocks:[[510,630,'Wheel build – K. Osei','info',0],[660,720,'Truing – R. Okafor','neutral',0],[840,960,'Spoke check','success',0]]},
+    {label:'Front counter',sec:'09:00–18:00',win:[540,1080],blocks:[[540,600,'Pick-ups','warning',0],[780,840,'Fittings','info',0]]},
+    {label:'Suspension service stand, upstairs',sec:'10:00–18:00',win:[600,1080],blocks:[[600,720,'Fork service – J. Mensah','danger',0],[750,900,'Shock rebuild','neutral',0]]}
+  ];
+  var PHONE_ROWS=[
+    {label:'Wheel truing and spoke tension bench, back workshop',sec:'09:00–12:00',win:[540,720],blocks:[[540,600,'Wheel build – K. Osei','info',0],[630,690,'Truing – R. Okafor','neutral',0]]},
+    {label:'Front counter',sec:'09:00–12:00',win:[540,720],blocks:[[570,630,'Pick-ups','warning',0]]}
+  ];
+  // o: rows, from, to, mode 'beside'|'wrap'|'above', lw (label width), tipRow (index), minAxisPerHour
+  function tr(o){
+    var span=o.to-o.from,share=function(m){return ((m-o.from)/span*100)+'%'};
+    var marks='';for(var h=o.from;h<o.to;h+=60)marks+='<span class="tr-hl" style="inset-inline-start:'+share(h)+'">'+hhmm(h)+'</span>';
+    var lines='';for(var h2=o.from+60;h2<o.to;h2+=60)lines+='<span class="tr-line" style="inset-inline-start:'+share(h2)+'"></span>';
+    var lw=o.lw?'--lw:'+o.lw+'px;':'';
+    var axisMin=o.mode==='above'?'--axis-min:'+(span/60*40)+'px;':'';
+    var head='<div class="tr-head"><div class="tr-corner"></div><div class="tr-haxis">'+marks+'</div></div>';
+    var rows=o.rows.map(function(r,i){
+      var height=40+4;
+      var closed='';
+      if(r.win[0]>o.from)closed+='<span class="tr-closed before" style="inset-inline-start:0;width:'+((r.win[0]-o.from)/span*100)+'%"></span>';
+      if(r.win[1]<o.to)closed+='<span class="tr-closed after" style="inset-inline-start:'+share(r.win[1])+';inset-inline-end:0"></span>';
+      var bl=r.blocks.map(function(b){
+        return '<span class="tr-b '+b[3]+'" style="top:'+(4+b[4]*40)+'px;inset-inline-start:'+share(b[0])+';width:'+((b[1]-b[0])/span*100)+'%"><span class="tr-bt">'+esc(b[2])+'</span><span class="tr-bm">'+hhmm(b[0])+'–'+hhmm(b[1])+'</span></span>';
+      }).join('');
+      var axis='<div class="tr-axis" style="height:'+height+'px">'+lines+closed+bl+'</div>';
+      var tip=(o.tipRow===i)?'<span class="tip" data-new style="inset-inline-start:8px;bottom:calc(100% - 6px)">'+esc(r.label)+'</span>':'';
+      if(o.mode==='above'){
+        return '<div class="tr-row"><div class="tr-above" data-new><span class="tr-lt">'+esc(r.label)+'</span><span class="tr-ls">'+esc(r.sec)+'</span></div>'+axis+'</div>';
+      }
+      return '<div class="tr-row'+(o.mode==='wrap'?' wrap':'')+'"><div class="tr-label"'+(o.mode==='wrap'?' data-new':'')+'><span class="tr-lt">'+esc(r.label)+'</span><span class="tr-ls">'+esc(r.sec)+'</span>'+tip+'</div>'+axis+'</div>';
+    }).join('');
+    var box='<div class="tr'+(o.mode==='above'?' above':'')+'" style="'+lw+axisMin+(o.tipRow!==undefined?'overflow:visible':'')+'"><div class="tr-scroll"'+(o.tipRow!==undefined?' style="overflow:visible;padding-top:30px"':'')+'><div class="tr-content">'+head+rows+'</div></div></div>';
+    return box;
+  }
+  function trOpt(id,title,rec,desc,cost,body){
+    return '<div class="opt"><h3><span class="id">'+id+'</span>'+title+(rec?'<span class="prop rec">recommended</span>':'')+'</h3><p>'+desc+'</p>'+body+(cost?'<p class="cost">'+cost+'</p>':'')+'</div>';
+  }
+  var D={rows:TR_ROWS,from:480,to:1080};
+  function ext(a,b){var o={};for(var k in a)o[k]=a[k];for(var k2 in b)o[k2]=b[k2];return o}
+  document.querySelector('[data-tr-opts]').innerHTML=[
+    trOpt('Today','Cut in the 160px column',false,'The bench reads "Wheel truing and spo…". A sighted reader cannot read the rest anywhere; a screen reader hears it whole in the row\'s name.','',tr(D)),
+    trOpt('B-1 A','The full-name tooltip',true,'Drawn open on the first row, as the pointer rests on its label. It opens only while the label is cut, so "Front counter" never shows one. TIP: <code>--background</code> on <code>--foreground</code>, 12px, at most 240px wide, wrapping.','a Tooltip round each label and a cut measure on hover, in both packages; no prop. No hover on a phone, and no keyboard trigger, because a label is no stop.',tr(ext(D,{tipRow:0}))),
+    trOpt('B-1 B','A caller-set labelWidth',false,'Drawn with <code>label-width="240"</code>. The bench now reads "Wheel truing and spoke tension be…": the cut moves, it does not end, and the axis loses 80px.','a prop in both packages; over several days the 160px is in the sticky column and the scroll padding too, so a custom property in three strings.',tr(ext(D,{lw:240}))),
+    trOpt('B-1 D','An opt-in wrap',false,'The label wraps in its column. The row grows to three lines, but the axis keeps its explicit height, so the hour lines and the closed ground stop short of the row\'s foot, as drawn.','a prop in both packages, and the axis made to stretch to the row, which its explicit height (the lanes) prevents today.',tr(ext(D,{mode:'wrap'})))
+  ].join('');
+
+  function phone(cap,inner){return '<div class="phone"><p class="cap">'+cap+'</p>'+inner+'</div>'}
+  var P={rows:PHONE_ROWS,from:540,to:720};
+  document.querySelector('[data-tr-phone]').innerHTML=[
+    trOpt('Today','The column beside the row',false,'The content is 640px, the axis 479px for three hours (160px an hour). 182px of axis is in view beside the label; scroll, and the label goes with it.','',phone('375px, the box 343px wide',tr(P))+'<p class="measure" data-measure="0"></p>'),
+    trOpt('B-1 C','The label as a line above its row',true,'Below <code>compactBelow</code> (<code>sm</code>, 640px). The axis is 343px for the three hours, 114px an hour, all of them in view: 161px more than today. The long bench wraps to two lines; the second line follows it.','<code>layout</code> and <code>compactBelow</code> in both packages; one new class string; the content minimum and the head\'s corner changed; one ResizeObserver over several days.',phone('375px, the box 343px wide',tr(ext(P,{mode:'above'})))+'<p class="measure" data-measure="1"></p>')
+  ].join('');
+
+  // The dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent=pl.textContent.replace('Light','Dark').replace('light','dark');
+  });
+
+  // Say, under each phone, how much axis this browser actually shows.
+  function measure(){
+    document.querySelectorAll('[data-pane=light] [data-measure]').forEach(function(p){
+      var opt=p.parentElement,box=opt.querySelector('.tr'),axis=opt.querySelector('.tr-row .tr-axis');
+      if(!box||!axis)return;
+      var b=box.getBoundingClientRect(),a=axis.getBoundingClientRect();
+      var seen=Math.max(0,Math.min(b.right,a.right)-Math.max(b.left,a.left));
+      p.textContent='Measured in this browser: box '+Math.round(b.width)+'px, axis '+Math.round(a.width)+'px, '+Math.round(seen)+'px of it in view.';
+    });
+  }
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · every pane in light and dark';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+    measure();
+  }
+  window.addEventListener('resize',apply);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(measure);
+  apply();
+})();
+</script>
+</body>
+</html>
