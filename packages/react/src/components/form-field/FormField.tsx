@@ -1,4 +1,12 @@
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useId,
+    useRef,
+    useState,
+    type ComponentProps,
+    type ReactNode,
+} from 'react';
 import { FORM_FIELD_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
@@ -153,6 +161,11 @@ const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-for
  * there; `labelEnd` wins when both are given. Without either, the field draws exactly the markup
  * it drew before the place existed.
  *
+ * A control inside the field can ask the field to show an error of its own the same way, which
+ * is how `Slider`'s number field names a text that is not a number. It is drawn and named as
+ * `error` is, and `error` wins over it, but it leaves `invalid` and `aria-invalid` the caller's:
+ * the control marks the part it refused itself.
+ *
  * The `id` prop only fixes the value the control receives (for an external `<label htmlFor>` or
  * a test hook); it does not put the id on anything. Without it one comes from `useId`.
  *
@@ -188,6 +201,13 @@ export function FormField({
     const errorId = `${fieldId}-error`;
     const noteId = `${fieldId}-note`;
     const invalid = Boolean(error);
+    // The error a control inside the field asked to have shown; the caller's own `error` wins.
+    const [controlError, setControlErrorState] = useState<string | undefined>(undefined);
+    const setControlError = useCallback(
+        (text: string | undefined) => setControlErrorState(text || undefined),
+        [],
+    );
+    const shownError = error || controlError;
     const showsHint = Boolean(hint);
     const hasNote = note !== null && note !== undefined && typeof note !== 'boolean' && note !== '';
     // The text a control inside the field asked to have drawn at the end of the label's line.
@@ -202,7 +222,7 @@ export function FormField({
         [
             showsHint ? hintId : undefined,
             hasNote ? noteId : undefined,
-            invalid ? errorId : undefined,
+            shownError ? errorId : undefined,
         ]
             .filter(Boolean)
             .join(' ') || undefined;
@@ -283,7 +303,7 @@ export function FormField({
             ) : (
                 fieldLabel
             )}
-            <FormFieldContext value={{ ...field, label, setLabelEnd }}>
+            <FormFieldContext value={{ ...field, label, setLabelEnd, setControlError }}>
                 {children(field)}
             </FormFieldContext>
             {showsHint ? (
@@ -298,9 +318,9 @@ export function FormField({
             {/* The wrapper exists to carry the id `describedBy` names; the note stays whatever
                 the caller wrote. */}
             {hasNote ? <div id={noteId}>{note}</div> : null}
-            {error ? (
+            {shownError ? (
                 <p id={errorId} role="alert" className="text-destructive text-sm">
-                    {error}
+                    {shownError}
                 </p>
             ) : null}
         </div>

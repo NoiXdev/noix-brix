@@ -923,6 +923,7 @@
   "qrCodeFailed": "Der Code konnte nicht gezeichnet werden.",
   "sliderFrom": "Von",
   "sliderTo": "Bis",
+  "sliderNotANumber": "Geben Sie eine Zahl von {min} bis {max} ein.",
   "presenceAvailable": "Verfügbar",
   "presenceBusy": "Beschäftigt",
   "presenceMeeting": "In einer Besprechung",

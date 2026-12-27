@@ -1935,6 +1935,11 @@ export interface UiLabels {
     sliderFrom: string;
     /** The name of a range `Slider`'s second thumb, the one that holds the upper end. */
     sliderTo: string;
+    /**
+     * The error an editable `Slider`'s number field shows once it is left holding a text that is
+     * not a number; `{min}` and `{max}` are the bounds, written as the field writes them.
+     */
+    sliderNotANumber: string;
     /** The word for a person who is available, on an `Avatar`'s name and a `PresenceChip`. */
     presenceAvailable: string;
     /** The word for a person who is busy. */

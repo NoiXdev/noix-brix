@@ -103,6 +103,54 @@ export const SLIDER_CAPTION_START = 'start-0';
 /** A caption held to the row's end edge. */
 export const SLIDER_CAPTION_END = 'end-0';
 
+/* ---- The number field (`editable`), from the approved #242 page (N-1 A to N-8 A) ------------- */
+
+/**
+ * An editable slider's root, a grid: the control and its number field on one line, 12px apart,
+ * and the end labels on the next, under the track's column only, so a marker's caption keeps its
+ * place under the marker. One field after the track for one thumb; a range takes
+ * `SLIDER_EDITABLE_RANGE`.
+ */
+export const SLIDER_EDITABLE = 'grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5';
+
+/** A range's grid: "From" before the track, "To" after it. */
+export const SLIDER_EDITABLE_RANGE = 'grid-cols-[auto_minmax(0,1fr)_auto]';
+
+/** The end labels of an editable range, under the track's column, between the two fields. */
+export const SLIDER_BOUNDS_RANGE = 'col-start-2';
+
+/**
+ * The number field's box, restated from `Input`: 32px, the resting `--muted-foreground` edge, a
+ * transparent ground with a 30% `--input` wash in dark, 16px type that drops to 14px from `md` up
+ * with tabular figures, the recipe's outset focus ring with its gap, and the full-strength
+ * `--destructive` edge with its halo while invalid, the focus ring restated one variant deeper so
+ * it outranks the halo in both modes. It takes no fade of its own: a disabled slider fades whole.
+ */
+export const SLIDER_FIELD =
+    'dark:bg-input/30 border-muted-foreground focus-within:ring-ring focus-within:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive rounded-lg border bg-transparent transition-colors focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3 aria-invalid:focus-within:ring-2 aria-invalid:focus-within:ring-ring aria-invalid:focus-within:ring-offset-2 aria-invalid:focus-within:ring-offset-background dark:aria-invalid:focus-within:ring-ring inline-flex h-8 min-w-0 flex-none items-center gap-1 px-2.5 text-base text-foreground tabular-nums md:text-sm';
+
+/** The edge's second focus cue, `Input`'s `border-ring`; left off an invalid field. */
+export const SLIDER_FIELD_FOCUS_EDGE = 'focus-within:border-ring';
+
+/** The field of a disabled slider: the not-allowed pointer. */
+export const SLIDER_FIELD_DISABLED = 'cursor-not-allowed';
+
+/**
+ * The text input inside the box: no edge of its own, the number at the end. Its width is the
+ * longest number the slider can take, in `ch`, as an inline style (core's `sliderFieldChars`).
+ */
+export const SLIDER_FIELD_INPUT =
+    'min-w-0 flex-none bg-transparent text-end outline-none disabled:cursor-not-allowed';
+
+/** The unit after the number, in `--muted-foreground`; hidden from assistive technology. */
+export const SLIDER_FIELD_UNIT = 'flex-none text-muted-foreground';
+
+/** The unit again, for assistive technology only: the field's description names it. */
+export const SLIDER_FIELD_UNIT_SPOKEN = 'sr-only';
+
+/** The field's error outside a `FormField`, in the field's error look, under the row. */
+export const SLIDER_ERROR = 'col-span-full text-sm text-destructive';
+
 /** The CSS `left` of a mark at `position` (0 to 1) along the track, in the thumbs' formula. */
 export function sliderLeft(position: number): string {
     return `calc(var(--brix-slider-thumb, 1rem) / 2 + (100% - var(--brix-slider-thumb, 1rem)) * ${position})`;

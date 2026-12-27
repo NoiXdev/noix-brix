@@ -526,7 +526,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 1278,
+    "lines": 1343,
     "roles": 5,
     "source": "brix",
     "tests": 1
@@ -1172,12 +1172,12 @@
   "slider": {
     "composes": {},
     "deps": ["@noix-dev/brix-core", "radix-ui"],
-    "files": 5,
+    "files": 6,
     "fixed": 0,
-    "lines": 1722,
-    "roles": 18,
+    "lines": 2579,
+    "roles": 32,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "sortable-list": {
     "composes": {

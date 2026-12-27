@@ -892,6 +892,43 @@ describe('FormField', () => {
             expect(end?.textContent).toBe('Caller');
         });
     });
+
+    describe("a control's own error", () => {
+        function Probe({ text }: { text?: string }) {
+            const field = useFormFieldContext();
+            const set = field?.setControlError;
+            useEffect(() => {
+                set?.(text);
+            }, [set, text]);
+            return <input {...field?.attrs} />;
+        }
+        const draw = (text?: string, error?: string) => (
+            <FormField id="f" label="Tyre pressure" hint="In bar" error={error}>
+                {() => <Probe text={text} />}
+            </FormField>
+        );
+
+        it('is drawn and named as the error, and leaves the field valid', () => {
+            const { container, rerender } = render(draw('Enter a number from 2 to 8.'));
+            const error = container.querySelector('#f-error');
+            expect(error?.textContent).toBe('Enter a number from 2 to 8.');
+            expect(error?.getAttribute('role')).toBe('alert');
+            const input = container.querySelector('input')!;
+            expect(input.getAttribute('aria-describedby')).toBe('f-hint f-error');
+            expect(input.getAttribute('aria-invalid')).toBeNull();
+            rerender(draw(undefined));
+            expect(container.querySelector('#f-error')).toBeNull();
+            expect(container.querySelector('input')!.getAttribute('aria-describedby')).toBe(
+                'f-hint',
+            );
+        });
+
+        it("gives way to the caller's own error", () => {
+            const { container } = render(draw('Enter a number from 2 to 8.', 'Set a pressure.'));
+            expect(container.querySelector('#f-error')?.textContent).toBe('Set a pressure.');
+            expect(container.querySelector('input')!.getAttribute('aria-invalid')).toBe('true');
+        });
+    });
 });
 
 /** The base revision's markup, recorded before this change. */

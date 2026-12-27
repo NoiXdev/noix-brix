@@ -23,6 +23,14 @@ export interface FormFieldContextValue extends FormFieldSlotProps {
      * `Slider` puts its value there; a `label-end` slot the caller gives wins over it.
      */
     setLabelEnd: (text: string | undefined) => void;
+    /**
+     * Asks the field to show `text` as its error, or none with `undefined` or `''`: `Slider`'s
+     * number field names a text that is not a number this way. The field draws and names it
+     * (`describedBy`) as it does its own `error`, which wins over it, but it does not make the
+     * field invalid: `invalid` and `aria-invalid` stay the caller's, and the control marks the
+     * part it refused itself.
+     */
+    setControlError: (text: string | undefined) => void;
 }
 
 export const FORM_FIELD_CONTEXT: InjectionKey<ComputedRef<FormFieldContextValue> | null> =

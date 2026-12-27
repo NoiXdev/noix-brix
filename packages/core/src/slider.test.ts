@@ -9,6 +9,11 @@ import {
     sliderTicks,
     placeRangeThumb,
     sliderCaptionPlace,
+    sliderPlaces,
+    writeSliderNumber,
+    parseSliderNumber,
+    snapSliderValue,
+    sliderFieldChars,
 } from './index';
 
 describe('sliderDrawnValues', () => {
@@ -170,5 +175,77 @@ describe('sliderCaptionPlace', () => {
 
     it('centres where nothing has been laid out', () => {
         expect(sliderCaptionPlace(0, 0, { left: 0, right: 0 }, false).align).toBe('center');
+    });
+});
+
+describe('the number field', () => {
+    it('writes as many digits as the minimum or the step has', () => {
+        expect(sliderPlaces(2, 0.5)).toBe(1);
+        expect(sliderPlaces(0, 0.05)).toBe(2);
+        expect(sliderPlaces(0.25, 1)).toBe(2);
+        expect(sliderPlaces(0, 50)).toBe(0);
+    });
+
+    it("writes a value in the page's language, ungrouped and without trailing zeros", () => {
+        expect(writeSliderNumber(4, 'en', 1)).toBe('4');
+        expect(writeSliderNumber(6.5, 'en', 1)).toBe('6.5');
+        expect(writeSliderNumber(6.5, 'de', 1)).toBe('6,5');
+        expect(writeSliderNumber(3000, 'en', 0)).toBe('3000');
+        expect(writeSliderNumber(0.75, 'fr', 2)).toBe('0,75');
+    });
+
+    it("reads a number in the page's language", () => {
+        expect(parseSliderNumber('6.5', 'en')).toBe(6.5);
+        expect(parseSliderNumber(' 6,5 ', 'de')).toBe(6.5);
+        expect(parseSliderNumber('6.', 'en')).toBe(6);
+        expect(parseSliderNumber(',5', 'de')).toBe(0.5);
+        expect(parseSliderNumber('-2', 'en')).toBe(-2);
+        expect(parseSliderNumber('\u22122', 'en')).toBe(-2);
+        expect(parseSliderNumber('12', 'en')).toBe(12);
+    });
+
+    it('refuses a text that is not a number', () => {
+        for (const text of ['', '  ', '6.5 bar', 'abc', '-', '.', '1e3', '6,5', '1,000', '6.5.1']) {
+            expect(parseSliderNumber(text, 'en')).toBeNull();
+        }
+        // The other separator is a group separator in German, so it is refused too.
+        expect(parseSliderNumber('6.5', 'de')).toBeNull();
+    });
+
+    it('reads back every value it writes, in every page language', () => {
+        const locales = ['de', 'en', 'fr', 'nl', 'pl', 'ro', 'sv', 'de-CH', 'ar', 'ar-EG', 'fa'];
+        const values = [0, 4, 6.5, -6.5, -0.25, 3000, 12.75];
+        for (const locale of locales) {
+            for (const value of values) {
+                const text = writeSliderNumber(value, locale, 2);
+                expect(parseSliderNumber(text, locale), `${locale} ${text}`).toBe(value);
+            }
+        }
+    });
+
+    it("reads the page language's own digits and direction marks, and Latin digits there too", () => {
+        expect(parseSliderNumber('\u0666\u066b\u0665', 'ar-EG')).toBe(6.5);
+        expect(parseSliderNumber('\u061c-\u0666', 'ar-EG')).toBe(-6);
+        expect(parseSliderNumber('\u200e\u2212\u06f6\u066b\u06f5', 'fa')).toBe(-6.5);
+        expect(parseSliderNumber('\u200e-6.5', 'ar')).toBe(-6.5);
+        expect(parseSliderNumber('6\u066b5', 'ar-EG')).toBe(6.5);
+    });
+
+    it('snaps to the nearest step from the minimum and clamps', () => {
+        expect(snapSliderValue(6.3, 2, 8, 0.5)).toBe(6.5);
+        expect(snapSliderValue(6.2, 2, 8, 0.5)).toBe(6);
+        expect(snapSliderValue(12, 2, 8, 0.5)).toBe(8);
+        expect(snapSliderValue(-1, 2, 8, 0.5)).toBe(2);
+        expect(snapSliderValue(0.1 + 0.2, 0, 1, 0.05)).toBe(0.3);
+        // A step that does not land on the maximum never takes a value past it.
+        expect(snapSliderValue(9.9, 0, 10, 3)).toBe(9);
+        expect(snapSliderValue(10, 0, 10, 3)).toBe(10);
+    });
+
+    it('sizes the field for the longest number the slider can take', () => {
+        expect(sliderFieldChars(2, 8, 0.5)).toBe(3);
+        expect(sliderFieldChars(0, 3000, 50)).toBe(4);
+        expect(sliderFieldChars(0, 1, 0.05)).toBe(4);
+        expect(sliderFieldChars(-40, 10, 1)).toBe(3);
     });
 });

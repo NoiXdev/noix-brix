@@ -2411,6 +2411,22 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         init: { key: 'ArrowRight' },
     },
     {
+        family: 'slider',
+        part: 'the number field',
+        mount: () =>
+            h(Slider, {
+                modelValue: 4,
+                min: 2,
+                max: 8,
+                editable: true,
+                'aria-label': 'Tyre pressure',
+                ...on('keydown'),
+            }),
+        acting: (root) => $(root, '[data-slot="slider-field-input"]'),
+        event: 'keydown',
+        init: { key: 'ArrowUp' },
+    },
+    {
         family: 'rich-editor',
         part: 'a toolbar button',
         mount: () => h(RichEditor, { modelValue: '<p>Hi</p>', ...on('click') }),
@@ -2744,7 +2760,7 @@ const ANCESTOR: Record<string, string> = {
     'pin-field':
         'Each box acts; a consumer listener lands on the group around the boxes. With variant single the one input takes it, and has a row above. With confirm the second row takes none.',
     rating: 'A star acts; a consumer listener on the root is an ancestor of the stars.',
-    slider: "A thumb and the control row act, through the slider engine's listeners and the slider's own capture-phase ones on the row; a consumer listener lands on the root around them.",
+    slider: "A thumb and the control row act, through the slider engine's listeners and the slider's own capture-phase ones on the row, and the number field acts through its own; a consumer listener lands on the root around them.",
     'rich-editor':
         'The toolbar buttons and the editing surface act; a consumer listener lands on the root.',
     'segmented-choice':

@@ -678,6 +678,50 @@ describe('FormField', () => {
             expect(wrapper.get('[data-slot="form-field-label-end"]').text()).toBe('Caller');
         });
     });
+
+    describe("a control's own error", () => {
+        const Probe = defineComponent({
+            props: { text: { type: String, default: undefined } },
+            setup(props) {
+                const field = injectFormField();
+                watchEffect(() => field?.value.setControlError(props.text));
+                return () => h('input', { ...field?.value.attrs });
+            },
+        });
+        const host = (text: string | undefined, error?: string) =>
+            mount(
+                defineComponent({
+                    props: { text: { type: String, default: undefined } },
+                    setup: (props) => () =>
+                        h(
+                            FormField,
+                            { id: 'f', label: 'Tyre pressure', hint: 'In bar', error },
+                            { default: () => h(Probe, { text: props.text }) },
+                        ),
+                }),
+                { props: { text } },
+            );
+
+        it('is drawn and named as the error, and leaves the field valid', async () => {
+            const wrapper = host('Enter a number from 2 to 8.');
+            await nextTick();
+            expect(wrapper.get('#f-error').text()).toBe('Enter a number from 2 to 8.');
+            expect(wrapper.get('#f-error').attributes('role')).toBe('alert');
+            const input = wrapper.get('input');
+            expect(input.attributes('aria-describedby')).toBe('f-hint f-error');
+            expect(input.attributes('aria-invalid')).toBeUndefined();
+            await wrapper.setProps({ text: undefined });
+            expect(wrapper.find('#f-error').exists()).toBe(false);
+            expect(wrapper.get('input').attributes('aria-describedby')).toBe('f-hint');
+        });
+
+        it("gives way to the caller's own error", async () => {
+            const wrapper = host('Enter a number from 2 to 8.', 'Set a pressure.');
+            await nextTick();
+            expect(wrapper.get('#f-error').text()).toBe('Set a pressure.');
+            expect(wrapper.get('input').attributes('aria-invalid')).toBe('true');
+        });
+    });
 });
 
 /** The base revision's markup (outerHTML, dev build), recorded before this change. */

@@ -24,6 +24,7 @@ describe('the slider page', () => {
         for (const title of ['One thumb, two, and a marker', 'Focus, invalid, disabled'])
             expect(text).toContain(title);
         expect(text).toContain('In a form field');
+        expect(text).toContain('Editable value');
     });
 
     it('draws one thumb, a range, a marker, ticks and the field value', () => {
@@ -34,5 +35,15 @@ describe('the slider page', () => {
         expect(container.querySelectorAll('[data-slot="slider-tick"]')).toHaveLength(11);
         const ends = [...container.querySelectorAll('[data-slot="form-field-label-end"]')];
         expect(ends.map((end) => end.textContent)).toEqual(['12 months', '2 – 5 days']);
+    });
+
+    it('draws the editable sliders with their number fields', () => {
+        const { container } = render(<SliderView />);
+        const fields = [
+            ...container.querySelectorAll<HTMLInputElement>('[data-slot="slider-field-input"]'),
+        ];
+        expect(fields.map((field) => field.value)).toEqual(['4', '300', '1200']);
+        const units = [...container.querySelectorAll('[data-slot="slider-field-unit"]')];
+        expect(units.map((unit) => unit.textContent)).toEqual(['bar', 'EUR', 'EUR']);
     });
 });

@@ -923,6 +923,7 @@
   "qrCodeFailed": "The code could not be drawn.",
   "sliderFrom": "From",
   "sliderTo": "To",
+  "sliderNotANumber": "Enter a number from {min} to {max}.",
   "presenceAvailable": "Available",
   "presenceBusy": "Busy",
   "presenceMeeting": "In a meeting",

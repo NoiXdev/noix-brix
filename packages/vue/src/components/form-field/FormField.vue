@@ -68,6 +68,11 @@ declare const process: { env: { NODE_ENV?: string } };
  * its value there; the slot wins when both are given. Without either, the field draws exactly
  * the markup it drew before the place existed.
  *
+ * A control inside the field can ask the field to show an error of its own the same way, which
+ * is how `Slider`'s number field names a text that is not a number. It is drawn and named as
+ * `error` is, and `error` wins over it, but it leaves `invalid` and `aria-invalid` the caller's:
+ * the control marks the part it refused itself.
+ *
  * The `id` prop only fixes the value the slot receives (for an external `<label for>` or a
  * test hook); it does not put the id on anything. Without it one is generated.
  *
@@ -110,13 +115,19 @@ const hintId = computed(() => `${fieldId.value}-hint`);
 const errorId = computed(() => `${fieldId.value}-error`);
 const noteId = computed(() => `${fieldId.value}-note`);
 const invalid = computed(() => Boolean(props.error));
+/** The error a control inside the field asked to have shown; the caller's own `error` wins. */
+const controlError = ref<string>();
+function setControlError(text: string | undefined): void {
+    controlError.value = text || undefined;
+}
+const shownError = computed(() => props.error || controlError.value);
 const showsHint = computed(() => Boolean(props.hint));
 const describedBy = computed(
     () =>
         [
             showsHint.value ? hintId.value : undefined,
             slots.note ? noteId.value : undefined,
-            invalid.value ? errorId.value : undefined,
+            shownError.value ? errorId.value : undefined,
         ]
             .filter(Boolean)
             .join(' ') || undefined,
@@ -151,7 +162,7 @@ const hasEnd = computed(
 
 provide(
     FORM_FIELD_CONTEXT,
-    computed(() => ({ ...slotProps.value, label: props.label, setLabelEnd })),
+    computed(() => ({ ...slotProps.value, label: props.label, setLabelEnd, setControlError })),
 );
 
 const labels = useFamilyLabels(FORM_FIELD_LABELS);
@@ -253,6 +264,8 @@ function FieldLabel() {
         <!-- The wrapper exists to carry the id `describedBy` names; the slot's content stays
              whatever the caller wrote. -->
         <div v-if="$slots.note" :id="noteId"><slot name="note" /></div>
-        <p v-if="error" :id="errorId" role="alert" class="text-destructive text-sm">{{ error }}</p>
+        <p v-if="shownError" :id="errorId" role="alert" class="text-destructive text-sm">
+            {{ shownError }}
+        </p>
     </div>
 </template>

@@ -1368,6 +1368,10 @@ describe('the touch size reaches', () => {
         expect(declared(one(host, '[data-slot="slider-bounds"]'))).toEqual(
             new Set(['height', 'font-size', 'line-height']),
         );
+        const editable = touch(<Slider value={4} editable aria-label="Tyre pressure" />);
+        expect(declared(one(editable, '[data-slot="slider-field"]'))).toEqual(
+            new Set(['min-height', 'border-radius', 'font-size', 'padding-inline']),
+        );
     });
 
     it("a select's rows and the menu's four row kinds, through a touch root", async () => {

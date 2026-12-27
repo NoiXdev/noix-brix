@@ -923,6 +923,7 @@
   "qrCodeFailed": "De code kon niet worden getekend.",
   "sliderFrom": "Van",
   "sliderTo": "Tot",
+  "sliderNotANumber": "Typ een getal van {min} tot {max}.",
   "presenceAvailable": "Beschikbaar",
   "presenceBusy": "Bezet",
   "presenceMeeting": "In vergadering",

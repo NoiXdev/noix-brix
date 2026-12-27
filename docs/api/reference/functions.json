@@ -6062,7 +6062,7 @@
           {
             "name": "SLIDER_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ sliderFrom: string; sliderTo: string; }>",
+            "signature": "Readonly<{ sliderFrom: string; sliderTo: string; sliderNotANumber: string; }>",
             "value": null,
             "description": "The labels the slider family reads, with their English defaults."
           },
@@ -8511,6 +8511,13 @@
         "importPath": "@noix-dev/brix-core",
         "entries": [
           {
+            "name": "parseSliderNumber",
+            "kind": "function",
+            "signature": "(text: string, locale: string | undefined) => number | null",
+            "value": null,
+            "description": "The number a person typed into a slider's number field, or `null` where the text is not one. The text is read in `locale`'s numbers: digits (Latin, or `locale`'s own, as Arabic-Indic), an optional leading minus (`-`, `−` or `locale`'s own) and at most one decimal separator, `locale`'s own, with spaces and direction marks ignored, so whatever `writeSliderNumber` writes is read back. A group separator makes the text not a number, so \"6,5\" in English is refused rather than read as 65; an empty text, a unit (\"6.5 bar\") and anything else are not numbers either."
+          },
+          {
             "name": "placeRangeThumb",
             "kind": "function",
             "signature": "(drawn: readonly [number, number], index: 0 | 1, value: number) => [number, number]",
@@ -8546,6 +8553,20 @@
             "description": "The values a slider draws for `value`: one number, or a range's two ends in order, each clamped into `min`..`max`. A value outside the bounds is drawn at the nearer bound; the caller's value is not changed by drawing it."
           },
           {
+            "name": "sliderFieldChars",
+            "kind": "function",
+            "signature": "(min: number, max: number, step: number) => number",
+            "value": null,
+            "description": "The characters a slider's number field is sized for: the longest number the slider can take at its step, a minus sign included where `min` is below zero. The field is that many `ch` wide, so the width follows the field's type at every control size."
+          },
+          {
+            "name": "sliderPlaces",
+            "kind": "function",
+            "signature": "(min: number, step: number) => number",
+            "value": null,
+            "description": "The fraction digits a slider's values are written with: as many as `min` or `step` has, so a value the thumb can take is written exactly (\"6.5\" at a step of 0.5, \"0.75\" at 0.05)."
+          },
+          {
             "name": "sliderPosition",
             "kind": "function",
             "signature": "(value: number, min: number, max: number) => number",
@@ -8572,6 +8593,20 @@
             "signature": "(min: number, max: number, step: number) => number[]",
             "value": null,
             "description": "Every stop from `min` to `max` at `step`, ends included, or none when there are more than `SLIDER_MAX_TICKS` of them, when `step` is not positive or when `max` is not above `min`."
+          },
+          {
+            "name": "snapSliderValue",
+            "kind": "function",
+            "signature": "(value: number, min: number, max: number, step: number) => number",
+            "value": null,
+            "description": "`value` as a thumb can take it: clamped into `min`..`max`, then rounded to the nearest step from `min`, the slider engine's own rule, and written with `sliderPlaces` digits so a decimal step stays exact. A value at or past an end is that end, as Home and End take a thumb there, even where the step does not land on `max`. A step that is not positive leaves it unrounded."
+          },
+          {
+            "name": "writeSliderNumber",
+            "kind": "function",
+            "signature": "(value: number, locale: string | undefined, places: number) => string",
+            "value": null,
+            "description": "`value` as a slider's number field writes it, in `locale`'s numbers (the runtime's where `locale` is left out or empty): no grouping, and at most `places` fraction digits, with no trailing zeros (\"4\", \"6.5\", \"6,5\" in German)."
           }
         ],
         "types": ["SliderCaptionAlign", "SliderSpan"]

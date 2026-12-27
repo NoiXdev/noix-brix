@@ -56,7 +56,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-25-charts-and-graphs.html`                                    | the remaining chart and diagram kinds, nine new families: approved on 2026-12-25                        | —    |
 | `stage-26-availability-press.html`                                   | block press in the availability grid's day columns and phone bars, coloured titles: approved 2026-12-25 | —    |
 | `stage-27-stat-tile-edge.html`                                       | an accent edge on the stat tile's start side in a state tone (#228): approved 2026-12-26                | —    |
-| `slider-number-field.html`                                           | a number field beside the slider's track for an exact value (#242): proposed 2026-12-26                 | —    |
+| `slider-number-field.html`                                           | a number field beside the slider's track for an exact value (#242): approved 2026-12-27                 | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                               | —    |
@@ -12346,3 +12346,77 @@ chevron's name does not join the row's, the row is named by `aria-labelledby` ov
 spoken count and its end. Without `mode` nothing changes: the chevron stays an `aria-hidden`
 `span`, and the suites pin that. Not seen in a browser: the chevron's name in a screen reader's
 reading cursor, and the focus a press on it hands back.
+
+## Slider: a number field beside the track (`slider-number-field.html`, 2026-12-26)
+
+**Status: approved on 2026-12-27.** The owner took every recommendation on the page (N-1 A to
+N-8 A), and added one point: the unit reaches assistive technology. It joins the field's
+`aria-describedby` through a visually hidden span with an id, and the visible unit stays
+`aria-hidden`, so the field reads "Tyre pressure, edit text, 4, bar". Every pairing the field
+draws is an entry already, so no contract entry arrives.
+
+### #242 as built, owner decisions of 2026-12-27
+
+`Slider` takes `editable` and `unit` in both packages. The field box is `Input`'s look restated
+in `sliderClasses.ts` (`SLIDER_FIELD`, with `SLIDER_FIELD_INPUT` and `SLIDER_FIELD_UNIT`): the
+resting `--muted-foreground` edge, a transparent ground in light and `dark:bg-input/30`, the
+recipe's outset ring behind `focus-within:` and the edge recoloured to `--ring` while valid, the
+full-strength invalid edge and the halo, and the ring restated under `aria-invalid:focus-within:`
+so it wins over the halo in both rule orders (`sliderCascade.test.*` in both packages). An
+editable root is a grid (`SLIDER_EDITABLE`, and `SLIDER_EDITABLE_RANGE` for a range), so the
+bounds row sits under the track's column (`SLIDER_BOUNDS_RANGE`) and a marker's caption keeps its
+place. The field is `type="text"` with `inputmode="decimal"`; its width is `ch` from core's
+`sliderFieldChars` (the longest integer part, a minus sign, the step's decimals), so it follows
+the touch size's larger type. Under `data-brix-control-size="touch"` the field is 48px with a
+12px corner, 18px type and 16px of inline padding (`control-size.css`, a target in
+`control-size-targets.test.ts`).
+
+Core gains `sliderPlaces`, `writeSliderNumber`, `parseSliderNumber`, `snapSliderValue` and
+`sliderFieldChars`. A number is written with no grouping and read only with the page's decimal
+separator, so "6,5" is a number in German and "4.5" is not; a unit, a group separator and an
+empty text are no number. It is written in the page language's own digits, and read in them or
+in Latin digits with the direction marks ignored, so whatever the field writes reads back
+(measured in `ar`, `ar-EG` and `fa`, where the first build refused its own text). A committed number is clamped and snapped to the step from `min`; a
+value at or past an end stays that end, so a step that does not divide the range still reaches
+`max`. The typing rules are the page's table: nothing is emitted while typing; Enter (which never
+submits the form) and leaving the field commit, emitting the value and `commit` once each and
+only when the value changed; ArrowUp and ArrowDown step and commit, ten steps with Shift or by
+Page Up and Page Down, from the typed number where there is one; an arrow with Alt, Ctrl or Meta
+and Home and End are the field's caret keys. Escape puts the value back while the text differs
+from it or the field is invalid, taken before a layer round the slider hears it (Vue
+`takeListEscape`, React `useEscapeGuard`), and an Escape with nothing to put back is left to the
+dialog round it. A thumb's move is shown in the field unless the field holds the focus with a text
+of its own: a focused field with nothing typed follows the value, and a value a parent refuses
+after Enter is shown again (the first Vue build kept the old text and wrote it back on leaving). A range draws "From" before the track and "To" after it (`sliderFrom`, `sliderTo`); a
+"From" past "To" is clamped to it, and the other way round.
+
+A text that is not a number is named once the field is left, and Enter does nothing for it: the
+field and its box take `aria-invalid`, and the new word `sliderNotANumber` ("Enter a number from
+{min} to {max}.", in all six catalogues) is shown. Inside a `FormField` it goes through the new
+`setControlError` on the field's context, beside `setLabelEnd`: the field draws it as its error
+line and names it in `describedBy`, a caller's own `error` wins, and the field's `invalid` and
+`aria-invalid` stay the caller's, so the thumb does not turn red for a text in the field (N-5 A).
+Outside one, the slider draws it under its row (`SLIDER_ERROR`, `role="alert"`), and the
+field and the thumbs are described by it, as a `FormField`'s error describes both. With `editable`
+the value shown is never drawn, at the label's end or in its row, also without `hideValue`.
+
+Naming: the field takes the slider's `id` (a `FormField`'s, so its label focuses the field; a
+range's goes to "From", and the group keeps `aria-labelledby`), its `aria-label` or
+`aria-labelledby`, `aria-describedby`, `aria-invalid` and `aria-required`; the thumbs keep their
+names and stay tab stops before the field. The unit's hidden span is first in the field's
+description, then the caller's ids, then the slider's own error; the span is `aria-hidden`, so
+the description reads it and browse mode does not read it on its own. Without `format`, `unit` also
+follows the number after a no-break space in the end labels and `aria-valuetext`, as the meter
+writes it; the page drew "0%" with no space there. Without `format` and without `unit`, an
+editable slider writes its end labels as its field writes the value, in the page's language. A consumer's `tabIndex` reaches the thumbs
+only, never the field.
+
+`slider/` is named as a site of the sixteen entries the page's table names, and of the two over
+`--popover` its note names (the ninety-ninth, hundredth, hundred-and-fifth, hundred-and-sixth,
+sixty-sixth, sixty-seventh, thirtieth and thirty-first of `pairs`; the fortieth, thirty-ninth,
+ninety-first, ninety-second, eighty-sixth, eighty-third, forty-second, thirty-sixth,
+ninety-third and ninety-fourth of `indicators`). The number field is a row of
+`handlerOrder.test.ts`, and both playground pages have an "Editable value" block. The usage
+examples are unchanged, because they set no optional prop. Not seen in a browser: the field's
+width in each theme's type, its focus ring beside a focused thumb, the touch row, and a screen
+reader's reading of the field with its unit.

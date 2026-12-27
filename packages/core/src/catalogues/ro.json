@@ -923,6 +923,7 @@
   "qrCodeFailed": "Codul nu a putut fi desenat.",
   "sliderFrom": "De la",
   "sliderTo": "Până la",
+  "sliderNotANumber": "Tastați un număr de la {min} la {max}.",
   "presenceAvailable": "Disponibil",
   "presenceBusy": "Ocupat",
   "presenceMeeting": "În ședință",

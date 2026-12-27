@@ -1,4 +1,5 @@
 {
   "sliderFrom": "Van",
-  "sliderTo": "Tot"
+  "sliderTo": "Tot",
+  "sliderNotANumber": "Typ een getal van {min} tot {max}."
 }

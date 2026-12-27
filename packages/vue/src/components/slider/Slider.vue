@@ -2,6 +2,7 @@
 import { SliderRange, SliderRoot, SliderThumb, SliderTrack } from 'reka-ui';
 import {
     computed,
+    h,
     nextTick,
     onBeforeUnmount,
     onMounted,
@@ -14,24 +15,33 @@ import {
 } from 'vue';
 import {
     SLIDER_LABELS,
+    formatLabel,
+    parseSliderNumber,
     placeRangeThumb,
     sliderBoundsCovered,
     sliderCaptionPlace,
     type SliderCaptionAlign,
     sliderDrawnValues,
+    sliderFieldChars,
+    sliderPlaces,
     sliderPosition,
     sliderRangeRequest,
     sliderRangeText,
     sliderTicks,
+    snapSliderValue,
+    writeSliderNumber,
 } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { latchedModel } from '../../lib/latchedModel';
+import { composingKey, takeListEscape } from '../../lib/escapeHold';
+import { usePageLanguage } from '../../lib/pageLanguage';
 import { injectFormField } from '../form-field/formFieldContext';
 import {
     SLIDER,
     SLIDER_BOUNDS,
+    SLIDER_BOUNDS_RANGE,
     SLIDER_BOUND_COVERED,
     SLIDER_BOUND_MAX,
     SLIDER_BOUND_MIN,
@@ -43,6 +53,15 @@ import {
     SLIDER_CONTROL_DISABLED,
     SLIDER_CONTROL_TICKS,
     SLIDER_DISABLED,
+    SLIDER_EDITABLE,
+    SLIDER_EDITABLE_RANGE,
+    SLIDER_ERROR,
+    SLIDER_FIELD,
+    SLIDER_FIELD_DISABLED,
+    SLIDER_FIELD_FOCUS_EDGE,
+    SLIDER_FIELD_INPUT,
+    SLIDER_FIELD_UNIT,
+    SLIDER_FIELD_UNIT_SPOKEN,
     SLIDER_MARKER,
     SLIDER_RANGE,
     SLIDER_THUMB,
@@ -101,7 +120,29 @@ defineOptions({ inheritAttrs: false });
  * disabled slider's thumbs stay out of it whatever is given. Every other attribute, a listener
  * included, lands on the root, but `role`, which the root writes itself and the type omits.
  *
- * Under `data-brix-control-size="touch"` the row is 48px with a 28px thumb on a 6px track.
+ * `editable` draws a number field at the end of the track's row in place of the value shown, so
+ * a person who knows the exact value types it; a range draws two, "From" before the track and
+ * "To" after it (`sliderFrom`, `sliderTo`). The field is a text box (`inputmode="decimal"`) that
+ * reads and writes the number in the page's language ("6,5" in German), as wide as the longest
+ * number the slider can take. Typing emits nothing: the text is committed on Enter, which never
+ * submits the form round it, and when the field is left. A committed number is clamped to
+ * `min`..`max` and snapped to the step, a range's "From" never past its "To" nor "To" before its
+ * "From", and written back; `update:modelValue` and `commit` are emitted once each, only where
+ * the value changed. A text that is not a number emits nothing and stays as typed; once the field
+ * is left it is invalid and shows `sliderNotANumber`, through the surrounding `FormField`'s error
+ * (a caller's own `error` wins) or under the row outside one. Escape puts the value back while the
+ * text differs from it, and is otherwise left to whatever holds the slider, a dialog included.
+ * ArrowUp and ArrowDown step and commit at once, with Shift or by Page Up and Page Down ten
+ * steps. A thumb's move is shown in the field, unless the field holds the focus and a text not yet
+ * committed. The field takes the slider's `id` (the `FormField`'s, so its label focuses the field;
+ * a range's goes to "From"), its `aria-label` or `aria-labelledby`, `aria-describedby`,
+ * `aria-invalid` and `aria-required`; each thumb stays a tab stop before it. `unit` is drawn after
+ * the number inside the field and named in the field's description, so it reads "Tyre pressure,
+ * 4, bar"; without `format` it also follows the number, after a no-break space, in the end labels,
+ * the value shown and `aria-valuetext`.
+ *
+ * Under `data-brix-control-size="touch"` the row is 48px with a 28px thumb on a 6px track, and the
+ * number field is 48px with 18px type.
  */
 const props = withDefaults(
     defineProps<SliderProps<V> & /* @vue-ignore */ Omit<ElementPassThrough, 'role'>>(),
@@ -139,19 +180,32 @@ const invalid = computed(() => {
     return value !== undefined && value !== false && value !== 'false';
 });
 
-const write = (value: number): string => (props.format ? props.format(value) : String(value));
+/* ---- The number field ------------------------------------------------------------------------ */
+
+const language = usePageLanguage();
+const places = computed(() => sliderPlaces(props.min, props.step));
+/** A number as the field writes it, in the page's language. */
+const writeNumber = (value: number): string =>
+    writeSliderNumber(value, language.value || undefined, places.value);
+
+const write = (value: number): string => {
+    if (props.format) return props.format(value);
+    if (props.unit) return `${writeNumber(value)}\u00a0${props.unit}`;
+    // An editable slider writes its ends as its field writes the value.
+    return props.editable ? writeNumber(value) : String(value);
+};
 const readout = computed(() => {
     const [from, to] = drawn.value;
     if (to === undefined) return write(from!);
     return sliderRangeText(write(from!), write(to));
 });
 
-// Inside a field the value goes to the end of its label line.
+// Inside a field the value goes to the end of its label line; an editable slider's field shows it.
 watchEffect(() => {
-    field?.value.setLabelEnd(props.hideValue ? undefined : readout.value);
+    field?.value.setLabelEnd(props.hideValue || props.editable ? undefined : readout.value);
 });
 onBeforeUnmount(() => field?.value.setLabelEnd(undefined));
-const showsOwnValue = computed(() => !props.hideValue && !field);
+const showsOwnValue = computed(() => !props.hideValue && !props.editable && !field);
 
 const ticks = computed(() => (props.ticks ? sliderTicks(props.min, props.max, props.step) : []));
 const markerAt = computed(() =>
@@ -176,7 +230,8 @@ const rootAttrs = computed(() => {
     const out: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(attrs)) if (!ROUTED.has(key)) out[key] = value;
     if (isRange.value) {
-        out.id = attrs.id;
+        // An editable range's `id` is its "From" field's, which a label can focus.
+        out.id = props.editable ? undefined : attrs.id;
         out['aria-label'] = attrs['aria-label'];
         out['aria-labelledby'] = attrs['aria-labelledby'];
     }
@@ -190,6 +245,8 @@ const describedBy = computed(
             // The end words are drawn hidden, so browse mode reads them once, here.
             !props.hideBounds && props.minLabel ? minWordsId : undefined,
             !props.hideBounds && props.maxLabel ? maxWordsId : undefined,
+            // The fields' own error, as a FormField's error describes both inside one.
+            showsOwnError.value ? errorId : undefined,
         ]
             .filter(Boolean)
             .join(' ') || undefined,
@@ -197,7 +254,8 @@ const describedBy = computed(
 function thumbAttrs(index: number): Record<string, unknown> {
     const value = drawn.value[index]!;
     return {
-        id: isRange.value ? undefined : attrs.id,
+        // An editable slider's `id` is its field's, which a label can focus.
+        id: isRange.value || props.editable ? undefined : attrs.id,
         'aria-label': isRange.value
             ? index === 0
                 ? labels.value.sliderFrom
@@ -206,7 +264,7 @@ function thumbAttrs(index: number): Record<string, unknown> {
         'aria-labelledby': isRange.value ? undefined : attrs['aria-labelledby'],
         'aria-describedby': describedBy.value,
         'aria-invalid': invalid.value ? 'true' : undefined,
-        'aria-valuetext': props.format ? props.format(value) : undefined,
+        'aria-valuetext': props.format || props.unit ? write(value) : undefined,
         'data-dragging': dragging.value && index === activeThumb() ? '' : undefined,
     };
 }
@@ -333,6 +391,197 @@ function onEngineCommit(): void {
     });
 }
 
+/* ---- Typing a value --------------------------------------------------------------------------- */
+
+const unitId = `${sliderId}-unit`;
+const errorId = `${sliderId}-error`;
+/** Each field's text where it is not the value's own: as typed, not yet committed. */
+const edits = ref<(string | undefined)[]>([]);
+/** The fields left holding a text that is not a number. */
+const refused = ref<boolean[]>([]);
+/** The field that holds the focus. */
+const focusedField = ref<number>();
+const fieldChars = computed(() => sliderFieldChars(props.min, props.max, props.step));
+const written = computed(() => drawn.value.map(writeNumber));
+/** Field `index`'s text: its edit, else the value's own. */
+const textOf = (index: number): string => edits.value[index] ?? written.value[index] ?? '';
+
+// A thumb's move is shown in each field, unless that field holds the focus with a text of its own.
+watch(
+    () => written.value.join('\n'),
+    () => {
+        edits.value = edits.value.map((each, i) => (focusedField.value === i ? each : undefined));
+        refused.value = refused.value.map((each, i) => focusedField.value === i && each);
+    },
+);
+
+/** Whether field `index` holds something Escape puts back: a text that is not the value's. */
+const changed = (index: number): boolean =>
+    (edits.value[index] !== undefined && edits.value[index] !== written.value[index]) ||
+    refused.value[index] === true;
+/** Drops field `index`'s edit, so it shows the value's own text again. */
+function putBack(index: number): void {
+    edits.value[index] = undefined;
+    refused.value[index] = false;
+}
+
+/** `value` as field `index` can take it: in the bounds, on the step, never past the other end. */
+function constrain(index: number, value: number): number {
+    const snapped = snapSliderValue(value, props.min, props.max, props.step);
+    if (!isRange.value) return snapped;
+    const [from, to] = drawn.value as [number, number];
+    return index === 0 ? Math.min(snapped, to) : Math.max(snapped, from);
+}
+
+/** Writes `value` into field `index` and emits it, once, if it changed. */
+function place(index: number, value: number): void {
+    putBack(index);
+    const now = drawn.value;
+    if (now[index] === value) return;
+    const next = [...now];
+    next[index] = value;
+    emitValue(next);
+    atStart = [...next];
+    emits('commit', (isRange.value ? [next[0]!, next[1]!] : next[0]!) as V);
+}
+
+/** Commits field `index`'s text; `leaving` names a text that is not a number as invalid. */
+function commitField(index: number, leaving: boolean): void {
+    if (isDisabled.value) return;
+    const typed = parseSliderNumber(textOf(index), language.value || undefined);
+    if (typed === null) {
+        if (leaving) refused.value[index] = true;
+        return;
+    }
+    place(index, constrain(index, typed));
+}
+
+function onFieldKeydown(index: number, event: KeyboardEvent): void {
+    if (isDisabled.value || composingKey(event)) return;
+    if (event.key === 'Escape') {
+        // Only an Escape with something to put back is the field's; any other is left alone.
+        if (!changed(index)) return;
+        if (!takeListEscape(event)) return;
+        putBack(index);
+        return;
+    }
+    if (event.key === 'Enter') {
+        // Enter commits and never submits the form round the field.
+        event.preventDefault();
+        commitField(index, false);
+        return;
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const steps =
+        event.key === 'ArrowUp' || event.key === 'ArrowDown'
+            ? event.shiftKey
+                ? 10
+                : 1
+            : event.key === 'PageUp' || event.key === 'PageDown'
+              ? 10
+              : 0;
+    if (steps === 0) return;
+    event.preventDefault();
+    const up = event.key === 'ArrowUp' || event.key === 'PageUp';
+    const from =
+        parseSliderNumber(textOf(index), language.value || undefined) ?? drawn.value[index]!;
+    place(index, constrain(index, from + (up ? steps : -steps) * props.step));
+}
+
+const refusedAny = computed(() => refused.value.some(Boolean));
+const notANumber = computed(() =>
+    formatLabel(labels.value.sliderNotANumber, {
+        min: writeNumber(props.min),
+        max: writeNumber(props.max),
+    }),
+);
+// Inside a field the message is the field's error, which a caller's own error outranks.
+watchEffect(() => {
+    field?.value.setControlError(props.editable && refusedAny.value ? notANumber.value : undefined);
+});
+onBeforeUnmount(() => field?.value.setControlError(undefined));
+const showsOwnError = computed(() => Boolean(props.editable && refusedAny.value && !field));
+
+/** The fields' description: the unit first, so the field reads "4, bar", then the slider's. */
+const fieldDescribedBy = computed(
+    () =>
+        [
+            props.unit ? unitId : undefined,
+            attrs['aria-describedby'] as string | undefined,
+            showsOwnError.value ? errorId : undefined,
+        ]
+            .filter(Boolean)
+            .join(' ') || undefined,
+);
+
+/** One number field, drawn before the track for a range's "From" and after it otherwise. */
+function NumberField(fieldProps: { index: number }) {
+    const index = fieldProps.index;
+    const bad = invalid.value || refused.value[index] === true;
+    const range = isRange.value;
+    return h(
+        'span',
+        {
+            'data-slot': 'slider-field',
+            'aria-invalid': bad ? 'true' : undefined,
+            class: cn(
+                SLIDER_FIELD,
+                !bad && SLIDER_FIELD_FOCUS_EDGE,
+                isDisabled.value && SLIDER_FIELD_DISABLED,
+            ),
+        },
+        [
+            h('input', {
+                'data-slot': 'slider-field-input',
+                type: 'text',
+                inputmode: 'decimal',
+                autocomplete: 'off',
+                id: range ? (index === 0 ? attrs.id : undefined) : attrs.id,
+                'aria-label': range
+                    ? index === 0
+                        ? labels.value.sliderFrom
+                        : labels.value.sliderTo
+                    : attrs['aria-label'],
+                'aria-labelledby': range ? undefined : attrs['aria-labelledby'],
+                'aria-describedby': fieldDescribedBy.value,
+                'aria-invalid': bad ? 'true' : undefined,
+                'aria-required': attrs['aria-required'],
+                disabled: isDisabled.value,
+                value: textOf(index),
+                class: SLIDER_FIELD_INPUT,
+                style: { width: `${fieldChars.value}ch` },
+                onInput: (event: Event) => {
+                    edits.value[index] = (event.target as HTMLInputElement).value;
+                },
+                onFocus: () => {
+                    focusedField.value = index;
+                },
+                onBlur: () => {
+                    commitField(index, true);
+                    if (focusedField.value === index) focusedField.value = undefined;
+                },
+                onKeydown: (event: KeyboardEvent) => onFieldKeydown(index, event),
+            }),
+            props.unit
+                ? h(
+                      'span',
+                      {
+                          'data-slot': 'slider-field-unit',
+                          'aria-hidden': 'true',
+                          class: SLIDER_FIELD_UNIT,
+                      },
+                      props.unit,
+                  )
+                : null,
+        ],
+    );
+}
+NumberField.props = ['index'];
+
+onBeforeUnmount(() => {
+    focusedField.value = undefined;
+});
+
 /* ---- The end labels a caption covers --------------------------------------------------------- */
 
 const bounds = ref<HTMLElement | null>(null);
@@ -396,11 +645,20 @@ watch(
         v-bind="rootAttrs"
         data-slot="slider"
         :role="isRange ? 'group' : undefined"
-        :class="cn(SLIDER, isDisabled && SLIDER_DISABLED, props.class)"
+        :class="
+            cn(
+                SLIDER,
+                editable && SLIDER_EDITABLE,
+                editable && isRange && SLIDER_EDITABLE_RANGE,
+                isDisabled && SLIDER_DISABLED,
+                props.class,
+            )
+        "
     >
         <div v-if="showsOwnValue" data-slot="slider-value" :class="SLIDER_VALUE">
             {{ readout }}
         </div>
+        <NumberField v-if="editable && isRange" :index="0" />
         <SliderRoot
             ref="control"
             data-slot="slider-control"
@@ -457,6 +715,7 @@ watch(
                 <span v-bind="thumbTabindex" />
             </SliderThumb>
         </SliderRoot>
+        <NumberField v-if="editable" :index="drawn.length - 1" />
         <!-- The value in a form: one field for one thumb, `name[]` for each end of a range. -->
         <template v-if="name">
             <input
@@ -468,7 +727,12 @@ watch(
                 :disabled="isDisabled"
             />
         </template>
-        <div v-if="showsBounds" ref="bounds" data-slot="slider-bounds" :class="SLIDER_BOUNDS">
+        <div
+            v-if="showsBounds"
+            ref="bounds"
+            data-slot="slider-bounds"
+            :class="cn(SLIDER_BOUNDS, editable && isRange && SLIDER_BOUNDS_RANGE)"
+        >
             <span
                 v-if="!hideBounds"
                 :id="minLabel ? minWordsId : undefined"
@@ -502,5 +766,24 @@ watch(
                 >{{ maxLabel ?? write(max) }}</span
             >
         </div>
+        <template v-if="editable">
+            <span
+                v-if="unit"
+                :id="unitId"
+                data-slot="slider-field-unit-spoken"
+                aria-hidden="true"
+                :class="SLIDER_FIELD_UNIT_SPOKEN"
+                >{{ unit }}</span
+            >
+            <p
+                v-if="showsOwnError"
+                :id="errorId"
+                data-slot="slider-error"
+                role="alert"
+                :class="SLIDER_ERROR"
+            >
+                {{ notANumber }}
+            </p>
+        </template>
     </div>
 </template>

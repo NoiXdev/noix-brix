@@ -21,6 +21,9 @@ const focus = ref(40);
 const keepJobs = ref(12);
 const pickUp = ref<[number, number]>([2, 5]);
 const lastCommit = ref<string>('nothing yet');
+
+const pressure = ref(4);
+const priceBand = ref<[number, number]>([300, 1200]);
 </script>
 
 <template>
@@ -142,6 +145,40 @@ const lastCommit = ref<string>('nothing yet');
                         <Button>Save</Button>
                         <Button variant="outline">Cancel</Button>
                     </div>
+                </Card>
+            </DemoBlock>
+            <DemoBlock
+                title="Editable value"
+                note="With `editable` a number field takes the value's place at the end of the row,
+                      for a person who knows the exact value. Typing reports nothing: Enter or
+                      leaving the field commits, clamped and snapped to the step; Escape puts the
+                      value back; the arrows step, Shift and the page keys by ten. A text that is
+                      not a number is named once the field is left. A range draws From before the
+                      track and To after it. `unit` is drawn in the field and read after the
+                      number."
+            >
+                <Card class="grid max-w-xl gap-5 p-5">
+                    <FormField v-slot="{ attrs }" label="Tyre pressure" hint="Lower for gravel.">
+                        <Slider
+                            v-bind="attrs"
+                            v-model="pressure"
+                            :min="2"
+                            :max="8"
+                            :step="0.5"
+                            unit="bar"
+                            editable
+                        />
+                    </FormField>
+                    <FormField v-slot="{ attrs }" label="Price band">
+                        <Slider
+                            v-bind="attrs"
+                            v-model="priceBand"
+                            :max="3000"
+                            :step="50"
+                            unit="EUR"
+                            editable
+                        />
+                    </FormField>
                 </Card>
             </DemoBlock>
         </template>

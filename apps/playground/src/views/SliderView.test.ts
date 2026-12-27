@@ -25,6 +25,7 @@ describe('the slider page', () => {
             'One thumb, two, and a marker',
             'Focus, invalid, disabled',
             'In a form field',
+            'Editable value',
         ])
             expect(text).toContain(title);
     });
@@ -37,5 +38,21 @@ describe('the slider page', () => {
         expect(page.findAll('[data-slot="slider-tick"]')).toHaveLength(11);
         const ends = page.findAll('[data-slot="form-field-label-end"]').map((end) => end.text());
         expect(ends).toEqual(['12 months', '2 – 5 days']);
+    });
+
+    it('draws the editable sliders with their number fields', async () => {
+        const page = mount(SliderView, { attachTo: document.body });
+        await flushPromises();
+        const fields = page.findAll('[data-slot="slider-field-input"]');
+        expect(fields.map((field) => (field.element as HTMLInputElement).value)).toEqual([
+            '4',
+            '300',
+            '1200',
+        ]);
+        expect(page.findAll('[data-slot="slider-field-unit"]').map((u) => u.text())).toEqual([
+            'bar',
+            'EUR',
+            'EUR',
+        ]);
     });
 });

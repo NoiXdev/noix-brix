@@ -923,6 +923,7 @@
   "qrCodeFailed": "Nie udało się wygenerować kodu.",
   "sliderFrom": "Od",
   "sliderTo": "Do",
+  "sliderNotANumber": "Wpisz liczbę od {min} do {max}.",
   "presenceAvailable": "Dostępny",
   "presenceBusy": "Zajęty",
   "presenceMeeting": "Na spotkaniu",

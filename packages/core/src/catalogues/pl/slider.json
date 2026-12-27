@@ -1,4 +1,5 @@
 {
   "sliderFrom": "Od",
-  "sliderTo": "Do"
+  "sliderTo": "Do",
+  "sliderNotANumber": "Wpisz liczbę od {min} do {max}."
 }

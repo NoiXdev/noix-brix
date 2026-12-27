@@ -160,7 +160,10 @@ function specificity(selector: string): number {
 
 /** States the DOM cannot hold are attributes: a focus-visible and a hovered element. */
 const asAttributes = (selector: string): string =>
-    selector.replace(/(?<!\\):focus-visible/g, '[data-fv]').replace(/(?<!\\):hover/g, '[data-hv]');
+    selector
+        .replace(/(?<!\\):focus-visible/g, '[data-fv]')
+        .replace(/(?<!\\):focus-within/g, '[data-fw]')
+        .replace(/(?<!\\):hover/g, '[data-hv]');
 
 /** The value the cascade gives `property` on `el`, with the rules in the given order. */
 function resolve(el: Element, property: string, list: Rule[]): string | undefined {
@@ -292,5 +295,68 @@ describe('the slider thumb, compiled', () => {
         const hovered = scene(thumb, { invalid: true, hovered: true });
         expectForward(list, hovered, '--tw-ring-shadow', ring(3));
         expectForward(list, hovered, '--tw-ring-color', /var\(--color-destructive\) 20%/);
+    });
+});
+
+/** The number field's box, as an editable slider renders it, valid and invalid. */
+async function fieldSetup() {
+    const box = (invalid: boolean) => {
+        const { container, unmount } = render(
+            <Slider aria-label="Tubes" value={40} editable aria-invalid={invalid || undefined} />,
+        );
+        const classes = container.querySelector('[data-slot="slider-field"]')!.className;
+        unmount();
+        return classes;
+    };
+    const valid = box(false);
+    const invalid = box(true);
+    return { valid, invalid, list: await compiled([valid, invalid]) };
+}
+
+/** A field box carrying the rendered classes and `state`; `focused` is a focus inside it. */
+function fieldScene(box: string, state: State): Element {
+    const page = document.createElement('div');
+    if (state.dark) page.className = 'dark';
+    const el = page.appendChild(document.createElement('span'));
+    el.className = box;
+    if (state.invalid) el.setAttribute('aria-invalid', 'true');
+    if (state.focused) el.setAttribute('data-fw', '');
+    return el;
+}
+
+describe("the slider's number field, compiled", () => {
+    it('draws the focus ring with its gap and recolours the edge', async () => {
+        const { valid, list } = await fieldSetup();
+        const resting = fieldScene(valid, {});
+        expectBoth(list, resting, 'border-color', /var\(--color-muted-foreground\)/);
+        const focused = fieldScene(valid, { focused: true });
+        expectBoth(list, focused, '--tw-ring-shadow', ring(2));
+        expectBoth(list, focused, '--tw-ring-color', /var\(--color-ring\)/);
+        expectBoth(list, focused, '--tw-ring-offset-width', /2px/);
+        expectBoth(list, focused, '--tw-ring-offset-color', /var\(--color-background\)/);
+        expectBoth(list, focused, 'border-color', /var\(--color-ring\)/);
+    });
+
+    it('draws the destructive edge and the halo while invalid, light and dark', async () => {
+        const { invalid, list } = await fieldSetup();
+        expect(invalid).not.toContain('focus-within:border-ring');
+        const light = fieldScene(invalid, { invalid: true });
+        expectBoth(list, light, 'border-color', /var\(--color-destructive\)/);
+        expectBoth(list, light, '--tw-ring-shadow', ring(3));
+        expectBoth(list, light, '--tw-ring-color', /var\(--color-destructive\) 20%/);
+        const dark = fieldScene(invalid, { invalid: true, dark: true });
+        expectBoth(list, dark, '--tw-ring-color', /var\(--color-destructive\) 40%/);
+    });
+
+    it('draws the focus ring over the halo of an invalid field, and keeps its edge', async () => {
+        const { invalid, list } = await fieldSetup();
+        for (const dark of [false, true]) {
+            const el = fieldScene(invalid, { invalid: true, focused: true, dark });
+            expectBoth(list, el, '--tw-ring-shadow', ring(2));
+            expectBoth(list, el, '--tw-ring-color', /var\(--color-ring\)/);
+            expectBoth(list, el, '--tw-ring-offset-width', /2px/);
+            expectBoth(list, el, '--tw-ring-offset-color', /var\(--color-background\)/);
+            expectBoth(list, el, 'border-color', /var\(--color-destructive\)/);
+        }
     });
 });

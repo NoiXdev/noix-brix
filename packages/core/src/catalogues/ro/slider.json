@@ -1,4 +1,5 @@
 {
   "sliderFrom": "De la",
-  "sliderTo": "Până la"
+  "sliderTo": "Până la",
+  "sliderNotANumber": "Tastați un număr de la {min} la {max}."
 }

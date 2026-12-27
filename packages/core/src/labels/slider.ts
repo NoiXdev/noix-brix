@@ -6,6 +6,7 @@ import type { UiLabels } from '../labels';
 const slider = {
     sliderFrom: 'From',
     sliderTo: 'To',
+    sliderNotANumber: 'Enter a number from {min} to {max}.',
 } satisfies Partial<UiLabels>;
 
 /** The labels the slider family reads, with their English defaults. */

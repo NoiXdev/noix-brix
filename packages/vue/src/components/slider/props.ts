@@ -46,5 +46,16 @@ export interface SliderProps<V extends number | [number, number] = number | [num
     marker?: { value: number; label?: string };
     /** Draws a tick under the track at every step, up to 21 stops. */
     ticks?: boolean;
+    /**
+     * Draws a number field at the end of the track's row, in place of the value shown, where the
+     * value can be typed; a range draws two, "From" before the track and "To" after it. Without
+     * `format`, the end labels are written in the page's language, as the field writes the value.
+     */
+    editable?: boolean;
+    /**
+     * A unit drawn after the number inside the number field, and named in its description.
+     * Without `format`, the end labels, the value shown and `aria-valuetext` write it too.
+     */
+    unit?: string;
     class?: HTMLAttributes['class'];
 }

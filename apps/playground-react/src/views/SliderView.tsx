@@ -19,6 +19,8 @@ export function SliderView() {
     const [keepJobs, setKeepJobs] = useState(12);
     const [pickUp, setPickUp] = useState<[number, number]>([2, 5]);
     const [lastCommit, setLastCommit] = useState('nothing yet');
+    const [pressure, setPressure] = useState(4);
+    const [priceBand, setPriceBand] = useState<[number, number]>([300, 1200]);
 
     return (
         <FamilyPage
@@ -114,50 +116,94 @@ export function SliderView() {
                 </DemoBlock>
             }
             form={
-                <DemoBlock
-                    title="In a form field"
-                    note="Inside a `FormField` the value moves to the end of the label's line, and the
+                <>
+                    <DemoBlock
+                        title="In a form field"
+                        note="Inside a `FormField` the value moves to the end of the label's line, and the
                       thumb is named by the field's label and described by its hint. A range's two
                       thumbs are named From and To, and the field's label names the group."
-                >
-                    <Card className="grid max-w-xl gap-5 p-5">
-                        <FormField
-                            label="Keep finished jobs for"
-                            hint="Older jobs move to the archive."
-                        >
-                            {(field) => (
-                                <Slider
-                                    {...field.attrs}
-                                    value={keepJobs}
-                                    onValueChange={setKeepJobs}
-                                    min={1}
-                                    max={24}
-                                    format={months}
-                                    marker={{ value: 12, label: 'Default: 12 months' }}
-                                    onCommit={(value) => setLastCommit(String(value))}
-                                />
-                            )}
-                        </FormField>
-                        <FormField label="Pick-up window">
-                            {(field) => (
-                                <Slider
-                                    {...field.attrs}
-                                    value={pickUp}
-                                    onValueChange={setPickUp}
-                                    min={1}
-                                    max={14}
-                                    format={days}
-                                    onCommit={(value) => setLastCommit(String(value))}
-                                />
-                            )}
-                        </FormField>
-                        <p className="text-muted-foreground text-xs">Last commit: {lastCommit}</p>
-                        <div className="flex items-center gap-2">
-                            <Button>Save</Button>
-                            <Button variant="outline">Cancel</Button>
-                        </div>
-                    </Card>
-                </DemoBlock>
+                    >
+                        <Card className="grid max-w-xl gap-5 p-5">
+                            <FormField
+                                label="Keep finished jobs for"
+                                hint="Older jobs move to the archive."
+                            >
+                                {(field) => (
+                                    <Slider
+                                        {...field.attrs}
+                                        value={keepJobs}
+                                        onValueChange={setKeepJobs}
+                                        min={1}
+                                        max={24}
+                                        format={months}
+                                        marker={{ value: 12, label: 'Default: 12 months' }}
+                                        onCommit={(value) => setLastCommit(String(value))}
+                                    />
+                                )}
+                            </FormField>
+                            <FormField label="Pick-up window">
+                                {(field) => (
+                                    <Slider
+                                        {...field.attrs}
+                                        value={pickUp}
+                                        onValueChange={setPickUp}
+                                        min={1}
+                                        max={14}
+                                        format={days}
+                                        onCommit={(value) => setLastCommit(String(value))}
+                                    />
+                                )}
+                            </FormField>
+                            <p className="text-muted-foreground text-xs">
+                                Last commit: {lastCommit}
+                            </p>
+                            <div className="flex items-center gap-2">
+                                <Button>Save</Button>
+                                <Button variant="outline">Cancel</Button>
+                            </div>
+                        </Card>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Editable value"
+                        note="With `editable` a number field takes the value's place at the end of the row,
+                      for a person who knows the exact value. Typing reports nothing: Enter or
+                      leaving the field commits, clamped and snapped to the step; Escape puts the
+                      value back; the arrows step, Shift and the page keys by ten. A text that is
+                      not a number is named once the field is left. A range draws From before the
+                      track and To after it. `unit` is drawn in the field and read after the
+                      number."
+                    >
+                        <Card className="grid max-w-xl gap-5 p-5">
+                            <FormField label="Tyre pressure" hint="Lower for gravel.">
+                                {(field) => (
+                                    <Slider
+                                        {...field.attrs}
+                                        value={pressure}
+                                        onValueChange={setPressure}
+                                        min={2}
+                                        max={8}
+                                        step={0.5}
+                                        unit="bar"
+                                        editable
+                                    />
+                                )}
+                            </FormField>
+                            <FormField label="Price band">
+                                {(field) => (
+                                    <Slider
+                                        {...field.attrs}
+                                        value={priceBand}
+                                        onValueChange={setPriceBand}
+                                        max={3000}
+                                        step={50}
+                                        unit="EUR"
+                                        editable
+                                    />
+                                )}
+                            </FormField>
+                        </Card>
+                    </DemoBlock>
+                </>
             }
             usage={
                 <DemoBlock title="Usage">

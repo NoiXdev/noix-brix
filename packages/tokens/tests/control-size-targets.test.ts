@@ -134,6 +134,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='switch-field']": {},
     // A press anywhere on the slider's row moves the nearest thumb there.
     "[data-slot='slider-control']": {},
+    // An editable slider's number field: a field box, 48px high and wider than that.
+    "[data-slot='slider-field']": {},
     "[data-slot='radio-option']": {},
     // The calendar's parts, in its popover and its phone sheet: a day 48 x 48 (the panel grows to
     // hold seven), the month buttons 48 x 48, the two selects and the footer's buttons.

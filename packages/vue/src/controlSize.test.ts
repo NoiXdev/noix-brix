@@ -1315,6 +1315,12 @@ describe('the touch size reaches', () => {
             expect(declared(one(host, '[data-slot="slider-bounds"]'))).toEqual(
                 new Set(['height', 'font-size', 'line-height']),
             );
+            const editable = touch(() =>
+                h(Slider, { modelValue: 4, editable: true, 'aria-label': 'Tyre pressure' }),
+            );
+            expect(declared(one(editable, '[data-slot="slider-field"]'))).toEqual(
+                new Set(['min-height', 'border-radius', 'font-size', 'padding-inline']),
+            );
         } finally {
             vi.unstubAllGlobals();
         }
