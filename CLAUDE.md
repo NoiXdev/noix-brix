@@ -1431,8 +1431,10 @@ gate's own, indicator path, in all three themes and both dark preludes.
 **One more family, and no new entry, arrived with the radar** (25d). Its rings and resting spokes
 are the recorded `--border` against `--card` entry; the held axis's 1.5px spoke
 (`RADAR_SPOKE_ACTIVE`) is the radio circle's `--muted-foreground` against `--card`, the
-thirty-ninth of `indicators` (5.49 at worst, kingfisher light), which is the chart's whole focus
-cue, because an axis has no shape to ring; the axis names are `--muted-foreground` on `--card`
+thirty-ninth of `indicators` (5.49 at worst, kingfisher light), and since the owner's decision of
+2026-12-27 the name of the axis the keyboard focuses takes a 2px `--ring` outline 2px out
+(`RADAR_CHART_LABEL_FOCUS`), the `--ring` against `--card` entry (4.09 at worst, noix light),
+whose site names it; the axis names are `--muted-foreground` on `--card`
 (5.51, kingfisher light); a series' tint, drawn opaque (`RADAR_TINT`), is the line chart's area
 wash over a card, the hundred-and-twelfth to the hundred-and-sixteenth of `indicators` (recorded);
 and the lines and points keep the `series` entry against `--card` by their 5px and 1px casing of
@@ -2822,10 +2824,18 @@ cannot do it in a browser pane — see "Measuring this system in a browser" belo
 these pages now drives its highlight by pointer and refuses the reading when the row does not
 light up (`apps/playground/src/lib/pointerHighlight.ts`).
 
-**Three sites deviate, and here is the whole list.** The rule above says a deviating site says
-why in a comment with a number; these three also say it here, because a reader auditing the
+**Four sites deviate, and here is the whole list.** The rule above says a deviating site says
+why in a comment with a number; these four also say it here, because a reader auditing the
 recipe should not have to find them.
 
+- The radar's focused axis name (`RADAR_CHART_LABEL_FOCUS`, `radar-chart/radarChartClasses.ts`
+  of each package, the owner's decision of 2026-12-27) takes its ring as an `outline`, not as the
+  recipe's `ring-*`: `rounded-[3px] outline-2 outline-offset-2 outline-ring print:outline-none`.
+  The name is HTML over the drawing and the focus is on the axis inside it, so no `focus-visible:`
+  reaches it: the component adds the class while the keyboard holds that axis, never for a
+  pointer's focus (core's `onNextKeydown` gives it back on the next key). Its 2px gap is
+  transparent, so it shows the `--card` the chart sits on, not `--background`, and the ring is
+  read on the `--ring` against `--card` entry, 4.09 at worst (noix light).
 - `AppearancePicker`'s trigger carries `aria-expanded:border-ring aria-expanded:ring-ring
 aria-expanded:ring-1` — a 1px ring with no offset. It is **not** a focus indication: focus
   still comes from `Button`'s own recipe ring, which that class string does not touch. It says
@@ -2866,10 +2876,11 @@ aria-expanded:ring-1` — a 1px ring with no offset. It is **not** a focus indic
   1.5px and drawn last, and a waterfall's 3 out from its bar (`WATERFALL_RING_OFFSET`). The funnel's
   rows are HTML, so they take the recipe's outset ring behind `focus-visible:`, raised over the next
   row (`focus-visible:z-10`), and no `CHART_MARK_FOCUS`.
-  Two stage-25 kinds draw no `CHART_MARK_FOCUS`. The radar's held axis is cued by its spoke alone
+  Two stage-25 kinds draw no `CHART_MARK_FOCUS`. The radar's held axis lights its spoke
   (`RADAR_SPOKE_ACTIVE`, `--muted-foreground` at 1.5px, the `--muted-foreground` against `--card`
-  entry), because an axis has no shape to ring; on paper it is a spoke at rest. Whether a spoke is
-  enough of a focus cue is the owner's to confirm. The scatter draws on a canvas, so its chart.js
+  entry; on paper a spoke at rest), and since the owner's decision of 2026-12-27 the focused
+  axis's name takes the ring as an outline instead (`RADAR_CHART_LABEL_FOCUS`, the first of the
+  deviating sites above). The scatter draws on a canvas, so its chart.js
   plugin strokes the ring (`createScatterPlugin`, `chart/scatterChartPlugins.ts`): 2px of `--ring`
   at 7.5px round a point and 3px outside a bubble, drawn after every mark and outside the plot's
   clip, for a hold by the keys and by the pointer alike, and the plot's own focus is `BAR_PLOT`'s
@@ -3087,10 +3098,10 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   `ScatterChart` clamps on both axes, in both packages: the plot is one tab stop and its points
   are not, the held point being said by a status line (core's `scatterKeyAction`). ArrowLeft and
   ArrowRight go to the point before or after in x within the held point's series, Home and End to
-  that series' first and last point, and **ArrowUp to the next shown series and ArrowDown to the
-  previous one**, at its point nearest in x, the earlier one on a tie, passing over a hidden or an
-  empty series. That follows the approved page's S-4 A wording literally, and is the reverse of
-  the pie's and the radar's ArrowDown-is-next; the owner's to confirm. Arriving from no held point
+  that series' first and last point, and ArrowDown to the next shown series and ArrowUp to the
+  previous one, at its point nearest in x, the earlier one on a tie, passing over a hidden or an
+  empty series, as the pie's and the radar's ArrowDown-is-next (the owner's decision of
+  2026-12-27, which changed the approved page's S-4 A). Arriving from no held point
   is the listbox rule's: ArrowRight, ArrowDown and Home go to the first point in x of the first
   shown series, ArrowLeft, ArrowUp and End to the last point of the last one. It has no press.
   Escape lets go of a point the keys or the pointer hold, while the plot has the focus, under
