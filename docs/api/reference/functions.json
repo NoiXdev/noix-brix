@@ -9579,6 +9579,13 @@
             "description": "A value axis over `low` to `high` in about `count` round steps (`roundStep`), its ends on a step. It holds 0 unless `zero` is false, which a chart that encodes position rather than length asks (the box plot). With nothing between the ends, the axis runs from the value to one step past it; values that are not finite read as 0. `whole` keeps the step a whole number, for counts."
           },
           {
+            "name": "fitLabel",
+            "kind": "function",
+            "signature": "(text: string, width: number, size?: number) => string",
+            "value": null,
+            "description": "A label kept to one line of `width` by an estimate from its characters, never a measurement, so a server and a client cut it alike: a character is taken at `labelWidth`'s 0.6 of the size, and a wide one (an East Asian wide or fullwidth glyph, an emoji) at the whole size. `text` comes back as it is when it fits, and otherwise cut short with an ellipsis, between user-perceived characters (`Intl.Segmenter` where it exists), so no accent, flag or joined emoji is split. A cut label whose first strong character reads right to left is isolated (U+2067 to U+2069), so its ellipsis sits at its reading end inside a left-to-right drawing too. The full label belongs in the mark's name, the readout and the table, never only here."
+          },
+          {
             "name": "labelWidth",
             "kind": "function",
             "signature": "(text: string, size?: number) => number",

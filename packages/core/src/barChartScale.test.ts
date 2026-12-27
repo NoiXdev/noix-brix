@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     chartListKey,
     chartValueScale,
+    fitLabel,
     minusSign,
     labelWidth,
     mirrorBox,
@@ -76,6 +77,44 @@ describe('labels and mirroring', () => {
         expect(wrapLabel('Loyalty discount', 60)).toEqual(['Loyalty', 'discount']);
         expect(wrapLabel('Due on pick-up today', 40)).toEqual(['Due on', 'pick-up today']);
         expect(wrapLabel('Parts', 200)).toEqual(['Parts']);
+    });
+
+    it('keeps a label to one line of its width, cutting it short with an ellipsis', () => {
+        expect(fitLabel('Brakes', 36, 10)).toBe('Brakes');
+        // 72 / 7.2 fits ten characters: nine and the ellipsis.
+        expect(fitLabel('E-bike service with battery check', 72, 12)).toBe('E-bike se\u2026');
+        // 50 / 7.2 fits six: five and the ellipsis, the space before it trimmed.
+        expect(fitLabel('Wheel and tyre', 50, 12)).toBe('Wheel\u2026');
+        expect(fitLabel('Tune-up', 1, 12)).toBe('\u2026');
+    });
+
+    it('cuts between whole characters, never inside an accent, a flag or a joined emoji', () => {
+        // 'e' with a combining acute is one character: 36 / 7.2 keeps four and the ellipsis.
+        expect(fitLabel('Cafe\u0301 racer tune', 36, 12)).toBe('Cafe\u0301\u2026');
+        const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+        // An emoji is a whole size wide: 32 at 12px keeps two of them (24) and the ellipsis.
+        expect(fitLabel(`${family}${family}${family}`, 32, 12)).toBe(`${family}${family}\u2026`);
+        const flag = '\u{1F1E9}\u{1F1EA}';
+        expect(fitLabel(`${flag} Chainring`, 24, 12)).toBe(`${flag}\u2026`);
+    });
+
+    it('takes a wide glyph at the whole size, so a CJK name is cut where it would overflow', () => {
+        // A Chinese name for a bicycle service, six wide glyphs: at 12px are 72px: they fit 72 and are cut at 60.
+        expect(fitLabel('\u81EA\u884C\u8F66\u4FDD\u517B\u670D', 72, 12)).toBe(
+            '\u81EA\u884C\u8F66\u4FDD\u517B\u670D',
+        );
+        expect(fitLabel('\u81EA\u884C\u8F66\u4FDD\u517B\u670D', 60, 12)).toBe(
+            '\u81EA\u884C\u8F66\u4FDD\u2026',
+        );
+    });
+
+    it('isolates a cut right-to-left name, so its ellipsis is at its reading end', () => {
+        // A Hebrew name for a brake repair, which reads right to left.
+        const name = '\u05EA\u05D9\u05E7\u05D5\u05DF \u05D1\u05DC\u05DE\u05D9\u05DD';
+        expect(fitLabel(name, 36, 12)).toBe('\u2067\u05EA\u05D9\u05E7\u05D5\u2026\u2069');
+        // An uncut one, and a cut name that starts left to right, are left as they are.
+        expect(fitLabel(name, 200, 12)).toBe(name);
+        expect(fitLabel(`Job ${name}`, 36, 12)).toBe('Job\u2026');
     });
 
     it('mirrors a box and a text round the middle, turning the anchor over', () => {

@@ -435,6 +435,7 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
     <div class="cols">
       <div class="vr"><p class="st">360px · Drivetrain focused, its readout over its row (the lower half)</p><div class="phone"><div data-draw="boxRows" data-o='{"focus":3}'></div></div></div>
       <div class="vr"><p class="st">360px · at rest</p><div class="phone"><div data-draw="boxRows"></div></div></div>
+      <div class="vr" data-new><p class="st">360px · a long name cut short with an ellipsis on one line, focused: the readout names it whole (owner decision 2026-12-27)</p><div class="phone"><div data-draw="boxRows" data-o='{"long":true,"focus":4}'></div></div></div>
     </div>
   </div>
   <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
@@ -442,7 +443,7 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
   <p class="st">The points are numbered by the review's eight; one that does not apply to this shape is left out.</p>
   <ul class="kb">
     <li><b>1. Rows.</b> A 44px row per group, the box 24px across with the series tint, its 1.5px edge and the 2.5px median, whiskers with 12px caps, outliers 7px hollow circles. No press is listened for, so nothing has to reach 44px at the touch size beyond the row itself.</li>
-    <li><b>2. Names.</b> In a column at the inline start, as wide as the longest name needs and at most 35% of the drawing, on one line in 11px <code>--muted-foreground</code>; a longer name is neither wrapped nor cut today and runs under the plot (the review's M7).</li>
+    <li><b>2. Names.</b> In a column at the inline start, as wide as the longest name needs and at most 35% of the drawing, on one line in 11px <code>--muted-foreground</code>; a longer name is cut short with an ellipsis on that one line, by core's estimate of its width (<code>fitLabel</code>), and named whole in the readout, the table and the group's name (owner decision 2026-12-27; it ran under the plot before, the review's M7).</li>
     <li><b>3. The axis.</b> Along the foot, every tick of the value scale with a grid line, mirrored right to left so the values grow from the inline start. The axis holds 0 only where the values reach it.</li>
     <li><b>4. Focus and readout.</b> The ring is 6 units past the whiskers' reach (X-8 A's ring is 2 past a 1px gap: the box's ring has to clear its caps), drawn only once a key has moved the focus. The readout opens under the held row from the inline start, or over it for a row in the lower half, so it stays inside a phone.</li>
     <li><b>6. Outliers, caps, no data.</b> Outliers sit on the row's middle line; a group whose values hold no finite number keeps its row and draws nothing in it (Wheel build, the last row), and is not in the table or the count.</li>
@@ -511,6 +512,7 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
     <div class="cols">
       <div class="vr"><p class="st">360px · the loyalty discount focused, its readout under its row</p><div class="phone"><div data-draw="waterfallRows" data-o='{"focus": 2, "readout": [{"l": "Change", "v": "− EUR 30"}, {"l": "Running total", "v": "EUR 245"}]}'></div></div></div>
       <div class="vr"><p class="st">360px · a fall below zero and a negative total, both from zero</p><div class="phone"><div data-draw="waterfallRows" data-o='{"data": [["Labour", 60, "c"], ["Parts returned", -110, "c"], ["Balance", 0, "t"], ["Goodwill", 20, "c"], ["Credit note", 0, "t"]], "ticks": [-60, -30, 0, 30, 60], "x0": 90, "focus": 1, "title": "Credit for job 2433", "sub": "EUR · a return that goes below zero", "readout": [{"l": "Change", "v": "− EUR 110"}, {"l": "Running total", "v": "− EUR 50"}]}'></div></div></div>
+      <div class="vr" data-new><p class="st">360px · a long name cut short with an ellipsis on one line, focused: the readout names it whole (owner decision 2026-12-27)</p><div class="phone"><div data-draw="waterfallRows" data-o='{"long": true, "data": [["Labour", 180, "c"], ["E-bike service with battery check", 95, "c"], ["Loyalty discount", -30, "c"], ["Subtotal", 245, "t"], ["Deposit paid", -50, "c"], ["Due on pick-up", 195, "t"]], "focus": 1, "readout": [{"l": "Change", "v": "EUR 95"}, {"l": "Running total", "v": "EUR 275"}]}'></div></div></div>
     </div>
   </div>
   <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
@@ -518,7 +520,7 @@ body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,
   <p class="st">The points are numbered by the review's eight; one that does not apply to this shape is left out.</p>
   <ul class="kb">
     <li><b>1. Rows.</b> A 36px row per step and a 20px bar. No step takes a press, so the rows stay 36px at the touch size; a press would have to bring them to 44 (X).</li>
-    <li><b>2. Names and values.</b> The name at the inline start, at most 34% of the drawing, and the value with its glyph and sign at the inline end, at most 30%, each on one line; a longer name is neither wrapped nor cut today (the review's M7).</li>
+    <li><b>2. Names and values.</b> The name at the inline start, at most 34% of the drawing, and the value with its glyph and sign at the inline end, at most 30%, each on one line; a longer name is cut short with an ellipsis on that line, by core's estimate of its width (<code>fitLabel</code>), and named whole in the readout, the table and the step's name (owner decision 2026-12-27; it was neither wrapped nor cut before, the review's M7).</li>
     <li><b>3. The axis.</b> Along the foot, every tick with a grid line, mirrored right to left with the bars; a negative tick is written with U+2212, as every negative figure is.</li>
     <li><b>4. Focus and readout.</b> The ring is 3 units past the bar (X-8 A's is 2 past a 1px gap), drawn only once a key has moved the focus. The readout opens under the held row from the inline start, or over it for a row in the lower half.</li>
     <li><b>5. Links, zero, totals.</b> A dashed 1px <code>--muted-foreground</code> link runs down from each level to the next row; a fall that crosses zero hangs across it; a total, a negative one too, is drawn from zero to its level.</li>
@@ -1229,6 +1231,10 @@ type GraphChange =
   // ---- Q and V on a phone, as built and approved 2026-12-27: rows ---------------------------
   // Drawn from core's layouts (distribution.ts boxPlotLayout's horizontal branch, waterfallChart.ts
   // waterfallChartLayout's narrow branch) at a 300px drawing, so the figures are the build's.
+  // A name kept to one line of `w` by core's estimate (0.6 of the drawn 11px a character), cut
+  // with an ellipsis between whole characters: fitLabel's rule for a Latin name (owner decision
+  // 2026-12-27).
+  function fitName(t,w){var n=Math.max(1,Math.floor(w/6.6)),c=window.Intl&&Intl.Segmenter?Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(t),function(p){return p.segment}):Array.from(t);return c.length<=n?t:c.slice(0,n-1).join('').replace(/\s+$/,'')+'\u2026'}
   function rowsReadout(style,h,rows){
     return '<div class="ro" style="'+style+'"><b dir="auto">'+esc(h)+'</b>'+rows.map(function(r){
       return '<span class="rr"><span></span><span dir="auto">'+esc(r.l)+'</span><span class="rv">'+esc(r.v)+'</span></span>';
@@ -1237,7 +1243,9 @@ type GraphChange =
   function boxRows(o){
     o=o||{};var W=300,ROW=44,top=8,out=[];
     var G=[['Tune-up',[0.8,1.1,1.4,1.8,2.6],[3.4]],['Brakes',[0.5,0.9,1.2,1.6,2.2],[]],['Wheels',[0.4,0.7,1.0,1.5,2.4],[3.1,3.6]],['Drivetrain',[1.2,1.8,2.3,3.0,4.1],[]],['E-bike',[1.5,2.2,2.9,3.6,4.6],[5.4]],['Wheel build',null,[]]];
-    var x0=72,x1=288,y1=top+G.length*ROW,H=y1+26;
+    // owner decision 2026-12-27: a long name takes the column's cap (35%) and is cut with an ellipsis.
+    if(o.long)G[4]=['E-bike service with battery check',G[4][1],G[4][2]];
+    var x0=o.long?f1(W*0.35):72,x1=288,y1=top+G.length*ROW,H=y1+26;
     var px=function(v){return f1(x0+v/6*(x1-x0))};
     [0,2,4,6].forEach(function(v){out.push('<path d="M'+px(v)+' '+top+'V'+y1+'" class="gl"/><text x="'+px(v)+'" y="'+(y1+16)+'" text-anchor="middle" class="ax">'+v+' h</text>')});
     var ro='';
@@ -1245,11 +1253,12 @@ type GraphChange =
       var cy=top+ROW*(i+.5),c=SER(0);
       if(!g[1])return; // a group with no finite value keeps its row and draws nothing (M6)
       var s=g[1];
-      out.push('<text x="0" y="'+f1(cy+4)+'" class="ax">'+esc(g[0])+'</text>');
+      out.push('<text x="0" y="'+f1(cy+4)+'" class="ax"'+(o.long&&i===4?' data-new':'')+'>'+esc(o.long?fitName(g[0],x0-12):g[0])+'</text>');
       if(o.focus===i){
         out.push('<rect x="'+f1(px(s[0])-6)+'" y="'+f1(cy-18)+'" width="'+f1(px(s[4])-px(s[0])+12)+'" height="36" rx="6" fill="none" stroke="var(--ring)" stroke-width="2" data-new/>');
         var above=i*2>=G.length;
-        ro=rowsReadout('inset-inline-start:0;'+(above?'bottom:'+f1(H-(cy-18)+4):'top:'+f1(cy+18+4))+'px','Drivetrain',[{l:'Median',v:'2.3 h'},{l:'Middle half',v:'1.8 h to 3.0 h'},{l:'Whiskers',v:'1.2 h to 4.1 h'},{l:'Outliers',v:'none'}]);
+        var h1=function(v){return v.toFixed(1)+' h'};
+        ro=rowsReadout('inset-inline-start:0;'+(above?'bottom:'+f1(H-(cy-18)+4):'top:'+f1(cy+18+4))+'px',g[0],[{l:'Median',v:h1(s[2])},{l:'Middle half',v:h1(s[1])+' to '+h1(s[3])},{l:'Whiskers',v:h1(s[0])+' to '+h1(s[4])},{l:'Outliers',v:g[2].length?g[2].map(h1).join(', '):'none'}]);
       }
       out.push('<path d="M'+px(s[0])+' '+f1(cy)+'H'+px(s[1])+'M'+px(s[3])+' '+f1(cy)+'H'+px(s[4])+'M'+px(s[0])+' '+f1(cy-6)+'v12M'+px(s[4])+' '+f1(cy-6)+'v12" stroke="'+c+'" stroke-width="1.5" fill="none"/>');
       out.push('<rect x="'+px(s[1])+'" y="'+f1(cy-12)+'" width="'+f1(px(s[3])-px(s[1]))+'" height="24" rx="2" fill="'+tint(0)+'" stroke="'+c+'" stroke-width="1.5"/>');
@@ -1279,7 +1288,8 @@ type GraphChange =
         ro=rowsReadout('inset-inline-start:0;'+(above?'bottom:'+(H-(y+5)+4):'top:'+(y+31+4))+'px',s[0],o.readout);
       }
       out.push('<rect x="'+f1(a)+'" y="'+(y+8)+'" width="'+f1(w)+'" height="20" rx="2" class="'+cls+'"/>');
-      out.push('<text x="0" y="'+(y+22)+'" class="ax">'+esc(s[0])+'</text>');
+      var nm=o.long?fitName(s[0],x0-10):s[0]; // owner decision 2026-12-27
+      out.push('<text x="0" y="'+(y+22)+'" class="ax"'+(nm!==s[0]?' data-new':'')+'>'+esc(nm)+'</text>');
       out.push('<text x="'+W+'" y="'+(y+22)+'" text-anchor="end" class="val'+(s[2]==='t'?' b':'')+'">'+lab+'</text>');
       prev=s[2]==='t'?run:to;
     });

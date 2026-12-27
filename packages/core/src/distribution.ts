@@ -2,6 +2,7 @@ import {
     BAR_CHART_NARROW,
     BAR_CHART_WIDTH,
     chartValueScale,
+    fitLabel,
     labelWidth,
     mirrorBox,
     mirrorLine,
@@ -328,9 +329,10 @@ export function boxPlotLayout(
                     `M${mx(group.low)} ${cy - 6}v12M${mx(group.high)} ${cy - 6}v12`,
                 outliers: group.outliers.map((value) => ({ cx: mx(value), cy })),
                 ring: ringAround(span, BOX_PLOT_RING_OFFSET, 6),
+                // One line at the drawn 11px, cut short with an ellipsis where the column is capped.
                 label: {
                     ...mirrorText({ x: 0, y: cy + 4, anchor: 'start' }, width, rtl),
-                    lines: [options.names[index] ?? ''],
+                    lines: [fitLabel(options.names[index] ?? '', nameWidth - 12)],
                 },
             };
         });

@@ -98,6 +98,39 @@ describe('WaterfallChart', () => {
         expect(status.textContent).toMatch(/^Labour/);
     });
 
+    it('cuts a long name on a phone row short with an ellipsis, and names it whole everywhere else', () => {
+        const measure = Element.prototype.getBoundingClientRect;
+        Element.prototype.getBoundingClientRect = function () {
+            return { ...measure.call(this), width: 360 } as DOMRect;
+        };
+        try {
+            const steps = [
+                { ...BILL[0]!, label: 'E-bike service with battery check' },
+                ...BILL.slice(1),
+            ];
+            const root = draw({ steps });
+            const drawn = [...root.querySelectorAll('svg text')].map(
+                (text) => text.textContent ?? '',
+            );
+            const cut = drawn.find((text) => text.startsWith('E-bike'))!;
+            expect(cut.endsWith('\u2026')).toBe(true);
+            expect(cut.length).toBeLessThan('E-bike service with battery check'.length);
+            expect(drawn).not.toContain('E-bike service with battery check');
+            expect(all(root, 'waterfall-chart-step')[0]!.getAttribute('aria-label')).toContain(
+                'E-bike service with battery check',
+            );
+            expect(root.querySelector('table')!.textContent).toContain(
+                'E-bike service with battery check',
+            );
+            act(() => all(root, 'waterfall-chart-step')[0]!.focus());
+            expect(one(root, 'waterfall-chart-readout').textContent).toContain(
+                'E-bike service with battery check',
+            );
+        } finally {
+            Element.prototype.getBoundingClientRect = measure;
+        }
+    });
+
     it("moves with ArrowDown along a phone's rows, as the box plot's rows do", () => {
         const measure = Element.prototype.getBoundingClientRect;
         Element.prototype.getBoundingClientRect = function () {

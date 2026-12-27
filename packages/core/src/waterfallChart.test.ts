@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { labelWidth } from './barChartScale';
 import {
     WATERFALL_RING_OFFSET,
     waterfallBars,
@@ -76,6 +77,23 @@ describe('waterfallChartLayout', () => {
         expect(layout.marks[0]!.bar.height).toBe(2);
         const rtl = waterfallChartLayout(waterfallBars(BILL), { ...options, rtl: true });
         expect(rtl.marks[0]!.bar.x).toBeGreaterThan(rtl.marks[1]!.bar.x);
+    });
+
+    it('cuts a long name on a row short with an ellipsis, one line in its capped column', () => {
+        const long = ['E-bike service with battery check', ...names.slice(1)];
+        const layout = waterfallChartLayout(waterfallBars(BILL), {
+            ...options,
+            names: long,
+            width: 320,
+        });
+        const lines = layout.marks[0]!.name.lines;
+        expect(lines).toHaveLength(1);
+        expect(lines[0]!.endsWith('\u2026')).toBe(true);
+        expect(labelWidth(lines[0]!)).toBeLessThanOrEqual(320 * 0.34 - 10);
+        expect(layout.marks[1]!.name.lines).toEqual([names[1]]);
+        // Columns keep their wrapped names.
+        const wide = waterfallChartLayout(waterfallBars(BILL), { ...options, names: long });
+        expect(wide.marks[0]!.name.lines.join(' ')).toBe('E-bike service with battery check');
     });
 
     it('draws rows under 480, the bars running in the reading direction', () => {

@@ -2,6 +2,7 @@ import {
     BAR_CHART_NARROW,
     BAR_CHART_WIDTH,
     chartValueScale,
+    fitLabel,
     labelWidth,
     mirrorBox,
     mirrorLine,
@@ -174,9 +175,10 @@ export function waterfallChartLayout(
                     ? { x1: mx(px(before.total)), y1: y - 8, x2: mx(px(before.total)), y2: y + 8 }
                     : null,
                 value: mirrorText({ x: width, y: y + 22, anchor: 'end' }, width, rtl),
+                // One line at the drawn 11px, cut short with an ellipsis where the column is capped.
                 name: {
                     ...mirrorText({ x: 0, y: y + 22, anchor: 'start' }, width, rtl),
-                    lines: [options.names[index] ?? ''],
+                    lines: [fitLabel(options.names[index] ?? '', nameWidth - 10)],
                 },
             };
         });

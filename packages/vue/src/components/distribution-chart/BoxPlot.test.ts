@@ -132,6 +132,28 @@ describe('BoxPlot', () => {
         wrapper.unmount();
     });
 
+    it('cuts a long name on a row short with an ellipsis, and names it whole everywhere else', async () => {
+        const groups = [
+            { ...JOBS[0]!, label: 'E-bike service with battery check' },
+            ...JOBS.slice(1),
+        ];
+        const wrapper = draw({ groups, orientation: 'horizontal' });
+        const drawn = wrapper.findAll('svg text').map((text) => text.text());
+        const cut = drawn.find((text) => text.startsWith('E-bike'))!;
+        expect(cut.endsWith('\u2026')).toBe(true);
+        expect(cut.length).toBeLessThan('E-bike service with battery check'.length);
+        expect(drawn).not.toContain('E-bike service with battery check');
+        expect(groupsOf(wrapper)[0]!.attributes('aria-label')).toContain(
+            'E-bike service with battery check',
+        );
+        expect(wrapper.get('table').text()).toContain('E-bike service with battery check');
+        await groupsOf(wrapper)[0]!.trigger('focus');
+        expect(wrapper.get('[data-slot="box-plot-readout"]').text()).toContain(
+            'E-bike service with battery check',
+        );
+        wrapper.unmount();
+    });
+
     it('takes rows and ArrowDown on a phone by itself, unless an orientation is given', async () => {
         const measure = Element.prototype.getBoundingClientRect;
         Element.prototype.getBoundingClientRect = function () {

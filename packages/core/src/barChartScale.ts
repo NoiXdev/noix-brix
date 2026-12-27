@@ -82,6 +82,58 @@ export function labelWidth(text: string, size = 11): number {
     return Math.ceil(text.length * size * 0.6);
 }
 
+/** A glyph about a full em wide: East Asian wide and fullwidth forms, and emoji. */
+const WIDE_GLYPH =
+    /[\u1100-\u115f\u2e80-\u303e\u3041-\u33ff\u3400-\u4dbf\u4e00-\u9fff\ua000-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]|[\u{20000}-\u{3fffd}]|\p{Extended_Pictographic}/u;
+/** A strong right-to-left character: Hebrew, Arabic, Syriac, Thaana, N'Ko and their forms. */
+const STRONG_RTL =
+    /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]|[\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u;
+const STRONG = /\p{L}/u;
+
+/** The text's user-perceived characters, by `Intl.Segmenter` where it exists, else code points. */
+function graphemes(text: string): string[] {
+    if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+        const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+        return Array.from(segmenter.segment(text), (part) => part.segment);
+    }
+    return Array.from(text);
+}
+
+/** Whether the text's first strong character reads right to left. */
+function startsRtl(text: string): boolean {
+    for (const char of text) {
+        if (STRONG_RTL.test(char)) return true;
+        if (STRONG.test(char)) return false;
+    }
+    return false;
+}
+
+/**
+ * A label kept to one line of `width` by an estimate from its characters, never a measurement, so
+ * a server and a client cut it alike: a character is taken at `labelWidth`'s 0.6 of the size, and
+ * a wide one (an East Asian wide or fullwidth glyph, an emoji) at the whole size. `text` comes back
+ * as it is when it fits, and otherwise cut short with an ellipsis, between user-perceived
+ * characters (`Intl.Segmenter` where it exists), so no accent, flag or joined emoji is split. A
+ * cut label whose first strong character reads right to left is isolated (U+2067 to U+2069), so
+ * its ellipsis sits at its reading end inside a left-to-right drawing too. The full label belongs
+ * in the mark's name, the readout and the table, never only here.
+ */
+export function fitLabel(text: string, width: number, size = 11): string {
+    const parts = graphemes(text);
+    // In tenths of the size, so the sums stay whole numbers.
+    const tenths = (part: string): number => (WIDE_GLYPH.test(part) ? 10 : 6);
+    const room = width * 10;
+    if (parts.reduce((sum, part) => sum + tenths(part), 0) * size <= room) return text;
+    let used = 6; // the ellipsis
+    let kept = 0;
+    while (kept < parts.length && (used + tenths(parts[kept]!)) * size <= room) {
+        used += tenths(parts[kept]!);
+        kept += 1;
+    }
+    const cut = `${parts.slice(0, kept).join('').trimEnd()}\u2026`;
+    return startsRtl(text) ? `\u2067${cut}\u2069` : cut;
+}
+
 /**
  * A label broken into at most `lines` lines that fit `width` by the estimate (`labelWidth`), at its
  * spaces; what is left past the last line stays on it. A word longer than the width keeps a line of

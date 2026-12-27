@@ -8657,10 +8657,15 @@ they leave. Figures are the gate's own maths, in house order where six are given
   as rows once mounted. The funnel does not: its phone rows are a container query. A caller who
   knows the device can pass `orientation="horizontal"` to the box plot; the waterfall has no such
   prop.
-- **A long name on a row is neither wrapped nor cut**, on the box plot's rows and the waterfall's
-  phone rows: it runs under the plot past its column, which is at most 35% and 34% of the drawing.
-  The readout, the status line and the table carry it whole. The funnel's names are text and wrap.
-  The approved mockups (`#q-rows`, `#v-rows`) draw it so.
+- **A long name on a phone row is cut by an estimate, not a measurement** (the owner's decision
+  of 2026-12-27): core's `fitLabel` takes a character at 0.6 of the 11px size and an East Asian
+  wide glyph or an emoji at the whole size, so a Latin name of wide letters (W, M) can still reach
+  past its column by a few pixels and one of narrow letters is cut a little early. It cuts between
+  user-perceived characters only where `Intl.Segmenter` exists, and by code point elsewhere. A cut
+  right-to-left name is isolated (U+2067 to U+2069) so its ellipsis sits at its reading end in the
+  left-to-right drawing. The column itself is still sized by `labelWidth`, which takes every
+  character at 0.6, so a wide-glyph name's column is narrower than it needs and its cut is earlier.
+  No browser has drawn any of this.
 - **The marks of the three drawn kinds stay `role="img"`** and press nothing; the funnel's rows are
   `button`s where `step-press` is listened for and `img`s otherwise, because they are HTML, as the
   network graph's nodes are.

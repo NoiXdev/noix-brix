@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { labelWidth } from './barChartScale';
 import {
     BOX_PLOT_RING_OFFSET,
     HISTOGRAM_MAX_BINS,
@@ -148,6 +149,24 @@ describe('boxPlotLayout', () => {
         expect(layout.marks[2]!.hit.y).toBeGreaterThan(layout.marks[0]!.hit.y);
         expect(layout.ticks[0]!.anchor).toBe('middle');
         expect(layout.horizontal).toBe(true);
+    });
+
+    it('cuts a long name on a row short with an ellipsis, one line in its capped column', () => {
+        const names = ['E-bike service with battery check', 'Brakes', 'Wheels'];
+        const layout = boxPlotLayout(groups, { names, formatTick: tick, width: 320 });
+        const [line] = layout.marks[0]!.label.lines;
+        expect(layout.marks[0]!.label.lines).toHaveLength(1);
+        expect(line!.endsWith('\u2026')).toBe(true);
+        expect(labelWidth(line!)).toBeLessThanOrEqual(320 * 0.35 - 12);
+        expect(layout.marks[2]!.label.lines).toEqual(['Wheels']);
+        // A column wide enough keeps the whole name.
+        const wide = boxPlotLayout(groups, {
+            names,
+            formatTick: tick,
+            width: 360,
+            orientation: 'horizontal',
+        });
+        expect(wide.marks[2]!.label.lines).toEqual(['Wheels']);
     });
 
     it('takes rows by itself under the narrow width, unless an orientation is given', () => {

@@ -12429,6 +12429,16 @@ page does not say, or says otherwise:
   packages; S-4 A on the approved page says so, marked as changed by the owner. Arriving from no
   held point was already the listbox rule's and is unchanged: ArrowDown arrives on the first point
   of the first shown series, ArrowUp on the last point of the last one.
+- **A long name on a phone row is cut short with an ellipsis**, on the box plot's rows and the
+  waterfall's: one line in the name's column, which keeps its cap (35% and 34% of the drawing),
+  cut by core's `fitLabel`, an estimate from the characters (0.6 of the 11px a character, the
+  whole 11px for an East Asian wide glyph or an emoji), so a server and a client cut it alike,
+  where it ran under the plot before. It cuts between user-perceived characters
+  (`Intl.Segmenter`), and isolates a cut right-to-left name so its ellipsis sits at its reading
+  end in the left-to-right drawing. The readout, the status
+  line, the mark's name and the table name it whole. The wide waterfall keeps its two wrapped
+  lines, and the funnel's names, HTML that wraps, are unchanged. `#q-rows` and `#v-rows` on the
+  approved page draw it with "E-bike service with battery check".
 
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 

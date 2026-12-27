@@ -120,6 +120,29 @@ describe('BoxPlot', () => {
         expect(one(root, 'box-plot-status').textContent).toMatch(/^Brakes/);
     });
 
+    it('cuts a long name on a row short with an ellipsis, and names it whole everywhere else', () => {
+        const groups = [
+            { ...JOBS[0]!, label: 'E-bike service with battery check' },
+            ...JOBS.slice(1),
+        ];
+        const root = draw({ groups, orientation: 'horizontal' });
+        const drawn = [...root.querySelectorAll('svg text')].map((text) => text.textContent ?? '');
+        const cut = drawn.find((text) => text.startsWith('E-bike'))!;
+        expect(cut.endsWith('\u2026')).toBe(true);
+        expect(cut.length).toBeLessThan('E-bike service with battery check'.length);
+        expect(drawn).not.toContain('E-bike service with battery check');
+        expect(all(root, 'box-plot-group')[0]!.getAttribute('aria-label')).toContain(
+            'E-bike service with battery check',
+        );
+        expect(root.querySelector('table')!.textContent).toContain(
+            'E-bike service with battery check',
+        );
+        act(() => all(root, 'box-plot-group')[0]!.focus());
+        expect(one(root, 'box-plot-readout').textContent).toContain(
+            'E-bike service with battery check',
+        );
+    });
+
     it('takes rows and ArrowDown on a phone by itself, unless an orientation is given', () => {
         const measure = Element.prototype.getBoundingClientRect;
         Element.prototype.getBoundingClientRect = function () {

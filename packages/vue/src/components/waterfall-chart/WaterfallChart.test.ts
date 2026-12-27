@@ -133,6 +133,36 @@ describe('WaterfallChart', () => {
         wrapper.unmount();
     });
 
+    it('cuts a long name on a phone row short with an ellipsis, and names it whole everywhere else', async () => {
+        const measure = Element.prototype.getBoundingClientRect;
+        Element.prototype.getBoundingClientRect = function () {
+            return { ...measure.call(this), width: 360 } as DOMRect;
+        };
+        try {
+            const steps = [
+                { ...BILL[0]!, label: 'E-bike service with battery check' },
+                ...BILL.slice(1),
+            ];
+            const wrapper = draw({ steps });
+            await wrapper.vm.$nextTick();
+            const drawn = wrapper.findAll('svg text').map((text) => text.text());
+            const cut = drawn.find((text) => text.startsWith('E-bike'))!;
+            expect(cut.endsWith('\u2026')).toBe(true);
+            expect(drawn).not.toContain('E-bike service with battery check');
+            expect(stepsOf(wrapper)[0]!.attributes('aria-label')).toContain(
+                'E-bike service with battery check',
+            );
+            expect(wrapper.get('table').text()).toContain('E-bike service with battery check');
+            await stepsOf(wrapper)[0]!.trigger('focus');
+            expect(wrapper.get('[data-slot="waterfall-chart-readout"]').text()).toContain(
+                'E-bike service with battery check',
+            );
+            wrapper.unmount();
+        } finally {
+            Element.prototype.getBoundingClientRect = measure;
+        }
+    });
+
     it("moves with ArrowDown along a phone's rows, as the box plot's rows do", async () => {
         const measure = Element.prototype.getBoundingClientRect;
         Element.prototype.getBoundingClientRect = function () {

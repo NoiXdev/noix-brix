@@ -1,6 +1,7 @@
 import { foldOther } from './chartMarks';
 import type { ChartMarkKeyEvent } from './chartMarks';
 import { segmentShares } from './segmentShares';
+import { fitLabel } from './barChartScale';
 
 /**
  * A treemap's and a sunburst's layout, framework-free and deterministic, so a server and a client
@@ -388,13 +389,7 @@ export const SUNBURST_CENTRE_ROOM = SUNBURST_HOLE * 2 - 8;
  * short with an ellipsis. The full name is in the mark's name and the readout, never only here.
  */
 export function sunburstCentreFit(text: string, size: number): string {
-    const fits = Math.max(1, Math.floor(SUNBURST_CENTRE_ROOM / (size * 0.6)));
-    const chars = Array.from(text);
-    if (chars.length <= fits) return text;
-    return `${chars
-        .slice(0, fits - 1)
-        .join('')
-        .trimEnd()}\u2026`;
+    return fitLabel(text, SUNBURST_CENTRE_ROOM, size);
 }
 
 /** One arc of a sunburst, as laid out. */
