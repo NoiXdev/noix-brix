@@ -1426,6 +1426,30 @@ readout the panel's inks on `--popover`, and the focus ring `CHART_MARK_FOCUS`, 
 `--card` (4.09 at worst, noix light): entries already, which name the family. Figures are the
 gate's own, indicator path, in all three themes and both dark preludes.
 
+**One more family, and no new entry, arrived with the radar** (25d). Its rings and resting spokes
+are the recorded `--border` against `--card` entry; the held axis's 1.5px spoke
+(`RADAR_SPOKE_ACTIVE`) is the radio circle's `--muted-foreground` against `--card`, the
+thirty-ninth of `indicators` (5.49 at worst, kingfisher light), which is the chart's whole focus
+cue, because an axis has no shape to ring; the axis names are `--muted-foreground` on `--card`
+(5.51, kingfisher light); a series' tint, drawn opaque (`RADAR_TINT`), is the line chart's area
+wash over a card, the hundred-and-twelfth to the hundred-and-sixteenth of `indicators` (recorded);
+and the lines and points keep the `series` entry against `--card` by their 5px and 1px casing of
+the card, so no line is read on a tint. The readout is the panel's inks on `--popover` and the
+legend's toggles the line chart's (`LEGEND_BUTTON`). Each of those entries names the radar as a
+site. A hidden series' legend toggle under the pointer is the badge hue `neutral`'s pairing, as on
+the line chart's legend, and no entry.
+
+**No new entry arrived with the scatter and bubble chart either** (25d, `ScatterChart` in the
+`chart` door). A point is its series' role against `--card`, the `series` entry, inside a 1px
+casing of the ground (the cross's 4.2px); a bubble is its series' 10% tint drawn opaque over the
+card, the area washes again, inside a 1.5px edge in its role, the hundred-and-forty-eighth to the
+hundred-and-fifty-second of `indicators`, the first four enforced at 3:1 and `--series-5`'s
+recorded (2.74 at worst); the grid is the recorded `--border` against `--card` entry; and the
+held point's 2px ring and the plot's outset focus ring (`BAR_PLOT`) are `--ring` against `--card`,
+the eighty-third of `indicators` (4.09 at worst, noix light). The axis titles and ticks, the
+readout and the size key take entries the line chart reads by. Each of those entries names the
+scatter as a site.
+
 #### Five pairings this system drew that nothing measured
 
 The rung half of the rule was broken in exactly one place. Its **purpose** — never draw text
@@ -2153,12 +2177,18 @@ is a `DatePicker`, and it declares no peer of its own (the ADR's amendment of 20
 `WorkflowBuilder` ships as `@noix-dev/brix-vue/workflow-builder` for the same reason one step
 further out: its branch conditions and `rules` settings are a `RuleBuilder`, and it declares no
 peer of its own (the ADR's third amendment of 2026-12-25).
-`RichEditor`, `CodeEditor`, the two bar charts and the line chart ship as `@noix-dev/brix-vue/rich-editor`,
-`@noix-dev/brix-vue/code-editor` and `@noix-dev/brix-vue/chart`, and carry the fourteen editor packages (the eight they always need, with
+`RichEditor`, `CodeEditor`, the two bar charts, the line chart and the scatter chart ship as
+`@noix-dev/brix-vue/rich-editor`, `@noix-dev/brix-vue/code-editor` and `@noix-dev/brix-vue/chart`,
+and carry the fourteen editor packages (the eight they always need, with
 `@codemirror/lint` for the code editor's diagnostics and the rich editor's five preset libraries,
 each loaded with `import()` only for its prop, from a module the editor itself reaches only by
 `import()`, so a plain editor bundles none of the presets' code and a consumer's type check reads
-none of their types) and `chart.js` with `vue-chartjs`. The barrel's own chart kinds (stage 25: `pie-chart`, `heatmap` and `treemap-chart` today) draw in SVG from core's layouts and reach no chart library, so they are not behind the door. `entry.test.*` forbids the door's directory and its exports in the barrel, not the word. `CommentComposer` ships as `@noix-dev/brix-vue/comment-composer` and is
+none of their types) and `chart.js` with `vue-chartjs`. The barrel's own chart kinds (stage 25:
+`pie-chart`, `heatmap`, `treemap-chart`, `sankey-chart` and `radar-chart` today) draw in SVG from
+core's layouts and reach no chart library, so they are not behind the door; the scatter and bubble
+chart (`ScatterChart`) draws on chart.js and is in it, beside the line chart. `entry.test.*`
+forbids the door's directory and its exports in the barrel, not the word. `CommentComposer` ships
+as `@noix-dev/brix-vue/comment-composer` and is
 the second door of `ImageUpload`'s kind and the first one step further out: it carries no library
 and does not import a library-bearing family's library either — it statically imports
 `rich-editor`, whose own optional peers are the three tiptap packages it always needs and the five
@@ -2799,6 +2829,15 @@ aria-expanded:ring-1` — a 1px ring with no offset. It is **not** a focus indic
   sankey's ring is a rect 2 out from its bar (`SANKEY_RING_OFFSET`), rounded 4, past the 1px gap the
   bar leaves; a pointer takes the bar by a transparent hit area under it (`SANKEY_HIT`), 24px square
   where its column has room, and a press there focuses the bar without drawing the ring.
+  Two stage-25 kinds draw no `CHART_MARK_FOCUS`. The radar's held axis is cued by its spoke alone
+  (`RADAR_SPOKE_ACTIVE`, `--muted-foreground` at 1.5px, the `--muted-foreground` against `--card`
+  entry), because an axis has no shape to ring; on paper it is a spoke at rest. Whether a spoke is
+  enough of a focus cue is the owner's to confirm. The scatter draws on a canvas, so its chart.js
+  plugin strokes the ring (`createScatterPlugin`, `chart/scatterChartPlugins.ts`): 2px of `--ring`
+  at 7.5px round a point and 3px outside a bubble, drawn after every mark and outside the plot's
+  clip, for a hold by the keys and by the pointer alike, and the plot's own focus is `BAR_PLOT`'s
+  outset ring. A canvas takes no `print:hidden`, so a held point prints its ring
+  (`docs/residuals.md`).
 
 ### Disabled
 
@@ -2991,6 +3030,25 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   `sankeyKeyAction`). Enter or Space presses once however long it is held, only where `node-press`
   (`onNodePress`) is listened for. Escape lets the held node go under `carryEscapeGuard`, as the
   pie's does. An arrow, Home or End with Alt, Ctrl or Meta is the browser's. Links are not stops.
+  `RadarChart` clamps too, in both packages: one tab stop with a roving `tabindex` over its axes in
+  their order, the first axis the stop until another is held, whose ArrowRight and ArrowDown go to
+  the next axis and ArrowLeft and ArrowUp to the one before (not by the reading direction, though
+  right to left the axes run anticlockwise), and whose Home and End go to the first and the last
+  (core's `chartMarkKey`). It has no press: Enter and Space are the page's. Escape lets the held
+  axis go under `carryEscapeGuard`, as the pie's does. While an axis holds the focus the pointer
+  holds no axis. An arrow, Home or End with Alt, Ctrl or Meta is the browser's.
+  `ScatterChart` clamps on both axes, in both packages: the plot is one tab stop and its points
+  are not, the held point being said by a status line (core's `scatterKeyAction`). ArrowLeft and
+  ArrowRight go to the point before or after in x within the held point's series, Home and End to
+  that series' first and last point, and **ArrowUp to the next shown series and ArrowDown to the
+  previous one**, at its point nearest in x, the earlier one on a tie, passing over a hidden or an
+  empty series. That follows the approved page's S-4 A wording literally, and is the reverse of
+  the pie's and the radar's ArrowDown-is-next; the owner's to confirm. Arriving from no held point
+  is the listbox rule's: ArrowRight, ArrowDown and Home go to the first point in x of the first
+  shown series, ArrowLeft, ArrowUp and End to the last point of the last one. It has no press.
+  Escape lets go of a point the keys or the pointer hold, while the plot has the focus, under
+  `carryEscapeGuard`; a hold whose point leaves the series, or whose series is hidden, is let go.
+  An arrow, Home or End with Alt, Ctrl or Meta is the browser's.
   `NetworkGraph` clamps too, in both packages: one tab stop with a roving `tabindex` over its node
   buttons, whose arrows go to the nearest node whose centre lies within 45 degrees of that
   direction (ArrowLeft and ArrowRight in the reading direction) and do nothing when none does
@@ -3463,6 +3521,13 @@ code:
   exactly one alive; the code editor imports its library inside that effect, and the flag that
   stops a cleaned-up run from building belongs to the run, never to the component. A prop the Vue
   family reads once is read once per construction and its docblock says so (`extensions`). A
+  chart.js plugin that paints state the options do not carry reads it through a function the
+  family hands it (the scatter's `createScatterPlugin(read)`), so a change repaints with
+  `chart.draw()` and lays nothing out again. In React the plugin is made once
+  (`useState(() => [createScatterPlugin(() => paintRef.current)])`, under an
+  `eslint-disable-next-line react-hooks/refs` with its reason, because the function only reads the
+  ref when the chart draws) and a `useLayoutEffect` writes the ref and calls `draw()`; in Vue it
+  reads a computed and a post-flush `watch` draws. A
   Vue `defineExpose` becomes a `ref` filled with `useImperativeHandle`. Its type is exported
   only where the Vue family exports a name for it, and under that name (autofill's
   `AutoFillDialogHandle`; the rich editor's `RichEditorExposed`, because its generic Vue
