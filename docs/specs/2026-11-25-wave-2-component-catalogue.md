@@ -96,7 +96,7 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 130 families, 281931 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 130 families, 283439 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `availability-grid`, `badge`, `blocking-screen`, `board`, `breadcrumbs`, `build-stamp`, `button`, `calendar-view`, `callout`, `card`, `change-diff`, `chart`, `chat`, `checkbox`, `chip`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `context-menu`, `copy`, `cron-field`, `dashboard-grid`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `detail-layout`, `dialog`, `diff-view`,
 `disclosure`, `drop-area`, `dropdown`, `duration-field`, `empty-state`, `file-preview`, `file-upload`, `filter-bar`, `filter-check-menu`, `form-field`, `frames`, `gantt-chart`, `heatmap`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `json-viewer`,
@@ -104,8 +104,8 @@ newlines in every file of a family's directory, tests included — `address-fiel
 `record-avatar`, `recurrence-field`, `relative-time`, `repeatable-rows`, `result-window`, `rich-editor`, `row-actions`, `rule-builder`, `save-bar`, `search-field`, `search-select`, `section-nav`, `segmented-bar`, `segmented-choice`, `select`, `session`, `settings`,
 `slider`, `sortable-list`, `sortable-tree`, `sparkline`, `spinner`, `split-button`, `stat-tile`, `status-dot`, `stepper`, `switch`, `table`, `tabs`, `tag-input`, `task-list`, `textarea`, `time-picker`, `time-zone-select`, `timeline`, `timeline-rows`, `timer-chip`,
 `toast`, `tooltip`, `tree-diagram`, `tree-nav`, `update-notice`, `user-menu`, `workflow-builder`.
-Beside them, 2,921 lines in the one internal directory no family owns and the facts bar
-reports separately per family that composes it (`icon/` 2,921). Its glyphs are public through
+Beside them, 2,955 lines in the one internal directory no family owns and the facts bar
+reports separately per family that composes it (`icon/` 2,955). Its glyphs are public through
 the `./icons` door (`src/icons.ts`, outside `components/`, ADR 0013's amendment of 2026-12-26), so
 the directory stays internal. `menu/` and `popover-panel/` were
 internal too until they were published (Wave 3, slice H), and are now families with their own

@@ -1,4 +1,4 @@
-import type { GraphLoadReport } from '@noix-dev/brix-core';
+import type { GraphChange, GraphDocument, GraphLoadReport } from '@noix-dev/brix-core';
 import { useState } from 'react';
 import { Card, CardContent, FormField, NetworkGraph } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
@@ -13,6 +13,10 @@ export function NetworkGraphView() {
     const [reported, setReported] = useState('');
     const [failed, setFailed] = useState(true);
     const [reorder, setReorder] = useState<string[]>([]);
+    const [edited, setEdited] = useState<GraphDocument>(partsMap);
+    const [lastChange, setLastChange] = useState('');
+    const onEdit = (change: GraphChange) =>
+        setLastChange(`${change.kind}: ${change.keys.join(', ')}`);
     const onReport = (found: GraphLoadReport) =>
         setReported(
             `Missing ends: ${found.missingEnds.join(', ')}; used twice: ${found.duplicateNodes.join(', ')}`,
@@ -62,6 +66,27 @@ export function NetworkGraphView() {
                             orientation="across"
                             value={repairFlow}
                         />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Editable"
+                        note="`editable`: Add a node, a double press on the canvas, Rename, Link to…, a
+                      drag from the selected node's end dot, Space to lift a node and the arrows
+                      to move it, Remove, and undo with Ctrl+Z."
+                    >
+                        <NetworkGraph
+                            className="h-[440px]"
+                            label="Parts map, editable"
+                            value={edited}
+                            onValueChange={setEdited}
+                            onEdit={onEdit}
+                            editable
+                        />
+                        <p
+                            data-testid="network-graph-last-change"
+                            className="mt-2 text-xs text-muted-foreground"
+                        >
+                            {lastChange}
+                        </p>
                     </DemoBlock>
                     <DemoBlock
                         title="Chart or table"

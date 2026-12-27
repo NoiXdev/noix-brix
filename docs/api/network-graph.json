@@ -17,7 +17,7 @@
         "name": "NetworkGraph",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A network of free nodes and links, read: a parts map, who works with whom, what feeds what. The graph is one `GraphDocument` (`modelValue`), drawn on the tree diagram's canvas: every node is a pill with its group's dot (five groups and \"Other\"), every link a straight line (bowed apart where two nodes share several, an arrowhead when directed, 1.5, 2.5 or 4px by weight). The layout is a model: `free` (the default) draws every stored position and places the rest by core's seeded force layout; `force` and `layered` lay every node out again, keeping the pinned ones. The same places are drawn on a server as in the page. The graph reads the document and never writes it.",
+        "description": "A network of free nodes and links, read: a parts map, who works with whom, what feeds what. The graph is one `GraphDocument` (`modelValue`), drawn on the tree diagram's canvas: every node is a pill with its group's dot (five groups and \"Other\"), every link a straight line (bowed apart where two nodes share several, an arrowhead when directed, 1.5, 2.5 or 4px by weight). The layout is a model: `free` (the default) draws every stored position and places the rest by core's seeded force layout; `force` and `layered` lay every node out again, keeping the pinned ones. The same places are drawn on a server as in the page. The graph reads the document, and writes it only while `editable`.",
         "domTarget": null,
         "props": [
           {
@@ -25,7 +25,7 @@
             "type": "GraphDocument",
             "required": true,
             "default": null,
-            "description": "The graph: its nodes, its edges and their stored positions. Read, never written here.",
+            "description": "The graph: its nodes, its edges and their stored positions (written `v-model`). Read only, unless `editable`: then every edit writes a new document, with its `GraphChange` second.",
             "kind": "prop",
             "source": "brix"
           },
@@ -156,6 +156,24 @@
             "source": "brix"
           },
           {
+            "name": "editable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Edit the graph (N-9): add, rename and remove nodes, link and unlink them, move and pin them, by the head, the menus, a drag and the keyboard. Off.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "history",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Undo and redo, 50 changes back, while `editable`; `false` leaves them to the application.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "loading",
             "type": "boolean",
             "required": false,
@@ -174,12 +192,30 @@
             "source": "brix"
           }
         ],
-        "models": ["v-model:query", "v-model:layout", "v-model:selected", "v-model:path"],
+        "models": [
+          "v-model",
+          "v-model:query",
+          "v-model:layout",
+          "v-model:selected",
+          "v-model:path"
+        ],
         "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: GraphDocument, change: GraphChange",
+            "description": "An edit wrote a new document; the change says what it changed.",
+            "source": "brix"
+          },
           {
             "name": "retry",
             "payload": "",
             "description": "Try again on the error line.",
+            "source": "brix"
+          },
+          {
+            "name": "edit",
+            "payload": "change: GraphChange",
+            "description": "What an edit changed, after `update:modelValue`. Named `edit`, not `change`, so a native `change` from the head's filter and checkbox still reaches a listener on the root.",
             "source": "brix"
           },
           {
@@ -203,7 +239,7 @@
           {
             "name": "node-press",
             "payload": "node: GraphNode",
-            "description": "Enter or Space on a node, or a press on it.",
+            "description": "Enter or Space on a node, or a press on it (while `editable`, Space lifts the node instead).",
             "source": "brix"
           },
           {
@@ -257,9 +293,54 @@
           {
             "name": "value",
             "type": "GraphDocument",
-            "required": true,
+            "required": false,
             "default": null,
-            "description": "The graph: its nodes, its edges and their stored positions. Read, never written here.",
+            "description": "The graph: its nodes, its edges and their stored positions. Read only, unless `editable`: then every edit calls `onValueChange` with a new document, its `GraphChange` second. Give it to own the document.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "GraphDocument",
+            "required": false,
+            "default": null,
+            "description": "The document to start from, while `value` is not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: GraphDocument, change: GraphChange) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the new document and what changed, on every edit.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onEdit",
+            "type": "(change: GraphChange) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with what an edit changed, after `onValueChange`. Named `onEdit`, not `onChange`, so the root's `onChange` still hears the head's filter and checkbox.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "editable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Edit the graph (N-9): add, rename and remove nodes, link and unlink them, move and pin them, by the head, the menus, a drag and the keyboard. Off.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "history",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Undo and redo, 50 changes back, while `editable`; `false` leaves them to the application.",
             "kind": "prop",
             "source": "brix"
           },
@@ -484,7 +565,7 @@
             "type": "(node: GraphNode) => void",
             "required": false,
             "default": null,
-            "description": "Enter or Space on a node, or a press on it.",
+            "description": "Enter or Space on a node, or a press on it (while `editable`, Space lifts the node instead).",
             "kind": "callback",
             "source": "brix"
           },

@@ -12051,6 +12051,85 @@ shown; where it left a choice, or a look it does not draw, this is what was done
   out", so a source reads "Wholesaler: 0 in, 120 out"; the status line names only the sides that
   carry flow. Naming only those sides in the bar's name too is the owner's wording call.
 
+### Stage 25, N: the network graph, editing (25h), as built (2026-12-27)
+
+N-9 A, behind `editable` (off), in both packages. Every edit is a `GraphChange` on the one
+`GraphDocument`: core's `applyGraphEdit` (`networkGraphEdit.ts`) takes a move, an add, a remove,
+a link, an unlink, a rename or a pin and returns the new document and its change, or `null` for an
+edit that changes nothing. Vue writes `update:modelValue` with the change second and then
+`edit`; React calls `onValueChange(next, change)` and then `onEdit(change)`, with `defaultValue`
+for a graph that keeps its own document. The event is not named `change`, so that a native
+`change` from a field inside the graph (the filter) still reaches a consumer's `@change` or
+`onChange` on the root, as it did before editing existed.
+
+- **Adding and renaming ask for the name in a dialog.** The head's "Add a node" (an outline `sm`
+  button with the plus) puts the node in the middle of the view, a double press on the canvas puts
+  it under the pointer, and the menu's Rename opens the same dialog with the name in it. The page
+  shows the entry points and not the dialog: it is a `Dialog` of size `sm` with one `FormField`
+  ("Name"), Cancel and a save button that is disabled with the reason "Give the node a name" while
+  the field is empty. A new node is `node-N`, a new link `link-N`, the first free number. **The
+  dialog was approved as built on 2026-12-27**: it is drawn in `stage-25-charts-and-graphs.html`
+  (section N, "N-9 · the name dialog", `#n9-dialog`), light and dark, page and phone, empty, filled,
+  Rename and both focus states. A cancelled "Add a node" hands the focus back to the head's button
+  that opened it; a save hands it to the node added or renamed; a cancelled Rename to its node.
+- **The carry is the tree diagram's.** Space on a node, or the menu's Move, lifts it
+  (`NETWORK_NODE_LIFTED`); the arrows move it 16px, 4px with Shift, in the reading direction; Space
+  or Enter drops and pins it (a drop where it was lifted pins it and moves nothing); Tab drops and
+  lets the focus move on; Escape puts it back under `carryEscapeGuard`; a held key acts once.
+  The hint bar draws the four arrows (left, right, up, down), Space and Esc as keycaps before the
+  words; Space is the sortable list's word (`sortableListKeySpace`), so it is translated.
+- **Space lifts while editable, except while "Path from here…" waits for its other end**: then
+  Space chooses that end, as Enter does, and lifts nothing. Choosing an end is the task the
+  reader started, and a lift there would leave it half done.
+- **Pin, and a drop that did not move, pin the node where it is drawn.** Under `force` and
+  `layered` a node is drawn off its stored point; the pin edit carries the drawn centre (`at`), so
+  the layout keeps the node exactly where the reader saw it. Under `free` the drawn centre is the
+  stored point.
+- **A drag moves a node and pins it**, past 4px; the click it ends presses nothing. A touch does not
+  drag a node, so a phone moves one with Move in its menu. While a pointer drags, another node is
+  kept where it is drawn (core's `graphDraw` takes an `anchor`), so the dragged node stays under
+  the pointer past the drawing's top or inline start instead of the drawing starting at it; when
+  the drag ends the drawing starts at its nodes again and the box scrolls by what that moved.
+  **Known limit**: a keyboard carry has no anchor, so a node carried past the top or the start
+  draws the rest further in, and the view follows the carried node (it is kept in view).
+- **Escape cancels a drag**, of a node or of a link from the end dot, under the same guard: the
+  node goes back, the would-be link goes, and the pointer's release and the click after it press
+  nothing.
+- **Linking.** "Link to…" walks only the nodes not linked to the start yet (the arrows and the
+  type-ahead), draws the would-be link, and Enter or a press links; Escape cancels. A start that
+  every node is linked to already is refused with that reason. The selected node draws a 12px end
+  dot; a drag from it to another node links them, and a link that is there is refused with
+  "{from} and {to} are linked already". Refusals are said and shown under the graph for six
+  seconds, in the tree diagram's refusal line.
+- **Unlinking.** Every link has a 12px press target (`NETWORK_LINK_HIT`) that opens its own menu
+  ("Remove the link"), and the node menu's "Remove the link" submenu names each neighbour.
+- **Remove** takes the node with its links (one change, keyed node first, then its links' keys, so
+  `keys` mixes the two there) and moves the focus to the next node in reading order, else the one
+  before; the last node's removal moves it to the head's "Add a node", which an empty editable
+  graph keeps drawn over its empty state. **Pin** and **Unpin** keep the node where it stands; a pinned node's name ends in
+  ", pinned" while the graph is editable.
+- **History**: with `history` (on), Ctrl or Meta with Z undoes and with Shift redoes, 50 changes,
+  outside a text field and never while a node is carried; the head draws Undo and Redo. A document
+  the caller hands back after an edit keeps the history; any other is a load and clears it.
+  `history` off draws no buttons and leaves the keys to the application.
+- **A node that leaves the document ends its carry or its "Link to…"** (a parent that hands back
+  a document without it), in both packages, and the guard lets the next Escape go.
+- **Deviations**: `NETWORK_NODE_LIFTED` is not the page's `ring-2 ring-primary shadow-lg` but the
+  tree diagram's and the workflow builder's lifted string, a 2px inset `--primary` shadow and the
+  drop shadow, with `z-10`, so the carried pill draws above the pills it crosses and shares one
+  lifted look with the other canvases. The page's pin glyph is drawn: a new `PinIcon` (in both
+  icon doors) at 13px in `--muted-foreground` (`NETWORK_NODE_PIN`) on a carried node and on every
+  pinned node while the graph is editable, beside the name; the name ends in ", pinned"
+  (below). The layout and the view are not
+  written to the document by an edit.
+- **Looks the page does not show**, built from the parts named: the end dot (the Gantt chart's link
+  dot at 12px: a `--card` circle in a 2px inset `--primary` ring on the pill's inline end edge,
+  `NETWORK_NODE_END_DOT`, fine pointers only), the link's menu (the row actions' menu with one
+  row), the refusal line (the tree diagram's), Undo and Redo (outline `icon-sm` buttons with the
+  undo glyph, mirrored for Redo) and the would-be link (the path's 2.5px `--primary` line,
+  `NETWORK_PATH`), whose reached node takes the lifted look. The page's "Pinned" is shipped as
+  `networkNodePinned`, "{node}, pinned", the node's name with the word after it.
+
 ## Stage 26: block press in the availability grid's other views (`stage-26-availability-press.html`, 2026-12-25)
 
 **Status: approved on 2026-12-25.** The owner took every recommendation on the page (E-1 A,

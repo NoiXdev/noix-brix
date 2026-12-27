@@ -74,6 +74,7 @@ export {
     MinusIcon,
     PauseIcon,
     PenLineIcon,
+    PinIcon,
     PlayIcon,
     PlusIcon,
     RemoveFormattingIcon,

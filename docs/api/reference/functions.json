@@ -638,6 +638,13 @@
             "description": "A pen over a line, the glyph of editing."
           },
           {
+            "name": "PinIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A push pin, its point down, the glyph of a node held where it was put."
+          },
+          {
             "name": "PlayIcon",
             "kind": "component",
             "signature": null,
@@ -1796,6 +1803,13 @@
             "signature": null,
             "value": null,
             "description": "A pen over a line, the glyph of editing."
+          },
+          {
+            "name": "PinIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A push pin, its point down, the glyph of a node held where it was put."
           },
           {
             "name": "PlayIcon",
@@ -10420,6 +10434,99 @@
           "GraphPosition",
           "GraphView"
         ]
+      },
+      {
+        "id": "network-graph-edit",
+        "title": "Network graph edit",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "applyGraphEdit",
+            "kind": "function",
+            "signature": "(doc: GraphDocument, edit: GraphEdit, centres?: Readonly<Record<string, GraphPoint>>) => { doc: GraphDocument; change: GraphChange; } | null",
+            "value": null,
+            "description": "The document after `edit`, and the change it made; `null` for an edit that changes nothing: a node or a link that is not there, a move to where a pinned node stands, a label it has, a pin it has, a link from a node to itself or between two nodes linked already, an add whose key is taken. `centres` are the drawn centres under `free`, written for every node without a stored position."
+          },
+          {
+            "name": "emptyGraphHistory",
+            "kind": "function",
+            "signature": "() => GraphHistory",
+            "value": null,
+            "description": "An empty history."
+          },
+          {
+            "name": "GRAPH_CARRY_STEP",
+            "kind": "constant",
+            "signature": "Readonly<{ step: 16; fine: 4; }>",
+            "value": null,
+            "description": "A carry's step: 16px, 4px with Shift (N-9 A)."
+          },
+          {
+            "name": "GRAPH_HISTORY_LIMIT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "50",
+            "description": "The most changes undo goes back (stage 24's W-14 A)."
+          },
+          {
+            "name": "graphCarryStep",
+            "kind": "function",
+            "signature": "(at: GraphPoint, direction: GraphDirection, fine?: boolean) => GraphPoint",
+            "value": null,
+            "description": "A carried node's centre after one arrow: `GRAPH_CARRY_STEP.step` that way, `fine` with Shift, in stored coordinates (`start` and `end` are the reading direction's, as `graphArrowDirection` says)."
+          },
+          {
+            "name": "graphFreeKey",
+            "kind": "function",
+            "signature": "(taken: Iterable<string>, prefix: \"node\" | \"link\") => string",
+            "value": null,
+            "description": "The first key of the form `<prefix>-<n>` that `taken` does not hold, from 1."
+          },
+          {
+            "name": "graphHistoryRecord",
+            "kind": "function",
+            "signature": "(history: GraphHistory, before: GraphDocument, change: GraphChange, limit?: number) => GraphHistory",
+            "value": null,
+            "description": "The history after a change: it remembers the document before it (at most `limit`) and clears what redo had. A `view` or `layout` change is not remembered."
+          },
+          {
+            "name": "graphInverseChange",
+            "kind": "function",
+            "signature": "(change: GraphChange) => GraphChange",
+            "value": null,
+            "description": "What taking `change` back changes: an add becomes a remove, a link an unlink, and so on."
+          },
+          {
+            "name": "graphLinked",
+            "kind": "function",
+            "signature": "(edges: readonly Pick<GraphEdge, \"from\" | \"to\">[], a: string, b: string) => boolean",
+            "value": null,
+            "description": "Whether two nodes are linked already, in either direction."
+          },
+          {
+            "name": "graphRedo",
+            "kind": "function",
+            "signature": "(history: GraphHistory, current: GraphDocument) => { history: GraphHistory; doc: GraphDocument; change: GraphChange; } | null",
+            "value": null,
+            "description": "Redo: the document the last undo took back, and the change it makes again; `null` with none."
+          },
+          {
+            "name": "graphStoredPoint",
+            "kind": "function",
+            "signature": "(drawing: Pick<GraphLayoutResult, \"places\" | \"width\">, centres: Readonly<Record<string, GraphPoint>>, point: GraphPoint, dir?: \"ltr\" | \"rtl\") => GraphPoint",
+            "value": null,
+            "description": "The stored point under a physical point of the drawn canvas at zoom 1 (from its left and top), read off the drawing's first node: the inverse of `graphDraw`'s shift and mirror."
+          },
+          {
+            "name": "graphUndo",
+            "kind": "function",
+            "signature": "(history: GraphHistory, current: GraphDocument) => { history: GraphHistory; doc: GraphDocument; change: GraphChange; } | null",
+            "value": null,
+            "description": "Undo: the document before the last change, with the current view, and the change that takes it back (`graphInverseChange`); `null` with nothing to undo."
+          }
+        ],
+        "types": ["GraphEdit", "GraphHistory", "GraphHistoryEntry"]
       },
       {
         "id": "tree-nav-move",

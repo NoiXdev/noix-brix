@@ -70,3 +70,29 @@ export const NETWORK_RETRY =
 
 /** The empty graph, in the box's place. */
 export const NETWORK_EMPTY = 'grid min-h-68 place-items-center rounded-xl ring-1 ring-border';
+
+/**
+ * A node a keyboard or a pointer carries, and the node a drawn link would reach (N-9): the tree
+ * diagram's and the workflow builder's lifted edge, drawn inset so the outset focus ring a
+ * keyboard carry holds is drawn beside it rather than over it.
+ */
+export const NETWORK_NODE_LIFTED =
+    'z-10 shadow-[inset_0_0_0_2px_var(--primary),0_8px_20px_color-mix(in_oklab,var(--foreground)_18%,transparent)]';
+
+/** The pin glyph a carried or pinned node draws while the graph can be edited (N-9). */
+export const NETWORK_NODE_PIN = 'size-[13px] shrink-0 text-muted-foreground';
+
+/**
+ * The 12px end dot a pointer draws a link from, on the selected node's inline end edge while the
+ * graph can be edited: the Gantt chart's link dot at 12px. A fine pointer only; the keyboard's way
+ * is "Link to…".
+ */
+export const NETWORK_NODE_END_DOT =
+    'absolute top-1/2 start-full z-10 size-3 -ms-1.5 -translate-y-1/2 rounded-full bg-card shadow-[inset_0_0_0_2px_var(--primary)] cursor-crosshair pointer-coarse:hidden print:hidden';
+
+/** A link's press target while the graph can be edited: 12px of stroke along it, in no colour. */
+export const NETWORK_LINK_HIT =
+    'pointer-events-auto cursor-pointer fill-none stroke-transparent [stroke-width:12] [vector-effect:non-scaling-stroke] print:hidden';
+
+/** The head's editing buttons: Add a node, then undo and redo. */
+export const NETWORK_EDIT = 'inline-flex items-center gap-1 print:hidden';

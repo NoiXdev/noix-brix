@@ -85,3 +85,4 @@ export { AtSignIcon } from './AtSignIcon';
 export { UsersIcon } from './UsersIcon';
 export { LocateIcon } from './LocateIcon';
 export { MapIcon } from './MapIcon';
+export { PinIcon } from './PinIcon';

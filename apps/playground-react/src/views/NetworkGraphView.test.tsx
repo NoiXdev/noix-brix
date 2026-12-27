@@ -16,6 +16,7 @@ describe('the network graph page', () => {
         for (const title of [
             'The parts map',
             'Layered, directed',
+            'Editable',
             'Chart or table',
             'Right to left',
             'A path',
@@ -27,9 +28,13 @@ describe('the network graph page', () => {
             'In a form',
         ])
             expect(text).toContain(title);
-        expect(container.querySelectorAll('[data-slot="network-graph"]')).toHaveLength(11);
+        expect(container.querySelectorAll('[data-slot="network-graph"]')).toHaveLength(12);
         const first = container.querySelector('[role="group"][aria-label="Parts map"]')!;
         expect(nodeOf(first, 'tube').getAttribute('aria-pressed')).toBe('true');
+        const edit = container
+            .querySelector('[role="group"][aria-label="Parts map, editable"]')!
+            .closest('[data-slot="network-graph"]')!;
+        expect(edit.querySelector('[data-testid="network-graph-add"]')).not.toBeNull();
         const path = container.querySelector('[role="group"][aria-label="Parts map, a path"]')!;
         expect(path.querySelectorAll('[data-slot="network-graph-path"]').length).toBeGreaterThan(0);
         expect(container.querySelector('[data-testid="network-graph-report"]')!.textContent).toBe(

@@ -872,13 +872,28 @@ describe('package exports', () => {
             'graphReportEmpty',
             'graphUsablePositions',
             'isGraphDocument',
+            'applyGraphEdit',
+            'emptyGraphHistory',
+            'graphCarryStep',
+            'graphFreeKey',
+            'graphHistoryRecord',
+            'graphInverseChange',
+            'graphLinked',
+            'graphRedo',
+            'graphStoredPoint',
+            'graphUndo',
         ] as const) {
             expect(typeof barrel[name], name).toBe('function');
         }
         expect(barrel.GRAPH_NODE).toEqual({ width: 150, height: 32 });
         expect(barrel.GRAPH_FORCE_LIMIT).toBe(500);
         expect(barrel.GRAPH_FORCE_DENSE).toBe(170);
-        expect(Object.keys(barrel.NETWORK_GRAPH_LABELS)).toHaveLength(40);
+        expect(Object.keys(barrel.NETWORK_GRAPH_LABELS)).toHaveLength(67);
+        expect(barrel.GRAPH_HISTORY_LIMIT).toBe(50);
+        expect(barrel.NETWORK_GRAPH_LABELS.cancel).toBe(barrel.DEFAULT_UI_LABELS.cancel);
+        expect(barrel.NETWORK_GRAPH_LABELS.sortableListKeySpace).toBe(
+            barrel.TREE_DIAGRAM_LABELS.sortableListKeySpace,
+        );
         // The zoom plate's words are the location map's and the tree diagram's, the loading, empty,
         // table, "Other" and Try again words every chart kind's.
         expect(barrel.NETWORK_GRAPH_LABELS.chartLoading).toBe(barrel.PIE_CHART_LABELS.chartLoading);

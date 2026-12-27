@@ -85,3 +85,4 @@ export { default as AtSignIcon } from './AtSignIcon.vue';
 export { default as UsersIcon } from './UsersIcon.vue';
 export { default as LocateIcon } from './LocateIcon.vue';
 export { default as MapIcon } from './MapIcon.vue';
+export { default as PinIcon } from './PinIcon.vue';

@@ -6,6 +6,7 @@ import AtSignIcon from './AtSignIcon.vue';
 import UsersIcon from './UsersIcon.vue';
 import LocateIcon from './LocateIcon.vue';
 import MapIcon from './MapIcon.vue';
+import PinIcon from './PinIcon.vue';
 import CalendarDaysIcon from './CalendarDaysIcon.vue';
 import CheckIcon from './CheckIcon.vue';
 import ChevronDownIcon from './ChevronDownIcon.vue';
@@ -158,6 +159,7 @@ const ICONS = [
     ['UsersIcon', UsersIcon],
     ['LocateIcon', LocateIcon],
     ['MapIcon', MapIcon],
+    ['PinIcon', PinIcon],
 ] as const;
 
 describe('icons', () => {

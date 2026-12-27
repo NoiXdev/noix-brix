@@ -4,7 +4,10 @@ import type { GraphDocument, GraphLayoutName } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 
 export interface NetworkGraphProps {
-    /** The graph: its nodes, its edges and their stored positions. Read, never written here. */
+    /**
+     * The graph: its nodes, its edges and their stored positions (written `v-model`). Read only,
+     * unless `editable`: then every edit writes a new document, with its `GraphChange` second.
+     */
     modelValue: GraphDocument;
     /** The graph's name, as a screen reader hears it. */
     label: string;
@@ -40,6 +43,13 @@ export interface NetworkGraphProps {
     fit?: boolean;
     /** The ground the graph sits on: on `card`, the plate, the minimap and the label plates take it. */
     surface?: 'page' | 'card';
+    /**
+     * Edit the graph (N-9): add, rename and remove nodes, link and unlink them, move and pin them,
+     * by the head, the menus, a drag and the keyboard. Off.
+     */
+    editable?: boolean;
+    /** Undo and redo, 50 changes back, while `editable`; `false` leaves them to the application. */
+    history?: boolean;
     /** Draw the skeleton in the box's place, `aria-busy`. */
     loading?: boolean;
     /** Draw this line in the box's place, with Try again while `retry` is listened to. */

@@ -2,6 +2,7 @@
 // table of defaults.
 import type { UiLabels } from '../labels';
 import {
+    cancel,
     chartEmptyTitle,
     chartLoading,
     chartOther,
@@ -11,6 +12,7 @@ import {
     chartViewLabel,
     locationMapZoomIn,
     locationMapZoomOut,
+    sortableListKeySpace,
     statTileRetry,
     treeDiagramFit,
     treeDiagramZoom,
@@ -18,7 +20,8 @@ import {
 
 // Declared first, so its values are typed `string` rather than their literal wording. The zoom
 // plate's names are the location map's and the tree diagram's, and the loading, empty, table,
-// "Other", Chart and Table and Try again words every chart kind's, shared through `common.ts`.
+// "Other", Chart and Table and Try again words every chart kind's, shared through `common.ts`, as
+// are the editing dialogs' Cancel and the move hint's Space key.
 const networkGraph = {
     networkFilter: 'Filter the nodes',
     networkFilterHits: 'Matches: {count}',
@@ -48,6 +51,32 @@ const networkGraph = {
     networkLayoutForce: 'Force',
     networkLayoutLayered: 'Layered',
     networkAroundClear: 'Show every node',
+    networkMove: 'Move',
+    networkPin: 'Pin',
+    networkUnpin: 'Unpin',
+    networkLinkTo: 'Link to\u2026',
+    networkRemoveLink: 'Remove the link',
+    networkAddNode: 'Add a node',
+    networkRemoveNode: 'Remove',
+    networkRename: 'Rename',
+    networkMoveHint: 'Arrows move 16px, Space drops, Escape puts back',
+    networkLinkHint: 'Arrows choose a node, Enter links, Escape cancels',
+    networkMoved: 'Moved {label}',
+    networkLinked: 'Linked {from} to {to}',
+    networkUndo: 'Undo',
+    networkRedo: 'Redo',
+    networkNodePinned: '{node}, pinned',
+    networkNodeName: 'Name',
+    networkNameMissing: 'Give the node a name',
+    networkAdded: 'Added {label}',
+    networkRenamed: 'Renamed to {label}',
+    networkRemoved: 'Removed {label}',
+    networkUnlinked: 'Unlinked {from} and {to}',
+    networkPutBack: '{label} put back',
+    networkLinkNone: 'Every node is linked to {label} already',
+    networkLinkExists: '{from} and {to} are linked already',
+    networkLinkMenu: 'Actions for the link between {from} and {to}',
+    cancel,
     chartLoading,
     chartEmptyTitle,
     chartTableCaption,
@@ -60,6 +89,7 @@ const networkGraph = {
     locationMapZoomOut,
     treeDiagramFit,
     treeDiagramZoom,
+    sortableListKeySpace,
 } satisfies Partial<UiLabels>;
 
 /** The labels the network graph family reads, with their English defaults. */

@@ -280,6 +280,7 @@ import {
     MinusIcon,
     PauseIcon,
     PenLineIcon,
+    PinIcon,
     PlayIcon,
     PlusIcon,
     RemoveFormattingIcon,
@@ -984,6 +985,11 @@ function noop(): void {}
     <PenLineIcon v-bind="need(PenLineIcon)" @click="noop" />
     <PenLineIcon v-bind="need(PenLineIcon)" @focus="noop" />
     <PenLineIcon v-bind="need(PenLineIcon)" viewBox="0 0 24 24" />
+    <PinIcon v-bind="need(PinIcon)" id="x" />
+    <PinIcon v-bind="need(PinIcon)" title="x" />
+    <PinIcon v-bind="need(PinIcon)" @click="noop" />
+    <PinIcon v-bind="need(PinIcon)" @focus="noop" />
+    <PinIcon v-bind="need(PinIcon)" viewBox="0 0 24 24" />
     <PlayIcon v-bind="need(PlayIcon)" id="x" />
     <PlayIcon v-bind="need(PlayIcon)" title="x" />
     <PlayIcon v-bind="need(PlayIcon)" @click="noop" />

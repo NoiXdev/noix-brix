@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import type { GraphLayoutName, GraphLoadReport, GraphNode } from '@noix-dev/brix-core';
+import type {
+    GraphChange,
+    GraphDocument,
+    GraphLayoutName,
+    GraphLoadReport,
+    GraphNode,
+} from '@noix-dev/brix-core';
 import { Card, CardContent, FormField, NetworkGraph } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
@@ -14,6 +20,10 @@ const lastPress = ref('');
 const reported = ref('');
 const failed = ref(true);
 const reorder = ref<string[]>([]);
+const edited = ref<GraphDocument>(partsMap);
+const lastChange = ref('');
+const onEdit = (change: GraphChange) =>
+    (lastChange.value = `${change.kind}: ${change.keys.join(', ')}`);
 const onPress = (node: GraphNode) => (lastPress.value = `Pressed ${node.label}`);
 function onReport(found: GraphLoadReport): void {
     reported.value = `Missing ends: ${found.missingEnds.join(', ')}; used twice: ${found.duplicateNodes.join(', ')}`;
@@ -64,6 +74,27 @@ function onReport(found: GraphLoadReport): void {
                     orientation="across"
                     :model-value="repairFlow"
                 />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Editable"
+                note="`editable`: Add a node, a double press on the canvas, Rename, Link to…, a
+                      drag from the selected node's end dot, Space to lift a node and the arrows
+                      to move it, Remove, and undo with Ctrl+Z."
+            >
+                <NetworkGraph
+                    v-model="edited"
+                    class="h-[440px]"
+                    label="Parts map, editable"
+                    editable
+                    @edit="onEdit"
+                />
+                <p
+                    data-testid="network-graph-last-change"
+                    class="mt-2 text-xs text-muted-foreground"
+                >
+                    {{ lastChange }}
+                </p>
             </DemoBlock>
 
             <DemoBlock

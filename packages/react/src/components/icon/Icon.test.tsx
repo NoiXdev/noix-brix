@@ -7,6 +7,7 @@ import { AtSignIcon } from './AtSignIcon';
 import { UsersIcon } from './UsersIcon';
 import { LocateIcon } from './LocateIcon';
 import { MapIcon } from './MapIcon';
+import { PinIcon } from './PinIcon';
 import { BanIcon } from './BanIcon';
 import { BellIcon } from './BellIcon';
 import { BoldIcon } from './BoldIcon';
@@ -159,6 +160,7 @@ const ICONS = [
     ['UsersIcon', UsersIcon],
     ['LocateIcon', LocateIcon],
     ['MapIcon', MapIcon],
+    ['PinIcon', PinIcon],
 ] as const;
 
 const svgOf = (container: HTMLElement): SVGSVGElement =>

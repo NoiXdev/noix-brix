@@ -6,32 +6,48 @@ import {
     TREE_DIAGRAM_ZOOM_MAX,
     TREE_DIAGRAM_ZOOM_MIN,
     TREE_DIAGRAM_ZOOM_STEP,
+    applyGraphEdit,
+    carryEscapeGuard,
+    emptyGraphHistory,
     formatLabel,
     graphAdjacency,
     graphArrowDirection,
     graphArrowPath,
+    graphCarryStep,
     graphCentres,
     graphDraw,
     graphDrawn,
     graphFilter,
     graphFit,
+    graphFreeKey,
     graphGroupRole,
     graphGroups,
+    graphHistoryRecord,
+    graphLinked,
     graphLoadReport,
     graphNearest,
     graphPath,
     graphReadingOrder,
+    graphRedo,
     graphReportEmpty,
+    graphStoredPoint,
+    graphUndo,
+    isHeldCarryKey,
     treeDiagramClampZoom,
     treeDiagramMarks,
     treeDiagramReveal,
     treeDiagramZoomAt,
+    type CarryEscapeGuard,
+    type GraphChange,
     type GraphDocument,
+    type GraphEdit,
+    type GraphHistory,
     type GraphLayoutName,
     type GraphLinkDrawing,
     type GraphLoadReport,
     type GraphNode,
     type GraphPlace,
+    type GraphPoint,
 } from '@noix-dev/brix-core';
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
@@ -48,10 +64,14 @@ import { cn } from '../../lib/cn';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useControllableState } from '../../lib/useControllableState';
+import { Button } from '../button/Button';
 import { Checkbox } from '../checkbox/Checkbox';
+import { Dialog } from '../dialog/Dialog';
 import { EmptyState } from '../empty-state/EmptyState';
 import { Skeleton } from '../empty-state/Skeleton';
-import { LocateIcon, MinusIcon, PlusIcon } from '../icon';
+import { FormField } from '../form-field/FormField';
+import { LocateIcon, MinusIcon, PinIcon, PlusIcon, Undo2Icon } from '../icon';
+import { Input } from '../input/Input';
 import { Keycap } from '../keycap/Keycap';
 import { RowActionsMenu, type RowMenuPoint } from '../row-actions/RowActionsMenu';
 import type { RowMenuAction } from '../row-actions/rowAction';
@@ -77,8 +97,28 @@ export type NetworkGraphProps = Omit<
     HTMLAttributes<HTMLDivElement>,
     'children' | 'defaultValue'
 > & {
-    /** The graph: its nodes, its edges and their stored positions. Read, never written here. */
-    value: GraphDocument;
+    /**
+     * The graph: its nodes, its edges and their stored positions. Read only, unless `editable`:
+     * then every edit calls `onValueChange` with a new document, its `GraphChange` second. Give it
+     * to own the document.
+     */
+    value?: GraphDocument;
+    /** The document to start from, while `value` is not given. */
+    defaultValue?: GraphDocument;
+    /** Called with the new document and what changed, on every edit. */
+    onValueChange?: (value: GraphDocument, change: GraphChange) => void;
+    /**
+     * Called with what an edit changed, after `onValueChange`. Named `onEdit`, not `onChange`, so
+     * the root's `onChange` still hears the head's filter and checkbox.
+     */
+    onEdit?: (change: GraphChange) => void;
+    /**
+     * Edit the graph (N-9): add, rename and remove nodes, link and unlink them, move and pin them,
+     * by the head, the menus, a drag and the keyboard. Off.
+     */
+    editable?: boolean;
+    /** Undo and redo, 50 changes back, while `editable`; `false` leaves them to the application. */
+    history?: boolean;
     /** The graph's name, as a screen reader hears it. */
     label: string;
     /**
@@ -133,7 +173,7 @@ export type NetworkGraphProps = Omit<
     loading?: boolean;
     /** Draw this line in the box's place, with Try again while `onRetry` is given. */
     error?: string | null;
-    /** Enter or Space on a node, or a press on it. */
+    /** Enter or Space on a node, or a press on it (while `editable`, Space lifts the node instead). */
     onNodePress?: (node: GraphNode) => void;
     /** The document holds what is drawn nowhere: a missing end or a duplicate key. */
     onLoadReport?: (report: GraphLoadReport) => void;
@@ -144,7 +184,27 @@ export type NetworkGraphProps = Omit<
 };
 
 const WHEEL_RATE = 0.002;
-const PAN_SKIP = '[data-graph-key], button, a, input, [tabindex]';
+const PAN_SKIP = '[data-graph-key], [data-graph-link], button, a, input, [tabindex]';
+const EMPTY_DOC: GraphDocument = { version: 1, nodes: [], edges: [] };
+/** A refusal stays under the graph for six seconds. */
+const REFUSAL_MS = 6000;
+/** A press that moves this far is a drag. */
+const DRAG_SLOP = 4;
+/** How long a drag Escape cancelled waits for its release before the next click counts again. */
+const CANCELLED_RELEASE_MS = 10000;
+/** How long "Move" waits for the closing menu to hand its node the focus before it lifts nothing. */
+const LIFT_ON_FOCUS_MS = 500;
+
+type Carry = { key: string; from: GraphPoint; at: GraphPoint; by: 'key' | 'pointer' };
+type NameRequest = { mode: 'add'; at: GraphPoint } | { mode: 'rename'; key: string };
+
+function inTextField(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false;
+    if (target.isContentEditable || target.tagName === 'TEXTAREA') return true;
+    if (target.tagName !== 'INPUT') return false;
+    const type = (target as HTMLInputElement).type;
+    return !['checkbox', 'radio', 'button', 'submit', 'reset', 'range'].includes(type);
+}
 const PAN_SLOP = 3;
 const TYPEAHEAD_MS = 500;
 
@@ -158,7 +218,8 @@ function plateWidth(text: string): number {
  * Vue family's port, from the same class strings and core's same layouts, so a node stands in the
  * same place in both packages and on a server.
  *
- * THE MODELS follow the prop translation: `value` is the document (read, never written), and
+ * THE MODELS follow the prop translation: `value` is the document (read, and written only while
+ * `editable`, with `onValueChange(next, change)`, `onEdit(change)` and `defaultValue`), and
  * `selected`, `path` and `query` each come with `on…Change` and `default…`. The events are
  * `onNodePress` and `onLoadReport`, the latter called after the graph mounts, never in render;
  * `onRetry` draws Try again on the error line. `empty` is what a graph with no nodes draws.
@@ -170,9 +231,22 @@ function plateWidth(text: string): number {
  * head chooses the layout; a table holds the graph, drawn in the canvas's place with
  * `table="toggle"` and first on a phone. Ctrl with the wheel zooms through a native listener,
  * because React's wheel listener is passive.
+ *
+ * EDITING (`editable`) is the Vue family's: the head's "Add a node" and a double press on the
+ * canvas ask for a name in a dialog, as "Rename" does; Space or "Move" lifts a node, the arrows
+ * move it 16px (4px with Shift), Space or Enter drops and pins it, Tab drops it, Escape puts it
+ * back; a drag moves it; "Link to…" walks the nodes not linked yet and Enter links, and a drag
+ * from the selected node's end dot draws a link; a link's own menu and the node's "Remove the
+ * link" unlink; "Pin", "Unpin" and "Remove". With `history` (on), Ctrl or Meta with Z undoes and
+ * with Shift redoes, 50 changes back, and a document the graph did not write clears the history.
  */
 export function NetworkGraph({
     value,
+    defaultValue,
+    onValueChange,
+    onEdit,
+    editable = false,
+    history = true,
     label,
     layout: layoutProp,
     onLayoutChange,
@@ -204,6 +278,7 @@ export function NetworkGraph({
     className,
     onKeyDown,
     onFocus,
+    onBlur,
     onContextMenu,
     ...rest
 }: NetworkGraphProps) {
@@ -211,6 +286,39 @@ export function NetworkGraph({
     const id = useId();
 
     // ---- The models ------------------------------------------------------------------------------
+
+    /** The document drawn: the one given, or the last one an edit wrote while the caller keeps none. */
+    const [current, setCurrent] = useState<GraphDocument>(() => value ?? defaultValue ?? EMPTY_DOC);
+    const currentRef = useRef(current);
+    const emitted = useRef<GraphDocument | null>(null);
+    const given = useRef(value);
+    const [historyState, setHistoryState] = useState<GraphHistory>(emptyGraphHistory);
+    const historyRef = useRef(historyState);
+    const setDoc = (doc: GraphDocument) => {
+        currentRef.current = doc;
+        setCurrent(doc);
+    };
+    const setHistory = (next: GraphHistory) => {
+        historyRef.current = next;
+        setHistoryState(next);
+    };
+    // A document the graph did not write: a load. The history is cleared, nothing is written.
+    useLayoutEffect(() => {
+        if (value === given.current) return;
+        given.current = value;
+        if (value === undefined || value === emitted.current || value === currentRef.current)
+            return;
+        setDoc(value);
+        setHistory(emptyGraphHistory());
+        emitted.current = null;
+    }, [value]);
+    /** A node carried by the keyboard or a pointer: where it started and where it is drawn now. */
+    const [carry, setCarryState] = useState<Carry | null>(null);
+    const carryRef = useRef<Carry | null>(null);
+    const setCarry = (next: Carry | null) => {
+        carryRef.current = next;
+        setCarryState(next);
+    };
 
     const [selectedKeys, writeSelected] = useControllableState<string[]>({
         value: selectedProp,
@@ -255,7 +363,7 @@ export function NetworkGraph({
 
     // ---- The drawing -----------------------------------------------------------------------------
 
-    const drawn = useMemo(() => graphDrawn(value), [value]);
+    const drawn = useMemo(() => graphDrawn(current), [current]);
     const byKey = useMemo(() => new Map(drawn.nodes.map((node) => [node.key, node])), [drawn]);
     /** The chosen node, while the document still holds it: a document without it shows every node. */
     const around = aroundChosen !== null && byKey.has(aroundChosen) ? aroundChosen : null;
@@ -272,16 +380,37 @@ export function NetworkGraph({
     const centresOf = useMemo(
         () =>
             graphCentres(drawn.nodes, drawn.edges, {
-                positions: value.positions,
+                positions: current.positions,
                 layout: layoutName,
                 orientation,
                 seed,
             }),
-        [drawn, value.positions, layoutName, orientation, seed],
+        [drawn, current.positions, layoutName, orientation, seed],
     );
+    /** The centres drawn: the layout's, with a carried node where the carry has it. */
+    const drawnCentres = useMemo(
+        () => (carry === null ? centresOf : { ...centresOf, [carry.key]: carry.at }),
+        [centresOf, carry],
+    );
+    /**
+     * While a pointer drags a node, another node the drawing keeps where it was, so the dragged
+     * node stays under the pointer past the drawing's top or inline start (where the drawing would
+     * otherwise start at it and move the rest).
+     */
+    const [anchor, setAnchorState] = useState<{ key: string; x: number; y: number } | null>(null);
+    const anchorRef = useRef<typeof anchor>(null);
+    const setAnchor = (next: typeof anchor) => {
+        anchorRef.current = next;
+        setAnchorState(next);
+    };
+    const pointerCarry = carry?.by === 'pointer';
     const layoutResult = useMemo(
-        () => graphDraw(drawn.nodes, drawn.edges, centresOf, { dir }),
-        [drawn, centresOf, dir],
+        () =>
+            graphDraw(drawn.nodes, drawn.edges, drawnCentres, {
+                dir,
+                anchor: pointerCarry ? (anchor ?? undefined) : undefined,
+            }),
+        [drawn, drawnCentres, dir, pointerCarry, anchor],
     );
     const filter = useMemo(
         () => graphFilter(drawn.nodes, drawn.edges, query, { neighbours, hiddenGroups, around }),
@@ -331,14 +460,18 @@ export function NetworkGraph({
                       count: links,
                   });
         const near = neighboursOf(node.key).map(labelOf);
-        return near.length === 0
-            ? base
-            : formatLabel(labels.networkNodeLinks, { node: base, labels: near.join(', ') });
+        const named =
+            near.length === 0
+                ? base
+                : formatLabel(labels.networkNodeLinks, { node: base, labels: near.join(', ') });
+        return editable && current.positions?.[node.key]?.pinned === true
+            ? formatLabel(labels.networkNodePinned, { node: named })
+            : named;
     };
     const names = useMemo(
         () => new Map(drawn.nodes.map((node) => [node.key, nameOf(node)])),
         // eslint-disable-next-line react-hooks/exhaustive-deps -- nameOf reads only these
-        [drawn, adjacency, byKey, labels],
+        [drawn, adjacency, byKey, labels, editable, current.positions],
     );
     const tableRows = useMemo(
         () =>
@@ -374,11 +507,11 @@ export function NetworkGraph({
     /** The document last reported, so StrictMode's second effect run reports nothing more. */
     const reported = useRef<GraphDocument | null>(null);
     useEffect(() => {
-        if (reported.current === value) return;
-        reported.current = value;
-        const found = graphLoadReport(value);
+        if (reported.current === current || current === emitted.current) return;
+        reported.current = current;
+        const found = graphLoadReport(current);
         if (!graphReportEmpty(found)) reportTo.current?.(found);
-    }, [value]);
+    }, [current]);
 
     // ---- The status line -------------------------------------------------------------------------
 
@@ -601,6 +734,10 @@ export function NetworkGraph({
             choosePathEnd(key);
             return;
         }
+        if (linkingRef.current !== null) {
+            chooseLinkEnd(key);
+            return;
+        }
         select(key, toggle);
         onNodePress?.(node);
     };
@@ -617,11 +754,12 @@ export function NetworkGraph({
         clearTimeout(typeTimer.current);
         typed.current += char.toLocaleLowerCase();
         typeTimer.current = setTimeout(() => (typed.current = ''), TYPEAHEAD_MS);
-        const start = readingOrder.indexOf(from);
+        const order = walkedOrder;
+        const start = order.indexOf(from);
         // A first letter looks past the focused node; a longer prefix may stay on it.
         const offset = typed.current.length === 1 ? 1 : 0;
-        for (let i = 0; i < readingOrder.length; i += 1) {
-            const key = readingOrder[(start + offset + i) % readingOrder.length]!;
+        for (let i = 0; i < order.length; i += 1) {
+            const key = order[(start + offset + i) % order.length]!;
             if (labelOf(key).toLocaleLowerCase().startsWith(typed.current)) {
                 moveTo(key);
                 return;
@@ -634,16 +772,38 @@ export function NetworkGraph({
     const [menuOpen, setMenuOpen] = useState(false);
     const [menuPoint, setMenuPoint] = useState<RowMenuPoint | null>(null);
     const [menuKey, setMenuKey] = useState<string>();
+    /** The link a press on it opened the menu for, while the menu is a link's. */
+    const [menuLink, setMenuLink] = useState<string>();
     /** Where the menu hands the focus back, when a row moved it on. */
     const returnTo = useRef<string | undefined>(undefined);
     const openMenu = (key: string, at: RowMenuPoint) => {
         returnTo.current = undefined;
+        returnToAdd.current = false;
+        liftOnFocus.current = null;
+        setMenuLink(undefined);
         setMenuKey(key);
         setMenuPoint(at);
         setMenuOpen(true);
     };
     const shownNeighbours = (key: string) => neighboursOf(key).filter((k) => filter.shown.has(k));
+    /** A link's two ends, by its key. */
+    const endsOf = (edgeKey: string) => {
+        const edge = drawn.edges.find((e) => e.key === edgeKey);
+        return edge === undefined ? undefined : { from: edge.from, to: edge.to };
+    };
     const menuActions = (): RowMenuAction[] => {
+        if (menuLink !== undefined) {
+            const edgeKey = menuLink;
+            if (endsOf(edgeKey) === undefined) return [];
+            return [
+                {
+                    label: labels.networkRemoveLink,
+                    testid: 'network-graph-unlink',
+                    danger: true,
+                    handler: () => unlink(edgeKey),
+                },
+            ];
+        }
         const node = menuKey === undefined ? undefined : byKey.get(menuKey);
         if (node === undefined) return [];
         const rows: RowMenuAction[] = [];
@@ -687,9 +847,28 @@ export function NetworkGraph({
                       handler: () => setAround(node.key),
                   },
         );
+        if (editable) rows.push(...editRows(node));
         return rows;
     };
+    const menuLabel = (() => {
+        const ends = menuLink === undefined ? undefined : endsOf(menuLink);
+        if (ends !== undefined) {
+            return formatLabel(labels.networkLinkMenu, {
+                from: labelOf(ends.from),
+                to: labelOf(ends.to),
+            });
+        }
+        return formatLabel(labels.networkMenu, {
+            label: menuKey === undefined ? '' : labelOf(menuKey),
+        });
+    })();
+    /** The head's "Add a node", where the focus goes once the last node is removed. */
+    const addButton = () =>
+        root.current?.querySelector<HTMLElement>('[data-testid="network-graph-add"]') ?? null;
+    /** The last node was removed: the menu hands the focus to "Add a node". */
+    const returnToAdd = useRef(false);
     const returnFocus = () => {
+        if (returnToAdd.current) return addButton();
         const to = returnTo.current ?? menuKey;
         const el = to === undefined ? undefined : nodeEls.current.get(to);
         return el !== undefined && el.isConnected ? el : null;
@@ -697,8 +876,13 @@ export function NetworkGraph({
 
     const onRootKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
         onKeyDown?.(event);
+        if (historyKeydown(event)) return;
         const key = keyAt(event.target);
         if (key === undefined || nodeEls.current.get(key) !== event.target) return;
+        if (carryRef.current !== null) {
+            carryKeydown(event, key);
+            return;
+        }
         const modified = event.altKey || event.ctrlKey || event.metaKey;
         if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey && !modified)) {
             event.preventDefault();
@@ -713,7 +897,7 @@ export function NetworkGraph({
         if (direction !== null) {
             if (modified) return;
             event.preventDefault();
-            const next = graphNearest(centres, key, direction);
+            const next = graphNearest(walked, key, direction);
             if (next !== undefined) moveTo(next);
             return;
         }
@@ -721,8 +905,22 @@ export function NetworkGraph({
             if (modified) return;
             event.preventDefault();
             const next =
-                event.key === 'Home' ? readingOrder[0] : readingOrder[readingOrder.length - 1];
+                event.key === 'Home' ? walkedOrder[0] : walkedOrder[walkedOrder.length - 1];
             if (next !== undefined && next !== key) moveTo(next);
+            return;
+        }
+        // Space lifts a node while editable, except while "Path from here…" waits for its other
+        // end: then Space chooses that end, as Enter does.
+        if (
+            event.key === ' ' &&
+            typed.current === '' &&
+            editable &&
+            linkingRef.current === null &&
+            picking === null
+        ) {
+            event.preventDefault();
+            if (event.repeat) return;
+            lift(key);
             return;
         }
         if (event.key === 'Enter' || (event.key === ' ' && typed.current === '')) {
@@ -757,6 +955,33 @@ export function NetworkGraph({
         onFocus?.(event);
         const key = keyAt(event.target);
         if (key !== undefined) setLastFocused(key);
+        if (key !== undefined && liftOnFocus.current === key) {
+            liftOnFocus.current = null;
+            lift(key);
+        } else if (key !== undefined) liftOnFocus.current = null;
+    };
+    const blurTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    /** Leaving the carried node any other way puts it back; leaving "Link to…" cancels it. */
+    const onRootBlur = (event: ReactFocusEvent<HTMLDivElement>) => {
+        onBlur?.(event);
+        const left = keyAt(event.target);
+        if (left === undefined) return;
+        clearTimeout(blurTimer.current);
+        blurTimer.current = setTimeout(() => {
+            const active = document.activeElement;
+            const moving = carryRef.current;
+            if (
+                moving?.by === 'key' &&
+                moving.key === left &&
+                active !== nodeEls.current.get(moving.key)
+            )
+                putBack(false);
+            if (
+                linkingRef.current !== null &&
+                (keyAt(active) === undefined || !root.current?.contains(active))
+            )
+                setLinking(null);
+        }, 0);
     };
     const onRootContextMenu = (event: ReactMouseEvent<HTMLDivElement>) => {
         onContextMenu?.(event);
@@ -765,6 +990,567 @@ export function NetworkGraph({
         event.preventDefault();
         openMenu(key, { x: event.clientX, y: event.clientY });
     };
+
+    // ---- Editing (N-9) -----------------------------------------------------------------------------
+
+    /** Every drawn node's centre under `free`, which the first change writes as its position. */
+    const freeCentres = (): Record<string, GraphPoint> =>
+        layoutName === 'free'
+            ? centresOf
+            : graphCentres(drawn.nodes, drawn.edges, {
+                  positions: currentRef.current.positions,
+                  layout: 'free',
+                  seed,
+              });
+    const commit = (doc: GraphDocument, change: GraphChange) => {
+        setDoc(doc);
+        emitted.current = doc;
+        onValueChange?.(doc, change);
+        onEdit?.(change);
+    };
+    /** Applies an edit; `false` when it changes nothing. */
+    const edit = (next: GraphEdit): boolean => {
+        if (!editable) return false;
+        const before = currentRef.current;
+        const result = applyGraphEdit(before, next, freeCentres());
+        if (result === null) return false;
+        if (history) setHistory(graphHistoryRecord(historyRef.current, before, result.change));
+        commit(result.doc, result.change);
+        return true;
+    };
+    const canUndo = historyState.past.length > 0;
+    const canRedo = historyState.future.length > 0;
+    const undo = () => {
+        const result = graphUndo(historyRef.current, currentRef.current);
+        if (result === null) return;
+        setHistory(result.history);
+        commit(result.doc, result.change);
+    };
+    const redo = () => {
+        const result = graphRedo(historyRef.current, currentRef.current);
+        if (result === null) return;
+        setHistory(result.history);
+        commit(result.doc, result.change);
+    };
+    /** Ctrl or Meta with Z undoes, with Shift redoes, outside a text field and while nothing is carried. */
+    const historyKeydown = (event: ReactKeyboardEvent<HTMLDivElement>): boolean => {
+        if (!editable || !history || event.defaultPrevented) return false;
+        if (!(event.ctrlKey || event.metaKey) || event.altKey) return false;
+        if (event.key.toLowerCase() !== 'z' || inTextField(event.target)) return false;
+        event.preventDefault();
+        if (event.repeat || carryRef.current !== null || linkingRef.current !== null) return true;
+        if (event.shiftKey) redo();
+        else undo();
+        return true;
+    };
+    // A node the document no longer holds is no longer selected.
+    useEffect(() => {
+        const keep = selectedKeys.filter((key) => byKey.has(key));
+        if (keep.length !== selectedKeys.length) writeSelected(keep);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- when the document changes
+    }, [byKey]);
+
+    /** A refusal: said at once, and shown under the graph for six seconds. */
+    const [refusal, setRefusal] = useState<string | null>(null);
+    const refusalTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const refuse = (text: string) => {
+        say(text);
+        clearTimeout(refusalTimer.current);
+        setRefusal(text);
+        refusalTimer.current = setTimeout(() => setRefusal(null), REFUSAL_MS);
+    };
+
+    // The carry: Space or "Move" lifts a node, the arrows move it, Space or Enter drops and pins it.
+    const lift = (key: string) => {
+        const from = centresOf[key];
+        if (!editable || from === undefined || linkingRef.current !== null) return;
+        setPicking(null);
+        setCarry({ key, from, at: from, by: 'key' });
+        say(labels.networkMoveHint);
+        focusNode(key);
+    };
+    const drop = (focus: boolean) => {
+        const moving = carryRef.current;
+        if (moving === null) return;
+        setCarry(null);
+        const moved = moving.at.x !== moving.from.x || moving.at.y !== moving.from.y;
+        const done = moved
+            ? edit({ kind: 'move', key: moving.key, x: moving.at.x, y: moving.at.y })
+            : edit({ kind: 'pin', key: moving.key, pinned: true, at: moving.from });
+        if (done && moved) say(formatLabel(labels.networkMoved, { label: labelOf(moving.key) }));
+        if (focus) focusNode(moving.key);
+    };
+    const putBack = (focus: boolean) => {
+        const moving = carryRef.current;
+        if (moving === null) return;
+        setCarry(null);
+        say(formatLabel(labels.networkPutBack, { label: labelOf(moving.key) }));
+        if (focus) focusNode(moving.key);
+    };
+    const carryKeydown = (event: ReactKeyboardEvent<HTMLDivElement>, key: string) => {
+        const moving = carryRef.current!;
+        if (moving.by === 'pointer' || key !== moving.key) {
+            if (event.key === ' ' || event.key === 'Enter') event.preventDefault();
+            return;
+        }
+        if (isHeldCarryKey(event.nativeEvent)) {
+            event.preventDefault();
+            return;
+        }
+        if (event.key === ' ' || event.key === 'Enter') {
+            event.preventDefault();
+            drop(true);
+            return;
+        }
+        if (event.key === 'Tab') {
+            drop(false);
+            return;
+        }
+        if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
+            event.preventDefault();
+            return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const direction = graphArrowDirection(event.key, dir);
+        if (direction === null) {
+            if (event.key.length === 1) event.preventDefault();
+            return;
+        }
+        event.preventDefault();
+        setCarry({ ...moving, at: graphCarryStep(moving.at, direction, event.shiftKey) });
+        pendingReveal.current = moving.key;
+    };
+    /** A carried node kept in view once it is drawn where the carry has it. */
+    const pendingReveal = useRef<string | null>(null);
+    useLayoutEffect(() => {
+        const key = pendingReveal.current;
+        if (key === null) return;
+        pendingReveal.current = null;
+        reveal(key);
+    });
+
+    // "Link to…": the arrows walk the nodes not linked to it yet, Enter links.
+    const [linking, setLinkingState] = useState<string | null>(null);
+    const linkingRef = useRef<string | null>(null);
+    const setLinking = (next: string | null) => {
+        linkingRef.current = next;
+        setLinkingState(next);
+    };
+    /** The nodes a link from `from` may reach: shown, not itself, not linked to it yet. */
+    const linkTargets = (from: string) =>
+        new Set(
+            shownPlaces
+                .map((place) => place.key)
+                .filter((key) => key !== from && !graphLinked(drawn.edges, from, key)),
+        );
+    const startLink = (key: string) => {
+        if (linkTargets(key).size === 0) {
+            refuse(formatLabel(labels.networkLinkNone, { label: labelOf(key) }));
+            return;
+        }
+        setPicking(null);
+        setLinking(key);
+        say(labels.networkLinkHint);
+    };
+    const linkNodes = (from: string, to: string): boolean => {
+        if (graphLinked(currentRef.current.edges, from, to)) {
+            refuse(formatLabel(labels.networkLinkExists, { from: labelOf(from), to: labelOf(to) }));
+            return false;
+        }
+        if (!edit({ kind: 'link', from, to })) return false;
+        say(formatLabel(labels.networkLinked, { from: labelOf(from), to: labelOf(to) }));
+        return true;
+    };
+    const chooseLinkEnd = (key: string) => {
+        const from = linkingRef.current;
+        if (from === null || key === from || !linkTargets(from).has(key)) return;
+        setLinking(null);
+        linkNodes(from, key);
+        focusNode(key);
+    };
+    /** The nodes the arrows and type-ahead walk: every shown one, or a link's targets and its start. */
+    const walked = (() => {
+        if (linking === null) return centres;
+        const targets = linkTargets(linking);
+        return centres.filter(
+            (c) => targets.has(c.key) || c.key === linking || c.key === lastFocused,
+        );
+    })();
+    const walkedOrder = (() => {
+        if (linking === null) return readingOrder;
+        const keys = new Set(walked.map((c) => c.key));
+        return readingOrder.filter((key) => keys.has(key));
+    })();
+
+    const unlink = (edgeKey: string) => {
+        const ends = endsOf(edgeKey);
+        if (ends === undefined || !edit({ kind: 'unlink', key: edgeKey })) return;
+        say(
+            formatLabel(labels.networkUnlinked, { from: labelOf(ends.from), to: labelOf(ends.to) }),
+        );
+    };
+    const remove = (key: string) => {
+        const name = labelOf(key);
+        const at = readingOrder.indexOf(key);
+        const next = readingOrder[at + 1] ?? readingOrder[at - 1];
+        if (!edit({ kind: 'remove', key })) return;
+        returnTo.current = next;
+        returnToAdd.current = next === undefined;
+        say(formatLabel(labels.networkRemoved, { label: name }));
+        if (next !== undefined) focusNode(next);
+        else addButton()?.focus();
+    };
+
+    /** The node menu's editing rows, after the reading ones. */
+    const editRows = (node: GraphNode): RowMenuAction[] => {
+        const pinned = current.positions?.[node.key]?.pinned === true;
+        const links = drawn.edges.filter((e) => e.from === node.key || e.to === node.key);
+        const rows: RowMenuAction[] = [
+            {
+                label: labels.networkMove,
+                testid: 'network-graph-move',
+                // The lift waits for the menu to hand the focus back to the node (`returnFocus`).
+                handler: () => (liftOnFocus.current = node.key),
+            },
+            {
+                label: labels.networkLinkTo,
+                testid: 'network-graph-link-to',
+                handler: () => startLink(node.key),
+            },
+            {
+                label: pinned ? labels.networkUnpin : labels.networkPin,
+                testid: pinned ? 'network-graph-unpin' : 'network-graph-pin',
+                // Pinned where it is drawn: a force or layered layout draws it off its stored point.
+                handler: () =>
+                    edit({ kind: 'pin', key: node.key, pinned: !pinned, at: centresOf[node.key] }),
+            },
+            {
+                label: labels.networkRename,
+                testid: 'network-graph-rename',
+                // Opened once the menu has shut and handed the focus back, so the dialog keeps it.
+                handler: () =>
+                    setTimeout(() => openNameDialog({ mode: 'rename', key: node.key }), 0),
+            },
+        ];
+        if (links.length > 0) {
+            rows.push({
+                label: labels.networkRemoveLink,
+                testid: 'network-graph-remove-link',
+                children: links.map((e) => ({
+                    label: labelOf(e.from === node.key ? e.to : e.from),
+                    testid: `network-graph-unlink-${e.key}`,
+                    handler: () => unlink(e.key),
+                })),
+            });
+        }
+        rows.push({
+            label: labels.networkRemoveNode,
+            testid: 'network-graph-remove',
+            danger: true,
+            handler: () => remove(node.key),
+        });
+        return rows;
+    };
+    /** A node "Move" lifts once the closing menu has handed it the focus. */
+    const liftOnFocus = useRef<string | null>(null);
+    const onLinkClick = (event: ReactMouseEvent<SVGPathElement>, edgeKey: string) => {
+        if (!editable) return;
+        returnTo.current = undefined;
+        returnToAdd.current = false;
+        liftOnFocus.current = null;
+        setMenuKey(endsOf(edgeKey)?.from);
+        setMenuLink(edgeKey);
+        setMenuPoint({ x: event.clientX, y: event.clientY });
+        setMenuOpen(true);
+    };
+
+    // The name dialog: "Add a node" and "Rename".
+    const [nameDialog, setNameDialog] = useState<NameRequest | null>(null);
+    const [nameDraft, setNameDraft] = useState('');
+    /** The node the dialog hands the focus to as it closes. */
+    const nameReturn = useRef<string | undefined>(undefined);
+    const openNameDialog = (request: NameRequest) => {
+        // A cancelled "Add a node" hands the focus back to what opened it, the head's button.
+        nameReturn.current = request.mode === 'rename' ? request.key : undefined;
+        setNameDraft(request.mode === 'rename' ? labelOf(request.key) : '');
+        setNameDialog(request);
+    };
+    const canvas = useRef<HTMLDivElement>(null);
+    /** The middle of the box, as a stored point: where the head's "Add a node" puts a node. */
+    const viewMiddle = (): GraphPoint => {
+        const point = {
+            x: (scroll.x + scroll.width / 2) / zoomValue,
+            y: (scroll.y + scroll.height / 2) / zoomValue,
+        };
+        return graphStoredPoint(layoutResult, drawnCentres, point, dir);
+    };
+    const onBoxDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+        if (!editable || canvas.current === null) return;
+        if (event.target instanceof Element && event.target.closest(PAN_SKIP) !== null) return;
+        const rect = canvas.current.getBoundingClientRect();
+        const point = {
+            x: (event.clientX - rect.left) / zoomValue,
+            y: (event.clientY - rect.top) / zoomValue,
+        };
+        openNameDialog({
+            mode: 'add',
+            at: graphStoredPoint(layoutResult, drawnCentres, point, dir),
+        });
+    };
+    const saveName = () => {
+        const request = nameDialog;
+        const name = nameDraft.trim();
+        if (request === null || name === '') return;
+        setNameDialog(null);
+        if (request.mode === 'rename') {
+            if (edit({ kind: 'rename', key: request.key, label: name }))
+                say(formatLabel(labels.networkRenamed, { label: name }));
+            nameReturn.current = request.key;
+            return;
+        }
+        const key = graphFreeKey(
+            currentRef.current.nodes.map((node) => node.key),
+            'node',
+        );
+        if (!edit({ kind: 'add', node: { key, label: name }, at: request.at })) return;
+        say(formatLabel(labels.networkAdded, { label: name }));
+        nameReturn.current = key;
+    };
+    const onNameClosed = (event: Event) => {
+        const key = nameReturn.current;
+        nameReturn.current = undefined;
+        if (key === undefined) return;
+        event.preventDefault();
+        focusNode(key);
+    };
+
+    // The pointer: a drag on a node moves it; a drag from the end dot draws a link.
+    const nodePress = useRef<{
+        id: number;
+        key: string;
+        x: number;
+        y: number;
+        from: GraphPoint;
+    } | null>(null);
+    const [pointerMoving, setPointerMovingState] = useState(false);
+    const pointerMovingRef = useRef(false);
+    const setPointerMoving = (next: boolean) => {
+        pointerMovingRef.current = next;
+        setPointerMovingState(next);
+    };
+    /** A press that moved a node or drew a link: the click it ends presses nothing. */
+    const dragged = useRef(false);
+    const draggedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    /** The click that ends the gesture presses nothing: cleared a task after it, or after `ms`. */
+    const endDrag = (ms = 0) => {
+        dragged.current = true;
+        clearTimeout(draggedTimer.current);
+        draggedTimer.current = setTimeout(() => (dragged.current = false), ms);
+    };
+    /** A pointer whose drag Escape cancelled: its release, and the click after it, press nothing. */
+    const cancelledPointer = useRef<number | null>(null);
+    const swallowUntilUp = (pointerId: number) => {
+        cancelledPointer.current = pointerId;
+        endDrag(CANCELLED_RELEASE_MS);
+    };
+    const onNodePointerDown = (event: ReactPointerEvent<HTMLDivElement>, key: string) => {
+        if (!editable || event.button !== 0 || event.pointerType === 'touch') return;
+        const from = centresOf[key];
+        if (from === undefined || carryRef.current !== null || linkingRef.current !== null) return;
+        cancelledPointer.current = null;
+        nodePress.current = { id: event.pointerId, key, x: event.clientX, y: event.clientY, from };
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+    };
+    const onNodePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+        const held = nodePress.current;
+        if (held === null || event.pointerId !== held.id) return;
+        const z = zoomRef.current;
+        const dx = (event.clientX - held.x) / z;
+        const dy = (event.clientY - held.y) / z;
+        if (!pointerMovingRef.current) {
+            if (Math.hypot(dx, dy) * z <= DRAG_SLOP) return;
+            setPointerMoving(true);
+            const kept = layoutResult.places.find((place) => place.key !== held.key);
+            setAnchor(kept === undefined ? null : { key: kept.key, x: kept.cx, y: kept.cy });
+        }
+        const flip = dir === 'rtl' ? -1 : 1;
+        setCarry({
+            key: held.key,
+            from: held.from,
+            at: { x: Math.round(held.from.x + dx * flip), y: Math.round(held.from.y + dy) },
+            by: 'pointer',
+        });
+    };
+    const endPress = () => {
+        nodePress.current = null;
+        if (!pointerMovingRef.current) return;
+        setPointerMoving(false);
+        endDrag();
+    };
+    const onNodePointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
+        const held = nodePress.current;
+        if (held === null && cancelledPointer.current === event.pointerId) {
+            cancelledPointer.current = null;
+            endDrag();
+            return;
+        }
+        if (held === null || event.pointerId !== held.id) return;
+        const moving = pointerMovingRef.current;
+        endPress();
+        if (moving) drop(false);
+    };
+    const onNodePointerCancel = () => {
+        const moving = pointerMovingRef.current;
+        endPress();
+        if (moving) setCarry(null);
+    };
+
+    /** A link a pointer draws from the selected node's end dot: the node it would reach, if any. */
+    const [linkDrag, setLinkDragState] = useState<{
+        id: number;
+        from: string;
+        over: string | null;
+    } | null>(null);
+    const linkDragRef = useRef<typeof linkDrag>(null);
+    const setLinkDrag = (next: typeof linkDrag) => {
+        linkDragRef.current = next;
+        setLinkDragState(next);
+    };
+    /** The drawn node under a viewport point. */
+    const placeAtPoint = (x: number, y: number) => {
+        const el = canvas.current;
+        if (el === null) return undefined;
+        const rect = el.getBoundingClientRect();
+        const z = zoomRef.current;
+        const at = { x: (x - rect.left) / z, y: (y - rect.top) / z };
+        return drawnPlaces.find(
+            (p) => at.x >= p.x && at.x <= p.x + p.width && at.y >= p.y && at.y <= p.y + p.height,
+        );
+    };
+    const onDotPointerDown = (event: ReactPointerEvent<HTMLSpanElement>, key: string) => {
+        if (!editable || event.button !== 0) return;
+        event.stopPropagation();
+        event.preventDefault();
+        setLinkDrag({ id: event.pointerId, from: key, over: null });
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+    };
+    const onDotPointerMove = (event: ReactPointerEvent<HTMLSpanElement>) => {
+        const drawing = linkDragRef.current;
+        if (drawing === null || event.pointerId !== drawing.id) return;
+        event.stopPropagation();
+        const over = placeAtPoint(event.clientX, event.clientY)?.key ?? null;
+        setLinkDrag({ ...drawing, over: over === drawing.from ? null : over });
+    };
+    const onDotPointerUp = (event: ReactPointerEvent<HTMLSpanElement>) => {
+        const drawing = linkDragRef.current;
+        if (drawing === null && cancelledPointer.current === event.pointerId) {
+            event.stopPropagation();
+            cancelledPointer.current = null;
+            endDrag();
+            return;
+        }
+        if (drawing === null || event.pointerId !== drawing.id) return;
+        event.stopPropagation();
+        setLinkDrag(null);
+        endDrag();
+        if (drawing.over !== null) linkNodes(drawing.from, drawing.over);
+    };
+    /** The line a drawn link would be: from its start to the node under the pointer, or the focus. */
+    const linkFrom = linkDrag?.from ?? linking;
+    const linkTo =
+        linkDrag !== null
+            ? linkDrag.over
+            : linking !== null && lastFocused !== linking
+              ? (lastFocused ?? null)
+              : null;
+    const linkPreview = (() => {
+        if (linkFrom === null || linkTo === null || graphLinked(drawn.edges, linkFrom, linkTo))
+            return null;
+        const a = placeOf.get(linkFrom);
+        const b = placeOf.get(linkTo);
+        return a === undefined || b === undefined ? null : `M${a.cx} ${a.cy}L${b.cx} ${b.cy}`;
+    })();
+    /** The node a drawn link would reach, ringed as the carried one is. */
+    const linkReach = linkPreview === null ? null : linkTo;
+    /** The node whose end dot is drawn: the one selected node, while the graph can be edited. */
+    const dotKey =
+        editable && carry === null && selectedKeys.length === 1 ? selectedKeys[0] : undefined;
+
+    // Escape puts a carried node back, or cancels "Link to…", cancelled for anything around.
+    const escapeTo = useRef<(event: KeyboardEvent) => void>(() => {});
+    useLayoutEffect(() => {
+        escapeTo.current = (event: KeyboardEvent) => {
+            const moving = carryRef.current;
+            if (moving?.by === 'pointer') {
+                const pointerId = nodePress.current?.id;
+                endPress();
+                putBack(false);
+                if (pointerId !== undefined) swallowUntilUp(pointerId);
+                return;
+            }
+            const drawing = linkDragRef.current;
+            if (drawing !== null) {
+                setLinkDrag(null);
+                swallowUntilUp(drawing.id);
+                return;
+            }
+            if (moving !== null) {
+                putBack(event.target === nodeEls.current.get(moving.key));
+                return;
+            }
+            const from = linkingRef.current;
+            if (from === null) return;
+            setLinking(null);
+            focusNode(from);
+        };
+    });
+    // A node that leaves the document ends its carry or its "Link to…", as Vue does.
+    useEffect(() => {
+        const moving = carryRef.current;
+        if (moving !== null && !byKey.has(moving.key)) {
+            if (moving.by === 'pointer') endPress();
+            setCarry(null);
+        }
+        if (linkingRef.current !== null && !byKey.has(linkingRef.current)) setLinking(null);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- when the document changes
+    }, [byKey]);
+    // A pointer carry that ends lets the drawing start where it starts again: the box scrolls by
+    // what that moved the kept node, so nothing jumps under the pointer.
+    const wasPointerCarry = useRef(false);
+    useLayoutEffect(() => {
+        const was = wasPointerCarry.current;
+        wasPointerCarry.current = pointerCarry;
+        if (pointerCarry || !was) return;
+        const kept = anchorRef.current;
+        setAnchor(null);
+        const place = kept === null ? undefined : placeOf.get(kept.key);
+        const el = box.current;
+        if (kept === null || place === undefined || el === null) return;
+        const z = zoomRef.current;
+        const dx = (place.cx - kept.x) * z;
+        const dy = (place.cy - kept.y) * z;
+        if (dx !== 0 || dy !== 0) scrollTo({ x: el.scrollLeft + dx, y: el.scrollTop + dy });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- when a pointer carry ends
+    }, [pointerCarry]);
+    const guard = useRef<CarryEscapeGuard | null>(null);
+    const armed = carry?.by === 'key' || linking !== null || pointerMoving || linkDrag !== null;
+    useEffect(() => {
+        if (!armed) return;
+        guard.current ??= carryEscapeGuard(
+            () => root.current,
+            (event) => escapeTo.current(event),
+        );
+        const now = guard.current;
+        now.arm();
+        return () => now.disarm();
+    }, [armed]);
+    useEffect(() => {
+        const timers = { refusal: refusalTimer, blur: blurTimer };
+        return () => {
+            clearTimeout(timers.refusal.current);
+            clearTimeout(timers.blur.current);
+        };
+    }, []);
 
     // ---- Pan, wheel, minimap and print -----------------------------------------------------------
 
@@ -813,6 +1599,8 @@ export function NetworkGraph({
         latest.current = { setZoom, fitTo, zoom };
     });
     const showContent = !loading && error === null && drawn.nodes.length > 0;
+    /** An editable graph with no node yet keeps the head's editing buttons over its empty state. */
+    const emptyEditable = editable && !loading && error === null && drawn.nodes.length === 0;
     const boxShown = showContent && view === 'chart';
     /**
      * Whether the first fit is done: it waits for a box that is still there a task later, which
@@ -960,6 +1748,7 @@ export function NetworkGraph({
         cn(
             T.TREE_DIAGRAM_PILL,
             (selectedKeys.includes(key) || pathNodes.has(key)) && T.TREE_DIAGRAM_NODE_SELECTED,
+            (carry?.key === key || linkReach === key) && C.NETWORK_NODE_LIFTED,
         );
     const toggleGroup = (group: string) =>
         setHiddenGroups((now) =>
@@ -994,6 +1783,7 @@ export function NetworkGraph({
             className={cn(C.NETWORK_GRAPH, 'relative', className)}
             onKeyDown={onRootKeyDown}
             onFocus={onRootFocus}
+            onBlur={onRootBlur}
             onContextMenu={onRootContextMenu}
         >
             {viewChoice && showContent ? (
@@ -1011,40 +1801,86 @@ export function NetworkGraph({
                     />
                 </div>
             ) : null}
-            {toolbar && boxShown ? (
+            {toolbar && (showContent ? boxShown : emptyEditable) ? (
                 <div data-slot="network-graph-head" className={T.TREE_DIAGRAM_HEAD}>
                     <span className={T.TREE_DIAGRAM_TITLE_HEAD}>{label}</span>
-                    <SegmentedChoice
-                        value={layoutName}
-                        groupLabel={labels.networkLayout}
-                        options={layoutOptions}
-                        onValueChange={(next) => setLayoutName(next as GraphLayoutName)}
-                    />
-                    <SearchField
-                        value={query}
-                        onValueChange={writeQuery}
-                        data-slot="network-graph-filter"
-                        label={labels.networkFilter}
-                        placeholder={labels.networkFilter}
-                        className={T.TREE_DIAGRAM_FIND}
-                    />
-                    {filtering ? (
-                        <span
-                            data-slot="network-graph-count"
-                            aria-hidden="true"
-                            className={T.TREE_DIAGRAM_COUNT}
-                        >
-                            {hitsLine}
+                    {showContent ? (
+                        <>
+                            <SegmentedChoice
+                                value={layoutName}
+                                groupLabel={labels.networkLayout}
+                                options={layoutOptions}
+                                onValueChange={(next) => setLayoutName(next as GraphLayoutName)}
+                            />
+                            <SearchField
+                                value={query}
+                                onValueChange={writeQuery}
+                                data-slot="network-graph-filter"
+                                label={labels.networkFilter}
+                                placeholder={labels.networkFilter}
+                                className={T.TREE_DIAGRAM_FIND}
+                            />
+                            {filtering ? (
+                                <span
+                                    data-slot="network-graph-count"
+                                    aria-hidden="true"
+                                    className={T.TREE_DIAGRAM_COUNT}
+                                >
+                                    {hitsLine}
+                                </span>
+                            ) : null}
+                            <span
+                                data-slot="network-graph-neighbours"
+                                className={C.NETWORK_NEIGHBOURS}
+                            >
+                                <Checkbox
+                                    id={`${id}-neighbours`}
+                                    value={neighbours}
+                                    onValueChange={setNeighbours}
+                                />
+                                <label htmlFor={`${id}-neighbours`}>
+                                    {labels.networkNeighbours}
+                                </label>
+                            </span>
+                        </>
+                    ) : null}
+                    {editable ? (
+                        <span data-slot="network-graph-edit" className={C.NETWORK_EDIT}>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                data-testid="network-graph-add"
+                                onClick={() => openNameDialog({ mode: 'add', at: viewMiddle() })}
+                            >
+                                <PlusIcon />
+                                {labels.networkAddNode}
+                            </Button>
+                            {history ? (
+                                <>
+                                    <Button
+                                        variant="outline"
+                                        size="icon-sm"
+                                        data-testid="network-graph-undo"
+                                        aria-label={labels.networkUndo}
+                                        disabled={!canUndo}
+                                        onClick={undo}
+                                    >
+                                        <Undo2Icon />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="icon-sm"
+                                        data-testid="network-graph-redo"
+                                        aria-label={labels.networkRedo}
+                                        disabled={!canRedo}
+                                        onClick={redo}
+                                    >
+                                        <Undo2Icon className="-scale-x-100" />
+                                    </Button>
+                                </>
+                            ) : null}
                         </span>
                     ) : null}
-                    <span data-slot="network-graph-neighbours" className={C.NETWORK_NEIGHBOURS}>
-                        <Checkbox
-                            id={`${id}-neighbours`}
-                            value={neighbours}
-                            onValueChange={setNeighbours}
-                        />
-                        <label htmlFor={`${id}-neighbours`}>{labels.networkNeighbours}</label>
-                    </span>
                     {around !== null ? (
                         <button
                             type="button"
@@ -1148,8 +1984,10 @@ export function NetworkGraph({
                         onPointerMove={onBoxPointerMove}
                         onPointerUp={onBoxPointerUp}
                         onPointerCancel={onBoxPointerUp}
+                        onDoubleClick={onBoxDoubleClick}
                     >
                         <div
+                            ref={canvas}
                             role="group"
                             data-slot="network-graph-canvas"
                             dir={dir}
@@ -1198,6 +2036,25 @@ export function NetworkGraph({
                                         </Fragment>
                                     ) : null,
                                 )}
+                                {linkPreview !== null ? (
+                                    <path
+                                        data-slot="network-graph-link-preview"
+                                        d={linkPreview}
+                                        className={C.NETWORK_PATH}
+                                    />
+                                ) : null}
+                                {editable
+                                    ? shownLinks.map((link) => (
+                                          <path
+                                              key={`hit-${link.key}`}
+                                              data-slot="network-graph-link-hit"
+                                              data-graph-link={link.key}
+                                              d={link.d}
+                                              className={C.NETWORK_LINK_HIT}
+                                              onClick={(event) => onLinkClick(event, link.key)}
+                                          />
+                                      ))
+                                    : null}
                                 {shownLinks.map((link) => {
                                     const text = edgeLabel.get(link.key);
                                     if (!text) return null;
@@ -1255,9 +2112,16 @@ export function NetworkGraph({
                                         className={nodeClass(place.key)}
                                         style={placeStyle(place)}
                                         onClick={(event) => {
+                                            if (dragged.current) return;
                                             setLastFocused(place.key);
                                             press(place.key, event.ctrlKey || event.metaKey);
                                         }}
+                                        onPointerDown={(event) =>
+                                            onNodePointerDown(event, place.key)
+                                        }
+                                        onPointerMove={onNodePointerMove}
+                                        onPointerUp={onNodePointerUp}
+                                        onPointerCancel={onNodePointerCancel}
                                     >
                                         <span
                                             data-slot="network-graph-node-content"
@@ -1305,6 +2169,28 @@ export function NetworkGraph({
                                             >
                                                 {labels.networkTo}
                                             </span>
+                                        ) : null}
+                                        {editable &&
+                                        (carry?.key === place.key ||
+                                            current.positions?.[place.key]?.pinned === true) ? (
+                                            <PinIcon
+                                                data-slot="network-graph-pin"
+                                                className={C.NETWORK_NODE_PIN}
+                                            />
+                                        ) : null}
+                                        {dotKey === place.key ? (
+                                            <span
+                                                aria-hidden="true"
+                                                data-slot="network-graph-end-dot"
+                                                className={C.NETWORK_NODE_END_DOT}
+                                                onPointerDown={(event) =>
+                                                    onDotPointerDown(event, place.key)
+                                                }
+                                                onPointerMove={onDotPointerMove}
+                                                onPointerUp={onDotPointerUp}
+                                                onPointerCancel={() => setLinkDrag(null)}
+                                                onClick={(event) => event.stopPropagation()}
+                                            />
                                         ) : null}
                                     </div>
                                 );
@@ -1415,6 +2301,45 @@ export function NetworkGraph({
                         {labels.networkPathHint}
                     </span>
                 </div>
+            ) : carry?.by === 'key' ? (
+                <div
+                    data-slot="network-graph-hint"
+                    className={cn(T.TREE_DIAGRAM_HINT, C.NETWORK_PRINT_HIDDEN)}
+                >
+                    <span className={T.TREE_DIAGRAM_HINT_GROUP}>
+                        <Keycap keys={['←']} />
+                        <Keycap keys={['→']} />
+                        <Keycap keys={['↑']} />
+                        <Keycap keys={['↓']} />
+                        <Keycap keys={[labels.sortableListKeySpace]} />
+                        <Keycap keys={['Esc']} />
+                        {labels.networkMoveHint}
+                    </span>
+                </div>
+            ) : linking !== null ? (
+                <div
+                    data-slot="network-graph-hint"
+                    className={cn(T.TREE_DIAGRAM_HINT, C.NETWORK_PRINT_HIDDEN)}
+                >
+                    <span className={T.TREE_DIAGRAM_HINT_GROUP}>
+                        <Keycap keys={['←']} />
+                        <Keycap keys={['→']} />
+                        <Keycap keys={['↑']} />
+                        <Keycap keys={['↓']} />
+                        <Keycap keys={['Enter']} />
+                        <Keycap keys={['Esc']} />
+                        {labels.networkLinkHint}
+                    </span>
+                </div>
+            ) : null}
+            {refusal !== null ? (
+                <p
+                    data-slot="network-graph-refusal"
+                    aria-hidden="true"
+                    className={T.TREE_DIAGRAM_REFUSAL}
+                >
+                    {refusal}
+                </p>
             ) : null}
             <span id={`${id}-summary`} className="sr-only">
                 {summary}
@@ -1458,18 +2383,76 @@ export function NetworkGraph({
             </span>
             <RowActionsMenu
                 open={menuOpen}
-                onOpenChange={setMenuOpen}
+                onOpenChange={(open) => {
+                    setMenuOpen(open);
+                    // "Move" lifts only on the focus the closing menu hands back, never later.
+                    if (!open) setTimeout(() => (liftOnFocus.current = null), LIFT_ON_FOCUS_MS);
+                }}
                 point={menuPoint}
                 onPointChange={setMenuPoint}
                 kebab={false}
                 // eslint-disable-next-line react-hooks/refs -- the rows' handlers read the latest state when a person chooses one, in an event; nothing reads it in render
                 actions={menuActions()}
-                menuLabel={formatLabel(labels.networkMenu, {
-                    label: menuKey === undefined ? '' : labelOf(menuKey),
-                })}
+                menuLabel={menuLabel}
                 returnFocus={returnFocus}
                 dir={dir}
             />
+            {editable ? (
+                <Dialog
+                    open={nameDialog !== null}
+                    onOpenChange={(open) => {
+                        if (!open) setNameDialog(null);
+                    }}
+                    size="sm"
+                    initialFocus="first-field"
+                    title={
+                        nameDialog?.mode === 'rename' ? labels.networkRename : labels.networkAddNode
+                    }
+                    onCloseAutoFocus={onNameClosed}
+                    footer={
+                        <>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setNameDialog(null)}
+                            >
+                                {labels.cancel}
+                            </Button>
+                            <Button
+                                type="button"
+                                data-testid="network-graph-name-save"
+                                disabledReason={
+                                    nameDraft.trim() === '' ? labels.networkNameMissing : undefined
+                                }
+                                onClick={saveName}
+                            >
+                                {nameDialog?.mode === 'rename'
+                                    ? labels.networkRename
+                                    : labels.networkAddNode}
+                            </Button>
+                        </>
+                    }
+                >
+                    <form
+                        data-slot="network-graph-name"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            saveName();
+                        }}
+                    >
+                        <FormField label={labels.networkNodeName}>
+                            {({ id: fieldId, describedBy }) => (
+                                <Input
+                                    id={fieldId}
+                                    value={nameDraft}
+                                    aria-describedby={describedBy}
+                                    onValueChange={(next) => setNameDraft(String(next))}
+                                />
+                            )}
+                        </FormField>
+                    </form>
+                </Dialog>
+            ) : null}
         </div>
     );
 }

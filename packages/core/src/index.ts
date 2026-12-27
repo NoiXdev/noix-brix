@@ -207,6 +207,7 @@ export * from './treeNav';
 export * from './treeMove';
 export * from './treeDiagram';
 export * from './networkGraph';
+export * from './networkGraphEdit';
 export * from './treeNavMove';
 export * from './treeNavLoad';
 export * from './turnedFrame';

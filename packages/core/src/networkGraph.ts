@@ -66,7 +66,11 @@ export interface GraphDocument {
     [own: string]: unknown;
 }
 
-/** One change, as an update carries it. The read-only graph writes none. */
+/**
+ * One change, as an update carries it. The read-only graph writes none. A `remove` of a node names
+ * the node's key first and then the keys of the links it took with it, so `keys` mixes node and
+ * link keys there (and in the `add` that undoes it): look a key up to tell which it is.
+ */
 export type GraphChange =
     | { kind: 'move'; keys: string[] }
     | { kind: 'layout'; keys: string[] }
@@ -232,6 +236,12 @@ export interface GraphLayoutOptions {
     seed?: number;
     /** The node's box: stage 23's pill. */
     node?: { width: number; height: number };
+    /**
+     * A node the drawing keeps where it was (its physical centre, `x` and `y`): every place moves
+     * by the same amount, so a carried node that passes the drawing's top or inline start moves
+     * on and the rest stay still, where the drawing would otherwise start at it.
+     */
+    anchor?: { key: string; x: number; y: number };
 }
 
 /** The layered layout's own options. */
@@ -684,6 +694,12 @@ export interface GraphDrawPlacedOptions {
     margin?: number;
     /** The node's box: stage 23's pill. */
     node?: { width: number; height: number };
+    /**
+     * A node the drawing keeps where it was (its physical centre, `x` and `y`): every place moves
+     * by the same amount, so a carried node that passes the drawing's top or inline start moves
+     * on and the rest stay still, where the drawing would otherwise start at it.
+     */
+    anchor?: { key: string; x: number; y: number };
 }
 
 /** What `graphLayout` is given. */
@@ -805,9 +821,22 @@ export function graphDraw(
     const height = Math.ceil(bottom - top + margin * 2 + 16);
     const shiftY = margin + 16 - top;
     const rtl = options.dir === 'rtl';
-    const physical = (c: GraphPoint): GraphPoint => {
+    const raw = (c: GraphPoint): GraphPoint => {
         const lx = c.x - left + margin;
         return { x: rtl ? width - lx : lx, y: c.y + shiftY };
+    };
+    let offX = 0;
+    let offY = 0;
+    const kept = options.anchor;
+    const keptAt = kept === undefined ? undefined : centres[kept.key];
+    if (kept !== undefined && keptAt !== undefined && nodes.some((n) => n.key === kept.key)) {
+        const at = raw(keptAt);
+        offX = kept.x - at.x;
+        offY = kept.y - at.y;
+    }
+    const physical = (c: GraphPoint): GraphPoint => {
+        const at = raw(c);
+        return { x: at.x + offX, y: at.y + offY };
     };
     const places: GraphPlace[] = nodes.map((node) => {
         const c = physical(centres[node.key]!);
@@ -904,7 +933,7 @@ export function graphDraw(
             labelAt: { x: Math.round(labelAt.x * 100) / 100, y: Math.round(labelAt.y * 100) / 100 },
         });
     }
-    return { places, links, width, height };
+    return { places, links, width: Math.ceil(width + offX), height: Math.ceil(height + offY) };
 }
 
 /** The graph as drawn: `graphDraw` over `graphCentres`, for a caller that needs both at once. */

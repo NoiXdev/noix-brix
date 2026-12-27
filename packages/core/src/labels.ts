@@ -3041,6 +3041,56 @@ export interface UiLabels {
     networkLayoutLayered: string;
     /** The network graph button that leaves "Show its neighbours" and shows every node again. */
     networkAroundClear: string;
+    /** The network graph node menu row that lifts the node to move it with the arrows. */
+    networkMove: string;
+    /** The network graph node menu row that pins the node where it stands. */
+    networkPin: string;
+    /** The network graph node menu row that lets a pinned node be laid out again. */
+    networkUnpin: string;
+    /** The network graph node menu row that chooses another node to link it to. */
+    networkLinkTo: string;
+    /** The network graph menu row that removes a link: a link's own, and the node's submenu of its links. */
+    networkRemoveLink: string;
+    /** The network graph head's button that adds a node, and its dialog's title and confirm button. */
+    networkAddNode: string;
+    /** The network graph node menu row that removes the node with its links. */
+    networkRemoveNode: string;
+    /** The network graph node menu row that renames it, and its dialog's title and confirm button. */
+    networkRename: string;
+    /** The network graph's hint while a node is carried by the keyboard. */
+    networkMoveHint: string;
+    /** The network graph's hint while "Link to…" waits for the other node. */
+    networkLinkHint: string;
+    /** Said when a network graph node is dropped where it was carried; takes `{label}`. */
+    networkMoved: string;
+    /** Said when two network graph nodes are linked; takes `{from}` and `{to}`. */
+    networkLinked: string;
+    /** The name of the network graph's undo button. */
+    networkUndo: string;
+    /** The name of the network graph's redo button. */
+    networkRedo: string;
+    /** A pinned network graph node's name while it can be edited; takes `{node}`. */
+    networkNodePinned: string;
+    /** The label of the network graph's field for a node's name. */
+    networkNodeName: string;
+    /** Why the network graph's dialog cannot add or rename a node without a name. */
+    networkNameMissing: string;
+    /** Said when a node is added to a network graph; takes `{label}`. */
+    networkAdded: string;
+    /** Said when a network graph node is renamed; takes `{label}`. */
+    networkRenamed: string;
+    /** Said when a node is removed from a network graph; takes `{label}`. */
+    networkRemoved: string;
+    /** Said when a network graph link is removed; takes `{from}` and `{to}`. */
+    networkUnlinked: string;
+    /** Said when a carried network graph node is put back; takes `{label}`. */
+    networkPutBack: string;
+    /** Why "Link to…" has no node to choose: every other one is linked; takes `{label}`. */
+    networkLinkNone: string;
+    /** Why a network graph link drawn onto a node is refused; takes `{from}` and `{to}`. */
+    networkLinkExists: string;
+    /** The name of a network graph link's menu; takes `{from}` and `{to}`. */
+    networkLinkMenu: string;
 }
 
 /**
