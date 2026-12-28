@@ -32,6 +32,7 @@ describe('the availability grid page', () => {
             'One day',
             'Several days',
             'A wider hour',
+            'Without its toolbar',
             'Benches, a closed morning and an overlap',
             'A month in day columns',
             'On a phone',
@@ -43,7 +44,7 @@ describe('the availability grid page', () => {
         ]) {
             expect(text).toContain(title);
         }
-        expect(container.querySelectorAll('[data-slot="availability-grid"]')).toHaveLength(12);
+        expect(container.querySelectorAll('[data-slot="availability-grid"]')).toHaveLength(13);
     });
 
     it('prints the summary and moves the range to the suggestion', async () => {

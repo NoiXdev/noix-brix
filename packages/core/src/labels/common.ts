@@ -142,6 +142,12 @@ export const calendarViewPreviousMonth: UiLabels['calendarViewPreviousMonth'] = 
 /** The `calendarViewNextMonth` label's English default. */
 export const calendarViewNextMonth: UiLabels['calendarViewNextMonth'] = 'Next month';
 
+/** The `calendarViewPreviousWeek` label's English default. */
+export const calendarViewPreviousWeek: UiLabels['calendarViewPreviousWeek'] = 'Previous week';
+
+/** The `calendarViewNextWeek` label's English default. */
+export const calendarViewNextWeek: UiLabels['calendarViewNextWeek'] = 'Next week';
+
 /** The `calendarViewWeekNumber` label's English default. */
 export const calendarViewWeekNumber: UiLabels['calendarViewWeekNumber'] = 'Week {n}';
 

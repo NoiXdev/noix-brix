@@ -1158,6 +1158,8 @@
   "availabilityGridDayOff": "Geen werktijden",
   "availabilityGridEarlierDays": "Eerdere dagen",
   "availabilityGridLaterDays": "Latere dagen",
+  "availabilityGridPreviousDays": "Vorige dagen: {count}",
+  "availabilityGridNextDays": "Volgende dagen: {count}",
   "availabilityGridMore": "+{count}",
   "availabilityGridMoreName": "Nog {count} op {day}",
   "availabilityGridDayList": "{name}, {day}",

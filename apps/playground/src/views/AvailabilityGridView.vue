@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
     AvailabilityGrid,
+    Button,
     FormField,
     Input,
     type AvailabilityBlockPress,
@@ -39,6 +40,13 @@ const monthDate = ref(availabilityDay);
 const monthCreated = ref('none yet');
 const monthOpened = ref('none yet');
 const phoneOpened = ref('none yet');
+const plainDate = ref(availabilityDay);
+/** The page's own period control: five days back or on, as the grid would step them. */
+const stepPlain = (by: number) => {
+    const day = new Date(`${plainDate.value}T12:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + by * 5);
+    plainDate.value = day.toISOString().slice(0, 10);
+};
 const said = (slot: AvailabilitySlot) => `${slot.rowId} at ${slot.start}`;
 const opened = (press: AvailabilityBlockPress) =>
     `${press.row.name}, ${press.block.start} to ${press.block.end}`;
@@ -76,7 +84,7 @@ const opened = (press: AvailabilityBlockPress) =>
             <DemoBlock
                 title="Several days"
                 note="Three days at 40px an hour, scrolled sideways under the names; a day's first
-                      hour is its name."
+                      hour is its name. Previous and Next step by the three days shown."
             >
                 <AvailabilityGrid
                     v-model:date="weekDate"
@@ -105,6 +113,31 @@ const opened = (press: AvailabilityBlockPress) =>
                     locale="en-GB"
                     layout="full"
                     data-testid="availability-grid-hour-width"
+                />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Without its toolbar"
+                note="`toolbar` off: the page draws its own period control and moves the grid
+                      through `v-model:date`. The table's caption still names the days and the
+                      zone."
+            >
+                <div class="mb-2 flex items-center gap-2">
+                    <Button variant="outline" size="sm" @click="stepPlain(-1)">Earlier</Button>
+                    <Button variant="outline" size="sm" @click="stepPlain(1)">Later</Button>
+                    <span class="text-muted-foreground text-sm">From {{ plainDate }}</span>
+                </div>
+                <AvailabilityGrid
+                    v-model:date="plainDate"
+                    :toolbar="false"
+                    :rows="availabilityWeekRows"
+                    :days="5"
+                    :draft="null"
+                    :now="availabilityNow"
+                    :time-zone="availabilityZone"
+                    locale="en-GB"
+                    layout="full"
+                    data-testid="availability-grid-no-toolbar"
                 />
             </DemoBlock>
 

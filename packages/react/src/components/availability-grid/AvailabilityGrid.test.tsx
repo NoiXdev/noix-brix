@@ -655,6 +655,91 @@ describe('AvailabilityGrid, a long name on a phone', () => {
     });
 });
 
+describe('AvailabilityGrid, stepping several days', () => {
+    const named = (label: string) => $(`[aria-label="${label}"]`);
+    /** The grid as `draw` gives it, with these props, for a rerender. */
+    const again = (props: Partial<Props>) => (
+        <StrictMode>
+            <AvailabilityGrid
+                rows={rows}
+                date="2026-12-10"
+                timeZone={ZONE}
+                locale="en-GB"
+                now={at('10:40')}
+                draft={draft}
+                layout="full"
+                {...props}
+            />
+        </StrictMode>
+    );
+
+    it('steps by the three days it shows, and carries the range by as many', () => {
+        const { onDateChange, onDraftChange } = draw({ days: 3 });
+        fireEvent.click(named('Next days: 3')!);
+        fireEvent.click(named('Previous days: 3')!);
+        expect(onDateChange.mock.calls).toEqual([['2026-12-13'], ['2026-12-07']]);
+        expect(onDraftChange.mock.calls[0]).toEqual([
+            { start: '2026-12-13T15:00:00+01:00', end: '2026-12-13T16:00:00+01:00' },
+        ]);
+    });
+
+    it('names the buttons for one day, seven days and any other count', () => {
+        const onDateChange = vi.fn();
+        const view = draw();
+        expect(named('Previous day')).not.toBeNull();
+        expect(named('Next day')).not.toBeNull();
+        view.rerender(again({ days: 7, onDateChange }));
+        expect(named('Previous week')).not.toBeNull();
+        fireEvent.click(named('Next week')!);
+        expect(onDateChange.mock.calls).toEqual([['2026-12-17']]);
+        view.rerender(again({ days: 4 }));
+        expect(named('Previous days: 4')).not.toBeNull();
+        expect(named('Next days: 4')).not.toBeNull();
+    });
+
+    it('steps a phone by its one day, whatever days says', () => {
+        const { onDateChange } = draw({ days: 7, layout: 'compact' });
+        expect(named('Previous day')).not.toBeNull();
+        fireEvent.click(named('Next day')!);
+        expect(onDateChange.mock.calls).toEqual([['2026-12-11']]);
+    });
+});
+
+describe('AvailabilityGrid, without its toolbar', () => {
+    it('draws no toolbar, and the grid is still named and moved by its date', () => {
+        const view = draw({ toolbar: false, days: 3 });
+        expect($('[data-slot="availability-grid-toolbar"]')).toBeNull();
+        expect($('[data-slot="availability-grid-title"]')).toBeNull();
+        expect($$('button').some((b) => b.textContent?.trim() === 'Today')).toBe(false);
+        const table = $('[role="table"]')!;
+        const caption = () => document.getElementById(table.getAttribute('aria-labelledby')!)!;
+        expect(caption().textContent).toBe(
+            'Free and busy time, Thursday, 10 December 2026 – Saturday, 12 December 2026, ' +
+                'times in Central European Time',
+        );
+        expect($('[data-slot="availability-grid-status"]')!.getAttribute('aria-live')).toBe(
+            'polite',
+        );
+        expect(handle('time').getAttribute('tabindex')).toBe('0');
+        view.rerender(
+            <StrictMode>
+                <AvailabilityGrid
+                    rows={rows}
+                    date="2026-12-13"
+                    days={3}
+                    toolbar={false}
+                    timeZone={ZONE}
+                    locale="en-GB"
+                    now={at('10:40')}
+                    draft={draft}
+                    layout="full"
+                />
+            </StrictMode>,
+        );
+        expect(caption().textContent).toContain('Sunday, 13 December 2026');
+    });
+});
+
 describe('AvailabilityGrid, on a phone', () => {
     it('draws one bar per row and the four buttons under the box', () => {
         const { onDraftChange } = draw({ layout: 'compact' });

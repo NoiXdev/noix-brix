@@ -2,6 +2,8 @@
   "calendarViewTodayLabel": "Today",
   "calendarViewPreviousMonth": "Previous month",
   "calendarViewNextMonth": "Next month",
+  "calendarViewPreviousWeek": "Previous week",
+  "calendarViewNextWeek": "Next week",
   "calendarViewPreviousDay": "Previous day",
   "calendarViewNextDay": "Next day",
   "presenceAvailable": "Available",
@@ -56,6 +58,8 @@
   "availabilityGridDayOff": "No working hours",
   "availabilityGridEarlierDays": "Earlier days",
   "availabilityGridLaterDays": "Later days",
+  "availabilityGridPreviousDays": "Previous days: {count}",
+  "availabilityGridNextDays": "Next days: {count}",
   "availabilityGridMore": "+{count}",
   "availabilityGridMoreName": "{count} more on {day}",
   "availabilityGridDayList": "{name}, {day}"

@@ -631,7 +631,7 @@ describe('package exports', () => {
         ]) {
             expect(typeof (barrel as Record<string, unknown>)[name], name).toBe('function');
         }
-        expect(Object.keys(barrel.AVAILABILITY_GRID_LABELS)).toHaveLength(60);
+        expect(Object.keys(barrel.AVAILABILITY_GRID_LABELS)).toHaveLength(64);
         expect(barrel.AVAILABILITY_GRID_LABELS.availabilityGridTime).toBe('Meeting time');
     });
 

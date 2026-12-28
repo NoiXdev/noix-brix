@@ -612,9 +612,15 @@ export interface UiLabels {
     calendarViewPreviousMonth: string;
     /** The calendar view's next button in the month view, and the month navigator's. */
     calendarViewNextMonth: string;
-    /** The calendar view's previous button in the week and agenda views. */
+    /**
+     * The calendar view's previous button in the week and agenda views, and an hours grid's toolbar
+     * button over seven days.
+     */
     calendarViewPreviousWeek: string;
-    /** The calendar view's next button in the week and agenda views. */
+    /**
+     * The calendar view's next button in the week and agenda views, and an hours grid's toolbar
+     * button over seven days.
+     */
     calendarViewNextWeek: string;
     /** An ISO week number beside a week's title, and a week number's name in a month; `{n}` is the number. */
     calendarViewWeekNumber: string;
@@ -2421,6 +2427,10 @@ export interface UiLabels {
     availabilityGridEarlierDays: string;
     /** The day columns' toolbar button that shows the days after. */
     availabilityGridLaterDays: string;
+    /** An hours grid's toolbar button over several days that goes back by them; takes `{count}`. */
+    availabilityGridPreviousDays: string;
+    /** An hours grid's toolbar button over several days that goes on by them; takes `{count}`. */
+    availabilityGridNextDays: string;
     /** The button over a crowded day's entries that opens its list; takes `{count}`. */
     availabilityGridMore: string;
     /** That button's name; takes `{count}` and `{day}`. */

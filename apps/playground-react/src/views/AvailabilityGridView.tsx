@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
     AvailabilityGrid,
+    Button,
     FormField,
     Input,
     type AvailabilityBlockPress,
@@ -30,6 +31,13 @@ const shared = {
     layout: 'full',
 } as const;
 
+/** The page's own period control: five days back or on, as the grid would step them. */
+const fiveDays = (date: string, by: number) => {
+    const day = new Date(`${date}T12:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + by * 5);
+    return day.toISOString().slice(0, 10);
+};
+
 const said = (slot: AvailabilitySlot) => `${slot.rowId} at ${slot.start}`;
 const opened = (press: AvailabilityBlockPress) =>
     `${press.row.name}, ${press.block.start} to ${press.block.end}`;
@@ -54,6 +62,7 @@ export function AvailabilityGridView() {
     const [monthCreated, setMonthCreated] = useState('none yet');
     const [monthOpened, setMonthOpened] = useState('none yet');
     const [phoneOpened, setPhoneOpened] = useState('none yet');
+    const [plainDate, setPlainDate] = useState(availabilityDay);
 
     return (
         <FamilyPage
@@ -87,7 +96,7 @@ export function AvailabilityGridView() {
                     <DemoBlock
                         title="Several days"
                         note="Three days at 40px an hour, scrolled sideways under the names; a day's first
-                      hour is its name."
+                      hour is its name. Previous and Next step by the three days shown."
                     >
                         <AvailabilityGrid
                             {...shared}
@@ -111,6 +120,39 @@ export function AvailabilityGridView() {
                             days={3}
                             hourWidth={72}
                             data-testid="availability-grid-hour-width"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Without its toolbar"
+                        note="`toolbar` off: the page draws its own period control and moves the grid
+                      through `date`. The table's caption still names the days and the zone."
+                    >
+                        <div className="mb-2 flex items-center gap-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setPlainDate((d) => fiveDays(d, -1))}
+                            >
+                                Earlier
+                            </Button>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setPlainDate((d) => fiveDays(d, 1))}
+                            >
+                                Later
+                            </Button>
+                            <span className="text-muted-foreground text-sm">From {plainDate}</span>
+                        </div>
+                        <AvailabilityGrid
+                            {...shared}
+                            date={plainDate}
+                            onDateChange={setPlainDate}
+                            toolbar={false}
+                            rows={availabilityWeekRows}
+                            days={5}
+                            draft={null}
+                            data-testid="availability-grid-no-toolbar"
                         />
                     </DemoBlock>
                     <DemoBlock

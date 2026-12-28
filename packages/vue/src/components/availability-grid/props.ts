@@ -32,7 +32,13 @@ export interface AvailabilityGridProps {
     compactBelow?: BreakpointName | string;
     /** The language days and times are written in; the provided one, else the document's. */
     locale?: string;
-    /** The toolbar title's element. */
+    /**
+     * Draws the toolbar: Today, Previous, Next, the title and the zone. `false` draws none, and the
+     * caller moves the grid through `date` and draws its own heading; the table's caption still
+     * names the days and the zone.
+     */
+    toolbar?: boolean;
+    /** The toolbar title's element; nothing without the toolbar. */
     titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
     /**
      * Px an hour of the full layout's hours, the same for one day and for several, at least 24;

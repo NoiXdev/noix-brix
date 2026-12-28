@@ -550,6 +550,63 @@ describe('AvailabilityGrid, the toolbar and the suggestion', () => {
     });
 });
 
+describe('AvailabilityGrid, stepping several days', () => {
+    const named = (label: string) => $(`[aria-label="${label}"]`);
+
+    it('steps by the three days it shows, and carries the range by as many', async () => {
+        const w = draw({ days: 3 });
+        named('Next days: 3')!.click();
+        await flushPromises();
+        named('Previous days: 3')!.click();
+        await flushPromises();
+        expect(w.emitted('update:date')).toEqual([['2026-12-13'], ['2026-12-07']]);
+        expect(w.emitted('update:draft')![0]).toEqual([
+            { start: '2026-12-13T15:00:00+01:00', end: '2026-12-13T16:00:00+01:00' },
+        ]);
+    });
+
+    it('names the buttons for one day, seven days and any other count', async () => {
+        const w = draw();
+        expect(named('Previous day')).not.toBeNull();
+        expect(named('Next day')).not.toBeNull();
+        await w.setProps({ days: 7 });
+        expect(named('Previous week')).not.toBeNull();
+        named('Next week')!.click();
+        expect(w.emitted('update:date')).toEqual([['2026-12-17']]);
+        await w.setProps({ days: 4 });
+        expect(named('Previous days: 4')).not.toBeNull();
+        expect(named('Next days: 4')).not.toBeNull();
+    });
+
+    it('steps a phone by its one day, whatever days says', () => {
+        const w = draw({ days: 7, layout: 'compact' });
+        expect(named('Previous day')).not.toBeNull();
+        named('Next day')!.click();
+        expect(w.emitted('update:date')).toEqual([['2026-12-11']]);
+    });
+});
+
+describe('AvailabilityGrid, without its toolbar', () => {
+    it('draws no toolbar, and the grid is still named and moved by its date', async () => {
+        const w = draw({ toolbar: false, days: 3 });
+        expect($('[data-slot="availability-grid-toolbar"]')).toBeNull();
+        expect($('[data-slot="availability-grid-title"]')).toBeNull();
+        expect($$('button').some((b) => b.textContent?.trim() === 'Today')).toBe(false);
+        const table = $('[role="table"]')!;
+        const caption = () => document.getElementById(table.getAttribute('aria-labelledby')!)!;
+        expect(caption().textContent).toBe(
+            'Free and busy time, Thursday, 10 December 2026 – Saturday, 12 December 2026, ' +
+                'times in Central European Time',
+        );
+        expect(handle('time').getAttribute('tabindex')).toBe('0');
+        await w.setProps({ date: '2026-12-13' });
+        expect(caption().textContent).toContain('Sunday, 13 December 2026');
+        expect($('[data-slot="availability-grid-status"]')!.getAttribute('aria-live')).toBe(
+            'polite',
+        );
+    });
+});
+
 describe('AvailabilityGrid, on a phone', () => {
     it('draws one bar per row and the four buttons under the box', async () => {
         const w = draw({ layout: 'compact' });

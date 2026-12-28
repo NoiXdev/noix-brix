@@ -1158,6 +1158,8 @@
   "availabilityGridDayOff": "Fără program de lucru",
   "availabilityGridEarlierDays": "Zilele anterioare",
   "availabilityGridLaterDays": "Zilele următoare",
+  "availabilityGridPreviousDays": "Zilele anterioare: {count}",
+  "availabilityGridNextDays": "Zilele următoare: {count}",
   "availabilityGridMore": "+{count}",
   "availabilityGridMoreName": "Încă {count}, {day}",
   "availabilityGridDayList": "{name}, {day}",

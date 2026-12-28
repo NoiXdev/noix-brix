@@ -1158,6 +1158,8 @@
   "availabilityGridDayOff": "Keine Arbeitszeit",
   "availabilityGridEarlierDays": "Frühere Tage",
   "availabilityGridLaterDays": "Spätere Tage",
+  "availabilityGridPreviousDays": "Vorherige Tage: {count}",
+  "availabilityGridNextDays": "Nächste Tage: {count}",
   "availabilityGridMore": "+{count}",
   "availabilityGridMoreName": "{count} weitere am {day}",
   "availabilityGridDayList": "{name}, {day}",

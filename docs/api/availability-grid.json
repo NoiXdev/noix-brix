@@ -147,11 +147,20 @@
             "source": "brix"
           },
           {
+            "name": "toolbar",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the toolbar: Today, Previous, Next, the title and the zone. `false` draws none, and the caller moves the grid through `date` and draws its own heading; the table's caption still names the days and the zone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "titleAs",
             "type": "'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
             "required": false,
             "default": "'h2'",
-            "description": "The toolbar title's element.",
+            "description": "The toolbar title's element; nothing without the toolbar.",
             "kind": "prop",
             "source": "brix"
           },
@@ -486,11 +495,20 @@
             "source": "brix"
           },
           {
+            "name": "toolbar",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the toolbar: Today, Previous, Next, the title and the zone. `false` draws none, and the caller moves the grid through `date` and draws its own heading; the table's caption still names the days and the zone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "titleAs",
             "type": "'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
             "required": false,
             "default": "'h2'",
-            "description": "The toolbar title's element.",
+            "description": "The toolbar title's element; nothing without the toolbar.",
             "kind": "prop",
             "source": "brix"
           },

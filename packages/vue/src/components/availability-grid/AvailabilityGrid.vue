@@ -203,8 +203,13 @@ declare const process: { env: { NODE_ENV?: string } };
  * `null` draws no range, no handles and no summary: a picture of free and busy time. A range off
  * the shown days or hours draws neither edges nor handles; the summary still counts it.
  *
- * THE TOOLBAR is the calendar view's: Today, Previous day and Next day move `date` (emitted as
+ * THE TOOLBAR is the calendar view's: Today, Previous and Next move `date` (emitted as
  * `update:date`), and carry a range that was on the shown days by as many days, its times kept.
+ * The hours step by the days they show: one day ("Previous day"), seven ("Previous week"), or
+ * any other count ("Previous days: 3"); a phone shows one day and steps by one. The day columns
+ * step by their month or their count. `toolbar` set to `false` draws no toolbar at all: the
+ * caller drives `date` (`v-model:date`) and draws its own heading, and the table's caption, the
+ * polite line and every tab stop of the grid are the same with or without it.
  *
  * THE HOURS are 56px an hour for one day and 40px for several on the full layout, or `hourWidth`
  * (at least 24). A block prints its title, cut with an ellipsis, from 28px of text room, which is
@@ -306,6 +311,7 @@ const props = withDefaults(
         compactBelow: 'sm',
         hourWidth: undefined,
         locale: undefined,
+        toolbar: true,
         titleAs: 'h2',
         scale: 'hours',
         dayColumns: 'month',
@@ -799,22 +805,37 @@ function goTo(next: string): void {
     }
 }
 
-/** Where Previous (`-1`) and Next (`1`) go: a day, a month in the day columns, or their count. */
+/** Where Previous (`-1`) and Next (`1`) go: the shown days, or the day columns' month or count. */
 function stepped(by: -1 | 1): string {
-    if (!dayScale.value) return addDays(date.value, by);
+    if (!dayScale.value) return addDays(date.value, by * axis.value.days.length);
     if (byMonth.value) return `${addMonths(date.value.slice(0, 7), by)}-01`;
     return addDays(date.value, by * columns.value.length);
 }
+/** The hours' step names: a day, a week, or a count of days. */
+function hoursStepLabel(one: string, week: string, count: string): string {
+    const shown = axis.value.days.length;
+    if (shown === 1) return one;
+    if (shown === 7) return week;
+    return formatLabel(count, { count: shown });
+}
 const previousLabel = computed(() =>
     !dayScale.value
-        ? labels.value.calendarViewPreviousDay
+        ? hoursStepLabel(
+              labels.value.calendarViewPreviousDay,
+              labels.value.calendarViewPreviousWeek,
+              labels.value.availabilityGridPreviousDays,
+          )
         : byMonth.value
           ? labels.value.calendarViewPreviousMonth
           : labels.value.availabilityGridEarlierDays,
 );
 const nextLabel = computed(() =>
     !dayScale.value
-        ? labels.value.calendarViewNextDay
+        ? hoursStepLabel(
+              labels.value.calendarViewNextDay,
+              labels.value.calendarViewNextWeek,
+              labels.value.availabilityGridNextDays,
+          )
         : byMonth.value
           ? labels.value.calendarViewNextMonth
           : labels.value.availabilityGridLaterDays,
@@ -1485,7 +1506,7 @@ const lengthText = computed(() =>
         :data-days="several ? 'several' : undefined"
         :class="AVAILABILITY_ROOT"
     >
-        <div data-slot="availability-grid-toolbar" :class="AVAILABILITY_TOOLBAR">
+        <div v-if="toolbar" data-slot="availability-grid-toolbar" :class="AVAILABILITY_TOOLBAR">
             <Button type="button" variant="outline" size="sm" @click="goTo(today)">
                 {{ labels.calendarViewTodayLabel }}
             </Button>

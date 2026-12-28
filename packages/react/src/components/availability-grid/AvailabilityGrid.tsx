@@ -243,7 +243,13 @@ export interface AvailabilityGridProps extends Omit<
     compactBelow?: BreakpointName | string;
     /** The language days and times are written in; the provided one, else the document's. */
     locale?: string;
-    /** The toolbar title's element. */
+    /**
+     * Draws the toolbar: Today, Previous, Next, the title and the zone. `false` draws none, and the
+     * caller moves the grid through `date` and draws its own heading; the table's caption still
+     * names the days and the zone.
+     */
+    toolbar?: boolean;
+    /** The toolbar title's element; nothing without the toolbar. */
     titleAs?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
     /**
      * Px an hour of the full layout's hours, the same for one day and for several, at least 24;
@@ -386,8 +392,13 @@ function minutesAt(axis: AvailabilityAxis, element: Element | null, x: number): 
  * handles and no summary: a picture of free and busy time. A range off the shown days or hours
  * draws neither edges nor handles; the summary still counts it.
  *
- * THE TOOLBAR is the calendar view's: Today, Previous day and Next day move `date` (said through
+ * THE TOOLBAR is the calendar view's: Today, Previous and Next move `date` (said through
  * `onDateChange`), and carry a range that was on the shown days by as many days, its times kept.
+ * The hours step by the days they show: one day ("Previous day"), seven ("Previous week"), or
+ * any other count ("Previous days: 3"); a phone shows one day and steps by one. The day columns
+ * step by their month or their count. `toolbar` set to `false` draws no toolbar at all: the
+ * caller drives `date` (`onDateChange`) and draws its own heading, and the table's caption, the
+ * polite line and every tab stop of the grid are the same with or without it.
  *
  * THE HOURS are 56px an hour for one day and 40px for several on the full layout, or `hourWidth`
  * (at least 24). A block prints its title, cut with an ellipsis, from 28px of text room, which is
@@ -494,6 +505,7 @@ export function AvailabilityGrid({
     compactBelow = 'sm',
     hourWidth,
     locale: localeProp,
+    toolbar = true,
     titleAs: TitleTag = 'h2',
     scale = 'hours',
     dayColumns = 'month',
@@ -887,19 +899,34 @@ export function AvailabilityGrid({
         }
     };
 
-    /** Where Previous (`-1`) and Next (`1`) go: a day, a month in the day columns, or their count. */
+    /** Where Previous (`-1`) and Next (`1`) go: the shown days, or the day columns' month or count. */
     const stepped = (by: -1 | 1): string => {
-        if (!dayScale) return addDays(date, by);
+        if (!dayScale) return addDays(date, by * axis.days.length);
         if (byMonth) return `${addMonths(date.slice(0, 7), by)}-01`;
         return addDays(date, by * columns.length);
     };
+    /** The hours' step names: a day, a week, or a count of days. */
+    const hoursStepLabel = (one: string, week: string, count: string): string => {
+        const shown = axis.days.length;
+        if (shown === 1) return one;
+        if (shown === 7) return week;
+        return formatLabel(count, { count: shown });
+    };
     const previousLabel = !dayScale
-        ? labels.calendarViewPreviousDay
+        ? hoursStepLabel(
+              labels.calendarViewPreviousDay,
+              labels.calendarViewPreviousWeek,
+              labels.availabilityGridPreviousDays,
+          )
         : byMonth
           ? labels.calendarViewPreviousMonth
           : labels.availabilityGridEarlierDays;
     const nextLabel = !dayScale
-        ? labels.calendarViewNextDay
+        ? hoursStepLabel(
+              labels.calendarViewNextDay,
+              labels.calendarViewNextWeek,
+              labels.availabilityGridNextDays,
+          )
         : byMonth
           ? labels.calendarViewNextMonth
           : labels.availabilityGridLaterDays;
@@ -1539,37 +1566,39 @@ export function AvailabilityGrid({
             data-days={several ? 'several' : undefined}
             className={cn(AVAILABILITY_ROOT, className)}
         >
-            <div data-slot="availability-grid-toolbar" className={AVAILABILITY_TOOLBAR}>
-                <Button type="button" variant="outline" size="sm" onClick={() => goTo(today)}>
-                    {labels.calendarViewTodayLabel}
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={previousLabel}
-                    onClick={() => goTo(stepped(-1))}
-                >
-                    <ChevronLeftIcon className="rtl:-scale-x-100" />
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={nextLabel}
-                    onClick={() => goTo(stepped(1))}
-                >
-                    <ChevronRightIcon className="rtl:-scale-x-100" />
-                </Button>
-                <TitleTag data-slot="availability-grid-title" className={AVAILABILITY_TITLE}>
-                    {title}
-                </TitleTag>
-                {zoneName ? (
-                    <span className={AVAILABILITY_ZONE}>
-                        {formatLabel(labels.availabilityGridZone, { zone: zoneName })}
-                    </span>
-                ) : null}
-            </div>
+            {toolbar ? (
+                <div data-slot="availability-grid-toolbar" className={AVAILABILITY_TOOLBAR}>
+                    <Button type="button" variant="outline" size="sm" onClick={() => goTo(today)}>
+                        {labels.calendarViewTodayLabel}
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={previousLabel}
+                        onClick={() => goTo(stepped(-1))}
+                    >
+                        <ChevronLeftIcon className="rtl:-scale-x-100" />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={nextLabel}
+                        onClick={() => goTo(stepped(1))}
+                    >
+                        <ChevronRightIcon className="rtl:-scale-x-100" />
+                    </Button>
+                    <TitleTag data-slot="availability-grid-title" className={AVAILABILITY_TITLE}>
+                        {title}
+                    </TitleTag>
+                    {zoneName ? (
+                        <span className={AVAILABILITY_ZONE}>
+                            {formatLabel(labels.availabilityGridZone, { zone: zoneName })}
+                        </span>
+                    ) : null}
+                </div>
+            ) : null}
 
             {!dayScale && ((draft && rangeText) || suggestion) ? (
                 <div data-slot="availability-grid-summary" className={AVAILABILITY_SUMMARY}>
