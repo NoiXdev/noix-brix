@@ -564,6 +564,168 @@ describe('TimelineRows', () => {
                 expect(opened(wrapper)).toEqual([]);
             });
 
+            /**
+             * A press that travels through `path` and is released at its last point; `clicks` is
+             * its click count, which a browser gives the `mousedown` after the `pointerdown`.
+             */
+            async function wobble(target: Element, path: [number, number][], clicks = 1) {
+                await wait();
+                target.dispatchEvent(pointer('pointerdown', ...path[0]!));
+                target.dispatchEvent(
+                    new MouseEvent('mousedown', {
+                        bubbles: true,
+                        cancelable: true,
+                        detail: clicks,
+                    }),
+                );
+                await flushPromises();
+                for (const at of path.slice(1)) {
+                    window.dispatchEvent(pointer('pointermove', ...at));
+                    await flushPromises();
+                }
+                const last = path[path.length - 1]!;
+                window.dispatchEvent(pointer('pointerup', ...last));
+                // The release's click, which the pointer engine swallows after a drag.
+                click(target, clicks);
+                await flushPromises();
+                await wait();
+            }
+
+            it('opens on a press that wobbled 5px and came back', async () => {
+                const wrapper = render({ openOn: 'press' });
+                layOut();
+                await wobble(block(wrapper, 'chain').element, [
+                    [370, 20],
+                    [375, 20],
+                    [370, 20],
+                ]);
+                expect(changes).toEqual([]);
+                expect(opened(wrapper)).toEqual(['chain']);
+                expect(block(wrapper, 'chain').attributes('data-selected')).toBe('');
+            });
+
+            it('opens on a press that dragged past the threshold and ended at the same time', async () => {
+                const wrapper = render({ openOn: 'press' });
+                layOut();
+                // 6 minutes on: under half the 15-minute step, so the block snaps back where it was.
+                await wobble(block(wrapper, 'chain').element, [
+                    [370, 20],
+                    [380, 20],
+                    [376, 20],
+                ]);
+                expect(changes).toEqual([]);
+                expect(opened(wrapper)).toEqual(['chain']);
+            });
+
+            it('opens nothing on a drag that changed the time', async () => {
+                const wrapper = render({ openOn: 'press' });
+                layOut();
+                await wobble(block(wrapper, 'chain').element, [
+                    [370, 20],
+                    [380, 20],
+                    [400, 20],
+                ]);
+                expect(changes).toEqual([expect.objectContaining({ id: 'chain', start: '12:30' })]);
+                expect(opened(wrapper)).toEqual([]);
+            });
+
+            it('opens nothing on the release of a drag Escape put back, and on the next press', async () => {
+                const wrapper = render({ openOn: 'press' });
+                layOut();
+                await dragFrom(block(wrapper, 'chain').element, [370, 20], [370, 20]);
+                // The drag started: its copy is drawn and the block is faded behind it.
+                expect(wrapper.find('[data-slot="timeline-rows-copy"]').exists()).toBe(true);
+                expect(block(wrapper, 'chain').classes()).toContain('opacity-40');
+                await press('Escape');
+                // Escape put it back: no copy, the block unfaded at its own time.
+                expect(wrapper.find('[data-slot="timeline-rows-copy"]').exists()).toBe(false);
+                expect(block(wrapper, 'chain').classes()).not.toContain('opacity-40');
+                expect(block(wrapper, 'chain').attributes('aria-label')).toContain(
+                    '12:00 to 13:00',
+                );
+                window.dispatchEvent(pointer('pointerup', 370, 20));
+                click(block(wrapper, 'chain').element, 1);
+                await flushPromises();
+                await wait();
+                expect(changes).toEqual([]);
+                expect(opened(wrapper)).toEqual([]);
+                // The same drag, coming back without Escape, is a press and opens.
+                await wobble(block(wrapper, 'chain').element, [
+                    [370, 20],
+                    [380, 20],
+                    [370, 20],
+                ]);
+                expect(opened(wrapper)).toEqual(['chain']);
+            });
+
+            it('opens on an edge resize that ended where the edge was', async () => {
+                const wrapper = render({ openOn: 'press' });
+                layOut();
+                block(wrapper, 'chain').element.focus();
+                await flushPromises();
+                // The end edge is at 13:00 (x = 400); a minute off snaps back to it.
+                await wobble(block(wrapper, 'chain').find('[data-edge="end"]').element, [
+                    [400, 20],
+                    [410, 20],
+                    [401, 20],
+                ]);
+                expect(changes).toEqual([]);
+                expect(opened(wrapper)).toEqual(['chain']);
+            });
+
+            it('opens on a drag to another row and back to the same place', async () => {
+                const wrapper = render({ openOn: 'press' });
+                layOut();
+                await dragFrom(block(wrapper, 'chain').element, [370, 20], [370, 120]);
+                // The copy is drawn on the second row while the pointer is over it.
+                const axes = wrapper.findAll('[data-slot="timeline-rows-axis"]');
+                expect(axes[1]!.find('[data-slot="timeline-rows-copy"]').exists()).toBe(true);
+                window.dispatchEvent(pointer('pointermove', 370, 20));
+                await flushPromises();
+                expect(axes[0]!.find('[data-slot="timeline-rows-copy"]').exists()).toBe(true);
+                window.dispatchEvent(pointer('pointerup', 370, 20));
+                click(block(wrapper, 'chain').element, 1);
+                await flushPromises();
+                await wait();
+                expect(changes).toEqual([]);
+                expect(opened(wrapper)).toEqual(['chain']);
+            });
+
+            it('opens once on a double click whose second press drags and comes back', async () => {
+                const wrapper = render({ openOn: 'press' });
+                layOut();
+                const chain = block(wrapper, 'chain').element;
+                await wobble(chain, [[370, 20]], 1);
+                expect(opened(wrapper)).toEqual(['chain']);
+                await wobble(
+                    chain,
+                    [
+                        [370, 20],
+                        [380, 20],
+                        [370, 20],
+                    ],
+                    2,
+                );
+                await block(wrapper, 'chain').trigger('dblclick');
+                expect(changes).toEqual([]);
+                expect(opened(wrapper)).toEqual(['chain']);
+            });
+
+            it('keeps a drag that came back to the double click by default, and selects', async () => {
+                const wrapper = render();
+                layOut();
+                await wobble(block(wrapper, 'chain').element, [
+                    [370, 20],
+                    [375, 20],
+                    [370, 20],
+                ]);
+                // The drop took it as a press: it selects, and leaves the opening to the double click.
+                expect(block(wrapper, 'chain').attributes('data-selected')).toBe('');
+                expect(opened(wrapper)).toEqual([]);
+                await block(wrapper, 'chain').trigger('dblclick');
+                expect(opened(wrapper)).toEqual(['chain']);
+            });
+
             it("opens on a press on a selected block's edge handle that did not drag", async () => {
                 const wrapper = render({ openOn: 'press' });
                 block(wrapper, 'chain').element.focus();

@@ -164,7 +164,8 @@ export type TimelineRowsProps<T extends TimelineTime = string> = Omit<
     readonly?: boolean;
     /**
      * What opens a block besides Enter: `'double'`, a double click (the default), or `'press'`, a
-     * single press or tap that did not become a drag. The focus never opens.
+     * single press or tap that changed nothing, a drag that ended where the block was included.
+     * The focus never opens.
      */
     openOn?: 'double' | 'press';
     /**
@@ -262,9 +263,11 @@ function runtimeZone(): string | undefined {
  * dialog round the rows stays open. A held Space or Enter acts once. A hint bar under the rows
  * names the keys, and a polite live region says each place. Enter on a block at rest opens it
  * (`onOpen`); so does a double click, or with `openOn="press"` a single press or tap that did not
- * become a drag, an assistive technology's click included, and a press on a selected block's edge
- * handle that did not drag (never the focus alone, the click a key makes, nor a carried block; a
- * double click then opens once).
+ * become a drag, an assistive technology's click included, a press that dragged but ended where
+ * the block was (a wobble past the 4px threshold, or a drag that came back), and a press on a
+ * selected block's edge handle that did not drag (never the focus alone, the click a key makes, a
+ * drag Escape put back, nor a carried block; a double click then opens once, whether or not its
+ * second press drags).
  *
  * THE HIT AREA. A press lands on a block within 44px of time across, 48px under the touch control
  * size, however narrow the block is drawn: a transparent hit area centred on the block, clamped
@@ -998,12 +1001,17 @@ export function TimelineRows<T extends TimelineTime = string>({
     // --- the pointer ------------------------------------------------------------------------------
 
     const axisElements = useRef(new Map<string, HTMLElement>());
-    /** The press that started a drag: the block, what it moves, the minute it was pressed at. */
+    /**
+     * The press that started a drag: the block, what it moves, the minute it was pressed at, and
+     * its click count, which the `mousedown` after the `pointerdown` gives (a pointer event's own
+     * `detail` is 0), so that the second press of a double click never opens on its drop.
+     */
     const pressed = useRef<{
         id: string;
         kind: TimelineDragKind;
         at: number;
         home: TimelinePlace;
+        clicks: number;
     } | null>(null);
 
     /** Minutes on the axis at a viewport `x`, over `element`'s box in its reading direction. */
@@ -1062,9 +1070,17 @@ export function TimelineRows<T extends TimelineTime = string>({
             const press = pressed.current;
             showDragged(null);
             pressed.current = null;
-            if (current === null || press === null) return;
-            const block = byId.get(current.id);
-            if (block === undefined || samePlace(current.place, press.home)) return;
+            if (press === null) return;
+            const block = byId.get(press.id);
+            if (block === undefined) return;
+            // A drag that changed nothing is a press: the engine swallows its click, so it selects
+            // and, with `openOn="press"`, opens here, once, as the click would have; not on a
+            // double click's second press, as the click would not.
+            if (current === null || samePlace(current.place, press.home)) {
+                setSelected(press.id);
+                if (openOn === 'press' && press.clicks < 2) onOpen?.(block);
+                return;
+            }
             const focused = document.activeElement === blockElement(current.id);
             setPending({ id: current.id, place: current.place });
             ask(block, press.home, current.place, 'pointer', focused);
@@ -1093,7 +1109,7 @@ export function TimelineRows<T extends TimelineTime = string>({
             if (at === null) return;
             const kind: TimelineDragKind =
                 edge === 'start' ? 'start' : edge === 'end' ? 'end' : 'move';
-            pressed.current = { id, kind, at, home };
+            pressed.current = { id, kind, at, home, clicks: 1 };
         }
         const rect = element.getBoundingClientRect();
         drag.press(event, id, {
@@ -1109,6 +1125,12 @@ export function TimelineRows<T extends TimelineTime = string>({
                 },
             },
         });
+    };
+
+    /** The press's click count, from the `mousedown` that follows its `pointerdown`. */
+    const onBlockMouseDown = (event: ReactMouseEvent<HTMLElement>, block: TimelineBlock<T>) => {
+        const press = pressed.current;
+        if (press !== null && press.id === String(block.id)) press.clicks = event.detail;
     };
 
     /**
@@ -1435,7 +1457,10 @@ export function TimelineRows<T extends TimelineTime = string>({
                                                     }
                                                     // The span takes no focus: a mouse press's default
                                                     // would move it off the block just focused.
-                                                    onMouseDown={(event) => event.preventDefault()}
+                                                    onMouseDown={(event) => {
+                                                        event.preventDefault();
+                                                        onBlockMouseDown(event, item.block);
+                                                    }}
                                                     onClick={(event) =>
                                                         onBlockClick(event, item.block)
                                                     }
@@ -1503,6 +1528,9 @@ export function TimelineRows<T extends TimelineTime = string>({
                                                         onBlur={onBlockBlur}
                                                         onPointerDown={(event) =>
                                                             onBlockPointerDown(event, item.block)
+                                                        }
+                                                        onMouseDown={(event) =>
+                                                            onBlockMouseDown(event, item.block)
                                                         }
                                                         onClick={(event) =>
                                                             onBlockClick(event, item.block)

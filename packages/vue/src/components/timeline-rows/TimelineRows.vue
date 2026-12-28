@@ -159,9 +159,11 @@ import type { TimelineRowsProps } from './props';
  * dialog round the rows stays open. A held Space or Enter acts once. A hint bar under the rows
  * names the keys, and a polite live region says each place. Enter on a block at rest opens it
  * (`open`); so does a double click, or with `open-on="press"` a single press or tap that did not
- * become a drag, an assistive technology's click included, and a press on a selected block's edge
- * handle that did not drag (never the focus alone, the click a key makes, nor a carried block; a
- * double click then opens once).
+ * become a drag, an assistive technology's click included, a press that dragged but ended where
+ * the block was (a wobble past the 4px threshold, or a drag that came back), and a press on a
+ * selected block's edge handle that did not drag (never the focus alone, the click a key makes, a
+ * drag Escape put back, nor a carried block; a double click then opens once, whether or not its
+ * second press drags).
  *
  * THE HIT AREA. A press lands on a block within 44px of time across, 48px under the touch control
  * size, however narrow the block is drawn: a transparent hit area centred on the block, clamped
@@ -943,8 +945,18 @@ function setAxis(rowId: string, element: unknown): void {
     if (element instanceof HTMLElement) axisElements.set(rowId, element);
     else axisElements.delete(rowId);
 }
-/** The press that started a drag: the block, what it moves, the minute it was pressed at. */
-let pressed: { id: string; kind: TimelineDragKind; at: number; home: TimelinePlace } | null = null;
+/**
+ * The press that started a drag: the block, what it moves, the minute it was pressed at, and its
+ * click count, which the `mousedown` after the `pointerdown` gives (a pointer event's own `detail`
+ * is 0), so that the second press of a double click never opens on its drop.
+ */
+let pressed: {
+    id: string;
+    kind: TimelineDragKind;
+    at: number;
+    home: TimelinePlace;
+    clicks: number;
+} | null = null;
 
 /** Minutes on the axis at a viewport `x`, over `element`'s box in its reading direction. */
 function minutesAt(element: Element | undefined, x: number): number | null {
@@ -1001,9 +1013,17 @@ const drag = usePointerDrag(box, {
         const press = pressed;
         dragged.value = null;
         pressed = null;
-        if (current === null || press === null) return;
-        const block = byId.value.get(current.id);
-        if (block === undefined || samePlace(current.place, press.home)) return;
+        if (press === null) return;
+        const block = byId.value.get(press.id);
+        if (block === undefined) return;
+        // A drag that changed nothing is a press: the engine swallows its click, so it selects and,
+        // with `open-on="press"`, opens here, once, as the click would have; not on a double
+        // click's second press, as the click would not.
+        if (current === null || samePlace(current.place, press.home)) {
+            selected.value = press.id;
+            if (props.openOn === 'press' && press.clicks < 2) emit('open', block);
+            return;
+        }
         const focused = document.activeElement === blockElement(current.id);
         pending.value = { id: current.id, place: current.place };
         ask(block, press.home, current.place, 'pointer', focused);
@@ -1031,7 +1051,7 @@ function onBlockPointerdown(event: PointerEvent, block: TimelineBlock<T>): void 
         const at = minutesAt(axisElements.get(home.rowId), event.clientX);
         if (at === null) return;
         const kind: TimelineDragKind = edge === 'start' ? 'start' : edge === 'end' ? 'end' : 'move';
-        pressed = { id, kind, at, home };
+        pressed = { id, kind, at, home, clicks: 1 };
     }
     const rect = element.getBoundingClientRect();
     drag.press(event, id, {
@@ -1047,6 +1067,11 @@ function onBlockPointerdown(event: PointerEvent, block: TimelineBlock<T>): void 
             },
         },
     });
+}
+
+/** The press's click count, from the `mousedown` that follows its `pointerdown`. */
+function onBlockMousedown(event: MouseEvent, block: TimelineBlock<T>): void {
+    if (pressed !== null && pressed.id === String(block.id)) pressed.clicks = event.detail;
 }
 
 /**
@@ -1304,7 +1329,7 @@ const rootClass = computed(() => cn(TIMELINE_ROWS_ROOT, props.class));
                                     "
                                     :style="hitStyle(item, entry.hits[index]!)"
                                     @pointerdown="onHitPointerdown($event, item.block)"
-                                    @mousedown.prevent
+                                    @mousedown.prevent="onBlockMousedown($event, item.block)"
                                     @click="onBlockClick($event, item.block)"
                                     @dblclick="onBlockDblclick(item.block)"
                                 />
@@ -1345,6 +1370,7 @@ const rootClass = computed(() => cn(TIMELINE_ROWS_ROOT, props.class));
                                     @focus="selected = item.id"
                                     @focusout="onBlockFocusout"
                                     @pointerdown="onBlockPointerdown($event, item.block)"
+                                    @mousedown="onBlockMousedown($event, item.block)"
                                     @click="onBlockClick($event, item.block)"
                                     @dblclick="onBlockDblclick(item.block)"
                                 >

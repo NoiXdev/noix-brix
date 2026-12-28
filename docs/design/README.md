@@ -12685,6 +12685,23 @@ because the block's `overflow-hidden` box clips a child's hit-testing as well as
 suites in each and core's; the "Two benches" block of both playground pages has an "Open a job on
 one press" checkbox. What no browser has seen is in `docs/residuals.md`.
 
+**A drag that changed nothing is a press (issue 265, the owner's decision of 2026-12-28).** A
+press that travelled past the pointer engine's 4px threshold became a drag, and the engine
+swallows the click a drag's release makes, so a press that wobbled, or a drag that came back, opened
+nothing. The drop now takes a drag that ends at the block's own place (its row, start and end
+unchanged once snapped to `step`) as a press: it selects the block and, under `'press'`, opens it
+once, on the block and on its edge handles alike. A drag that changed the block's place still opens
+nothing, a drag Escape put back opens nothing, and so does a drag released outside the rows,
+which the engine cancels. The second press of a double click never opens on its drop, as its
+click would not: the press keeps its click count from the `mousedown` after its `pointerdown`
+(a pointer event's own `detail` is 0), so a double click opens once whether or not its second
+press drags. The rule is judged by the result rather than by
+a distance, because the blocks snap: a press that moved under half a step lands where it was. It
+matches the availability grid's press (issue 226) where the two meet: that grid's blocks are not
+dragged, so a press there is the browser's click, which fires however far the pointer moved on the
+block, and its slop is spatial (which block a tap beside it takes), which the hit area above is the
+counterpart of. No look changes: the copy is drawn during the drag as before.
+
 ## Stage 27: an accent edge on the stat tile (`stage-27-stat-tile-edge.html`, 2026-12-26)
 
 **Status: approved on 2026-12-26.** The owner took every recommendation on the page (E-1 A to

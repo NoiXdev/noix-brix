@@ -27,7 +27,8 @@ export interface TimelineRowsProps<T extends TimelineTime = string> {
     readonly?: boolean;
     /**
      * What opens a block besides Enter: `'double'`, a double click (the default), or
-     * `'press'`, a single press or tap that did not become a drag. The focus never opens.
+     * `'press'`, a single press or tap that changed nothing, a drag that ended where the block was
+     * included. The focus never opens.
      */
     openOn?: 'double' | 'press';
     /**
