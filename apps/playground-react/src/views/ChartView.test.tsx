@@ -1,4 +1,4 @@
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../../../packages/react/src/test/dom';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
@@ -78,6 +78,17 @@ afterEach(() => {
 });
 
 describe('the chart page', () => {
+    it('fills a box whose height is switched', () => {
+        const { container } = render(<ChartView />);
+        const box = container.querySelector<HTMLElement>('[data-demo="chart-fill-box"]')!;
+        const chart = box.querySelector<HTMLElement>('[data-slot="combo-chart"]')!;
+        expect(chart.className.split(' ')).toEqual(expect.arrayContaining(['h-full', 'flex-col']));
+        expect(box.style.height).toBe('320px');
+        const radios = [...container.querySelectorAll<HTMLElement>('[role="radio"]')];
+        fireEvent.click(radios.find((radio) => radio.textContent === '200px')!);
+        expect(box.style.height).toBe('200px');
+    });
+
     it('shows the bar charts and the line charts', () => {
         const { container } = render(<ChartView />);
 
@@ -88,9 +99,9 @@ describe('the chart page', () => {
         expect(text).toContain('No data in this window');
         expect(text).toContain('Revenue by month');
         // One canvas per chart drawn: the bar charts' six (four on cards, one on the page ground,
-        // one by the form field), the combo chart, seven line charts and two scatter charts; the
-        // empty line chart draws none.
-        expect(container.querySelectorAll('canvas')).toHaveLength(16);
+        // one by the form field), the two combo charts (one on a card, one filling its box), seven
+        // line charts and two scatter charts; the empty line chart draws none.
+        expect(container.querySelectorAll('canvas')).toHaveLength(17);
     });
 
     it('renders its blocks in the Vue page order', () => {
@@ -109,6 +120,7 @@ describe('the chart page', () => {
             'Scatter chart',
             'Bubbles',
             'Live',
+            'Filling its box',
             'No data',
             'On a ground that is not the card',
             'Beside a form field',
@@ -165,7 +177,7 @@ describe('the chart page', () => {
         expect(declared.current ?? []).toEqual([]);
         await waitFor(() =>
             expect(document.querySelector('[data-slot="contrast-canvas"]')?.textContent).toContain(
-                '16 canvases',
+                '17 canvases',
             ),
         );
     });

@@ -118,6 +118,15 @@
             "description": "A colour role per bar, in the order of `labels`, by the custom property's own name; a bar whose entry is missing takes `color`. A role and never a value: an entry must be a colour role the theme declares, and one it does not (a hex value included) throws while the chart renders, as `color` does. Map data to roles through a fixed table.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "fill",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the height of its parent, 160px at the least, in place of the fixed 256px (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one sized by its content gives it none, and the chart does not grow. A flex or grid parent that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height. A height in `class`, which lands on the root, is taken instead, never under 160px.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -210,6 +219,15 @@
             "required": false,
             "default": "'segment'",
             "description": "What the readout shows: the segment under the pointer (the default), or the whole `column`, every shown series in series order and their total. With `column` and a `label` the plot is one tab stop: ArrowLeft and ArrowRight step a column, Home and End go to the ends, Escape hides the readout, and a polite status line says it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fill",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the height of its parent, 160px at the least, in place of the fixed 256px (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one sized by its content gives it none, and the chart does not grow. A flex or grid parent that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height. A height in `class`, which lands on the root, is taken instead, never under 160px.",
             "kind": "prop",
             "source": "brix"
           }
@@ -358,6 +376,15 @@
             "required": false,
             "default": "'--card'",
             "description": "The opaque role the chart sits on, which the canvas colours are read against.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fill",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the height of its parent, 160px at the least, in place of the fixed 256px (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one sized by its content gives it none, and the chart does not grow. A flex or grid parent that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height. A height in `class`, which lands on the plot, is taken instead, as far as the box has room for it. On paper the chart is as tall as its content, so a box of a fixed height round it needs `print:h-auto`.",
             "kind": "prop",
             "source": "brix"
           }
@@ -557,6 +584,15 @@
             "description": "Draws the chart's error in its place, the caller's words.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "fill",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the height of its parent, 160px at the least, in place of the fixed 256px (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one sized by its content gives it none, and the chart does not grow. A flex or grid parent that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height. A height in `class`, which lands on the plot, is taken instead, as far as the box has room for it. On paper the chart is as tall as its content, so a box of a fixed height round it needs `print:h-auto`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:hiddenSeries"],
@@ -706,6 +742,15 @@
             "description": "The opaque role the chart sits on: the grid, the lines' casing and the points' rings are read over it. Name what the chart sits on.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "fill",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the height of its parent, 160px at the least, in place of the fixed 256px (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one sized by its content gives it none, and the chart does not grow. A flex or grid parent that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height. A height in `class`, which lands on the plot, is taken instead, as far as the box has room for it. On paper the chart is as tall as its content, so a box of a fixed height round it needs `print:h-auto`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:hiddenSeries"],
@@ -845,6 +890,15 @@
             "description": "A colour role per bar, in the order of `labels`, by the custom property's own name; a bar whose entry is missing takes `color`. A role and never a value: an entry must be a colour role the theme declares, and one it does not (a hex value included) throws while the chart renders, as `color` does. Map data to roles through a fixed table.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "fill",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the height of its parent, 160px at the least, in place of the fixed 256px (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one sized by its content gives it none, and the chart does not grow. A flex or grid parent that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height. A height in `className`, which lands on the root, is taken instead, never under 160px.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -937,6 +991,15 @@
             "required": false,
             "default": "'segment'",
             "description": "What the readout shows: the segment under the pointer (the default), or the whole `column`, every shown series in series order and their total. With `column` and a `label` the plot is one tab stop: ArrowLeft and ArrowRight step a column, Home and End go to the ends, Escape hides the readout, and a polite status line says it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fill",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the height of its parent, 160px at the least, in place of the fixed 256px (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one sized by its content gives it none, and the chart does not grow. A flex or grid parent that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height. A height in `className`, which lands on the root, is taken instead, never under 160px.",
             "kind": "prop",
             "source": "brix"
           }
@@ -1113,6 +1176,15 @@
             "default": null,
             "description": "What the box shows when there is no data; an empty state by default.",
             "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "fill",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the height of its parent, 160px at the least, in place of the fixed 256px (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one sized by its content gives it none, and the chart does not grow. A flex or grid parent that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height. A height in `className`, which lands on the plot, is taken instead, as far as the box has room for it. On paper the chart is as tall as its content, so a box of a fixed height round it needs `print:h-auto`.",
+            "kind": "prop",
             "source": "brix"
           }
         ],
@@ -1334,6 +1406,15 @@
             "description": "The error's \"Try again\" was pressed; without it the error draws no button.",
             "kind": "callback",
             "source": "brix"
+          },
+          {
+            "name": "fill",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the height of its parent, 160px at the least, in place of the fixed 256px (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one sized by its content gives it none, and the chart does not grow. A flex or grid parent that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height. A height in `className`, which lands on the plot, is taken instead, as far as the box has room for it. On paper the chart is as tall as its content, so a box of a fixed height round it needs `print:h-auto`.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -1480,6 +1561,15 @@
             "required": false,
             "default": "'--card'",
             "description": "The opaque role the chart sits on: the grid, the lines' casing and the points' rings are read over it. Name what the chart sits on.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fill",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the height of its parent, 160px at the least, in place of the fixed 256px (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one sized by its content gives it none, and the chart does not grow. A flex or grid parent that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height. A height in `className`, which lands on the plot, is taken instead, as far as the box has room for it. On paper the chart is as tall as its content, so a box of a fixed height round it needs `print:h-auto`.",
             "kind": "prop",
             "source": "brix"
           }

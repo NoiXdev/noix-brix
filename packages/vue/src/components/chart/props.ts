@@ -49,6 +49,15 @@ export interface BarChartProps {
      * while the chart renders, as `color` does. Map data to roles through a fixed table.
      */
     colors?: (string | undefined)[];
+    /**
+     * Takes the height of its parent, 160px at the least, in place of the fixed 256px
+     * (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one
+     * sized by its content gives it none, and the chart does not grow. A flex or grid parent
+     * that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height.
+     * A height in `class`, which lands on the root, is taken
+     * instead, never under 160px.
+     */
+    fill?: boolean;
     class?: string;
 }
 
@@ -101,6 +110,15 @@ export interface StackedBarChartProps {
      * go to the ends, Escape hides the readout, and a polite status line says it.
      */
     tooltip?: 'segment' | 'column';
+    /**
+     * Takes the height of its parent, 160px at the least, in place of the fixed 256px
+     * (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one
+     * sized by its content gives it none, and the chart does not grow. A flex or grid parent
+     * that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height.
+     * A height in `class`, which lands on the root, is taken
+     * instead, never under 160px.
+     */
+    fill?: boolean;
     class?: string;
 }
 
@@ -184,6 +202,16 @@ export interface LineChartProps {
     legend?: boolean;
     /** The opaque role the chart sits on, which the canvas colours are read against. */
     ground?: string;
+    /**
+     * Takes the height of its parent, 160px at the least, in place of the fixed 256px
+     * (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one
+     * sized by its content gives it none, and the chart does not grow. A flex or grid parent
+     * that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height.
+     * A height in `class`, which lands on the plot, is taken
+     * instead, as far as the box has room for it. On paper the chart is as tall as its
+     * content, so a box of a fixed height round it needs `print:h-auto`.
+     */
+    fill?: boolean;
     class?: string;
 }
 
@@ -252,6 +280,16 @@ export interface ScatterChartProps {
     loading?: boolean;
     /** Draws the chart's error in its place, the caller's words. */
     error?: string;
+    /**
+     * Takes the height of its parent, 160px at the least, in place of the fixed 256px
+     * (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one
+     * sized by its content gives it none, and the chart does not grow. A flex or grid parent
+     * that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height.
+     * A height in `class`, which lands on the plot, is taken
+     * instead, as far as the box has room for it. On paper the chart is as tall as its
+     * content, so a box of a fixed height round it needs `print:h-auto`.
+     */
+    fill?: boolean;
     class?: string;
 }
 
@@ -320,6 +358,16 @@ export interface ComboChartProps {
      * read over it. Name what the chart sits on.
      */
     ground?: string;
+    /**
+     * Takes the height of its parent, 160px at the least, in place of the fixed 256px
+     * (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one
+     * sized by its content gives it none, and the chart does not grow. A flex or grid parent
+     * that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height.
+     * A height in `class`, which lands on the plot, is taken
+     * instead, as far as the box has room for it. On paper the chart is as tall as its
+     * content, so a box of a fixed height round it needs `print:h-auto`.
+     */
+    fill?: boolean;
     /** Lands on the plot, whose height it sets (`h-64` by default). */
     class?: string;
 }

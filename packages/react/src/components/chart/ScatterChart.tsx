@@ -73,6 +73,10 @@ import {
     SCATTER_CHART_SHAPE_OFF,
     SCATTER_CHART_TABLE_HIDDEN,
     SCATTER_CHART_TABLE_PRINT,
+    SCATTER_CHART_TABLE_FILL,
+    CHART_FILL_BOX,
+    CHART_FILL_PLOT,
+    CHART_FILL_ROOT,
 } from './chartClasses';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
 import {
@@ -159,6 +163,16 @@ export type ScatterChartProps = Omit<ComponentProps<'div'>, 'children'> & {
     error?: string;
     /** The error's "Try again" was pressed; without it the error draws no button. */
     onRetry?: () => void;
+    /**
+     * Takes the height of its parent, 160px at the least, in place of the fixed 256px
+     * (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one
+     * sized by its content gives it none, and the chart does not grow. A flex or grid parent
+     * that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height.
+     * A height in `className`, which lands on the plot, is taken
+     * instead, as far as the box has room for it. On paper the chart is as tall as its
+     * content, so a box of a fixed height round it needs `print:h-auto`.
+     */
+    fill?: boolean;
 };
 
 type ScatterPoints = { x: number; y: number }[];
@@ -218,6 +232,15 @@ function ScatterCanvas({
  * Chart and Table choice, and `printTable` prints the table under the plot. `loading`, `error` and a
  * chart with no point draw their own states; `onRetry` adds "Try again" to the error.
  *
+ * FILL. With `fill` the chart takes its parent's height, 160px at the least, in place of the
+ * fixed 256px: the root becomes a column, and the plot takes what the head, the legend and the
+ * size key leave, never under 96px. The loading, error and empty states take the same box, so
+ * the chart does not jump between them, and the table view takes the rest of the box and scrolls
+ * inside it. The parent needs a definite height (a dashboard grid's widget gives one). A height
+ * in `className`, which lands on the plot and on the states' boxes, is taken instead, as far as the box
+ * has room for it. On paper the chart is as tall as its content, its table whole; a box of a fixed
+ * height round it needs `print:h-auto`.
+ *
  * Known limit: with no document the chart draws its box only, as the line chart does.
  */
 export function ScatterChart({
@@ -244,6 +267,7 @@ export function ScatterChart({
     error,
     onRetry,
     empty: emptyNode,
+    fill = false,
     className,
     ...rest
 }: ScatterChartProps) {
@@ -600,7 +624,10 @@ export function ScatterChart({
     let body: ReactNode;
     if (loading) {
         body = (
-            <div data-slot="scatter-chart-loading" className={cn(SCATTER_CHART_LOADING, className)}>
+            <div
+                data-slot="scatter-chart-loading"
+                className={cn(SCATTER_CHART_LOADING, fill && CHART_FILL_BOX, className)}
+            >
                 <span role="status" className="sr-only">
                     {labels.chartLoading}
                 </span>
@@ -611,7 +638,11 @@ export function ScatterChart({
         );
     } else if (error) {
         body = (
-            <div data-slot="scatter-chart-error" role="alert" className={SCATTER_CHART_ERROR}>
+            <div
+                data-slot="scatter-chart-error"
+                role="alert"
+                className={cn(SCATTER_CHART_ERROR, fill && CHART_FILL_BOX, fill && className)}
+            >
                 <span>{error}</span>
                 {onRetry ? (
                     <button type="button" className={SCATTER_CHART_RETRY} onClick={onRetry}>
@@ -626,7 +657,7 @@ export function ScatterChart({
                 data-slot="scatter-chart-plot"
                 role="group"
                 aria-label={label}
-                className={cn(SCATTER_CHART_EMPTY, className)}
+                className={cn(SCATTER_CHART_EMPTY, fill && CHART_FILL_BOX, className)}
             >
                 {nodeOr(emptyNode, <EmptyState title={labels.chartEmptyTitle} />)}
             </div>
@@ -654,7 +685,12 @@ export function ScatterChart({
                             tabIndex={0}
                             aria-label={label}
                             aria-describedby={summaryId}
-                            className={cn(BAR_PLOT, SCATTER_CHART_PLOT, className)}
+                            className={cn(
+                                BAR_PLOT,
+                                SCATTER_CHART_PLOT,
+                                fill && CHART_FILL_PLOT,
+                                className,
+                            )}
                             onKeyDown={onKeyDown}
                             onPointerMove={onPointerMove}
                             onPointerLeave={onPointerLeave}
@@ -771,6 +807,7 @@ export function ScatterChart({
                     containerClass={cn(
                         view === 'chart' && SCATTER_CHART_TABLE_HIDDEN,
                         view === 'chart' && printTable && SCATTER_CHART_TABLE_PRINT,
+                        view !== 'chart' && fill && SCATTER_CHART_TABLE_FILL,
                     )}
                 >
                     <TableCaption>{formatLabel(labels.chartTableCaption, { label })}</TableCaption>
@@ -818,7 +855,7 @@ export function ScatterChart({
             {...rest}
             data-slot="scatter-chart"
             aria-busy={loading ? 'true' : undefined}
-            className={SCATTER_CHART}
+            className={cn(SCATTER_CHART, fill && CHART_FILL_ROOT)}
         >
             {table === 'toggle' && !loading && !error && !empty ? (
                 <div data-slot="scatter-chart-head" className={SCATTER_CHART_HEAD}>

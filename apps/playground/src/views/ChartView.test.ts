@@ -55,6 +55,18 @@ afterEach(() => {
 });
 
 describe('the chart page', () => {
+    it('fills a box whose height is switched', async () => {
+        const page = mount(ChartView, { attachTo: document.body });
+        await flushPromises();
+        const box = page.get('[data-demo="chart-fill-box"]');
+        const chart = box.get('[data-slot="combo-chart"]');
+        expect(chart.classes()).toEqual(expect.arrayContaining(['h-full', 'flex-col']));
+        expect((box.element as HTMLElement).style.height).toBe('320px');
+        const radio = page.findAll('[role="radio"]').find((radio) => radio.text() === '200px')!;
+        await radio.trigger('click');
+        expect((box.element as HTMLElement).style.height).toBe('200px');
+    });
+
     it('shows the bar charts and the line charts', async () => {
         const page = mount(ChartView, { attachTo: document.body });
         await flushPromises();
@@ -66,9 +78,9 @@ describe('the chart page', () => {
         expect(text).toContain('No data in this window');
         expect(text).toContain('Revenue by month');
         // One canvas per chart drawn: the bar charts' six (four on cards, one on the page ground,
-        // one by the form field), the combo chart, seven line charts and two scatter charts; the
-        // empty line chart draws none.
-        expect(page.findAll('canvas')).toHaveLength(16);
+        // one by the form field), the two combo charts (one on a card, one filling its box), seven
+        // line charts and two scatter charts; the empty line chart draws none.
+        expect(page.findAll('canvas')).toHaveLength(17);
     });
 
     it('names every bar chart', async () => {
@@ -118,7 +130,7 @@ describe('the chart page', () => {
         await flushPromises();
 
         expect(page.findComponent(FamilyPage).props('openStates') ?? []).toEqual([]);
-        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('16 canvases');
+        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('17 canvases');
     });
     it('draws the range band scenes, one with the back bay hidden', async () => {
         const page = mount(ChartView, { attachTo: document.body });

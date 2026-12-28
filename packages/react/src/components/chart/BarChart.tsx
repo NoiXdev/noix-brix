@@ -3,6 +3,7 @@ import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip }
 import { type ComponentProps, useId, useMemo } from 'react';
 import { cn } from '../../lib/cn';
 import { useAppearanceRevision } from './appearanceRevision';
+import { CHART_FILL_BOX } from './chartClasses';
 import { useChartInstance } from './useChartInstance';
 import { readRoleColor } from './chartColor';
 
@@ -57,6 +58,15 @@ export type BarChartProps = Omit<ComponentProps<'div'>, 'children' | 'color'> & 
      * renders, as `color` does. Map data to roles through a fixed table.
      */
     colors?: (string | undefined)[];
+    /**
+     * Takes the height of its parent, 160px at the least, in place of the fixed 256px
+     * (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one
+     * sized by its content gives it none, and the chart does not grow. A flex or grid parent
+     * that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height.
+     * A height in `className`, which lands on the root, is taken
+     * instead, never under 160px.
+     */
+    fill?: boolean;
 };
 
 /**
@@ -72,6 +82,10 @@ export type BarChartProps = Omit<ComponentProps<'div'>, 'children' | 'color'> & 
  *
  * A new `colors` array or `formatValue` function redraws the chart, as new `labels` do: pass the
  * same ones while they do not change.
+ *
+ * FILL. With `fill` the chart takes its parent's height, 160px at the least, in place of the
+ * fixed 256px; the parent needs a definite height (a dashboard grid's widget gives one). A height
+ * in `className`, which lands on the root, is taken instead, never under 160px.
  *
  * Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page
  * will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds
@@ -89,6 +103,7 @@ export function BarChart({
     formatValue,
     orientation = 'horizontal',
     colors,
+    fill = false,
     className,
     ...rest
 }: BarChartProps) {
@@ -216,7 +231,7 @@ export function BarChart({
     const canvasRef = useChartInstance(chartData, chartOptions);
 
     return (
-        <div {...rest} className={cn('h-64 w-full', className)}>
+        <div {...rest} className={cn('h-64 w-full', fill && CHART_FILL_BOX, className)}>
             {/* The canvas the Vue wrapper renders (probed): an image role, named and described
                 when the chart is given a label or a summary, and an empty fallback paragraph. */}
             {hasDocument ? (

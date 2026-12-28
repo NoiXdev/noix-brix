@@ -8698,6 +8698,9 @@ they leave. Figures are the gate's own maths, in house order where six are given
   mode), as the page records it; the tint is not what carries a bubble.
 - **The pointer reaches the nearest point however far it is**: the plot has no hit radius, so a
   pointer anywhere over the plot holds a point, as the line chart's crosshair holds a time.
+- **The filled table view has no tab stop of its own** (`fill` with `table="toggle"`, #271): its box
+  scrolls down inside the chart, and a browser that does not make a scroller focusable leaves the
+  lower rows to the pointer and to a screen reader's cursor. Not tried in Safari.
 - **Decimation costs nothing here**: chart.js's `scatter` type never supports it
   (`supportsDecimation` is `false` on every controller but the line's), so drawing the points in the
   plugin gave nothing up.

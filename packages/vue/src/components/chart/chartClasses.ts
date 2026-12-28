@@ -1,5 +1,28 @@
 /** The chart door's own class strings; the readout's and the legend's are in `lib/chartReadout.ts`. */
 
+/**
+ * With `fill` (#271), every box that is the whole chart (a bar chart's root and plot, a state's
+ * box) takes its parent's height, 160px at the least, in place of `h-64`; positioned, because a
+ * bar chart's root is chart.js's own container. The explicit floor also stands in for a flex or
+ * grid item's automatic minimum, which would otherwise be the canvas's drawn height and keep the
+ * box from shrinking.
+ */
+export const CHART_FILL_BOX = 'relative h-full min-h-40';
+/**
+ * With `fill`, the root round a plot and its legend: a column, so that the plot, at `h-full` and
+ * free to shrink, gives the legend, the size key and the head their own height. The 160px floor is
+ * the root's, so the whole chart fits a box of 160px. On paper it is a plain block of its content's
+ * height: a printed table would otherwise be cut to the box, or drawn over the plot, whose canvas
+ * keeps its size on screen.
+ */
+export const CHART_FILL_ROOT = 'flex h-full min-h-40 flex-col print:block print:h-auto';
+/**
+ * With `fill`, a plot that shares its root with a legend: the root's height less the legend's. Its
+ * own floor is 96px, so a legend of many rows never squeezes it away, and is low enough that the
+ * legend stays inside a box of 160px.
+ */
+export const CHART_FILL_PLOT = 'relative h-full min-h-24';
+
 /** The positioned box round a bar chart's canvas, with the plot's outset focus recipe. */
 export const BAR_PLOT =
     'relative h-full w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
@@ -43,6 +66,8 @@ export const SCATTER_CHART_EMPTY = 'relative grid h-64 w-full place-items-center
  */
 export const SCATTER_CHART_TABLE_HIDDEN = 'sr-only';
 export const SCATTER_CHART_TABLE_PRINT = 'print:not-sr-only';
+/** With `fill`, the table view takes the rest of the box and scrolls inside it. */
+export const SCATTER_CHART_TABLE_FILL = 'min-h-0 flex-1';
 /** What a pointer or a keyboard puts on the plot, the readout: off paper. */
 export const SCATTER_CHART_PRINT_HIDDEN = 'print:hidden';
 /** The table's number columns, and their heads. */

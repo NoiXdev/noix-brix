@@ -43,6 +43,8 @@ import { useAppearanceRevision } from './appearanceRevision';
 import { barAt, readoutPlace, type BarHit } from './barReadout';
 import {
     BAR_PLOT,
+    CHART_FILL_PLOT,
+    CHART_FILL_ROOT,
     COMBO_CHART_GLYPH,
     COMBO_CHART_KEY,
     COMBO_CHART_LEGEND,
@@ -89,6 +91,13 @@ import type { ComboChartProps } from './props';
  * (core's `carryEscapeGuard`); with nothing read the Escape is theirs. A readout the keys set
  * goes with the focus. An arrow, Home or End with Alt, Ctrl or Meta is the browser's.
  *
+ * FILL. With `fill` the chart takes its parent's height, 160px at the least, in place of the
+ * fixed 256px: the root becomes a column, and the plot takes what the legend leaves,
+ * never under 96px. The parent needs a definite height (a dashboard grid's widget gives one). A
+ * height in `class`, which lands on the plot, is taken instead, as far as the box has room for it.
+ * On paper the chart is as tall as its content; a box of a fixed height round it needs
+ * `print:h-auto`.
+ *
  * Known limit: with no document the chart draws nothing but its wrapper, its description and its
  * legend, as the other charts of the door.
  */
@@ -103,6 +112,7 @@ const props = withDefaults(defineProps<ComboChartProps & /* @vue-ignore */ Eleme
     hiddenSeries: undefined,
     legend: true,
     ground: '--card',
+    fill: false,
     class: undefined,
 });
 
@@ -433,7 +443,7 @@ function onFocusout(): void {
 </script>
 
 <template>
-    <div data-slot="combo-chart" class="w-full">
+    <div data-slot="combo-chart" :class="cn('w-full', props.fill && CHART_FILL_ROOT)">
         <div
             ref="plotRef"
             data-slot="combo-chart-plot"
@@ -441,7 +451,7 @@ function onFocusout(): void {
             tabindex="0"
             :aria-label="props.label"
             :aria-describedby="summaryId"
-            :class="cn(BAR_PLOT, COMBO_CHART_PLOT, props.class)"
+            :class="cn(BAR_PLOT, COMBO_CHART_PLOT, props.fill && CHART_FILL_PLOT, props.class)"
             @keydown="onKeydown"
             @pointermove="onPointermove"
             @pointerleave="onPointerleave"

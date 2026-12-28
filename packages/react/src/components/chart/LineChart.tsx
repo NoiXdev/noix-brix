@@ -51,6 +51,7 @@ import {
     type RangeOptions,
     type ThresholdOptions,
 } from './lineChartPlugins';
+import { CHART_FILL_BOX, CHART_FILL_PLOT, CHART_FILL_ROOT } from './chartClasses';
 import { useChartInstance } from './useChartInstance';
 
 // Module scope, beside the bar charts' registration: it runs once, never per mount.
@@ -142,6 +143,16 @@ export type LineChartProps = Omit<ComponentProps<'div'>, 'children'> & {
     ground?: string;
     /** What the box shows when there is no data; an empty state by default. */
     empty?: ReactNode;
+    /**
+     * Takes the height of its parent, 160px at the least, in place of the fixed 256px
+     * (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one
+     * sized by its content gives it none, and the chart does not grow. A flex or grid parent
+     * that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height.
+     * A height in `className`, which lands on the plot, is taken
+     * instead, as far as the box has room for it. On paper the chart is as tall as its
+     * content, so a box of a fixed height round it needs `print:h-auto`.
+     */
+    fill?: boolean;
 };
 
 const ROLE = /^--[\w-]+$/;
@@ -268,6 +279,13 @@ const PLOT =
  * it, so a chart that mounts with no data, or passes through an empty window, gets one live chart
  * on the canvas it shows.
  *
+ * FILL. With `fill` the chart takes its parent's height, 160px at the least, in place of the
+ * fixed 256px: the root becomes a column, and the plot (or the empty box) takes what the legend
+ * leaves, never under 96px. The parent needs a definite height (a dashboard grid's widget gives
+ * one). A height in `className`, which lands on the plot, is taken instead, as far as the box has room
+ * for it. On paper the chart is as tall as its content; a box of a fixed height round it needs
+ * `print:h-auto`.
+ *
  * Known limits: with no document the chart draws nothing but its box (as the bar charts). Inside
  * a `Card`, the plot's outset focus ring is clipped by the card's `overflow-hidden`.
  *
@@ -293,6 +311,7 @@ export function LineChart({
     legend = true,
     ground = '--card',
     empty: emptyNode,
+    fill = false,
     className,
     ...rest
 }: LineChartProps) {
@@ -742,13 +761,17 @@ export function LineChart({
     };
 
     return (
-        <div {...rest} data-slot="line-chart" className="w-full">
+        <div {...rest} data-slot="line-chart" className={cn('w-full', fill && CHART_FILL_ROOT)}>
             {empty ? (
                 <div
                     data-slot="line-chart-plot"
                     role="group"
                     aria-label={label}
-                    className={cn('relative h-64 w-full grid place-items-center', className)}
+                    className={cn(
+                        'relative h-64 w-full grid place-items-center',
+                        fill && CHART_FILL_BOX,
+                        className,
+                    )}
                 >
                     {nodeOr(emptyNode, <EmptyState title={labels.lineChartEmptyTitle} />)}
                 </div>
@@ -759,7 +782,7 @@ export function LineChart({
                     tabIndex={0}
                     aria-label={label}
                     aria-describedby={summaryId}
-                    className={cn(PLOT, className)}
+                    className={cn(PLOT, fill && CHART_FILL_PLOT, className)}
                     onKeyDown={onKeyDown}
                     onPointerMove={onPointerMove}
                     onPointerLeave={onPointerLeave}

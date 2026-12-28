@@ -29,7 +29,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { useAppearanceRevision } from './appearanceRevision';
 import { barAt, readoutPlace, type BarHit } from './barReadout';
-import { BAR_PLOT } from './chartClasses';
+import { BAR_PLOT, CHART_FILL_BOX } from './chartClasses';
 import {
     READOUT,
     READOUT_HEADING,
@@ -66,6 +66,10 @@ import type { StackDataset, StackedBarChartProps } from './props';
  * readout's text is said through a polite status line. The pointer says nothing. Without a
  * `label` the plot is not a tab stop, and a development warning says so once.
  *
+ * FILL. With `fill` the chart takes its parent's height, 160px at the least, in place of the
+ * fixed 256px; the parent needs a definite height (a dashboard grid's widget gives one). A height
+ * in `class`, which lands on the root, is taken instead, never under 160px.
+ *
  * Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page
  * will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds
  * should wrap the chart in a client-only boundary. Server rendering is not otherwise supported.
@@ -80,6 +84,7 @@ const props = withDefaults(
         summary: undefined,
         formatValue: undefined,
         tooltip: 'segment',
+        fill: false,
         class: undefined,
     },
 );
@@ -369,11 +374,11 @@ onMounted(() => {
 </script>
 
 <template>
-    <div :class="cn('h-64 w-full', props.class)">
+    <div :class="cn('h-64 w-full', props.fill && CHART_FILL_BOX, props.class)">
         <div
             ref="plotRef"
             data-slot="stacked-bar-chart-plot"
-            :class="BAR_PLOT"
+            :class="cn(BAR_PLOT, props.fill && CHART_FILL_BOX)"
             :role="tabStop ? 'img' : undefined"
             :tabindex="tabStop ? 0 : undefined"
             :aria-label="tabStop ? props.label : undefined"

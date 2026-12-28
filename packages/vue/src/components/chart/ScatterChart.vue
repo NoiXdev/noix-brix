@@ -69,6 +69,10 @@ import {
     SCATTER_CHART_SHAPE_OFF,
     SCATTER_CHART_TABLE_HIDDEN,
     SCATTER_CHART_TABLE_PRINT,
+    SCATTER_CHART_TABLE_FILL,
+    CHART_FILL_BOX,
+    CHART_FILL_PLOT,
+    CHART_FILL_ROOT,
 } from './chartClasses';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
 import type { ScatterChartProps, ScatterPoint } from './props';
@@ -103,6 +107,15 @@ import {
  * Chart and Table choice, and `printTable` prints the table under the plot. `loading`, `error` and a
  * chart with no point draw their own states; `retry`, where it is listened for, adds "Try again".
  *
+ * FILL. With `fill` the chart takes its parent's height, 160px at the least, in place of the
+ * fixed 256px: the root becomes a column, and the plot takes what the head, the legend and the
+ * size key leave, never under 96px. The loading, error and empty states take the same box, so
+ * the chart does not jump between them, and the table view takes the rest of the box and scrolls
+ * inside it. The parent needs a definite height (a dashboard grid's widget gives one). A height
+ * in `class`, which lands on the plot and on the states' boxes, is taken instead, as far as the box
+ * has room for it. On paper the chart is as tall as its content, its table whole; a box of a fixed
+ * height round it needs `print:h-auto`.
+ *
  * Known limit: with no document the chart draws its box only, as the line chart does.
  */
 const props = withDefaults(
@@ -123,6 +136,7 @@ const props = withDefaults(
         printTable: false,
         loading: false,
         error: undefined,
+        fill: false,
         class: undefined,
     },
 );
@@ -496,7 +510,7 @@ function onFocusout(): void {
     <div
         data-slot="scatter-chart"
         :aria-busy="props.loading ? 'true' : undefined"
-        :class="SCATTER_CHART"
+        :class="cn(SCATTER_CHART, props.fill && CHART_FILL_ROOT)"
     >
         <div
             v-if="props.table === 'toggle' && !props.loading && !props.error && !empty"
@@ -515,7 +529,7 @@ function onFocusout(): void {
         <div
             v-if="props.loading"
             data-slot="scatter-chart-loading"
-            :class="cn(SCATTER_CHART_LOADING, props.class)"
+            :class="cn(SCATTER_CHART_LOADING, props.fill && CHART_FILL_BOX, props.class)"
         >
             <span role="status" class="sr-only">{{ labels.chartLoading }}</span>
             <Skeleton shape="block" :class="cn(SCATTER_CHART_LOADING_BAR, 'w-[80%]')" />
@@ -526,7 +540,9 @@ function onFocusout(): void {
             v-else-if="props.error"
             data-slot="scatter-chart-error"
             role="alert"
-            :class="SCATTER_CHART_ERROR"
+            :class="
+                cn(SCATTER_CHART_ERROR, props.fill && CHART_FILL_BOX, props.fill && props.class)
+            "
         >
             <span>{{ props.error }}</span>
             <button
@@ -543,7 +559,7 @@ function onFocusout(): void {
             data-slot="scatter-chart-plot"
             role="group"
             :aria-label="props.label"
-            :class="cn(SCATTER_CHART_EMPTY, props.class)"
+            :class="cn(SCATTER_CHART_EMPTY, props.fill && CHART_FILL_BOX, props.class)"
         >
             <slot v-if="showEmptySlot" name="empty" />
             <EmptyState v-else :title="labels.chartEmptyTitle" />
@@ -567,7 +583,9 @@ function onFocusout(): void {
                     tabindex="0"
                     :aria-label="props.label"
                     :aria-describedby="summaryId"
-                    :class="cn(BAR_PLOT, SCATTER_CHART_PLOT, props.class)"
+                    :class="
+                        cn(BAR_PLOT, SCATTER_CHART_PLOT, props.fill && CHART_FILL_PLOT, props.class)
+                    "
                     @keydown="onKeydown"
                     @pointermove="onPointermove"
                     @pointerleave="onPointerleave"
@@ -653,6 +671,7 @@ function onFocusout(): void {
                     cn(
                         view === 'chart' && SCATTER_CHART_TABLE_HIDDEN,
                         view === 'chart' && props.printTable && SCATTER_CHART_TABLE_PRINT,
+                        view !== 'chart' && props.fill && SCATTER_CHART_TABLE_FILL,
                     )
                 "
             >

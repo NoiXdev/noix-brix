@@ -29,6 +29,7 @@ import { hasContent } from '../../lib/slotContent';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import EmptyState from '../empty-state/EmptyState.vue';
 import { useAppearanceRevision } from './appearanceRevision';
+import { CHART_FILL_BOX, CHART_FILL_PLOT, CHART_FILL_ROOT } from './chartClasses';
 import { readRoleColor, SERIES_ROLES } from './chartColor';
 import {
     LEGEND_BUTTON,
@@ -104,6 +105,13 @@ import type { LineChartProps } from './props';
  * always inside it: the outermost one gets a third of the range past it for its band and label
  * (core's `thresholdRange`). A band of a threshold outside a fixed `yDomain` is clamped to the plot.
  *
+ * FILL. With `fill` the chart takes its parent's height, 160px at the least, in place of the
+ * fixed 256px: the root becomes a column, and the plot (or the empty box) takes what the legend
+ * leaves, never under 96px. The parent needs a definite height (a dashboard grid's widget gives
+ * one). A height in `class`, which lands on the plot, is taken instead, as far as the box has room
+ * for it. On paper the chart is as tall as its content; a box of a fixed height round it needs
+ * `print:h-auto`.
+ *
  * Known limits: with no document the chart draws nothing but its box (as the bar charts). Inside
  * a `Card`, the plot's outset focus ring is clipped by the card's `overflow-hidden`.
  *
@@ -125,6 +133,7 @@ const props = withDefaults(defineProps<LineChartProps & /* @vue-ignore */ Elemen
     hiddenSeries: undefined,
     legend: true,
     ground: '--card',
+    fill: false,
     class: undefined,
 });
 
@@ -600,13 +609,19 @@ const PLOT =
 </script>
 
 <template>
-    <div data-slot="line-chart" class="w-full">
+    <div data-slot="line-chart" :class="cn('w-full', props.fill && CHART_FILL_ROOT)">
         <div
             v-if="empty"
             data-slot="line-chart-plot"
             role="group"
             :aria-label="props.label"
-            :class="cn('relative h-64 w-full grid place-items-center', props.class)"
+            :class="
+                cn(
+                    'relative h-64 w-full grid place-items-center',
+                    props.fill && CHART_FILL_BOX,
+                    props.class,
+                )
+            "
         >
             <slot v-if="showEmptySlot" name="empty" />
             <EmptyState v-else :title="labels.lineChartEmptyTitle" />
@@ -618,7 +633,7 @@ const PLOT =
             tabindex="0"
             :aria-label="props.label"
             :aria-describedby="summaryId"
-            :class="cn(PLOT, props.class)"
+            :class="cn(PLOT, props.fill && CHART_FILL_PLOT, props.class)"
             @keydown="onKeydown"
             @pointermove="onPointermove"
             @pointerleave="onPointerleave"

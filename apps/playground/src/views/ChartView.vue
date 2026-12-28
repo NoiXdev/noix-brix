@@ -8,6 +8,7 @@ import {
     CardTitle,
     Input,
     Label,
+    SegmentedChoice,
 } from '@noix-dev/brix-vue';
 import {
     BarChart,
@@ -112,6 +113,13 @@ const monthLines = [
 const monthHidden = ref<string[]>([]);
 
 const week = ref('Week 47');
+/** The box the filling chart sits in, switched between three heights. */
+const fillHeights = [
+    { value: '200', label: '200px' },
+    { value: '320', label: '320px' },
+    { value: '480', label: '480px' },
+];
+const fillHeight = ref('320');
 
 const hidden = ref<string[]>([]);
 
@@ -455,6 +463,38 @@ onBeforeUnmount(() => clearInterval(timer));
                         :legend="false"
                         class="h-48"
                     />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Filling its box"
+                note="The chart takes the height of the box it sits in, 160px at the least, where
+                      it is otherwise 256px: a dashboard widget the user resizes is the case it is
+                      for. The legend keeps its own height and the plot takes the rest, so switching
+                      the box from 480px to 200px shrinks the plot and redraws it, and back again."
+            >
+                <div class="grid max-w-3xl gap-3">
+                    <SegmentedChoice
+                        v-model="fillHeight"
+                        group-label="Box height"
+                        :options="fillHeights"
+                    />
+                    <div
+                        data-demo="chart-fill-box"
+                        class="rounded-lg border p-3"
+                        :style="{ height: `${fillHeight}px` }"
+                    >
+                        <ComboChart
+                            fill
+                            label="Revenue by month, in a box"
+                            :labels="months"
+                            :bars="monthBars"
+                            :lines="monthLines"
+                            :incomplete="[11]"
+                            :format-value="euros"
+                            ground="--background"
+                        />
+                    </div>
                 </div>
             </DemoBlock>
 

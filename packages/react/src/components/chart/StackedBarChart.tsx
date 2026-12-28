@@ -24,7 +24,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { useAppearanceRevision } from './appearanceRevision';
 import { useChartInstance } from './useChartInstance';
 import { barAt, readoutPlace, type BarHit } from './barReadout';
-import { BAR_PLOT } from './chartClasses';
+import { BAR_PLOT, CHART_FILL_BOX } from './chartClasses';
 import {
     READOUT,
     READOUT_HEADING,
@@ -92,6 +92,15 @@ export type StackedBarChartProps = Omit<ComponentProps<'div'>, 'children'> & {
      * go to the ends, Escape hides the readout, and a polite status line says it.
      */
     tooltip?: 'segment' | 'column';
+    /**
+     * Takes the height of its parent, 160px at the least, in place of the fixed 256px
+     * (`h-64`). The parent needs a definite height, such as a dashboard grid's widget; one
+     * sized by its content gives it none, and the chart does not grow. A flex or grid parent
+     * that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height.
+     * A height in `className`, which lands on the root, is taken
+     * instead, never under 160px.
+     */
+    fill?: boolean;
 };
 
 /**
@@ -137,6 +146,10 @@ function seriesRole(dataset: StackDataset, index: number): string {
  * A new `formatValue` function redraws the chart, as new `labels` do: pass the same one while it
  * does not change.
  *
+ * FILL. With `fill` the chart takes its parent's height, 160px at the least, in place of the
+ * fixed 256px; the parent needs a definite height (a dashboard grid's widget gives one). A height
+ * in `className`, which lands on the root, is taken instead, never under 160px.
+ *
  * Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page
  * will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds
  * should wrap the chart in a client-only boundary. Server rendering is not otherwise supported.
@@ -151,6 +164,7 @@ export function StackedBarChart({
     summary,
     formatValue,
     tooltip = 'segment',
+    fill = false,
     className,
     ...rest
 }: StackedBarChartProps) {
@@ -417,11 +431,11 @@ export function StackedBarChart({
     };
 
     return (
-        <div {...rest} className={cn('h-64 w-full', className)}>
+        <div {...rest} className={cn('h-64 w-full', fill && CHART_FILL_BOX, className)}>
             <div
                 ref={plotRef}
                 data-slot="stacked-bar-chart-plot"
-                className={BAR_PLOT}
+                className={cn(BAR_PLOT, fill && CHART_FILL_BOX)}
                 role={tabStop ? 'img' : undefined}
                 tabIndex={tabStop ? 0 : undefined}
                 aria-label={tabStop ? label : undefined}

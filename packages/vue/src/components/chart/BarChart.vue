@@ -14,6 +14,7 @@ import { Bar } from 'vue-chartjs';
 import { cn } from '../../lib/cn';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { useAppearanceRevision } from './appearanceRevision';
+import { CHART_FILL_BOX } from './chartClasses';
 import { readRoleColor } from './chartColor';
 import type { BarChartProps } from './props';
 
@@ -27,6 +28,10 @@ import type { BarChartProps } from './props';
  *
  * The bars run sideways by default; `orientation="vertical"` stands them upright, with the value
  * axis on the left and the stacked chart's column look: a value grid, no grid on the categories.
+ *
+ * With `fill` the chart takes its parent's height, 160px at the least, in place of the fixed
+ * 256px; the parent needs a definite height (a dashboard grid's widget gives one). A height in
+ * `class`, which lands on the root, is taken instead, never under 160px.
  *
  * Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page
  * will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds
@@ -42,6 +47,7 @@ const props = withDefaults(defineProps<BarChartProps & /* @vue-ignore */ Element
     formatValue: undefined,
     orientation: 'horizontal',
     colors: undefined,
+    fill: false,
     class: undefined,
 });
 
@@ -153,7 +159,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
 </script>
 
 <template>
-    <div :class="cn('h-64 w-full', props.class)">
+    <div :class="cn('h-64 w-full', props.fill && CHART_FILL_BOX, props.class)">
         <Bar
             v-if="hasDocument"
             :data="chartData"
