@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — start times, a cap and a day's mark in the month's day cells</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Drawn for the owner's approval before any code was written (issue
+   #264), and approved on 2026-12-28 with every recommendation: AvailabilityGrid's day columns (`scale="days"`,
+   `dayColumns="month"`) print an entry's start time or a short label in the
+   day cell, take a caller's number of entries before "+n", and draw a mark
+   per row and day for a notice. Nothing here is built.
+
+   Every colour is a role, or a value core's tone derivation gives for a
+   colour, typed in from stage 26's page (stage-26-availability-press.html,
+   T-1 A). The shipped parts are restated from their class strings in
+   availability-grid/availabilityGridClasses.ts: AVAILABILITY_BOX,
+   AVAILABILITY_SCROLL, AVAILABILITY_HEAD, AVAILABILITY_HEAD_NAME,
+   AVAILABILITY_ROW, AVAILABILITY_NAME, AVAILABILITY_NAME_TEXT,
+   AVAILABILITY_NAME_SECONDARY, AVAILABILITY_RESOURCE_FACE,
+   AVAILABILITY_DAY_HEAD (+_WEEKDAY, +_NUMBER), AVAILABILITY_DAY_CELL,
+   AVAILABILITY_DAY_CELL_OFF, AVAILABILITY_DAY_CLOSED, AVAILABILITY_DAY_FILL,
+   AVAILABILITY_DAY_ENTRY (+_SECOND), AVAILABILITY_DAY_MORE,
+   AVAILABILITY_BLOCK_BUTTON, AVAILABILITY_BLOCK_TITLE,
+   AVAILABILITY_BLOCK_TENTATIVE, AVAILABILITY_OUT_OF_OFFICE,
+   AVAILABILITY_BLOCK_PLATE (+_COLOUR), AVAILABILITY_MORE_PANEL (+_HEADING,
+   _LIST, _ROW, _DOT, _TIME, _LABEL), AVAILABILITY_COMPACT_ROW (+_NAME,
+   _NAME_TEXT, _SECONDARY), AVAILABILITY_BAR, AVAILABILITY_BAR_BLOCK,
+   AVAILABILITY_AXIS; the state fills and inks (`stateToneDotClasses`, the
+   INK map); and tooltip/Tooltip.vue (TIP).
+
+   The shipped themes bind no info role, so `--info` is read through the
+   wiring's fallback, `var(--info, var(--primary))`, as the application does.
+   Each states pane is drawn twice: once in light, and once in a pane that
+   carries the theme and the `dark` class itself, filled from the light pane
+   by the script. Parts that are NEW carry `data-new`, outlined by the review
+   bar. No font is requested: the tokens name the family, as on
+   slider-number-field.html, and a machine without Figtree draws the stack's
+   next face, which is what the live measures below then read.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code,.opt code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.sec>header p+p{margin-top:var(--s2)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes and option cards ------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr));gap:24px 28px}
+.opts.one{grid-template-columns:1fr}
+.opt{min-width:0;display:grid;gap:10px;align-content:start}
+.opt>h3{font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.opt>h3 .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted-foreground);font-weight:600}
+.opt>p{font-size:13px;color:var(--muted-foreground)}
+.opt>p b{color:var(--foreground)}
+.opt .cost{font-size:12.5px;color:var(--foreground)}
+.opt .cost::before{content:"What it costs: ";font-weight:700}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:4px 0 2px}
+.measure{font-size:11px;color:var(--muted-foreground);margin-top:2px;font-variant-numeric:tabular-nums}
+/* review annotations, not part of the design */
+.rvn{position:absolute;z-index:20;display:grid;place-items:center;width:15px;height:15px;border-radius:99px;background:var(--foreground);color:var(--background);font:700 9.5px/1 system-ui,sans-serif;pointer-events:none}
+
+/* ---- AvailabilityGrid's day columns, restated ------------------------------- */
+.ag{overflow:hidden;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12px;max-width:100%}
+.ag.open{overflow:visible}
+.ag-scroll{overflow-x:auto;padding-block:4px}
+.ag.open .ag-scroll{overflow:visible}
+.ag-content{position:relative;width:max-content;min-width:100%}
+.ag-head{display:flex;height:44px;border-bottom:1px solid var(--border)}
+.ag-row{display:flex;height:var(--rh,48px);border-bottom:1px solid var(--border)}
+.ag-row:last-child{border-bottom:0}
+.ag-hname{position:sticky;inset-inline-start:0;z-index:10;display:flex;align-items:flex-end;width:var(--nw,220px);flex:none;border-inline-end:1px solid var(--border);background:var(--card);padding:0 12px 6px;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.ag-name{position:sticky;inset-inline-start:0;z-index:10;display:flex;align-items:center;gap:10px;width:var(--nw,220px);flex:none;border-inline-end:1px solid var(--border);background:var(--card);padding:0 12px}
+.ag-face{display:inline-grid;place-items:center;width:28px;height:28px;flex:none;border-radius:6px;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:11px;font-weight:700}
+.ag-nl{display:grid;min-width:0}
+.ag-nl b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;font-weight:600;color:var(--foreground)}
+.ag-nl small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11.5px;color:var(--muted-foreground)}
+.ag-dh{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;width:var(--dw,36px);flex:none;border-inline-end:1px solid var(--border);padding-bottom:6px}
+.ag-dh:last-child{border-inline-end:0}
+.ag-dh i{font-style:normal;font-size:10.5px;line-height:12px;color:var(--muted-foreground)}
+.ag-dh b{font-size:11.5px;line-height:14px;font-weight:700;color:var(--foreground);font-variant-numeric:tabular-nums}
+.ag-day{position:relative;isolation:isolate;height:100%;width:var(--dw,36px);flex:none;border-inline-end:1px solid var(--border);cursor:pointer;outline:none}
+.ag-day:last-child{border-inline-end:0}
+.ag-day.off{background:var(--muted)}
+.ag-day.focus{box-shadow:inset 0 0 0 2px var(--ring)}
+.ag-closed{position:absolute;inset:4px;border-radius:3px;background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--muted-foreground) 35%,transparent) 0 3px,transparent 3px 7px)}
+.ag-fill{position:absolute;inset-inline:6px;bottom:8px;border-radius:3px;background:var(--muted-foreground)}
+/* AVAILABILITY_DAY_ENTRY: 14px, 4px in, stacked from the top every 16px */
+.ag-entry{position:absolute;inset-inline:4px;height:14px;border:0;padding:0;border-radius:3px;cursor:pointer;display:flex;align-items:center;overflow:hidden;font-family:inherit}
+.ag-entry.still{cursor:default}
+/* NEW, 1-1 A: the entry's label, AVAILABILITY_BLOCK_TITLE at 10.5px/14px */
+.ag-lbl{min-width:0;padding-inline:3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10.5px;line-height:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.ag-more{position:absolute;inset-inline:4px;height:14px;border:0;padding:0;border-radius:3px;background:transparent;font-family:inherit;font-size:10.5px;line-height:14px;font-weight:600;color:var(--primary-on-wash);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-variant-numeric:tabular-nums}
+.ring-out{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring);z-index:10}
+/* NEW, 1-1 B: CalendarView's month line on the cell's ground, a dot and the time */
+.ag-line{position:absolute;inset-inline:4px;height:14px;display:flex;align-items:center;gap:3px;font-size:10.5px;line-height:14px;font-weight:600;color:var(--foreground);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.ag-line .dt{width:6px;height:6px;flex:none;border-radius:50%}
+/* NEW, 3-1 A: the day's mark, a 6px dot in the foot strip's end corner, inside a 1.5px --card casing */
+.ag-mark{position:absolute;inset-inline-end:4px;bottom:4px;width:6px;height:6px;border-radius:50%;box-shadow:0 0 0 1.5px var(--card);z-index:2}
+.ag-mark.hit::before{content:"";position:absolute;inset:-4px}
+/* NEW, 3-1 C: a mark in the day's head, across every row */
+.ag-dh .hm{width:5px;height:5px;border-radius:50%;margin-bottom:1px}
+/* the state fills and their gated inks (stateToneDotClasses, INK) */
+.tn-neutral{background:var(--muted-foreground);color:var(--card)}
+.tn-info{background:var(--info,var(--primary));color:var(--info-foreground,var(--primary-foreground))}
+.tn-success{background:var(--success);color:var(--success-foreground)}
+.tn-warning,.tn-ooo{background:var(--warning);color:var(--warning-foreground)}
+.tn-danger{background:var(--destructive);color:var(--destructive-foreground,var(--background))}
+.tn-tent{box-shadow:inset 0 0 0 1.5px var(--muted-foreground);background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--muted-foreground) 35%,transparent) 0 3px,transparent 3px 7px);color:var(--foreground)}
+.dt.tn-tent{box-shadow:inset 0 0 0 1.5px var(--muted-foreground);background:transparent}
+.ag-day.off .tn-tent{background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--muted-foreground) 35%,transparent) 0 3px,transparent 3px 7px)}
+/* a colour tone: untitled, the solid mark (T-2 A); titled, the plate (T-1 A) */
+.ct-mark{background:var(--mk)}
+.dark .ct-mark{background:var(--mkd)}
+.ct-plate{background:color-mix(in srgb,var(--w) 10%,var(--card));box-shadow:inset 0 0 0 1.5px var(--mk);color:var(--ink)}
+.dark .ct-plate{box-shadow:inset 0 0 0 1.5px var(--mkd);color:var(--inkd)}
+.ring-out.ct-plate{box-shadow:inset 0 0 0 1.5px var(--mk),0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.dark .ring-out.ct-plate{box-shadow:inset 0 0 0 1.5px var(--mkd),0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.ring-out.tn-tent{box-shadow:inset 0 0 0 1.5px var(--muted-foreground),0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* Tooltip.vue, TIP */
+.tip{position:absolute;z-index:60;width:max-content;max-width:240px;border-radius:6px;background:var(--foreground);color:var(--background);padding:5px 9px;font-size:12px;line-height:1.35;font-weight:500;overflow-wrap:break-word;pointer-events:none;text-align:start}
+.tip::after{content:"";position:absolute;inset-inline-end:10px;bottom:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--foreground)}
+/* the "+n" panel, AVAILABILITY_MORE_* */
+.ag-panel{width:256px;padding:8px;border-radius:12px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 12px 32px color-mix(in oklab,var(--foreground) 14%,transparent)}
+.ag-panel h4{margin:0;padding:0 6px 4px;font-size:12px;font-weight:600}
+.ag-panel .pm{display:flex;align-items:center;gap:6px;margin:0 6px 6px;font-size:11.5px;line-height:16px;color:var(--muted-foreground)}
+.ag-panel .pm .dt{width:6px;height:6px;flex:none;border-radius:50%}
+.ag-panel ol{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.ag-prow{display:flex;width:100%;min-width:0;align-items:center;gap:5px;margin:1px 0;padding:0 6px;border:0;border-radius:4px;background:transparent;text-align:start;font-family:inherit;font-size:11.5px;line-height:18px;white-space:nowrap;color:var(--foreground);cursor:pointer}
+.ag-prow .dt{width:7px;height:7px;flex:none;border-radius:50%}
+.ag-prow .tm{flex:none;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.ag-prow .lb{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}
+/* the phone: AVAILABILITY_COMPACT_* and AVAILABILITY_BAR */
+.phone{width:375px;max-width:100%;padding:16px;box-shadow:0 0 0 1px var(--border);border-radius:24px;background:var(--background)}
+.phone .cap{margin:0 0 10px;font-size:11px;color:var(--muted-foreground)}
+.cp-axis{position:relative;margin:8px 12px 0;height:36px;border-bottom:1px solid var(--border)}
+.cp-hl{position:absolute;top:4px;padding-inline-start:4px;font-size:10.5px;line-height:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.cp-row{display:grid;gap:4px;border-bottom:1px solid var(--border);padding:8px 12px}
+.cp-row:last-child{border-bottom:0}
+.cp-name{display:flex;min-width:0;align-items:center;gap:8px;font-size:12.5px}
+.cp-name b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600;color:var(--foreground)}
+.cp-name small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px;color:var(--muted-foreground)}
+.cp-name .mk{width:6px;height:6px;flex:none;border-radius:50%}
+.cp-face{display:inline-grid;place-items:center;width:22px;height:22px;flex:none;border-radius:5px;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:9px;font-weight:700}
+.cp-bar{position:relative;height:22px;border-radius:4px;background:repeating-linear-gradient(to right,var(--border) 0 1px,transparent 1px var(--hr,31.9px))}
+.cp-blk{position:absolute;inset-block:0;border-radius:3px}
+.cp-title{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;font-size:13px}
+.cp-title b{font-weight:700}
+.cp-title span{font-size:12px;color:var(--muted-foreground)}
+</style>
+</head>
+<body class="mark">
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Start times, a cap and a day's mark in the month's day cells</h1>
+<p class="lede"><b>APPROVED by the owner on 2026-12-28, with every recommendation</b>: 1-1 A to 1-5 A (with 1-2 A's default of 72px a day under a 12-hour clock, which the owner confirmed), 2-1 A and 2-2 A, 3-1 A to 3-3 A, 4-1 A to 4-4 A, and P-1 A. The cards and tags below still read as the page was drawn. Issue #264. <code>AvailabilityGrid</code>'s day columns (<code>scale="days"</code>, <code>dayColumns="month"</code>) draw one 36px column per day in a 48px row. While <code>block-press</code> listens, a day draws its blocks as untitled 14px entries, at most two, and from three on its first entry and "+n", which opens the day's list (stage 26, E-1 A and E-2 A). A busy bench shows "+11", and the only place an entry's start time is written is its tooltip and its name, so a reader who scans a month for when a bench is taken opens every day. There is also no place for a mark on a day, such as a notice. The issue asks for three things: <b>1</b> a start time or a short label printed in the day cell, <b>2</b> a caller's number of entries before "+n", or as many as fit, and <b>3</b> a mark per row and day. <b>4</b> collects what those change about the keys, the "+n" list and the tooltip, and <b>P</b> what reaches a phone. Each choice is numbered, the recommended option first.</p>
+<p class="lede">The examples come from the bicycle workshop in December 2026: its two benches, the paint booth and the frame jig bay, today Thursday 10 December, weekends without working hours, the booth closed over Christmas, and Bench 1 booked twelve times on Tuesday 15 December. Two jobs carry a colour tone from the playground's job categories (E-bike <code>#0000ff</code>, Brake service <code>#f97316</code>), drawn with the values <code>toneFromColour</code> gave stage 26's page. Figures are in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), the theme gate's own (<code>checkTheme</code> over the shipped themes, pair path for inks, indicator path for marks), and every entry is named by its spelling and by its place in <code>contract.json</code> today (124 <code>pairs</code>, 156 <code>indicators</code>). Widths printed in grey under a grid are measured live in this browser, so they follow the theme's face (graphite draws the system font).</p>
+<p class="toc"><a class="lk" href="#rec">The recommended set</a><a class="lk" href="#s1">1 Start times</a><a class="lk" href="#s2">2 Entries before "+n"</a><a class="lk" href="#s3">3 A day's mark</a><a class="lk" href="#s4">4 Keys, list, tooltip</a><a class="lk" href="#sp">P On a phone</a><a class="lk" href="#decisions">Open choices</a><a class="lk" href="#contrast">Contrast</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= the recommended set ======================= -->
+<section class="sec" id="rec">
+  <header>
+    <p class="n">AvailabilityGrid · the recommended set (#264)</p>
+    <h2>December at the workshop, today and with the recommendations</h2>
+    <p><b>Today</b> (top): the shipped month with <code>@block-press</code>, the first fourteen days. <b>Recommended</b> (below): <code>day-label="start"</code> (1-1 A, 1-3 A), which widens a column to 56px in a language that writes a 24-hour clock (1-2 A); <code>:day-entries="3"</code> (2-1 A), which makes the day columns' rows 64px; and three marks given as <code>row.dayMarks</code> (3-1 A), on Bench 2's Thursday 3, the paint booth's Wednesday 9 and Bench 1's Tuesday 15. The whole month scrolls in the box; the name column stays. Thursday 10 holds the grid's one stop (the shipped inset ring), and Tab from it has reached Bench 1's first entry, drawn with the outset ring. The previews are written in <code>en-GB</code>; <a class="lk" href="#s1">1</a> shows the 12-hour clock.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="opts one">
+      <div class="opt"><p class="st">Today: <code>scale="days"</code>, <code>dayColumns="month"</code>, <code>@block-press</code>, <code>@slot-press</code></p><div data-month="today"></div></div>
+      <div class="opt"><p class="st">Recommended: <code>day-label="start"</code>, <code>:day-entries="3"</code>, <code>row.dayMarks</code></p><div data-month="rec"></div><p class="measure" data-measure></p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= 1 ======================= -->
+<section class="sec" id="s1">
+  <header>
+    <p class="n">AvailabilityGrid · 1, a start time or a short label in the day cell</p>
+    <h2>The 36px column has no room for a time</h2>
+    <p><b>The arithmetic.</b> An entry is the cell less its 4px on each side: 28px. With 3px of padding a side, a label has 22px. The grid writes a time with <code>calendarText.time</code> (<code>hour: '2-digit', minute: '2-digit'</code>), the words its tooltip, its name and the "+n" list already use: "08:00" in German, French, Dutch, Polish and Romanian, and "08:00 AM" in English, the default catalogue. In Figtree at 10.5px, "08:00" is 29.0px at the font's lightest weight, before the entry's SemiBold and its tabular figures, and "08:00 AM" 47.4px. <b>So no option prints the grid's time in today's entry</b>, and every option either widens the column, shortens the words, or both. A month is 31 columns: at 36px the content is 1336px with the 220px name column, at 56px 1956px, at 72px 2452px (stage 26's rejected E-1 C, 96px, was 3196px, 2976px of it days).</p>
+    <p><b>The options.</b> <b>1-1 A</b> prints the label inside the entry, in the block's own titled look (its state fill under its gated ink, or a colour tone's plate under its derived ink), and widens the column while a label is on. <b>1-1 B</b> prints CalendarView's month line on the cell's own ground: the tone's 6px dot, then the time in <code>--foreground</code>. <b>1-1 C</b> keeps 36px and takes a caller's label of two or three characters. Below each, the first nine days of Bench 1 and the paint booth.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts" data-s1></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+
+  <h3 class="dh">The time in each catalogue language, measured in this browser</h3>
+  <p class="ns">Each cell is a real entry (10.5px, SemiBold, tabular figures, 3px of padding a side) at 56px and at 72px, filled with the grid's own time for 08:00, 14:30 and 12:30. <b>Whole</b> means its scroll width fits its box. The 12-hour clock is the one that needs 72px; that is why 1-2 A takes the column's default from the hour cycle the grid's formatter resolves.</p>
+  <table class="ch" id="fmt"><thead><tr><th>Language</th><th>Hour cycle</th><th>08:00</th><th>14:30</th><th>12:30</th><th>Text width, widest</th><th>At 56px (42px room)</th><th>At 72px (58px room)</th></tr></thead><tbody></tbody></table>
+
+  <h3 class="dh">At the touch size</h3>
+  <p class="ns"><b>Nothing in the day columns changes at the touch size today</b>: <code>control-size.css</code> grows the head's handles (<code>--brix-slider-thumb</code>, <code>--brix-availability-head</code>) and the phone's bars to 28px, and no rule reaches <code>availability-grid-day</code> or its entries, which stay 14px, under the 24px target (<code>docs/residuals.md</code>, stage 26). A label does not change that: it is 10.5px at both sizes, as a block's title in the hours is, and the "+n" list, whose rows are 18px buttons in a panel, stays the way to a larger target. 1-5 asks whether the touch size should grow the entries now that they carry text.</p>
+</section>
+
+<!-- ======================= 2 ======================= -->
+<section class="sec" id="s2">
+  <header>
+    <p class="n">AvailabilityGrid · 2, how many entries before "+n"</p>
+    <h2>A 48px row holds two entries, so "as many as fit" is a constant</h2>
+    <p>Entries stand at 4px from the top, every 16px, and the cell keeps its last 14px free to book (<code>AVAILABILITY_DAY_ENTRY</code> at <code>top-1</code> and <code>top-5</code>). So a row of <i>h</i> pixels holds <code>(h − 16) / 16</code> entries: two at 48px, three at 64, four at 80. <b>While the row is the grid's own 48px, "as many as fit" is two, today's number</b>: nothing would be measured, and the server's markup is already exact. A measurement only means something where the row's height is not the grid's, which is option B. Under every option, a day with more blocks than the cap draws one less than the cap and puts "+n" in the last place, as today's rule does at two (core's <code>availabilityDayBlocks</code>: <code>entries</code> and <code>more</code> take the cap).</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts" data-s2></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= 3 ======================= -->
+<section class="sec" id="s3">
+  <header>
+    <p class="n">AvailabilityGrid · 3, a mark on a day</p>
+    <h2>A notice on a bench's day</h2>
+    <p>A mark belongs to a row and a day ("Floor resurfacing by the east wall" is Bench 2's Thursday 3, not the workshop's), so it is drawn inside the cell. The top of the cell is the first entry's, and an entry's fill is no ground any entry measures a mark on, so the free place is <b>the foot strip</b>, the 14px every day keeps free to book. <b>3-1 A</b> takes the marks as data on the row and draws a 6px dot in the strip's end corner. <b>3-1 B</b> is a scoped slot drawn in the strip. <b>3-1 C</b> is a mark in the day's head, the same for every row. In A the dot stands inside a 1.5px <code>--card</code> casing, so it is read against the card on every ground it lands on: the free card, a day with no working hours (<code>--muted</code>), a closure's hatch, and the share bar without a listener. Drawn with its tooltip open on Bench 2's Thursday 3, as the pointer rests on it.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts" data-s3></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">How a mark is read (3-1 A, 3-2 A)</h3>
+  <ul class="kb">
+    <li><b>Data.</b> <code>AvailabilityRow.dayMarks?: readonly { day: string; label: string; tone?: StateTone }[]</code>, the caller's, read and never changed, as <code>blocks</code> and <code>closures</code> are. <code>day</code> is <code>'YYYY-MM-DD'</code> in the grid's <code>timeZone</code>; <code>tone</code> is one of the five state tones, <code>info</code> when not given (no colour tone: the dot is 6px, and a colour's derived mark is held to 3:1 at a size the casing is not part of). A day with several marks draws one dot in the most urgent tone (danger, warning, info, success, neutral) and says every label in the order given.</li>
+    <li><b>Name.</b> The dot is <code>aria-hidden</code>. Its labels join the cell's own words, the status the gridcell already carries: "Thursday 3 December: Partly busy, 2 hours of 9 hours. Floor resurfacing by the east wall" (one new key, <code>availabilityGridDayMarked</code>, "{words}. {marks}", in the six catalogues). A screen reader hears it on arriving at the day.</li>
+    <li><b>Tooltip.</b> A pointer that rests on the dot shows its labels in the <code>Tooltip</code>, over a 14px hit area round the 6px dot, which is no stop: the keyboard has the cell's name, as the timeline rows' cut label has the row's name (#258 B-2 A). A press on the dot is a press on the day.</li>
+    <li><b>Where else.</b> The "+n" list of a marked day prints the labels under its heading (<a class="lk" href="#s4">4</a>). The hours (<code>scale="hours"</code>) draw no mark, and a phone draws the shown day's mark beside the row's name (<a class="lk" href="#sp">P</a>). A row that does not show its calendar draws none, as it draws no blocks.</li>
+  </ul>
+</section>
+
+<!-- ======================= 4 ======================= -->
+<section class="sec" id="s4">
+  <header>
+    <p class="n">AvailabilityGrid · 4, the keys, the "+n" list and the tooltip</p>
+    <h2>What 1 to 3 change about a day's controls</h2>
+    <p>The numbers over Bench 1's Tuesday 15 are the Tab order from the day (stage 26, E-3 A): the day, its two entries, "+10", then out of the grid. More entries are more inner stops of the active day, and only of the active day, so the month's Tab sequence is still one stop long. The panel is the shipped list with the day's marks under its heading. Below, the same day without a <code>block-press</code> listener, the hidden decision 4-4: does a label draw entries when nothing can press them?</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts" data-s4></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">The keys and the names, under the recommendations</h3>
+  <ul class="kb">
+    <li><b>Unchanged.</b> The day cells are the grid's one roving stop; the arrows move a day in the reading direction or a row and clamp; Home and End; Enter or Space on a day is <code>slot-press</code>, once however long it is held. Tab from the active day walks its drawn entries in time order, then "+n", then leaves; Shift+Tab walks back; Escape on an entry returns to its day; Enter or Space on an entry is <code>block-press</code>, once; on "+n" it opens the list, whose rows wrap under the arrows and which returns the focus to "+n" when it closes.</li>
+    <li><b>An entry's name.</b> It already says the row, the block's kind, its times, its title and the day, so a printed start time or title is in the name, which WCAG 2.5.3 asks of a visible label. A caller's own label (1-3 A's function) is not, so the grid puts it first: "Bench 1, R7: Busy, 08:00–09:30, Brake bleed #1053, Tuesday 15 December". The tooltip shows the same words without the row, also when the entry prints its title whole, because the time and the day are not printed.</li>
+    <li><b>"+n".</b> Its count is the day's blocks less the entries drawn ("+10" with a cap of three and twelve blocks), and its name stays "10 more on Tuesday 15 December". The list is unchanged: every block of the day, its dot, its time, its title. A marked day's labels stand under the heading in <code>--muted-foreground</code> on <code>--popover</code>, each after its tone's dot, so a pointer user who opened the list need not find the dot as well.</li>
+  </ul>
+</section>
+
+<!-- ======================= P ======================= -->
+<section class="sec" id="sp">
+  <header>
+    <p class="n">AvailabilityGrid · P, on a 375px phone</p>
+    <h2>The day columns are not drawn on a phone</h2>
+    <p><code>scale="days"</code> draws the day columns on the full layout only (<code>dayScale = scale === 'days' &amp;&amp; !compact</code>), and <code>layout="auto"</code> turns compact below <code>compactBelow</code>, 640px by default. <b>So a 375px phone draws one day's hours as bars</b>, the day <code>date</code> names, with the shipped keys and taps (stage 26, P). None of 1 and 2 reaches it: the bars carry no text and no cap. A phone 375px wide with 16px of margin gives the box 343px. Forcing <code>layout="full"</code> there would leave 122px beside the 220px name column, two 56px days or three of 36px, which is why the phone keeps its hours. <b>P-1 A</b>, recommended, draws the shown day's mark beside the row's name. <b>P-1 B</b> draws nothing of it on a phone.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts" data-sp></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= decisions ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">AvailabilityGrid · open choices (#264)</p>
+    <h2>What the owner decides</h2>
+    <p>Each with the recommendation first, and what it costs.</p>
+  </header>
+  <h3 class="dh">1, a start time or a short label</h3>
+  <ol class="dec">
+    <li><b>1-1, where the label is printed.</b> <span class="prop rec">recommended</span> A, inside the entry, in the block's titled look: a state fill under its gated ink (the hours' <code>INK</code> map), the tentative hatch under <code>--foreground</code>, out of office under <code>--warning-foreground</code>, and a colour tone or a consumer pair on stage 26's plate (T-1 A: the 10% wash over the card, the derived ink, a 1.5px outline in the mark), because a solid mark has no ink that is held (T-2 A keeps it for untitled entries only). The tone stays a fill at a glance, and every ink is a pair already gated. <i>Costs:</i> <code>dayEntry</code> takes the titled look where a label is on; one new string, the label's span (<code>truncate px-[3px] text-[10.5px] leading-[14px] font-semibold tabular-nums</code>); tests in both packages. The other ways are <b>B</b>, CalendarView's month line on the cell's ground (a 6px dot, the time in <code>--foreground</code>): the tone is then a 6px dot, a tentative block an outlined one, and a day with no working hours puts the time on <code>--muted</code> (the 24th pair), so it holds, but secondary ink there would not (no pair holds <code>--muted-foreground</code> on <code>--muted</code>); it needs its own dot, line and hover strings, and gives up the fill a reader scans by. And <b>C</b>, the 36px column with a caller's label of at most three characters ("R7", "BB"), 22px of room: no time fits, so it answers only the issue's "short label", and the label must be in the name.</li>
+    <li><b>1-2, the column's width.</b> <span class="prop rec">recommended</span> A, a <code>dayWidth?: number</code> prop, px a day column, at least 36, the hours' <code>hourWidth</code> twin (#256 A-3 A); unset, 36 without a label, and with one 56 where the grid's time formatter resolves a 24-hour cycle and 72 where it resolves a 12-hour one, so "08:00" and "08:00 AM" both print whole by default. A label is drawn where its room is at least 28px (the column less 14px, the #256 floor, <code>AVAILABILITY_TITLE_ROOM</code>), so a caller who keeps 36px gets no label, not a cut one. <i>Costs:</i> the width in the head's and the cells' strings becomes <code>w-(--brix-availability-day)</code> with an inline property; the no-permission, loading and error lines' <code>columns.length * 2.25rem</code> read it; a language switch re-lays the month; on the server the cycle is read from the <code>locale</code> prop or the provided language, else the document's after mount, as the words already are. The other ways are <b>B</b>, a fixed 56px with a label, under which every English month cuts its times to "08:00 …"; and <b>C</b>, <code>dayWidth: 'fit'</code>, the month stretched to the box, which needs a ResizeObserver and a server width and can come later beside A.</li>
+    <li><b>1-3, what is printed, and the format.</b> <span class="prop rec">recommended</span> A, <code>dayLabel?: 'start' | 'title' | ((block: AvailabilityBlock) =&gt; string)</code>: <code>'start'</code> is the grid's own <code>time(block.start)</code>, the string the tooltip, the name and the list already write, in the grid's <code>locale</code> and <code>timeZone</code> (and, where the clocks change that night, the zone's short name, which is then cut); <code>'title'</code> is the block's title, or the kind's word where it has none ("Busy", "Out of office"); a function's string is the caller's, printed as written and put first in the entry's name. A block that began the day before prints its start on the day it began only; on later days it prints the title's word for a continuation, "cont." (one new key, <code>availabilityGridDayContinued</code>), never a time that is not that day's. <i>Costs:</i> the prop with its docblock in both packages, <code>pnpm api</code>, the key in six catalogues, and tests for each form. The other ways are <b>B</b>, a compact time (<code>hour: 'numeric'</code>, the minutes dropped on the hour: "8", "14:30", "8 AM"), which fits 56px in every language but differs from every other time the grid writes and reads "8" as a number; and <b>C</b>, <code>'start'</code> alone, which leaves the issue's "short label" unanswered.</li>
+    <li><b>1-4, a label that does not fit.</b> <span class="prop rec">recommended</span> A, cut with an ellipsis (<code>AVAILABILITY_BLOCK_TITLE</code>, <code>min-w-0 truncate</code>), the whole in the tooltip and the name, as a block's title is in the hours. Under 1-2 A the default widths print every catalogue language's time whole, so the ellipsis falls on titles and on a caller's width. The other ways are <b>B</b>, clipped with no ellipsis, which hides that anything is missing; and <b>C</b>, a smaller type below the room, under the 10.5px every other label in the grid keeps.</li>
+    <li><b>1-5, the touch size.</b> <span class="prop rec">recommended</span> A, unchanged: no <code>control-size.css</code> rule reaches the day columns, the entries stay 14px with 10.5px labels, and the "+n" list stays the large target. The other way is <b>B</b>, 20px entries at the touch size (rows of 64px at two entries, 88px at three), a rule in <code>control-size.css</code> and a residual closed, which is a decision for the day columns as a whole and not for the label.</li>
+  </ol>
+  <h3 class="dh">2, entries before "+n"</h3>
+  <ol class="dec">
+    <li><b>2-1, the number.</b> <span class="prop rec">recommended</span> A, <code>dayEntries?: number</code>, the places a day has for entries and "+n", 2 to 6, 2 by default; the day columns' rows grow to <code>16 + 16 × n</code> px (48 at two, 64 at three, 80 at four), every row alike, so the name column keeps one height. A day with more blocks than <code>n</code> draws <code>n − 1</code> and "+n". The hours and the phone keep theirs. Server and client draw the same markup. <i>Costs:</i> core's <code>availabilityDayBlocks</code> takes the cap (its <code>entries</code> and <code>more</code>) with tests; the prop in both packages; the row's height as an inline property (<code>h-(--brix-availability-row)</code>) in the day columns only; the entries' places as <code>top: 4px + 16px × k</code> in place of <code>top-1</code> and <code>top-5</code>. The other ways are <b>B</b>, <code>'fit'</code>: the grid takes its box's height from the caller (<code>h-full</code> in a sized parent), the rows share it, and a ResizeObserver counts the places. The server draws two, and the first frame after mount moves entries into or out of "+n"; a resize does it again, and a focused entry that goes into "+n" hands the focus to "+n". And <b>C</b>, no prop: today's two, which is what "as many as fit" means while the row is 48px.</li>
+    <li><b>2-2, a day with more than the cap.</b> <span class="prop rec">recommended</span> A, <code>n − 1</code> entries and "+n" in the last place, today's rule at any cap, so "+n" is always where the last entry would be. The other way is <b>B</b>, <code>n</code> entries and "+n" in the foot strip, which takes the strip a press books and the mark's place.</li>
+  </ol>
+  <h3 class="dh">3, a mark on a day</h3>
+  <ol class="dec">
+    <li><b>3-1, its shape.</b> <span class="prop rec">recommended</span> A, data: <code>AvailabilityRow.dayMarks</code>, a 6px dot in the state tone, <code>info</code> by default, in the foot strip's end corner (<code>absolute end-1 bottom-1 size-1.5 rounded-full ring-[1.5px] ring-card</code>), its fill read against the card through its casing. <i>Costs:</i> the type in both packages, one class string, the cell's words, the key in six catalogues, tests, and the server and hydration suites' month variant with marks. The other ways are <b>B</b>, a scoped slot (<code>#day-mark="{ row, day }"</code>; a render prop in React): the caller draws in a 36 by 14px strip, owns its contrast, which no entry can hold, and its name, which the gridcell would read with the cell's words in an order nobody chose; it also needs a React twin, a server and a hydration case, and is unbounded in size. And <b>C</b>, a mark in the day's head for every row (<code>dayMarks</code> on the grid), which answers a workshop holiday but not a bench's notice.</li>
+    <li><b>3-2, reading its label.</b> <span class="prop rec">recommended</span> A, in the cell's words for every reader, in a hover tooltip on the dot for a pointer, and in the "+n" list under its heading. The other ways are <b>B</b>, the cell's words alone, which leaves a sighted reader a dot without a meaning; and <b>C</b>, the dot as a tab stop that opens its tooltip on focus, a second stop per marked day inside a grid whose keys walk days.</li>
+    <li><b>3-3, the casing.</b> <span class="prop rec">recommended</span> A, a 1.5px <code>--card</code> ring round the dot, so it is read against the card wherever it lands, with the five tone entries against <code>--card</code>. The other way is <b>B</b>, no casing, under which the dot is read against <code>--muted</code> on an off day (entries hold the five there too) and against a closure's hatch or the share bar, which no entry holds.</li>
+  </ol>
+  <h3 class="dh">4, the keys, the list and the tooltip</h3>
+  <ol class="dec">
+    <li><b>4-1, the stops.</b> <span class="prop rec">recommended</span> A, unchanged: Tab from the active day walks every drawn entry, then "+n", then leaves; a mark is never a stop. The other way is <b>B</b>, the entries in the roving set (stage 26's E-3 B), which makes the rows uneven to walk.</li>
+    <li><b>4-2, the entry's tooltip.</b> <span class="prop rec">recommended</span> A, unchanged words (kind, times, title, day), shown also while a label is printed. The other way is <b>B</b>, no tooltip where the label is the whole title, which drops the times and the day from sight.</li>
+    <li><b>4-3, the list.</b> <span class="prop rec">recommended</span> A, unchanged rows, "+n" counting the blocks not drawn, and a marked day's labels under the heading (<code>--muted-foreground</code> on <code>--popover</code>, each after its dot). The other way is <b>B</b>, the list unchanged and the marks only on the dot.</li>
+    <li><b>4-4, a label without a <code>block-press</code> listener.</b> <span class="prop rec">recommended</span> A, a label draws entries in place of the share bar whether or not anything listens; without a listener they are <code>aria-hidden</code> spans, no stops and no tooltips, their words join the cell's own ("Partly busy, 3 hours of 10 hours: 08:00 Brake bleed #1053, 09:30 Wheel build #1048, and 10 more"), and "+n" stays a button that opens the list, whose rows are lines and not buttons. <i>Costs:</i> a third drawing of the cell, its words and their tests in both packages; the hours already leave a block's words in the cell when its blocks are not buttons. The other way is <b>B</b>, labels only while <code>block-press</code> listens, which is one branch less but makes <code>day-label</code> do nothing, silently, on a grid that only books.</li>
+  </ol>
+  <h3 class="dh">P, on a phone</h3>
+  <ol class="dec">
+    <li><b>P-1, the shown day's mark.</b> <span class="prop rec">recommended</span> A, the phone's name line (<code>AVAILABILITY_COMPACT_NAME</code>) draws the shown day's dot after the name and before its secondary line, and the row's name says its labels; nothing else of 1 and 2 reaches the bars. <i>Costs:</i> one string and a test in each package. The other way is <b>B</b>, nothing on the phone, under which a notice a desktop shows is not drawn on the day a phone shows.</li>
+  </ol>
+  <p class="ns"><b>What it costs, in sum.</b> Core: <code>availabilityDayBlocks</code> takes the cap. Both packages: four props or fields (<code>dayLabel</code>, <code>dayWidth</code>, <code>dayEntries</code>, <code>AvailabilityRow.dayMarks</code>) with docblocks, <code>pnpm api</code> and <code>pnpm passthrough</code>; three class strings (the label, the mark, the phone's mark) and two inline properties; two label keys in six catalogues (<code>pnpm labels</code>); tests for the widths, the cap, the marks, the words and the keys; the server and hydration suites' day-columns variant with labels and marks; both playgrounds' month demo with a label, a cap and a mark. Each of 1, 2 and 3 can land as its own commit. <b>No contract entry arrives</b> under the recommendations: see <a class="lk" href="#contrast">Contrast</a>.</p>
+</section>
+
+<!-- ======================= contrast ======================= -->
+<section class="sec" id="contrast">
+  <header>
+    <p class="n">AvailabilityGrid · contrast</p>
+    <h2>Every new ink and mark, on its own ground</h2>
+    <p>The theme gate's figures over the shipped themes, in house order; ordinals are places in <code>contract.json</code> today. Under the recommendations a label is a block's ink on its fill, which the hours already gate, and a mark is a state fill against the card. <b>No recommended option needs a new entry.</b> The rows marked <i>not recommended</i> say where an option would.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Spelling</th><th>Entry</th><th>Figures</th></tr></thead>
+    <tbody>
+      <tr><td>1-1 A: a neutral entry's label</td><td><code>--card</code> on <code>--muted-foreground</code></td><td>107th pair</td><td class="fig">5.49 6.93 5.60 7.20 5.54 7.61</td></tr>
+      <tr><td>1-1 A: an info entry's label</td><td><code>--info-foreground</code> on <code>--info</code></td><td>82nd pair</td><td class="fig">9.34 9.63 9.65 6.23 5.79 6.05</td></tr>
+      <tr><td>1-1 A: a success entry's label</td><td><code>--success-foreground</code> on <code>--success</code></td><td>7th pair</td><td class="fig">5.48 7.71 5.48 7.71 5.48 7.71</td></tr>
+      <tr><td>1-1 A: a warning or out-of-office entry's label</td><td><code>--warning-foreground</code> on <code>--warning</code></td><td>5th pair</td><td class="fig">5.02 9.95 5.02 9.95 5.02 9.95</td></tr>
+      <tr><td>1-1 A: a danger entry's label</td><td><code>--destructive-foreground</code> on <code>--destructive</code></td><td>43rd pair</td><td class="fig">4.90 6.89 6.57 6.32 5.69 7.50</td></tr>
+      <tr><td>1-1 A: a tentative entry's label</td><td><code>--foreground</code> on a 35% <code>--muted-foreground</code> hatch over <code>--card</code></td><td>108th pair</td><td class="fig">12.08 8.90 10.89 6.95 10.62 7.09</td></tr>
+      <tr><td>1-1 A: the same, on a day with no working hours</td><td><code>--foreground</code> on the hatch over <code>--muted</code></td><td>109th pair</td><td class="fig">11.35 7.60 10.14 6.15 9.92 6.21</td></tr>
+      <tr><td>1-1 A: a colour tone's or a pair's label</td><td>the derived ink on the plate, a pair's ink on its wash</td><td>none: the derivation holds it (stage 26, T-1 A, 4.90 at worst for the six job categories), a pair's owner holds theirs</td><td class="fig">—</td></tr>
+      <tr><td>1-1 A: a focused entry's outset ring, unchanged</td><td><code>--ring</code> against its <code>--background</code> gap, against <code>--muted</code></td><td>86th, 85th indicators</td><td class="fig">9.34 13.38 9.65 7.00 4.09 8.21<br>8.56 10.22 8.84 5.58 3.76 6.47</td></tr>
+      <tr><td>1-1 B (not recommended): the time on the cell</td><td><code>--foreground</code> on <code>--card</code>, on <code>--muted</code></td><td>29th, 24th pairs</td><td class="fig">19.79 17.17 17.80 14.11 17.39 14.59<br>18.16 14.49 16.31 12.18 15.96 12.58</td></tr>
+      <tr><td>1-1 B (not recommended): secondary ink on an off day</td><td><code>--muted-foreground</code> on <code>--muted</code></td><td><b>no pair</b>: it would need a new entry (the 45th indicator reads the same colours as a mark, 3:1)</td><td class="fig">5.03 5.85 5.13 6.21 5.09 6.56</td></tr>
+      <tr><td>1-1 B (not recommended): the line's dot</td><td>the five state fills against <code>--card</code> and <code>--muted</code></td><td>as 3-1 A's, below</td><td class="fig">—</td></tr>
+      <tr><td>"+n", unchanged</td><td><code>--primary-on-wash</code> on <code>--card</code>, on <code>--muted</code></td><td>33rd, 86th pairs</td><td class="fig">9.34 12.12 9.65 6.46 5.79 7.51<br>8.57 10.23 8.84 5.58 5.32 6.47</td></tr>
+      <tr><td>3-1 A: a mark, info (the default), through its casing</td><td><code>--info</code> against <code>--card</code></td><td>62nd indicator</td><td class="fig">9.34 12.11 9.65 6.46 5.79 7.51</td></tr>
+      <tr><td>3-1 A: a mark, warning</td><td><code>--warning</code> against <code>--card</code></td><td>35th indicator</td><td class="fig">5.02 9.61 5.02 8.98 5.02 9.21</td></tr>
+      <tr><td>3-1 A: a mark, danger</td><td><code>--destructive</code> against <code>--card</code></td><td>36th indicator</td><td class="fig">4.90 6.24 6.57 5.83 5.69 6.86</td></tr>
+      <tr><td>3-1 A: a mark, success</td><td><code>--success</code> against <code>--card</code></td><td>38th indicator</td><td class="fig">5.48 9.32 5.48 8.71 5.48 8.93</td></tr>
+      <tr><td>3-1 A: a mark, neutral</td><td><code>--muted-foreground</code> against <code>--card</code></td><td>39th indicator</td><td class="fig">5.49 6.93 5.60 7.20 5.54 7.61</td></tr>
+      <tr><td>3-1 A: the casing on an off day</td><td><code>--card</code> against <code>--muted</code></td><td>32nd indicator, recorded (decoration: the dot inside it carries the mark)</td><td class="fig">1.09 1.18 1.09 1.16 1.09 1.16</td></tr>
+      <tr><td>3-3 B (not recommended): a mark without its casing on an off day</td><td>the state fills against <code>--muted</code></td><td>26th, 29th, 45th, 67th, 81st indicators; on a hatch or the share bar <b>none</b></td><td class="fig">info 8.56 10.22 8.84 5.58 5.32 6.47<br>warning 4.60 8.11 4.60 7.75 4.61 7.94<br>danger 4.50 5.26 6.02 5.04 5.22 5.91</td></tr>
+      <tr><td>3-1 B (not recommended): a slot's content</td><td>the caller's</td><td><b>none</b>: no entry can hold it</td><td class="fig">—</td></tr>
+      <tr><td>3-2 A: the mark's tooltip, an entry's tooltip</td><td><code>--background</code> on <code>--foreground</code></td><td>27th pair</td><td class="fig">19.80 18.96 17.80 15.29 17.39 15.95</td></tr>
+      <tr><td>4-3 A: a mark's line in the list</td><td><code>--muted-foreground</code> on <code>--popover</code></td><td>41st pair</td><td class="fig">5.51 6.91 5.60 7.20 5.54 7.61</td></tr>
+      <tr><td>4-3 A: its dot, in the panel</td><td>the state fills against <code>--popover</code></td><td>the toast's and the info roles' entries (<code>--success</code>, <code>--warning</code>, <code>--destructive</code>, <code>--info</code>, <code>--muted-foreground</code> against <code>--popover</code>), the list's row dots already</td><td class="fig">—</td></tr>
+      <tr><td>The list's heading and rows, unchanged</td><td><code>--popover-foreground</code>, <code>--muted-foreground</code> on <code>--popover</code></td><td>68th, 41st pairs</td><td class="fig">19.79 17.17 17.80 14.11 17.39 14.59<br>5.51 6.91 5.60 7.20 5.54 7.61</td></tr>
+      <tr><td>P-1 A: the phone's mark</td><td>the state fills against <code>--card</code></td><td>as 3-1 A's</td><td class="fig">—</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The lowest readings</b> the recommendations draw are the danger entry's label in kingfisher light, 4.90 (the 43rd pair), the danger mark against the card there, 4.90 (the 36th indicator, against a 3:1 floor), and the focused entry's ring on an off day in noix light, 3.76, unchanged.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+  // Times are drawn with the grid's own format (calendarText.time), in UTC so the page is stable.
+  function fmt(loc){return new Intl.DateTimeFormat(loc,{hour:'2-digit',minute:'2-digit',timeZone:'UTC'})}
+  var GB=fmt('en-GB'),US=fmt('en');
+  function at(m,f){return (f||GB).format(Date.UTC(2026,11,1,Math.floor(m/60),m%60))}
+
+  // The colour tones, as toneFromColour gave them on stage 26's page.
+  var CAT={
+    ebike:'--w:#0000ff;--mk:#0000ff;--ink:#0000ff;--mkd:#2964ff;--inkd:#568aff',
+    brake:'--w:#f97316;--mk:#dd6200;--ink:#ae4c00;--mkd:#f97316;--inkd:#f97316'
+  };
+  function untitled(b){
+    if(b.cat)return {cls:'ct-mark',style:CAT[b.cat]};
+    return {cls:'tn-'+(b.k||'neutral'),style:''};
+  }
+  function titled(b){
+    if(b.cat)return {cls:'ct-plate',style:CAT[b.cat]};
+    return {cls:'tn-'+(b.k||'neutral'),style:''};
+  }
+
+  // ---- December 2026 ------------------------------------------------------------------------
+  var WD=['Tue','Wed','Thu','Fri','Sat','Sun','Mon'];
+  var DAYS=[];for(var i=1;i<=31;i++)DAYS.push({n:i,wd:WD[(i-1)%7],off:((i-1)%7===4||(i-1)%7===5)});
+  function WDL(d){return {Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'}[d.wd]}
+  // A block: s (start, minutes), t (title), k (state tone), cat (colour), tent, ooo.
+  function J(s,t,k,x){var o={s:s,t:t,k:k};if(x)for(var p in x)o[p]=x[p];return o}
+  var B15=[J(480,'Brake bleed #1053','neutral',{cat:'brake'}),J(570,'Wheel build #1048','info'),J(630,'Chain swap #1061','success'),J(690,'Gear tune #1062','neutral'),J(750,'E-bike service #1063','neutral',{cat:'ebike'}),J(810,'Tyre change #1064','success'),J(840,'Fitting, R. Okafor','neutral',{tent:true}),J(870,'Brake pads #1065','neutral'),J(900,'Spoke check #1066','info'),J(930,'Headset #1067','neutral'),J(960,'Frame check #1068','danger'),J(990,'Hand-over #1069','success')];
+  var ROWS=[
+    {name:'Bench 1',sec:'Drivetrain',ini:'B1',d:{
+      1:[J(510,'Spring service #1040','success')],
+      2:[J(480,'Frame alignment #1041','neutral'),J(600,'Brake bleed #1045','neutral',{cat:'brake'})],
+      3:[J(540,'Wheel build #1048','info'),J(660,'Gear tune #1049','neutral'),J(780,'Chain swap #1050','success')],
+      4:[J(600,'E-bike service #1051','neutral',{cat:'ebike'})],
+      7:[J(480,'Gear tune #1052','neutral'),J(720,'Brake bleed #1054','neutral',{cat:'brake'})],
+      8:[J(510,'Fitting, J. Mensah','neutral',{tent:true})],
+      9:[J(480,'Chain and cassette #1055','info'),J(570,'E-bike service #1056','neutral',{cat:'ebike'}),J(720,'Brake bleed #1057','neutral',{cat:'brake'}),J(840,'Hand-over #1058','success')],
+      10:[J(540,'E-bike service #1059','neutral',{cat:'ebike'}),J(780,'Tyre change #1060','success')],
+      11:[J(600,'Spring service #1070','success')],
+      14:[J(480,'Mara Linden away','warning',{ooo:true})],
+      15:B15,
+      16:[J(540,'Gear tune #1071','neutral'),J(690,'Wheel build #1072','info')],
+      17:[J(480,'Frame check #1073','danger')],
+      21:[J(510,'Brake bleed #1074','neutral',{cat:'brake'}),J(600,'Chain swap #1075','success'),J(720,'Gear tune #1076','neutral'),J(840,'Fitting, A. Haddad','neutral',{tent:true})],
+      22:[J(540,'E-bike service #1077','neutral',{cat:'ebike'})],
+      23:[J(480,'Hand-over #1078','success'),J(600,'Spoke check #1079','info')],
+      28:[J(540,'Winter service #1080','info')],
+      29:[J(480,'Winter service #1081','info'),J(600,'Winter service #1082','info'),J(720,'Winter service #1083','info')],
+      30:[J(540,'Stock count','neutral')]
+    },share:{1:.2,2:.5,3:.7,4:.3,7:.5,8:.2,9:.9,10:.6,11:.3,14:1,15:1,16:.5,17:.3,21:.8,22:.3,23:.4,28:.3,29:.8,30:.4},marks:{15:[['Parts delivery at 07:30, back door','info']]}},
+    {name:'Bench 2',sec:'Wheels and brakes',ini:'B2',d:{
+      1:[J(540,'Tyre change #1084','success')],
+      2:[J(480,'Wheel truing','neutral',{tent:true}),J(660,'Brake pads #1085','neutral')],
+      3:[J(600,'Brake bleed #1086','neutral',{cat:'brake'}),J(720,'Wheel build #1087','info')],
+      7:[J(540,'Tyre change #1088','success')],
+      9:[J(480,'Wheel build #1089','info'),J(660,'Spoke check #1090','info')],
+      10:[J(570,'Brake bleed #1091','neutral',{cat:'brake'}),J(720,'Tyre change #1092','success'),J(840,'Wheel truing #1093','neutral')],
+      15:[J(510,'Hub service #1094','neutral')],
+      16:[J(480,'Tyre change #1095','success'),J(600,'Brake bleed #1096','neutral',{cat:'brake'})],
+      18:[J(540,'Wheel build #1097','info')],
+      22:[J(480,'Spoke check #1098','info'),J(660,'Hub service #1099','neutral'),J(780,'Tyre change #1100','success')]
+    },share:{1:.2,2:.5,3:.4,7:.2,9:.5,10:.7,15:.2,16:.4,18:.3,22:.7},marks:{3:[['Floor resurfacing by the east wall','warning']]}},
+    {name:'Paint booth',sec:'Booth',ini:'PB',d:{
+      2:[J(540,'Frame respray #1046','info')],
+      7:[J(480,'Frame respray #1047','info'),J(720,'Fork respray #1101','info')],
+      9:[J(600,'Booth filter change','danger')],
+      14:[J(480,'Frame respray #1102','info')],
+      16:[J(540,'Clear coat #1103','info')]
+    },share:{2:.5,7:.8,9:.3,14:.5,16:.4},closed:{24:1,25:1,28:1,29:1,30:1,31:1},marks:{9:[['Extractor fan fault, no spraying','danger']]}},
+    {name:'Frame jig bay',sec:'Bay 3',ini:'B3',d:{
+      3:[J(480,'Frame repair #1104','danger')],
+      8:[J(540,'Dropout fix #1105','neutral')],
+      10:[J(600,'Frame alignment #1106','neutral'),J(780,'Frame repair #1107','danger')],
+      17:[J(540,'Frame check #1108','neutral')]
+    },share:{3:.5,8:.3,10:.6,17:.3}}
+  ];
+  var MARK_ORDER=['danger','warning','info','success','neutral'];
+
+  // o: from, to (day numbers), mode 'today'|'label'|'line'|'short', dw, cap, marks, focus {r,d,entry}, nums, listen, rows
+  function grid(o){
+    var dw=o.dw||36,cap=o.cap||2,rh=16+16*cap,from=o.from||1,to=o.to||31,rows=o.rows||ROWS;
+    var shown=DAYS.slice(from-1,to);
+    var head='<div class="ag-head"><div class="ag-hname">Benches and bays</div>'+shown.map(function(d){
+      var hm=o.headMark&&o.headMark[d.n]?'<span class="hm tn-'+o.headMark[d.n]+'" data-new></span>':'';
+      return '<div class="ag-dh" aria-hidden="true">'+hm+'<i>'+d.wd+'</i><b>'+d.n+'</b></div>';
+    }).join('')+'</div>';
+    var body=rows.map(function(r,ri){
+      var cells=shown.map(function(d){
+        var bl=r.d[d.n]||[];
+        var focusDay=o.focus&&o.focus.r===ri&&o.focus.d===d.n;
+        var inner='';
+        var closed=r.closed&&r.closed[d.n];
+        if(closed)inner+='<span class="ag-closed" aria-hidden="true"></span>';
+        if(o.mode==='bar'){
+          var s=r.share[d.n];
+          if(s&&!closed)inner+='<span class="ag-fill" aria-hidden="true" style="height:calc((100% - 1rem) * '+s+')"></span>';
+        } else if(!closed||bl.length){
+          var crowded=bl.length>cap;
+          var list=crowded?bl.slice(0,cap-1):bl;
+          list.forEach(function(b,k){
+            var top=4+16*k;
+            var ring=focusDay&&o.focus.entry===k;
+            var words=(b.ooo?'Out of office':b.tent?'Tentative':'Busy')+', '+at(b.s)+', '+b.t+', '+WDL(d)+' '+d.n+' December';
+            if(o.mode==='today'){
+              var l=b.tent?{cls:'tn-tent',style:''}:untitled(b);
+              inner+='<button type="button" class="ag-entry '+l.cls+(ring?' ring-out':'')+'" style="'+l.style+';top:'+top+'px" aria-label="'+esc(r.name+' '+words)+'" tabindex="-1"></button>';
+            } else if(o.mode==='line'){
+              var dl=b.tent?{cls:'tn-tent',style:''}:untitled(b);
+              inner+='<span class="ag-line" data-new style="top:'+top+'px"><span class="dt '+dl.cls+'" style="'+dl.style+'"></span><span>'+esc(at(b.s,o.f))+'</span></span>';
+            } else {
+              var tl=b.tent?{cls:'tn-tent',style:''}:titled(b);
+              var text=o.mode==='short'?(o.short?o.short(b):''):(o.what==='title'?b.t:at(b.s,o.f));
+              var lbl=(dw-14>=28||o.mode==='short')?'<span class="ag-lbl" data-new>'+esc(text)+'</span>':'';
+              var tag=o.listen===false?'span':'button';
+              inner+='<'+tag+(tag==='button'?' type="button" tabindex="-1" aria-label="'+esc(r.name+' '+words)+'"':' aria-hidden="true"')+' class="ag-entry '+(tag==='span'?'still ':'')+tl.cls+(ring?' ring-out':'')+'" style="'+tl.style+';top:'+top+'px">'+lbl+'</'+tag+'>';
+            }
+          });
+          if(crowded){
+            var n=bl.length-list.length;
+            var ringMore=focusDay&&o.focus.entry==='more';
+            inner+='<button type="button" class="ag-more'+(ringMore?' ring-out':'')+'"'+(cap!==2?' data-new':'')+' style="top:'+(4+16*(cap-1))+'px" aria-label="'+n+' more on '+WDL(d)+' '+d.n+' December" tabindex="-1">+'+n+'</button>';
+          }
+        }
+        var mk=o.marks&&r.marks&&r.marks[d.n];
+        if(mk){
+          var tone=mk.map(function(m){return m[1]}).sort(function(a,b){return MARK_ORDER.indexOf(a)-MARK_ORDER.indexOf(b)})[0];
+          var tip=o.tip&&o.tip.r===ri&&o.tip.d===d.n?'<span class="tip" style="inset-inline-end:-14px;bottom:calc(100% + 8px)">'+esc(mk.map(function(m){return m[0]}).join('; '))+'</span>':'';
+          inner+='<span class="ag-mark hit tn-'+tone+'" aria-hidden="true" data-new>'+tip+'</span>';
+        }
+        if(o.nums&&o.nums.r===ri&&o.nums.d===d.n){
+          var nn=['1','2','3','4'];
+          inner+='<span class="rvn" style="inset-inline-start:-8px;top:-8px">'+nn[0]+'</span>';
+          for(var e=0;e<cap;e++)inner+='<span class="rvn" style="inset-inline-end:-6px;top:'+(-1+16*e)+'px">'+nn[e+1]+'</span>';
+        }
+        var cls='ag-day'+(d.off?' off':'')+(focusDay&&o.focus.entry===undefined?' focus':'')+(o.focusCell&&o.focusCell.r===ri&&o.focusCell.d===d.n?' focus':'');
+        return '<div class="'+cls+'" role="gridcell" tabindex="-1">'+inner+'</div>';
+      }).join('');
+      return '<div class="ag-row" role="row"><div class="ag-name" role="rowheader"><span class="ag-face" aria-hidden="true">'+r.ini+'</span><span class="ag-nl"><b>'+esc(r.name)+'</b><small>'+esc(r.sec)+'</small></span></div>'+cells+'</div>';
+    }).join('');
+    return '<div class="ag'+(o.open?' open':'')+'"><div class="ag-scroll"><div class="ag-content" role="grid" aria-label="December 2026" style="--dw:'+dw+'px;--rh:'+rh+'px">'+head+body+'</div></div></div>';
+  }
+  function opt(id,title,rec,desc,cost,body){
+    return '<div class="opt"><h3><span class="id">'+id+'</span>'+title+(rec?'<span class="prop rec">recommended</span>':'')+'</h3><p>'+desc+'</p>'+body+(cost?'<p class="cost">'+cost+'</p>':'')+'</div>';
+  }
+
+  // ---- the recommended set -------------------------------------------------------------------
+  document.querySelector('[data-month=today]').innerHTML=grid({mode:'today',to:14,focus:{r:0,d:10}});
+  document.querySelector('[data-month=rec]').innerHTML=grid({mode:'label',dw:56,cap:3,marks:true,focus:{r:0,d:10,entry:0},focusCell:{r:0,d:10}});
+
+  // ---- 1 -------------------------------------------------------------------------------------
+  var TWO=[ROWS[0],ROWS[2]];
+  function shortLabel(b){return {'Brake bleed #1053':'BB','Brake bleed #1045':'BB','Brake bleed #1054':'BB','Brake bleed #1057':'BB'}[b.t]||b.t.replace(/[^A-Z]/g,'').slice(0,2)||'J'}
+  document.querySelector('[data-s1]').innerHTML=[
+    opt('1-1 A','In the entry, in its titled look; the column widened',true,'<code>day-label="start"</code>, 56px in <code>en-GB</code> (1-2 A). Each entry prints its start; a colour tone takes its plate, a tentative block its hatch, out of office the warning fill. Below it, <code>day-label="title"</code> at 72px, where the titles are cut with an ellipsis.','the titled look in a day entry, one label string, the width as a prop; see 1-2 and 1-3.',
+      '<p class="st">day-label="start", 56px, en-GB</p>'+grid({mode:'label',dw:56,to:9,rows:TWO})+'<p class="st">day-label="title", 72px</p>'+grid({mode:'label',what:'title',dw:72,to:9,rows:TWO})+'<p class="measure" data-measure></p>'),
+    opt('1-1 B','CalendarView\'s month line on the cell\'s ground',false,'A 6px dot in the tone, then the time in <code>--foreground</code>, on the card or, on a weekend, on <code>--muted</code>. The fill a reader scans by is gone: Bench 1\'s Wednesday 9 reads as one line of text and "+3".','a dot, a line and a hover string of its own; an outlined dot for a tentative block; no secondary ink on an off day without a new entry.',
+      '<p class="st">day-label="start", 56px, en-GB</p>'+grid({mode:'line',dw:56,to:9,rows:TWO})),
+    opt('1-1 C','The 36px column with a caller\'s short label',false,'<code>:day-label="(block) => block.code"</code>, at most three characters in 22px of room. No time of any language fits; "BB" is a brake bleed only to a reader who knows the codes, and the code has to be put in the name.','a label below the room floor, which 1-4\'s rule would otherwise refuse; it answers half of the issue.',
+      '<p class="st">a caller\'s two-letter code, 36px</p>'+grid({mode:'short',short:shortLabel,dw:36,to:9,rows:TWO})),
+    opt('Today, for comparison','Untitled entries at 36px',false,'The start time is in the tooltip and the name only.','',
+      grid({mode:'today',to:9,rows:TWO}))
+  ].join('');
+
+  // the format table, measured live
+  var LOCS=[['de','German'],['en','English'],['fr','French'],['nl','Dutch'],['pl','Polish'],['ro','Romanian']];
+  function fmtTable(){
+    var tb=document.querySelector('#fmt tbody');
+    tb.innerHTML=LOCS.map(function(l){
+      var f=fmt(l[0]),cyc=f.resolvedOptions().hourCycle;
+      var ts=[480,870,750].map(function(m){return at(m,f)});
+      return '<tr data-loc="'+l[0]+'"><td>'+l[1]+' (<code>'+l[0]+'</code>)</td><td>'+cyc+'</td>'+ts.map(function(t){return '<td>'+esc(t)+'</td>'}).join('')+'<td class="fig" data-w></td><td data-at="56"></td><td data-at="72"></td></tr>';
+    }).join('');
+  }
+  fmtTable();
+
+  // ---- 2 -------------------------------------------------------------------------------------
+  var B1=[ROWS[0],ROWS[1]];
+  document.querySelector('[data-s2]').innerHTML=[
+    opt('2-1 A','A caller\'s number, the rows grown to it',true,'<code>:day-entries="3"</code>: 64px rows, two entries and "+10" on Tuesday 15, three entries on Thursday 3 and Monday 21\'s four blocks as two and "+2". Every row of the day columns is 64px, so the name column keeps one height.','core\'s <code>availabilityDayBlocks</code> takes the cap; a prop; the row height and the entries\' places as inline properties in the day columns.',
+      '<p class="st">day-entries 3, day-label "start", 56px</p>'+grid({mode:'label',dw:56,cap:3,from:1,to:23,rows:B1})+'<p class="st">day-entries 4, 80px rows</p>'+grid({mode:'label',dw:56,cap:4,from:7,to:23,rows:[ROWS[0]]})),
+    opt('2-1 B','"fit": the rows share a box the caller sizes',false,'Drawn as the first frame after mount in a 300px box: the rows take 64px each and the count is measured. The server drew the 48px rows above it, with two places; the entries move into or out of "+n" on the first frame and on every resize.','a ResizeObserver; a height the caller must give; a layout shift after hydration; a focused entry that moves into "+n" hands its focus on.',
+      '<p class="st">the server\'s markup, and the first frame after mount</p>'+grid({mode:'label',dw:56,cap:2,from:7,to:23,rows:B1})+grid({mode:'label',dw:56,cap:3,from:7,to:23,rows:B1})),
+    opt('2-1 C','No prop: today\'s two',false,'While the row is 48px, two places is all that fits, so "as many as fit" is today\'s rule: one entry and "+11" on Tuesday 15.','nothing.',
+      grid({mode:'label',dw:56,cap:2,from:7,to:23,rows:B1}))
+  ].join('');
+
+  // ---- 3 -------------------------------------------------------------------------------------
+  var HEAD={24:'warning',25:'warning',26:'warning'};
+  document.querySelector('[data-s3]').innerHTML=[
+    opt('3-1 A','A dot in the foot strip, from row.dayMarks',true,'Bench 2\'s Thursday 3 (warning, its tooltip open), the paint booth\'s Wednesday 9 (danger) and Bench 1\'s Tuesday 15 (info). With and without a label; the second grid has no <code>block-press</code> listener and no label, so the dot stands by the share bar inside its casing.','a type, one class string, the cell\'s words, a key, tests.',
+      grid({mode:'label',dw:56,marks:true,to:16,tip:{r:1,d:3},open:true,rows:ROWS.slice(0,3)})+'<p class="st">without a listener and without a label: the share bar</p>'+grid({mode:'bar',marks:true,to:16,rows:ROWS.slice(0,3)})),
+    opt('3-1 B','A scoped slot in the foot strip',false,'<code>#day-mark="{ row, day }"</code>, drawn here as one caller would: a 9px glyph in <code>--warning-on-wash</code>. Its contrast, its size and its name are the caller\'s; another caller writes a word that runs past 36px.','a slot and a React render prop, a server and a hydration case, no entry possible.',
+      grid({mode:'label',dw:56,to:9,rows:[ROWS[1]]})+'<p class="measure">The slot\'s content cannot be measured by the gate.</p>'),
+    opt('3-1 C','A mark in the day\'s head, for every row',false,'<code>:day-marks="{ \'2026-12-24\': \'warning\' }"</code>: the workshop\'s Christmas days. It cannot say which bench has a notice.','a prop, a head string; the head is <code>aria-hidden</code>, so its words go into every row\'s cell.',
+      grid({mode:'label',dw:56,from:21,to:31,headMark:HEAD,rows:ROWS.slice(0,3)}))
+  ].join('');
+  // 3-1 B: put a caller's glyph into Bench 2's Thursday 3 foot strip.
+  (function(){
+    var o=document.querySelectorAll('[data-s3] .opt')[1];
+    var cells=o.querySelectorAll('.ag-day');
+    if(cells[2])cells[2].insertAdjacentHTML('beforeend','<span data-new style="position:absolute;inset-inline:4px;bottom:1px;height:12px;font-size:9px;line-height:12px;font-weight:700;color:var(--warning-on-wash);white-space:nowrap">! Floor</span>');
+  })();
+
+  // ---- 4 -------------------------------------------------------------------------------------
+  function panel(){
+    var d=DAYS[14],rows=B15;
+    return '<div class="ag-panel" role="dialog" aria-label="Bench 1, Tuesday 15 December"><h4>Bench 1, Tuesday 15 December</h4><p class="pm" data-new><span class="dt tn-info"></span>Parts delivery at 07:30, back door</p><ol>'+rows.map(function(b,i){
+      var l=b.tent?{cls:'tn-tent',style:''}:untitled(b);
+      return '<li><button type="button" class="ag-prow"><span class="dt '+l.cls+'" style="'+l.style+'"></span><span class="tm"><bdi dir="ltr">'+at(b.s)+'–'+at(b.s+60)+'</bdi></span><span class="lb">'+esc(b.t)+'</span></button></li>';
+    }).join('')+'</ol></div>';
+  }
+  document.querySelector('[data-s4]').innerHTML=[
+    opt('4-1 A','The Tab order from a day, with a cap of three',true,'1 the day (the grid\'s stop), 2 and 3 its entries, 4 "+10", then out of the grid. The mark is no stop. The list opened from "+10" prints the day\'s mark under its heading (4-3 A).','nothing beyond 2-1 A and 3-2 A.',
+      grid({mode:'label',dw:56,cap:3,marks:true,from:13,to:19,nums:{r:0,d:15},focusCell:{r:0,d:15},rows:[ROWS[0]],open:true})+'<div style="margin-top:8px">'+panel()+'</div>'),
+    opt('4-4 A','A label without a block-press listener',true,'The same entries as <code>aria-hidden</code> spans: no stops, no tooltips, their words in the cell\'s own. "+10" stays a button that opens the list, whose rows are lines. Tab from the day leaves the grid unless the day has a "+n".','a third drawing of the cell and its words, in both packages.',
+      grid({mode:'label',dw:56,cap:3,marks:true,from:13,to:19,listen:false,focusCell:{r:0,d:15},rows:[ROWS[0]]})+'<p class="measure">The day\'s name: "Tuesday 15 December: Busy throughout, 10 hours of 10 hours: 08:00 Brake bleed #1053, 09:30 Wheel build #1048, and 10 more. Parts delivery at 07:30, back door"</p>')
+  ].join('');
+
+  // ---- P -------------------------------------------------------------------------------------
+  var PH=319/10; // a 343px box less 24px of padding, over [8, 18]
+  var PROWS=[
+    {name:'Bench 1',sec:'Drivetrain',ini:'B1',mark:'info',b:[[0,1.5,{cat:'brake'}],[1.5,2.5,{k:'info'}],[2.5,3.5,{k:'success'}],[3.5,4.5,{k:'neutral'}],[4.5,5.5,{cat:'ebike'}],[5.5,6,{k:'success'}],[6.5,7,{k:'neutral'}],[7,7.5,{k:'info'}],[8,9,{k:'danger'}],[9,10,{k:'success'}]]},
+    {name:'Bench 2',sec:'Wheels and brakes',ini:'B2',b:[[0.5,1.5,{k:'neutral'}]]},
+    {name:'Paint booth',sec:'Booth',ini:'PB',b:[]}
+  ];
+  function phone(withMark){
+    var marks='';for(var h=0;h<10;h+=2)marks+='<span class="cp-hl" style="inset-inline-start:'+(h*PH)+'px">'+String(8+h).padStart(2,'0')+':00</span>';
+    var rows=PROWS.map(function(r){
+      var blocks=r.b.map(function(b){var l=untitled(b[2]);return '<span class="cp-blk '+l.cls+'" style="'+l.style+';inset-inline-start:'+(b[0]*PH)+'px;width:'+((b[1]-b[0])*PH)+'px"></span>'}).join('');
+      var mk=withMark&&r.mark?'<span class="mk tn-'+r.mark+'" aria-hidden="true" data-new></span>':'';
+      return '<div class="cp-row"><div class="cp-name"><span class="cp-face" aria-hidden="true">'+r.ini+'</span><b>'+esc(r.name)+'</b>'+mk+'<small>'+esc(r.sec)+'</small></div><div class="cp-bar" style="--hr:'+PH+'px">'+blocks+'</div></div>';
+    }).join('');
+    return '<div class="phone"><p class="cap">375px, the box 343px wide; <code>layout="auto"</code> below 640px</p><div class="cp-title"><b>Tuesday 15 December</b><span>08:00–18:00</span></div><div class="ag"><div class="cp-axis" aria-hidden="true">'+marks+'</div>'+rows+'</div></div>';
+  }
+  function phoneFull(){
+    return '<div class="phone"><p class="cap">The same phone with <code>layout="full"</code> forced: 122px of days beside the name column</p>'+grid({mode:'label',dw:56,cap:3,marks:true,from:14,to:20,rows:ROWS.slice(0,3)})+'</div>';
+  }
+  document.querySelector('[data-sp]').innerHTML=[
+    opt('P-1 A','The shown day\'s mark beside the row\'s name',true,'Bench 1\'s parts delivery on Tuesday 15 is the dot after its name; the row\'s name says it ("Bench 1, Drivetrain. Parts delivery at 07:30, back door"). The bars are as shipped: no label, no cap.','one string and a test in each package.',phone(true)),
+    opt('Not drawn','Why the phone keeps its hours',false,'Forcing the full layout leaves two days of 56px in view beside the 220px name column. Not an option on its own: it is why 1 and 2 stay on the desktop.','',phoneFull()),
+    opt('P-1 B','Nothing on the phone',false,'The phone shows the day\'s bars as today; the delivery is not seen on the day it happens.','nothing.',phone(false))
+  ].join('');
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  // Say how many labels this browser cuts, under each set of labelled grids, and measure the table.
+  function measure(){
+    document.querySelectorAll('[data-pane=light] [data-measure]').forEach(function(p){
+      var opt=p.closest('.opt'),ls=opt.querySelectorAll('.ag-lbl'),cut=0;
+      ls.forEach(function(s){if(s.scrollWidth>s.clientWidth+0.5)cut++});
+      p.textContent='Measured in this browser: '+ls.length+' labels drawn, '+cut+' cut with an ellipsis.';
+    });
+    var probe=document.createElement('span');
+    probe.className='ag-lbl';probe.style.cssText='position:absolute;visibility:hidden;padding:0';
+    document.querySelector('[data-pane=light]').appendChild(probe);
+    document.querySelectorAll('#fmt tbody tr').forEach(function(tr){
+      var f=fmt(tr.dataset.loc),w=0;
+      [480,870,750].forEach(function(m){probe.textContent=at(m,f);w=Math.max(w,probe.getBoundingClientRect().width)});
+      tr.querySelector('[data-w]').textContent=w.toFixed(1)+'px';
+      tr.querySelectorAll('[data-at]').forEach(function(td){var room=Number(td.dataset.at)-14;td.textContent=w<=room?'whole':'cut ("'+(at(480,f).slice(0,4))+'…")'});
+    });
+    probe.remove();
+  }
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · every pane in light and dark';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+    measure();
+  }
+  window.addEventListener('resize',apply);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(measure);
+  apply();
+})();
+</script>
+</body>
+</html>

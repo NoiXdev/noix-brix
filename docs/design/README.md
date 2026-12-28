@@ -58,6 +58,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `stage-27-stat-tile-edge.html`                                       | an accent edge on the stat tile's start side in a state tone (#228): approved 2026-12-26                | —    |
 | `slider-number-field.html`                                           | a number field beside the slider's track for an exact value (#242): approved 2026-12-27                 | —    |
 | `issues-256-258.html`                                                | a short block's title (#256) and a long timeline row label (#258): approved 2026-12-27                  | —    |
+| `issue-264-month-cells.html`                                         | start times, an entry cap and a day's mark in the month's day cells (#264): approved 2026-12-28         | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                               | —    |
@@ -12861,3 +12862,18 @@ entry already, so no contract entry arrives.
 - **The two rules are functions in the class files**: `availabilityTitleFits` and
   `availabilityHourWidth` in `availabilityGridClasses.ts`, the same in both packages, with the
   numbers as named constants (28, 12, 17; 56, 40, 24). Neither is exported from the barrel.
+
+## Start times, an entry cap and a day's mark in the day cells (`issue-264-month-cells.html`, 2026-12-28)
+
+**Status: approved on 2026-12-28.** The owner took every recommendation on the page. In
+`AvailabilityGrid`'s day columns an entry prints a label inside it, in its titled look (1-1 A),
+chosen by `dayLabel` (`'start'`, `'title'` or a function; 1-3 A), cut with an ellipsis (1-4 A),
+and only where its room is at least 28px; `dayWidth` sets the column, at least 36px, and defaults
+to 36 without a label and, with one, to 56 under a 24-hour clock and 72 under a 12-hour clock,
+which the owner confirmed (1-2 A); the touch size is unchanged (1-5 A). `dayEntries` (2 to 6,
+default 2) caps the entries, and a day over the cap draws one fewer and "+n" (2-1 A, 2-2 A). A
+row's `dayMarks` draw a 6px dot at the end of a day's foot strip, cased in `--card` (3-1 A,
+3-3 A), said in the cell's words, its tooltip and the "+n" list (3-2 A, 4-3 A). The tab stops
+and the entry tooltip are unchanged (4-1 A, 4-2 A), a label draws its entries without a
+`block-press` listener (4-4 A), and a phone draws the shown day's mark beside the row's name
+(P-1 A). Every pairing it draws is an entry already, so no contract entry arrives.
