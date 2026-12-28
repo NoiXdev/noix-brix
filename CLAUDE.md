@@ -3157,7 +3157,7 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   at "To", or on "To" at "From", is taken and moves and emits nothing, in both packages.
 
 - **A radio-group-shaped control wraps**, which is what the ARIA radio group pattern asks
-  for. `SegmentedChoice`, `RadioGroup` and `ChoiceCards` wrap, in both packages. The two radio
+  for. `SegmentedChoice`, `RadioGroup` and `ChoiceCards` wrap, in both packages, and so do the `Radio`s of a `RadioGroup` drawn from free content, in document order across the rows that hold them. The two radio
   families leave an arrow pressed with Alt, Ctrl or Meta to the browser; `SegmentedChoice` still
   takes it. `Tabs` wraps too, and its arrows land on a disabled tab without selecting it.
 - **A navigation tree's chain nests: its own axis neither wraps nor clamps.** `ArrowRight` on a
