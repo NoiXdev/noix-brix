@@ -4,11 +4,24 @@ import {
     CardContent,
     ChoiceCards,
     FormField,
+    Radio,
     RadioGroup,
+    SortableList,
     type RadioOption,
+    type SortableItem,
 } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
+
+interface BenchView extends SortableItem {
+    jobs: number;
+}
+const BENCH_VIEWS: BenchView[] = [
+    { id: 'bench', label: 'Bench overview', jobs: 14 },
+    { id: 'parts', label: 'Waiting for parts', jobs: 5 },
+    { id: 'ready', label: 'Ready for pickup', jobs: 3 },
+    { id: 'today', label: 'Due today', jobs: 6 },
+];
 
 const contactOptions: RadioOption[] = [
     {
@@ -95,6 +108,8 @@ export function RadioGroupView() {
     const [kind, setKind] = useState('repair');
     const [nothing, setNothing] = useState('');
     const [nothingCards, setNothingCards] = useState('');
+    const [benchViews, setBenchViews] = useState(BENCH_VIEWS);
+    const [startView, setStartView] = useState('bench');
 
     return (
         <FamilyPage
@@ -168,6 +183,45 @@ export function RadioGroupView() {
                             groupLabel="What kind of job is this?"
                             icon={(option) => <Glyph option={option} />}
                         />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Across the rows of a list"
+                        note="Without `options` the group draws free content, and a `Radio` sits in each row of
+                      a sortable list of saved bench views, beside the row's drag handle and move
+                      buttons. The radios are still one tab stop; the arrows walk them in the order
+                      the rows are drawn, so a sorted list is walked as sorted."
+                    >
+                        <Card className="max-w-md">
+                            <CardContent>
+                                <RadioGroup
+                                    value={startView}
+                                    onValueChange={setStartView}
+                                    groupLabel="Start view"
+                                >
+                                    <SortableList
+                                        items={benchViews}
+                                        label="Saved bench views"
+                                        moveButtons
+                                        onReorder={setBenchViews}
+                                        renderItem={(item) => (
+                                            <>
+                                                <Radio
+                                                    value={item.id}
+                                                    aria-label={`Open ${item.label} at start`}
+                                                />
+                                                <span className="min-w-0 flex-1 truncate">
+                                                    {item.label}
+                                                </span>
+                                                <span className="text-muted-foreground text-xs">
+                                                    {item.jobs} jobs
+                                                </span>
+                                            </>
+                                        )}
+                                    />
+                                </RadioGroup>
+                            </CardContent>
+                        </Card>
                     </DemoBlock>
                 </>
             }

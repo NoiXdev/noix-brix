@@ -129,6 +129,7 @@ import {
     Prose,
     ProseTable,
     RadarChart,
+    Radio,
     RadioGroup,
     Rating,
     RecipientField,
@@ -1370,6 +1371,10 @@ function noop(): void {}
     <ChoiceCards v-bind="need(ChoiceCards)" title="x" />
     <ChoiceCards v-bind="need(ChoiceCards)" @click="noop" />
     <ChoiceCards v-bind="need(ChoiceCards)" @focus="noop" />
+    <Radio v-bind="need(Radio)" id="x" />
+    <Radio v-bind="need(Radio)" title="x" />
+    <Radio v-bind="need(Radio)" @click="noop" />
+    <Radio v-bind="need(Radio)" @focus="noop" />
     <RadioGroup v-bind="need(RadioGroup)" id="x" />
     <RadioGroup v-bind="need(RadioGroup)" title="x" />
     <RadioGroup v-bind="need(RadioGroup)" @click="noop" />

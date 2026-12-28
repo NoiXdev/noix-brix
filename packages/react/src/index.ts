@@ -66,8 +66,10 @@ export type { TextLimitState } from './components/textarea';
 export { SegmentedChoice, type SegmentedChoiceProps } from './components/segmented-choice';
 export {
     RadioGroup,
+    Radio,
     ChoiceCards,
     type RadioGroupProps,
+    type RadioProps,
     type ChoiceCardsProps,
 } from './components/radio-group';
 export {

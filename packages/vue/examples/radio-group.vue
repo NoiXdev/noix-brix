@@ -1,24 +1,21 @@
 <script setup lang="ts">
-import { ChoiceCards, RadioGroup, type RadioOption } from '@noix-dev/brix-vue';
+import { ChoiceCards, Radio, RadioGroup, SortableList } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 
 const contact = ref('sms');
-const contactOptions: RadioOption[] = [
+const contactOptions = [
     { value: 'sms', label: 'Text message' },
-    { value: 'phone', label: 'Phone call' },
-    {
-        value: 'email',
-        label: 'Email',
-        disabled: true,
-        reason: 'No email address on file for this customer.',
-    },
+    { value: 'email', label: 'Email', disabled: true, reason: 'No email address on file.' },
 ];
-const kind = ref('repair');
-const kindOptions: RadioOption[] = [
+const kindOptions = [
     { value: 'repair', label: 'Repair', badge: 'Most common' },
     { value: 'service', label: 'Service' },
-    { value: 'build', label: 'Custom build' },
 ];
+const views = ref([
+    { id: 'bench', label: 'Bench overview' },
+    { id: 'parts', label: 'Waiting for parts' },
+]);
+const startView = ref('bench');
 </script>
 
 <template>
@@ -27,5 +24,12 @@ const kindOptions: RadioOption[] = [
         group-label="How should we tell the customer?"
         :options="contactOptions"
     />
-    <ChoiceCards v-model="kind" group-label="What kind of job is this?" :options="kindOptions" />
+    <ChoiceCards group-label="What kind of job is this?" :options="kindOptions" />
+    <RadioGroup v-model="startView" group-label="Start view">
+        <SortableList :items="views" label="Saved views" @reorder="views = $event">
+            <template #item="{ item }">
+                <Radio :value="item.id" :label="item.label" />
+            </template>
+        </SortableList>
+    </RadioGroup>
 </template>

@@ -17,10 +17,22 @@ describe('the radio group page', () => {
             'Required and invalid',
             'Choice cards',
             'Nothing chosen',
+            'Across the rows of a list',
         ])
             expect(text).toContain(title);
-        expect(container.querySelectorAll('[data-slot="radio-group"]')).toHaveLength(4);
+        expect(container.querySelectorAll('[data-slot="radio-group"]')).toHaveLength(5);
         expect(container.querySelectorAll('[data-slot="choice-cards"]')).toHaveLength(2);
+    });
+
+    it('chooses the start view from a radio in a sortable row', () => {
+        const { container } = render(<RadioGroupView />);
+
+        const group = container.querySelector('[aria-label="Start view"]')!;
+        expect(group.querySelectorAll('[data-slot="sortable-list-handle"]')).toHaveLength(4);
+        const radio = group.querySelector('[aria-label="Open Due today at start"]')!;
+        fireEvent.click(radio);
+        expect(radio.getAttribute('aria-checked')).toBe('true');
+        expect(group.querySelectorAll('[aria-checked="true"]')).toHaveLength(1);
     });
 
     it('takes the error away once someone is chosen to pay', () => {

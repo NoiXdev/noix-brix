@@ -4,8 +4,11 @@ import {
     CardContent,
     ChoiceCards,
     FormField,
+    Radio,
     RadioGroup,
+    SortableList,
     type RadioOption,
+    type SortableItem,
 } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
@@ -60,6 +63,17 @@ const kindOptions: RadioOption[] = [
         reason: 'Not available: no frames in stock.',
     },
 ];
+
+interface BenchView extends SortableItem {
+    jobs: number;
+}
+const benchViews = ref<BenchView[]>([
+    { id: 'bench', label: 'Bench overview', jobs: 14 },
+    { id: 'parts', label: 'Waiting for parts', jobs: 5 },
+    { id: 'ready', label: 'Ready for pickup', jobs: 3 },
+    { id: 'today', label: 'Due today', jobs: 6 },
+]);
+const startView = ref('bench');
 
 const contact = ref('sms');
 const priority = ref('normal');
@@ -161,6 +175,38 @@ const nothingCards = ref('');
                         </svg>
                     </template>
                 </ChoiceCards>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Across the rows of a list"
+                note="Without `options` the group draws free content, and a `Radio` sits in each row of
+                      a sortable list of saved bench views, beside the row's drag handle and move
+                      buttons. The radios are still one tab stop; the arrows walk them in the order
+                      the rows are drawn, so a sorted list is walked as sorted."
+            >
+                <Card class="max-w-md">
+                    <CardContent>
+                        <RadioGroup v-model="startView" group-label="Start view">
+                            <SortableList
+                                :items="benchViews"
+                                label="Saved bench views"
+                                move-buttons
+                                @reorder="benchViews = $event"
+                            >
+                                <template #item="{ item }">
+                                    <Radio
+                                        :value="item.id"
+                                        :aria-label="`Open ${item.label} at start`"
+                                    />
+                                    <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+                                    <span class="text-muted-foreground text-xs"
+                                        >{{ item.jobs }} jobs</span
+                                    >
+                                </template>
+                            </SortableList>
+                        </RadioGroup>
+                    </CardContent>
+                </Card>
             </DemoBlock>
         </template>
 

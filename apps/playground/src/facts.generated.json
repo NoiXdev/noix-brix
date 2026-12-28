@@ -950,12 +950,12 @@
   "radio-group": {
     "composes": {},
     "deps": [],
-    "files": 10,
+    "files": 13,
     "fixed": 0,
-    "lines": 1880,
+    "lines": 2830,
     "roles": 33,
     "source": "brix",
-    "tests": 3
+    "tests": 4
   },
   "rating": {
     "composes": {

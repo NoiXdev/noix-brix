@@ -42,6 +42,7 @@ import LogViewer from './components/log-viewer/LogViewer.vue';
 import DiffView from './components/diff-view/DiffView.vue';
 import Timeline from './components/timeline/Timeline.vue';
 import RadioGroup from './components/radio-group/RadioGroup.vue';
+import Radio from './components/radio-group/Radio.vue';
 import ChoiceCards from './components/radio-group/ChoiceCards.vue';
 import SortableList from './components/sortable-list/SortableList.vue';
 import Board from './components/board/Board.vue';
@@ -1714,6 +1715,34 @@ const ROWS: Row[] = [
         target: (root) => $(root, '[role="slider"]'),
         event: 'keydown',
         init: { key: 'ArrowRight' },
+        effect: (event) => event.defaultPrevented,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'radio-group',
+        part: 'a radio',
+        mount: () =>
+            h(RadioGroup, { groupLabel: 'Group', 'onUpdate:modelValue': note('model') }, () =>
+                h(Radio, { value: 'a', label: 'A', ...on('click') }),
+            ),
+        target: (root) => $(root, '[role="radio"]'),
+        event: 'click',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'radio-group',
+        part: 'a radio',
+        mount: () =>
+            h(RadioGroup, { groupLabel: 'Group', 'onUpdate:modelValue': note('model') }, () => [
+                h(Radio, { value: 'a', label: 'A', ...on('keydown') }),
+                h(Radio, { value: 'b', label: 'B' }),
+            ]),
+        target: (root) => $(root, '[role="radio"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
         effect: (event) => event.defaultPrevented,
         applied: emittedAny,
         veto: 'none',
@@ -3729,6 +3758,8 @@ describe('the families', () => {
             'location-map: the map, keydown',
             'point-map: the map, keydown',
             'rating: the slider, keydown',
+            'radio-group: a radio, click',
+            'radio-group: a radio, keydown',
             "chat: a message's own keys, keydown",
             'chip: the toggle, click',
             'copy: the button, click',

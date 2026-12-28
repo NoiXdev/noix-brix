@@ -13,6 +13,12 @@ export const RADIO_GROUP_HORIZONTAL = 'group/rg flex flex-wrap gap-x-[22px] gap-
 export const RADIO_OPTION =
     'group grid cursor-pointer grid-cols-[20px_minmax(0,1fr)] items-start gap-x-2.5 gap-y-px text-start text-[13.5px] outline-none aria-disabled:cursor-not-allowed';
 
+/**
+ * A `Radio` drawn with no visible label: the circle alone, as wide as it is, so that it sits in a
+ * row beside the row's other controls instead of taking the row's width and a gap after it.
+ */
+export const RADIO_ALONE = 'inline-grid grid-cols-[20px]';
+
 /** The circle, filled with `--primary` when chosen as the checkbox beside it is. */
 export const RADIO_INDICATOR =
     'grid size-5 shrink-0 place-items-center rounded-full border border-muted-foreground group-aria-checked:border-primary group-aria-checked:bg-primary group-aria-disabled:opacity-50';

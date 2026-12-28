@@ -68,3 +68,14 @@ export function keyTarget(
             return null;
     }
 }
+
+/**
+ * The radios a group drawn from free content holds, in document order, which is the order the
+ * arrows walk however the rows that hold them are laid out or sorted. Only the group's own: the
+ * radios of a group nested inside it are left out.
+ */
+export function groupRadios(root: HTMLElement): HTMLElement[] {
+    return [...root.querySelectorAll<HTMLElement>('[data-slot="radio-option"]')].filter(
+        (radio) => radio.closest('[role="radiogroup"]') === root,
+    );
+}

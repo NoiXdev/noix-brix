@@ -1,9 +1,15 @@
-import { useEffect, useId, useRef } from 'react';
-import type { ComponentPropsWithRef, KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import type { ComponentPropsWithRef, KeyboardEvent, ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn';
+import { useComposedRef } from '../../lib/Slot';
 import { useControllableState } from '../../lib/useControllableState';
 import type { RadioOption } from './radioOption';
-import { isOff, keyTarget, tabStopValue } from './radioKeys';
+import { groupRadios, isOff, keyTarget, tabStopValue } from './radioKeys';
+import {
+    RadioGroupContextValue,
+    type RadioGroupContext,
+    type RadioItem,
+} from './radioGroupContext';
 import {
     RADIO_DESCRIPTION,
     RADIO_DOT,
@@ -34,8 +40,16 @@ export type RadioGroupProps = Omit<
     defaultValue?: string;
     /** Called with the value of the option a person chose. */
     onValueChange?: (value: string) => void;
-    /** The options: each a `value` and a `label`, optionally a description, a reason and `disabled`. */
-    options: RadioOption[];
+    /**
+     * The options: each a `value` and a `label`, optionally a description, a reason and `disabled`.
+     * Leave it out to draw `children` instead, with a `Radio` wherever an option goes.
+     */
+    options?: RadioOption[];
+    /**
+     * Free content, drawn when no `options` are given: a `Radio` anywhere inside it is one of the
+     * group's options.
+     */
+    children?: ReactNode;
     /**
      * Names the group for a screen reader. May be left out when the group is given an
      * `aria-labelledby` (a `FormField`'s `attrs` carry one), which names it instead.
@@ -50,7 +64,8 @@ export type RadioGroupProps = Omit<
     /**
      * When given, a hidden input of this name carries the value for a native form, while an option
      * that is still among the options is chosen and the group is enabled; otherwise nothing is
-     * submitted, as with native radios. `required` blocks no submit.
+     * submitted, as with native radios. `required` blocks no submit. In a group drawn from free
+     * content the chosen `Radio` carries the input, while it is enabled.
      */
     name?: string;
 };
@@ -70,6 +85,16 @@ export type RadioGroupProps = Omit<
  * Space chooses and Enter does nothing. A disabled option stays in the tree, is skipped by the
  * keys, and its `reason` is read with it. Give `name` and a hidden input carries the value into a
  * native form.
+ *
+ * Without `options` the group draws its `children` instead, and a `Radio` anywhere inside them is
+ * one of its options: one per row of a `SortableList` or a `DataTable`, say, beside the row's own
+ * controls. The keyboard is the same, and the arrows walk the radios in document order, whatever
+ * stands between them, reading the order when the key is pressed, so a sorted list is walked as it
+ * is drawn. The roving is the family's own, as it is with `options`; no engine draws it. While
+ * nothing is chosen the first enabled radio in the document is the tab stop, found once the group
+ * is mounted and again whenever its content moves: on the server, and before the group is
+ * mounted, a group with nothing chosen has no tab stop. With `options` given `children` are not
+ * drawn.
  */
 export function RadioGroup({
     value,
@@ -82,6 +107,8 @@ export function RadioGroup({
     required = false,
     name,
     className,
+    children,
+    ref,
     'aria-required': ariaRequired,
     ...rest
 }: RadioGroupProps) {
@@ -105,22 +132,155 @@ export function RadioGroup({
         latch: true,
     });
     // What the hidden input submits: a chosen option still among the options, in an enabled group.
-    const submitted = !disabled && options.some((o) => o.value === current) ? current : undefined;
+    const submitted = !disabled && options?.some((o) => o.value === current) ? current : undefined;
     const uid = useId();
     const buttons = useRef<Array<HTMLButtonElement | null>>([]);
-    const tabStop = tabStopValue(options, current, disabled);
+    const tabStop = tabStopValue(options ?? [], current, disabled);
 
-    const choose = (option: RadioOption): void => {
-        if (isOff(option, disabled) || option.value === current) {
+    const chooseValue = (next: string): void => {
+        if (next === current) {
             return;
         }
-        setCurrent(option.value);
+        setCurrent(next);
+    };
+
+    const choose = (option: RadioOption): void => {
+        if (isOff(option, disabled)) {
+            return;
+        }
+        chooseValue(option.value);
+    };
+
+    // The radios a free-content group holds. The order is read from the document when it is
+    // needed; the map only says which of the group's elements are radios and what they carry.
+    const root = useRef<HTMLDivElement | null>(null);
+    const items = useRef(new Map<HTMLElement, RadioItem>());
+    /**
+     * The radio that holds the tab stop once the group is mounted: the first enabled radio of the
+     * chosen value in the document, else the first enabled one, and `null` while every radio is
+     * off. `undefined` until the group is mounted, when a radio is the stop while it is the chosen
+     * one, so the server and the first render in the browser agree.
+     */
+    const [stopRadio, setStopRadio] = useState<HTMLElement | null | undefined>(undefined);
+    const warnedTwice = useRef(false);
+    const currentRef = useRef(current);
+    useEffect(() => {
+        currentRef.current = current;
+    });
+
+    const drawn = useCallback((): Array<{ radio: HTMLElement; value: string; off: boolean }> => {
+        if (root.current === null) return [];
+        return groupRadios(root.current).flatMap((radio) => {
+            const item = items.current.get(radio);
+            return item === undefined ? [] : [{ radio, value: item.value(), off: item.off() }];
+        });
+    }, []);
+
+    const refresh = useCallback((): void => {
+        const list = drawn();
+        const enabled = list.filter((each) => !each.off);
+        setStopRadio(
+            (enabled.find((each) => each.value === currentRef.current) ?? enabled[0])?.radio ??
+                null,
+        );
+        if (process.env.NODE_ENV !== 'production' && !warnedTwice.current) {
+            const values = list.map((each) => each.value);
+            const twice = values.find((each, index) => values.indexOf(each) !== index);
+            if (twice !== undefined) {
+                warnedTwice.current = true;
+                console.warn(
+                    `Warning: two \`Radio\`s of one \`RadioGroup\` share the value "${twice}".\n\n` +
+                        'Give each its own: the first of them holds the tab stop and the input.',
+                );
+            }
+        }
+    }, [drawn]);
+
+    useEffect(refresh, [refresh, current, disabled]);
+
+    // A sorted list moves its rows without remounting them, so the group looks for its tab stop
+    // again whenever its content moves. Attributes are not watched: the stop's own `tabIndex` is one.
+    useEffect(() => {
+        if (typeof MutationObserver === 'undefined' || root.current === null) return;
+        const observer = new MutationObserver(refresh);
+        observer.observe(root.current, { childList: true, subtree: true });
+        return () => observer.disconnect();
+    }, [refresh]);
+    // Stable, so that a consumer's callback ref is called once per mount, not on every render.
+    const rootRef = useComposedRef(root, ref as Ref<HTMLElement> | undefined);
+
+    // Stable, so that a radio registers once per mount rather than on every render of the group.
+    const register = useCallback(
+        (radio: HTMLElement, item: RadioItem): (() => void) => {
+            items.current.set(radio, item);
+            return () => {
+                items.current.delete(radio);
+                refresh();
+            };
+        },
+        [refresh],
+    );
+
+    const keydownFree = (
+        event: KeyboardEvent<HTMLButtonElement>,
+        radio: HTMLElement,
+        radioValue: string,
+        off: boolean,
+    ): void => {
+        if (event.key === ' ') {
+            event.preventDefault();
+            if (!off) chooseValue(radioValue);
+            return;
+        }
+        if (event.key === 'Enter') {
+            // A button would turn Enter into a click; a radio does not.
+            event.preventDefault();
+            return;
+        }
+        // An arrow held with a modifier is the browser's or the system's (history, a text command).
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const list = drawn();
+        const from = list.findIndex((each) => each.radio === radio);
+        const target = keyTarget(
+            event.key,
+            list.map((each) => ({ value: each.value, label: '', disabled: each.off })),
+            false,
+            from,
+        );
+        if (target === null) {
+            return;
+        }
+        event.preventDefault();
+        const next = list[target];
+        if (next === undefined) {
+            return;
+        }
+        chooseValue(next.value);
+        // The caller owns the value and may not take it, so focus follows the key, not the prop.
+        next.radio.focus();
+    };
+
+    const context: RadioGroupContext = {
+        current,
+        disabled,
+        name,
+        isStop: (radio, radioValue, off) =>
+            !off &&
+            (stopRadio === undefined
+                ? current !== undefined && radioValue === current
+                : radio !== null && radio === stopRadio),
+        choose: (radioValue) => {
+            if (!disabled) chooseValue(radioValue);
+        },
+        keydown: keydownFree,
+        register,
+        refresh,
     };
 
     const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
         if (event.key === ' ') {
             event.preventDefault();
-            const option = options[index];
+            const option = options?.[index];
             if (option !== undefined) choose(option);
             return;
         }
@@ -131,12 +291,12 @@ export function RadioGroup({
         }
         // An arrow held with a modifier is the browser's or the system's (history, a text command).
         if (event.altKey || event.ctrlKey || event.metaKey) return;
-        const target = keyTarget(event.key, options, disabled, index);
+        const target = keyTarget(event.key, options ?? [], disabled, index);
         if (target === null) {
             return;
         }
         event.preventDefault();
-        const option = options[target];
+        const option = options?.[target];
         if (option === undefined) {
             return;
         }
@@ -148,6 +308,7 @@ export function RadioGroup({
     return (
         <div
             {...rest}
+            ref={rootRef}
             data-slot="radio-group"
             role="radiogroup"
             aria-label={groupLabel}
@@ -159,7 +320,12 @@ export function RadioGroup({
                 className,
             )}
         >
-            {options.map((option, index) => (
+            {options === undefined ? (
+                <RadioGroupContextValue.Provider value={context}>
+                    {children}
+                </RadioGroupContextValue.Provider>
+            ) : null}
+            {(options ?? []).map((option, index) => (
                 <button
                     key={option.value}
                     ref={(node) => {

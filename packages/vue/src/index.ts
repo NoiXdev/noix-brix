@@ -361,9 +361,11 @@ export {
 } from './components/segmented-choice';
 export {
     RadioGroup,
+    Radio,
     ChoiceCards,
     type RadioOption,
     type RadioGroupProps,
+    type RadioProps,
     type ChoiceCardsProps,
 } from './components/radio-group';
 export {
