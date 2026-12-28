@@ -1022,6 +1022,8 @@ lines under the area are `--destructive` on the page and on a card (4.90, kingfi
 one of those was an entry already, and each names the drop area as a site. The caller's region
 under the edge is the caller's.
 
+**No new entry arrived with the data table's totals row** (`footerCells`, `footer-cell:<key>`). Its cells draw `--foreground` on the shipped `TableFooter`'s 50% `--muted` ground, over the page (the sixty-second of `pairs`, 13.79 at worst, graphite dark) and over a card (the seventy-fourth, 13.13 at worst, graphite dark), whose sites name it; a caller's `--muted-foreground` inside a cell is the forty-sixth and forty-seventh (5.28 at worst, kingfisher light). The row takes no hover wash and no wash while a control in it is open (`has-aria-expanded:`), because a wash over the footer's would be a ground no entry measures, and under `flush` its empty actions cell is pinned on the head's opaque mix (`PINNED_CELL_WASH`), on which nothing is read.
+
 **Six indicators arrived with the calendar's editing**, the hundred-and-twenty-third to the
 hundred-and-twenty-eighth of `indicators`. Four are the 2px `--primary` ring (`CALENDAR_LIFTED`) of
 the copy a pointer drag draws of a block (`CALENDAR_COPY`), on its 10% tone wash over the copy's
