@@ -38,12 +38,12 @@
       "icon": { "deps": [], "files": 80, "fixed": 0, "lines": 2955, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 8,
+    "files": 9,
     "fixed": 0,
-    "lines": 6011,
-    "roles": 81,
+    "lines": 6831,
+    "roles": 84,
     "source": "brix",
-    "tests": 3
+    "tests": 4
   },
   "badge": {
     "composes": {},

@@ -12894,4 +12894,31 @@ row's `dayMarks` draw a 6px dot at the end of a day's foot strip, cased in `--ca
 3-3 A), said in the cell's words, its tooltip and the "+n" list (3-2 A, 4-3 A). The tab stops
 and the entry tooltip are unchanged (4-1 A, 4-2 A), a label draws its entries without a
 `block-press` listener (4-4 A), and a phone draws the shown day's mark beside the row's name
-(P-1 A). Every pairing it draws is an entry already, so no contract entry arrives.
+(P-1 A). Every pairing it draws is an entry already, so no contract entry arrives; the mark's
+dots and its list lines are named at those entries' sites.
+
+**Deviations of the shipped parts** (`AvailabilityGrid.vue` and `AvailabilityGrid.tsx`, their
+class files, and core's `availabilityGrid.ts`):
+
+- **The cell's words for label entries use the existing keys.** Without a `block-press`
+  listener the page has a day say "…: 08:00 Brake bleed, …, and 10 more". The shipped cell says
+  its words, then each entry's line in the entry tooltip's own wording ("Busy 08:00 to 09:00,
+  Brake bleed #1045."), every entry it draws and none of those behind "+n", whose button keeps
+  its own name. No label key arrives for this; a caller's own label leads its line.
+- **Several marks are joined with ". "**, in the cell's words, in the dot's tooltip and in a
+  phone row's name, which the page left open. These separators, the ", " of a phone row's name and
+  the "{name}, {label}:" that leads an entry's name are written in code, not in the catalogues, as
+  the grid's own row prefix and cell words already are.
+- **"cont." leads the entry's name**, as a caller's label does ("Bench 1, cont.: …"), so what the
+  entry prints is in its name (WCAG 2.5.3). A start printed on its own day is already in the name.
+- **Sizes are written in rem.** The page gives px; the grid writes the column, the row, each
+  place's top and the no-permission, loading and error widths as those px over 16 in rem, as the
+  rest of the grid is, so they keep step with the entries' `h-3.5` at any root size and a grid
+  without the new props draws exactly what it drew before. `dayWidth` is px at the 16px root.
+- **Without a language the 12-hour width waits for the mount.** With no `locale` and no provided
+  language, a server and the first client render draw 56px a column, and a 12-hour runtime widens
+  it to 72px once mounted, so the two renders agree.
+- **Escape on "+n" with its list open closes the list and keeps the focus on "+n"**, where the
+  list holds lines (no `block-press` listener) and so takes no focus of its own.
+- **Dutch "verv."** abbreviates the continuation as the other five languages do ("vervolg" would be
+  the only full word, and the longest).

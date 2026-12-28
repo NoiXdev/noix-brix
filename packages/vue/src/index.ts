@@ -577,6 +577,7 @@ export {
     type AvailabilityBlock,
     type AvailabilityBlockPress,
     type AvailabilityClosure,
+    type AvailabilityDayMark,
     type AvailabilityDraft,
     type AvailabilityRow,
     type AvailabilityRowScope,

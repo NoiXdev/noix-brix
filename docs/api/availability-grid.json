@@ -192,6 +192,33 @@
             "source": "brix"
           },
           {
+            "name": "dayLabel",
+            "type": "'start' | 'title' | ((block: AvailabilityBlock) => string)",
+            "required": false,
+            "default": "undefined",
+            "description": "With `scale=\"days\"`: what a day's entries print. `start` is the block's start time as the grid writes it (a block that began on an earlier day prints \"cont.\"), `title` its title or its kind's word, and a function the string it returns, which also leads the entry's name. A label draws the entries whether or not `onBlockPress` is given, and is printed only where the column is 42px or wider. Unset, entries print nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dayWidth",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "With `scale=\"days\"`: px a day column at the 16px root size, at least 36; unset, 36, and while `dayLabel` is set 56 where the grid's time is written on a 24-hour clock and 72 where it is a 12-hour one. The grid writes it in rem, so it grows with a reader's larger default text, and without a language given (`locale`, or a provided one) a server renders 56 and the 12-hour width follows once mounted.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dayEntries",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "With `scale=\"days\"`: the places a day has for entries and \"+n\", 2 to 6 (2 by default), rounded down; a value that is not finite gives 2. A row is 16px and 16px a place, so every row grows alike; a day with more blocks than places draws one less and \"+n\" in the last.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "onSlotPress",
             "type": "(slot: AvailabilitySlot) => void",
             "required": false,
@@ -265,6 +292,7 @@
       "AvailabilityBlock",
       "AvailabilityBlockPress",
       "AvailabilityClosure",
+      "AvailabilityDayMark",
       "AvailabilityDraft",
       "AvailabilityRow",
       "AvailabilityRowScope",
@@ -540,6 +568,33 @@
             "source": "brix"
           },
           {
+            "name": "dayLabel",
+            "type": "'start' | 'title' | ((block: AvailabilityBlock) => string)",
+            "required": false,
+            "default": null,
+            "description": "With `scale=\"days\"`: what a day's entries print. `start` is the block's start time as the grid writes it (a block that began on an earlier day prints \"cont.\"), `title` its title or its kind's word, and a function the string it returns, which also leads the entry's name. A label draws the entries whether or not `onBlockPress` is given, and is printed only where the column is 42px or wider. Unset, entries print nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dayWidth",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "With `scale=\"days\"`: px a day column at the 16px root size, at least 36; unset, 36, and while `dayLabel` is set 56 where the grid's time is written on a 24-hour clock and 72 where it is a 12-hour one. The grid writes it in rem, so it grows with a reader's larger default text, and without a language given (`locale`, or a provided one) a server renders 56 and the 12-hour width follows once mounted.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dayEntries",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "With `scale=\"days\"`: the places a day has for entries and \"+n\", 2 to 6 (2 by default), rounded down; a value that is not finite gives 2. A row is 16px and 16px a place, so every row grows alike; a day with more blocks than places draws one less and \"+n\" in the last.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "row",
             "type": "ReactNode | ((scope: { row: AvailabilityRow }) => ReactNode)",
             "required": false,
@@ -569,6 +624,7 @@
       "AvailabilityBlock",
       "AvailabilityBlockPress",
       "AvailabilityClosure",
+      "AvailabilityDayMark",
       "AvailabilityDraft",
       "AvailabilityRow",
       "AvailabilityRowScope",

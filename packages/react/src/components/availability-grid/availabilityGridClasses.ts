@@ -299,9 +299,17 @@ export const AVAILABILITY_HANDLE_DISABLED = 'cursor-not-allowed';
 export const AVAILABILITY_HANDLE_INVALID =
     'aria-invalid:inset-ring-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:focus-visible:ring-2 aria-invalid:focus-visible:ring-ring aria-invalid:focus-visible:ring-offset-2 aria-invalid:focus-visible:ring-offset-background dark:aria-invalid:focus-visible:ring-ring aria-invalid:data-dragging:ring-destructive/20 dark:aria-invalid:data-dragging:ring-destructive/40';
 
+/**
+ * The day columns' row height and column width, `--brix-availability-row` and
+ * `--brix-availability-day`, which the grid writes on itself in the day columns only (#264): a row
+ * is 16px and 16px a place (`dayEntries`, 48px at the default two), and a column 36px, or 56px or
+ * 72px while its entries print a label (`dayWidth`). Merged over `AVAILABILITY_ROW`'s `h-12`.
+ */
+export const AVAILABILITY_DAY_ROW = 'h-(--brix-availability-row)';
+
 /** A day column's head in the day columns: the short weekday over the day's number. */
 export const AVAILABILITY_DAY_HEAD =
-    'flex w-9 shrink-0 flex-col items-center justify-end gap-0.5 border-e border-border pb-1.5 last:border-e-0';
+    'flex w-(--brix-availability-day) shrink-0 flex-col items-center justify-end gap-0.5 border-e border-border pb-1.5 last:border-e-0';
 export const AVAILABILITY_DAY_HEAD_WEEKDAY = 'text-[10.5px] leading-3 text-muted-foreground';
 export const AVAILABILITY_DAY_HEAD_NUMBER =
     'text-[11.5px] leading-[14px] font-bold text-foreground tabular-nums';
@@ -312,34 +320,46 @@ export const AVAILABILITY_DAY_HEAD_NUMBER =
  * the fill and the hatch stand clear of the cell's edges.
  */
 export const AVAILABILITY_DAY_CELL =
-    'relative h-full w-9 shrink-0 border-e border-border outline-none last:border-e-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+    'relative h-full w-(--brix-availability-day) shrink-0 border-e border-border outline-none last:border-e-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
 /** A day cell that takes a press: the caller listens for one. */
 export const AVAILABILITY_DAY_CELL_PRESSABLE = 'cursor-pointer';
 
 /**
- * A day cell that draws its blocks as entries (`onBlockPress`): `isolate`, so a focused entry lifted
- * to layer 10 stays inside it, under the sticky name column.
+ * A day cell that draws its blocks as entries (`onBlockPress` or `dayLabel`): `isolate`, so a
+ * focused entry or "+n" lifted to layer 10 stays inside it, under the sticky name column.
  */
 export const AVAILABILITY_DAY_CELL_ENTRIES = 'isolate';
 
 /**
  * A block's entry in a day cell (stage 26, E-1 A): a 14px bar across the cell, 4px in, in the
- * block's own untitled look, stacked from the top in time order (`top-1`, then
- * `AVAILABILITY_DAY_ENTRY_SECOND`), the cell's last 14px left free to book. It takes the hours'
- * outset block ring (`AVAILABILITY_BLOCK_BUTTON`): 4px in is the room the ring and its gap ask
- * for, read against the card (4.09 at worst, noix light) or the `--muted` of a day with no working
- * hours (3.76). It is 28 by 14px, under the 24px target, as a short block in the hours is.
+ * block's own untitled look, stacked from the top in time order every 16px (its `top` is written
+ * on it: 4px, 20px, 36px…), the cell's last 14px left free to book. It takes the hours' outset
+ * block ring (`AVAILABILITY_BLOCK_BUTTON`): 4px in is the room the ring and its gap ask for, read
+ * against the card (4.09 at worst, noix light) or the `--muted` of a day with no working hours
+ * (3.76). It is 14px tall, under the 24px target, as a short block in the hours is, at the touch
+ * size too (#264, 1-5 A).
  */
-export const AVAILABILITY_DAY_ENTRY = 'absolute inset-x-1 top-1 h-3.5 rounded-[3px]';
-export const AVAILABILITY_DAY_ENTRY_SECOND = 'top-5';
+export const AVAILABILITY_DAY_ENTRY = 'absolute inset-x-1 h-3.5 rounded-[3px]';
 
 /**
- * "+n" in a crowded day's second place (E-2 A): `--primary-on-wash`, plain on the card (5.79 at
- * worst, noix light) or on `--muted` (5.32), underlined, with the outset ring of an entry.
+ * An entry that prints its label (`dayLabel`, #264, 1-1 A): the block's titled look in place of
+ * its untitled one (a state fill under its gated ink, the tentative hatch under `--foreground`,
+ * out of office under `--warning-foreground`, a colour or a pair on its plate), so every ink is a
+ * pairing the hours already gate. The label is cut with an ellipsis (1-4 A), its whole in the
+ * entry's name and tooltip.
+ */
+export const AVAILABILITY_DAY_ENTRY_LABELLED = 'flex items-center overflow-hidden';
+export const AVAILABILITY_DAY_ENTRY_LABEL =
+    'min-w-0 truncate px-[3px] text-[10.5px] leading-[14px] font-semibold tabular-nums';
+
+/**
+ * "+n" in a crowded day's last place (E-2 A, #264 2-2 A): `--primary-on-wash`, plain on the card
+ * (5.79 at worst, noix light) or on `--muted` (5.32), underlined, with the outset ring of an entry.
+ * Its `top` is written on it, as an entry's is.
  */
 export const AVAILABILITY_DAY_MORE =
-    'absolute inset-x-1 top-5 h-3.5 rounded-[3px] text-[10.5px] leading-[14px] font-semibold text-primary-on-wash underline underline-offset-2 tabular-nums cursor-pointer outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+    'absolute inset-x-1 h-3.5 rounded-[3px] text-[10.5px] leading-[14px] font-semibold text-primary-on-wash underline underline-offset-2 tabular-nums cursor-pointer outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 /**
  * A crowded day's list in its panel: the calendar view's "+n more" panel, restated (a family in the
@@ -354,6 +374,32 @@ export const AVAILABILITY_MORE_ROW =
 export const AVAILABILITY_MORE_DOT = 'size-[7px] shrink-0 rounded-full';
 export const AVAILABILITY_MORE_TIME = 'shrink-0 text-muted-foreground tabular-nums';
 export const AVAILABILITY_MORE_LABEL = 'min-w-0 flex-1 truncate';
+
+/**
+ * A row of a crowded day's list whose blocks are not buttons (no `onBlockPress`, #264 4-4 A): the
+ * row's line, with no hover fill and no ring, because nothing in it can be pressed.
+ */
+export const AVAILABILITY_MORE_LINE =
+    'relative my-px flex w-full min-w-0 items-center gap-[5px] px-1.5 text-[11.5px] leading-[18px] whitespace-nowrap text-foreground';
+
+/**
+ * A marked day's labels under its list's heading (#264, 4-3 A): `--muted-foreground` on
+ * `--popover` (5.51 at worst, kingfisher light), each after its tone's 6px dot, which is the status
+ * dot's state fill against `--popover`.
+ */
+export const AVAILABILITY_MORE_MARK =
+    'mx-1.5 mb-1.5 flex items-center gap-1.5 text-[11.5px] leading-4 text-muted-foreground';
+export const AVAILABILITY_MARK_DOT = 'size-1.5 shrink-0 rounded-full';
+
+/**
+ * A day's mark (`AvailabilityRow.dayMarks`, #264, 3-1 A): a 6px dot in its tone's state fill in the
+ * foot strip's end corner, inside a 1.5px `--card` casing (3-3 A), so it is read against the card
+ * on every ground it lands on (the card, a day with no working hours, a closure's hatch, the share
+ * bar). A 14px hit area round it takes the pointer for its tooltip; it is no stop, and a press on
+ * it is a press on the day.
+ */
+export const AVAILABILITY_DAY_MARK =
+    'absolute end-1 bottom-1 size-1.5 rounded-full ring-[1.5px] ring-card before:absolute before:-inset-1';
 
 /** A day with no working hours: the off-hours ground. */
 export const AVAILABILITY_DAY_CELL_OFF = 'bg-muted';
@@ -395,6 +441,12 @@ export const AVAILABILITY_COMPACT_NAME = 'flex min-w-0 items-center gap-2 text-[
 export const AVAILABILITY_COMPACT_NAME_TEXT =
     'truncate rounded-sm font-semibold text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 export const AVAILABILITY_COMPACT_SECONDARY = 'truncate text-muted-foreground';
+
+/**
+ * The shown day's mark on a phone (#264, P-1 A): the day's dot after the row's name, in its tone's
+ * state fill against the card (the status dot's entries), with its labels in the row's name.
+ */
+export const AVAILABILITY_COMPACT_MARK = 'size-1.5 shrink-0 rounded-full';
 
 /** The phone's bar: the row's timeline fitted to the width. */
 export const AVAILABILITY_BAR =

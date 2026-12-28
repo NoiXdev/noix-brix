@@ -245,6 +245,7 @@ export type {
     AvailabilityBlock,
     AvailabilityBlockPress,
     AvailabilityClosure,
+    AvailabilityDayMark,
     AvailabilityDraft,
     AvailabilityRow,
     AvailabilityRowScope,

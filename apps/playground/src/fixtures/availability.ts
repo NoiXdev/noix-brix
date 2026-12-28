@@ -27,6 +27,11 @@ export interface AvailabilityFixtureRow {
     }[];
     workingHours?: { start: string; end: string }[];
     closures?: { start: string; end: string; label?: string }[];
+    dayMarks?: {
+        day: string;
+        label: string;
+        tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+    }[];
 }
 
 export const availabilityRows: AvailabilityFixtureRow[] = [
@@ -190,3 +195,34 @@ export const availabilityMonthRows: AvailabilityFixtureRow[] = [
         ],
     },
 ];
+
+/**
+ * The benches again, for labels and marks: a frame respray that runs over two days, a crowded
+ * 15th, a parts delivery and an inspection due.
+ */
+export const availabilityMonthMarkedRows: AvailabilityFixtureRow[] = availabilityMonthRows.map(
+    (row) =>
+        row.id === 'bench-1'
+            ? {
+                  ...row,
+                  blocks: [
+                      ...(row.blocks ?? []),
+                      {
+                          start: at('16:00', '2026-12-08'),
+                          end: at('12:00', '2026-12-09'),
+                          title: 'Frame respray #1058',
+                      },
+                      {
+                          start: at('16:00', '2026-12-15'),
+                          end: at('17:30', '2026-12-15'),
+                          kind: 'tentative',
+                          title: 'Test ride',
+                      },
+                  ],
+                  dayMarks: [
+                      { day: '2026-12-15', label: 'Parts delivery', tone: 'info' },
+                      { day: '2026-12-17', label: 'Inspection due', tone: 'danger' },
+                  ],
+              }
+            : { ...row, dayMarks: [{ day: '2026-12-11', label: 'Stocktaking prep' }] },
+);

@@ -2441,6 +2441,10 @@ export interface UiLabels {
     availabilityGridMoreName: string;
     /** The heading of a crowded day's list; takes `{name}`, the row's, and `{day}`. */
     availabilityGridDayList: string;
+    /** A day entry's printed start where its block began on an earlier day. */
+    availabilityGridDayContinued: string;
+    /** A day's words with its marks; takes `{words}`, the day's own, and `{marks}`, its labels. */
+    availabilityGridDayMarked: string;
     /** A conversation row's preview before the last message's text; takes `{author}`. */
     chatListAuthor: string;
     /** A conversation row's preview before the reader's own last message. */

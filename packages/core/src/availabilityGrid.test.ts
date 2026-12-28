@@ -5,6 +5,11 @@ import {
     availabilityConflicts,
     availabilityDayAt,
     availabilityDayBlocks,
+    availabilityDayEntryCap,
+    availabilityDayLabelFits,
+    availabilityDayMarks,
+    availabilityDayWidth,
+    availabilityTwelveHour,
     availabilityDayColumns,
     availabilityDays,
     availabilitySlot,
@@ -1121,6 +1126,109 @@ describe('availabilityDayBlocks', () => {
         expect(
             availabilityDayBlocks({ ...row, access: 'no-permission' }, [DAY], [7, 19], ZONE),
         ).toEqual([{ day: DAY, all: [], entries: [], more: 0 }]);
+    });
+
+    // Twelve blocks on one day, an hour apart from 07:00.
+    const busy: AvailabilityRowLike = {
+        id: 'bench-1',
+        blocks: Array.from({ length: 12 }, (_, hour) => ({
+            start: at(`${String(7 + hour).padStart(2, '0')}:00`),
+            end: at(`${String(7 + hour).padStart(2, '0')}:30`),
+        })),
+    };
+    const day = (cap: number | undefined, count = 12) =>
+        availabilityDayBlocks(
+            { ...busy, blocks: busy.blocks!.slice(0, count) },
+            [DAY],
+            [7, 19],
+            ZONE,
+            cap,
+        )[0]!;
+
+    it('takes a cap of places, and a day over it draws one less and leaves the rest to "+n"', () => {
+        for (const cap of [2, 3, 4, 5, 6]) {
+            const over = day(cap);
+            expect(over.entries).toEqual(Array.from({ length: cap - 1 }, (_, index) => index));
+            expect(over.more).toBe(12 - (cap - 1));
+            expect(over.entries.length + over.more).toBe(over.all.length);
+            // A day with as many blocks as places draws them all and no "+n".
+            expect(day(cap, cap)).toMatchObject({ more: 0 });
+            expect(day(cap, cap).entries).toHaveLength(cap);
+        }
+        expect(day(3)).toMatchObject({ entries: [0, 1], more: 10 });
+    });
+
+    it('holds the cap to a whole number from 2 to 6, and 2 where none can be read', () => {
+        expect(day(undefined)).toEqual(day(2));
+        expect(day(1)).toEqual(day(2));
+        expect(day(9)).toEqual(day(6));
+        expect(day(3.7)).toEqual(day(3));
+        expect(day(Number.NaN)).toEqual(day(2));
+        expect(availabilityDayEntryCap(undefined)).toBe(2);
+        expect(availabilityDayEntryCap(Number.POSITIVE_INFINITY)).toBe(2);
+        expect(availabilityDayEntryCap(0)).toBe(2);
+        expect(availabilityDayEntryCap(4)).toBe(4);
+        expect(availabilityDayEntryCap(40)).toBe(6);
+    });
+});
+
+describe('availabilityDayWidth', () => {
+    it('is 36 without a label, and with one 56 on a 24-hour clock and 72 on a 12-hour one', () => {
+        expect(availabilityDayWidth(undefined, false, true)).toBe(36);
+        expect(availabilityDayWidth(undefined, true, false)).toBe(56);
+        expect(availabilityDayWidth(undefined, true, true)).toBe(72);
+    });
+
+    it("takes a caller's width, held to 36 or more", () => {
+        expect(availabilityDayWidth(48, false, false)).toBe(48);
+        expect(availabilityDayWidth(20, true, true)).toBe(36);
+        expect(availabilityDayWidth(Number.NaN, true, false)).toBe(56);
+    });
+
+    it('prints a label from 28px of room, the column less 14px', () => {
+        expect(availabilityDayLabelFits(36)).toBe(false);
+        expect(availabilityDayLabelFits(41)).toBe(false);
+        expect(availabilityDayLabelFits(42)).toBe(true);
+        expect(availabilityDayLabelFits(56)).toBe(true);
+    });
+
+    it("reads the clock the grid's time is written on", () => {
+        expect(availabilityTwelveHour('en-US')).toBe(true);
+        expect(availabilityTwelveHour('de-DE')).toBe(false);
+        expect(availabilityTwelveHour('en-GB')).toBe(false);
+        expect(availabilityTwelveHour('not a language')).toBe(false);
+    });
+});
+
+describe('availabilityDayMarks', () => {
+    const marks = [
+        { day: DAY, label: 'Floor resurfacing by the east wall' },
+        { day: DAY, label: 'Stand moved', tone: 'warning' as const },
+        { day: '2026-12-11', label: 'Inventory count', tone: 'success' as const },
+        { day: DAY, label: '  ' },
+    ];
+
+    it("lists a day's marks in the order given and draws the most urgent tone", () => {
+        expect(availabilityDayMarks(marks, DAY)).toEqual({
+            marks: [marks[0], marks[1]],
+            tone: 'warning',
+        });
+        expect(availabilityDayMarks(marks, '2026-12-11')?.tone).toBe('success');
+        expect(
+            availabilityDayMarks(
+                [...marks, { day: DAY, label: 'Lift out of order', tone: 'danger' as const }],
+                DAY,
+            )?.tone,
+        ).toBe('danger');
+    });
+
+    it('reads a mark with no tone, or one it does not know, as info, and a bare day as none', () => {
+        expect(availabilityDayMarks(marks.slice(0, 1), DAY)?.tone).toBe('info');
+        expect(
+            availabilityDayMarks([{ day: DAY, label: 'Note', tone: 'teal' as never }], DAY)?.tone,
+        ).toBe('info');
+        expect(availabilityDayMarks(marks, '2026-12-12')).toBeNull();
+        expect(availabilityDayMarks(undefined, DAY)).toBeNull();
     });
 });
 

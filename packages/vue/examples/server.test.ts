@@ -104,6 +104,9 @@ describe('variants on a server', () => {
         expect(VARIANTS.map(({ name }) => name)).toEqual([
             "an AvailabilityGrid's day columns with block-press",
             "an AvailabilityGrid's phone bars with block-press",
+            "an AvailabilityGrid's labelled day columns on a 12-hour clock",
+            "an AvailabilityGrid's labelled day columns without a language",
+            "an AvailabilityGrid's labelled day columns without block-press",
         ]);
     });
 });

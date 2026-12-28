@@ -106,6 +106,8 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
         "A crowded day's counter is only a plus sign and its count in both languages.",
     availabilityGridDayList:
         "A day list's name is only a person's name and the day, joined by a comma.",
+    availabilityGridDayMarked:
+        "A marked day's words are the day's own words, a full stop and the marks' labels.",
     numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in German as in English.',
     calendarViewMoved: "A carried event's step is only its day and time, a comma between them.",
     chatListAuthor:
@@ -198,6 +200,8 @@ const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
         "A crowded day's counter is only a plus sign and its count in both languages.",
     availabilityGridDayList:
         "A day list's name is only a person's name and the day, joined by a comma.",
+    availabilityGridDayMarked:
+        "A marked day's words are the day's own words, a full stop and the marks' labels.",
     numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in Polish as in English.',
 };
 
@@ -286,6 +290,8 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
         "A crowded day's counter is only a plus sign and its count in both languages.",
     availabilityGridDayList:
         "A day list's name is only a person's name and the day, joined by a comma.",
+    availabilityGridDayMarked:
+        "A marked day's words are the day's own words, a full stop and the marks' labels.",
     numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in French as in English.',
     locationFieldLatitude: 'The field "Latitude" is the same word in French and English.',
     locationFieldLongitude: 'The field "Longitude" is the same word in French and English.',
@@ -383,6 +389,8 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
         "A crowded day's counter is only a plus sign and its count in both languages.",
     availabilityGridDayList:
         "A day list's name is only a person's name and the day, joined by a comma.",
+    availabilityGridDayMarked:
+        "A marked day's words are the day's own words, a full stop and the marks' labels.",
     frameListDetailDetails: 'The pane\'s name "Details" is the same word in Dutch and English.',
     treeNavLoadFailedReason:
         "A failed tree folder said with the caller's words is the name, a colon and the words.",
@@ -404,6 +412,8 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
  * above: a reason each, because this is where an untranslated key would hide.
  */
 const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
+    availabilityGridDayContinued:
+        'A continued entry is written "cont." in Romanian too, short for "continuare".',
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
     timelineRowsWindowDays:
         "A row's window over two days is each day and time and an en dash, in every language.",
@@ -491,6 +501,8 @@ const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
         "A crowded day's counter is only a plus sign and its count in both languages.",
     availabilityGridDayList:
         "A day list's name is only a person's name and the day, joined by a comma.",
+    availabilityGridDayMarked:
+        "A marked day's words are the day's own words, a full stop and the marks' labels.",
     treeNavLoadFailedReason:
         "A failed tree folder said with the caller's words is the name, a colon and the words.",
     numericKeypadSubmit: 'A number pad\'s confirm key reads "OK" in Romanian as in English.',

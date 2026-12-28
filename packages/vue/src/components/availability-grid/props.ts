@@ -1,6 +1,11 @@
 // The props types of the family's components, apart from the components so that a module
 // that names one never names a `.vue` file for a type.
-import type { AvailabilityBlockPress, AvailabilityRow, AvailabilitySuggestion } from './types';
+import type {
+    AvailabilityBlock,
+    AvailabilityBlockPress,
+    AvailabilityRow,
+    AvailabilitySuggestion,
+} from './types';
 import type { AvailabilitySlot, BreakpointName } from '@noix-dev/brix-core';
 
 export interface AvailabilityGridProps {
@@ -49,6 +54,28 @@ export interface AvailabilityGridProps {
     scale?: 'hours' | 'days';
     /** With `scale="days"`: the month `date` falls in, or this many days from `date` (1 to 62). */
     dayColumns?: 'month' | number;
+    /**
+     * With `scale="days"`: what a day's entries print. `start` is the block's start time as the
+     * grid writes it (a block that began on an earlier day prints "cont."), `title` its title or
+     * its kind's word, and a function the string it returns, which also leads the entry's name. A
+     * label draws the entries whether or not `onBlockPress` is given, and is printed only where
+     * the column is 42px or wider. Unset, entries print nothing.
+     */
+    dayLabel?: 'start' | 'title' | ((block: AvailabilityBlock) => string);
+    /**
+     * With `scale="days"`: px a day column at the 16px root size, at least 36; unset, 36, and while
+     * `dayLabel` is set 56 where the grid's time is written on a 24-hour clock and 72 where it is a
+     * 12-hour one. The grid writes it in rem, so it grows with a reader's larger default text, and
+     * without a language given (`locale`, or a provided one) a server renders 56 and the 12-hour
+     * width follows once mounted.
+     */
+    dayWidth?: number;
+    /**
+     * With `scale="days"`: the places a day has for entries and "+n", 2 to 6 (2 by default),
+     * rounded down; a value that is not finite gives 2. A row is 16px and 16px a place, so every
+     * row grows alike; a day with more blocks than places draws one less and "+n" in the last.
+     */
+    dayEntries?: number;
     /**
      * A press on a row's empty time, or on a day (written `@slot-press`): the row, the instant
      * (on the snap grid, or the day's first free working instant) and its day. Giving it turns

@@ -62,5 +62,7 @@
   "availabilityGridNextDays": "Volgende dagen: {count}",
   "availabilityGridMore": "+{count}",
   "availabilityGridMoreName": "Nog {count} op {day}",
-  "availabilityGridDayList": "{name}, {day}"
+  "availabilityGridDayList": "{name}, {day}",
+  "availabilityGridDayContinued": "verv.",
+  "availabilityGridDayMarked": "{words}. {marks}"
 }

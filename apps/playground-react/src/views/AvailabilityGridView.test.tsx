@@ -35,6 +35,7 @@ describe('the availability grid page', () => {
             'Without its toolbar',
             'Benches, a closed morning and an overlap',
             'A month in day columns',
+            'A month with labels and marks',
             'On a phone',
             'Rows that show no blocks',
             'Read-only, disabled and invalid',
@@ -44,7 +45,7 @@ describe('the availability grid page', () => {
         ]) {
             expect(text).toContain(title);
         }
-        expect(container.querySelectorAll('[data-slot="availability-grid"]')).toHaveLength(13);
+        expect(container.querySelectorAll('[data-slot="availability-grid"]')).toHaveLength(14);
     });
 
     it('prints the summary and moves the range to the suggestion', async () => {
@@ -111,6 +112,16 @@ describe('the availability grid page', () => {
         expect(container.textContent).toContain(
             'Opened: Bench 1, 2026-12-10T10:00:00+01:00 to 2026-12-10T11:00:00+01:00',
         );
+        const labelled = within(container, '[data-testid="availability-grid-month-labelled"]');
+        const marked = [...labelled.querySelectorAll<HTMLElement>('[role="gridcell"]')];
+        // The respray's second day prints cont.; the 15th fits its four bookings in four places.
+        expect(marked[8]!.textContent).toContain('cont.');
+        expect(
+            marked[14]!.querySelectorAll('[data-slot="availability-grid-day-entry"]'),
+        ).toHaveLength(4);
+        expect(
+            marked[16]!.querySelector('[data-slot="availability-grid-day-mark"]'),
+        ).not.toBeNull();
         const phone = within(container, '[data-testid="availability-grid-phone"]');
         const bars = [
             ...phone.querySelectorAll<HTMLElement>('[data-slot="availability-grid-block"]'),

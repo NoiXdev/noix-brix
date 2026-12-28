@@ -16,6 +16,7 @@ import {
     availabilityBenchRows,
     availabilityDay,
     availabilityDraft,
+    availabilityMonthMarkedRows,
     availabilityMonthRows,
     availabilityNow,
     availabilityRows,
@@ -39,6 +40,8 @@ const created = ref('none yet');
 const monthDate = ref(availabilityDay);
 const monthCreated = ref('none yet');
 const monthOpened = ref('none yet');
+const labelledDate = ref(availabilityDay);
+const labelledOpened = ref('none yet');
 const phoneOpened = ref('none yet');
 const plainDate = ref(availabilityDay);
 /** The page's own period control: five days back or on, as the grid would step them. */
@@ -186,6 +189,30 @@ const opened = (press: AvailabilityBlockPress) =>
                 />
                 <p class="text-muted-foreground mt-2 text-sm">Created: {{ monthCreated }}</p>
                 <p class="text-muted-foreground mt-1 text-sm">Opened: {{ monthOpened }}</p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A month with labels and marks"
+                note="Each entry prints its start, and the second day of the frame respray prints
+                      cont.; the columns widen to 56px for it. Four places a day: the 15th, with
+                      four bookings, draws them all. A day with a mark draws a dot in its foot
+                      corner, in the most urgent tone, and its tooltip and +n list name it."
+            >
+                <AvailabilityGrid
+                    v-model:date="labelledDate"
+                    :rows="availabilityMonthMarkedRows"
+                    :now="availabilityNow"
+                    :time-zone="availabilityZone"
+                    :hours="[8, 18]"
+                    scale="days"
+                    day-label="start"
+                    :day-entries="4"
+                    locale="en-GB"
+                    layout="full"
+                    data-testid="availability-grid-month-labelled"
+                    @block-press="labelledOpened = opened($event)"
+                />
+                <p class="text-muted-foreground mt-1 text-sm">Opened: {{ labelledOpened }}</p>
             </DemoBlock>
 
             <DemoBlock

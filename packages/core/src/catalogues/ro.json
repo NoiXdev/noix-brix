@@ -1165,6 +1165,8 @@
   "availabilityGridMore": "+{count}",
   "availabilityGridMoreName": "Încă {count}, {day}",
   "availabilityGridDayList": "{name}, {day}",
+  "availabilityGridDayContinued": "cont.",
+  "availabilityGridDayMarked": "{words}. {marks}",
   "chatListAuthor": "{author}: ",
   "chatListYou": "Dvs.: ",
   "chatListUnread": "Necitite: {count}",

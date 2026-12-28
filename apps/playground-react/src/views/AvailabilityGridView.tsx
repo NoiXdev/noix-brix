@@ -15,6 +15,7 @@ import {
     availabilityBenchRows,
     availabilityDay,
     availabilityDraft,
+    availabilityMonthMarkedRows,
     availabilityMonthRows,
     availabilityNow,
     availabilityRows,
@@ -47,6 +48,8 @@ export function AvailabilityGridView() {
     const [draft, setDraft] = useState<AvailabilityDraft | null>({ ...availabilityDraft });
     const [used, setUsed] = useState('none yet');
     const [weekDate, setWeekDate] = useState(availabilityDay);
+    const [labelledDate, setLabelledDate] = useState(availabilityDay);
+    const [labelledOpened, setLabelledOpened] = useState('none yet');
     const [weekDraft, setWeekDraft] = useState<AvailabilityDraft | null>({ ...availabilityDraft });
     const [phoneDraft, setPhoneDraft] = useState<AvailabilityDraft | null>({
         ...availabilityDraft,
@@ -197,6 +200,29 @@ export function AvailabilityGridView() {
                             Created: {monthCreated}
                         </p>
                         <p className="text-muted-foreground mt-1 text-sm">Opened: {monthOpened}</p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A month with labels and marks"
+                        note="Each entry prints its start, and the second day of the frame respray prints
+                      cont.; the columns widen to 56px for it. Four places a day: the 15th, with
+                      four bookings, draws them all. A day with a mark draws a dot in its foot
+                      corner, in the most urgent tone, and its tooltip and +n list name it."
+                    >
+                        <AvailabilityGrid
+                            {...shared}
+                            date={labelledDate}
+                            onDateChange={setLabelledDate}
+                            rows={availabilityMonthMarkedRows}
+                            hours={[8, 18]}
+                            scale="days"
+                            dayLabel="start"
+                            dayEntries={4}
+                            data-testid="availability-grid-month-labelled"
+                            onBlockPress={(press) => setLabelledOpened(opened(press))}
+                        />
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            Opened: {labelledOpened}
+                        </p>
                     </DemoBlock>
                     <DemoBlock
                         title="On a phone"

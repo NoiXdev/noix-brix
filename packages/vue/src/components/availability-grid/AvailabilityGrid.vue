@@ -8,6 +8,11 @@ import {
     availabilityDayAt,
     availabilityDayBlocks,
     availabilityDayColumns,
+    availabilityDayEntryCap,
+    availabilityDayLabelFits,
+    availabilityDayMarks,
+    availabilityDayMarkTone,
+    availabilityDayWidth,
     availabilityDays,
     availabilityDrag,
     availabilityHourMarks,
@@ -23,6 +28,7 @@ import {
     availabilitySnap,
     availabilitySummary,
     availabilityTapBlock,
+    availabilityTwelveHour,
     availabilityZoneName,
     availabilityZoneShortName,
     addDays,
@@ -41,6 +47,7 @@ import {
     type AvailabilityAxisRange,
     type AvailabilityCellKey,
     type AvailabilityDayBlocks,
+    type AvailabilityDayMarkTone,
     type AvailabilityConflict,
     type AvailabilityDayState,
     type AvailabilityEntry,
@@ -71,6 +78,7 @@ import { PopoverPanel } from '../popover-panel';
 import { Avatar } from '../presence';
 import { RecordAvatar } from '../record-avatar';
 import { Tooltip } from '../tooltip';
+import { stateToneDotClasses } from '../badge';
 import {
     AVAILABILITY_AXIS,
     AVAILABILITY_AXIS_BAND,
@@ -92,6 +100,7 @@ import {
     AVAILABILITY_BOX,
     AVAILABILITY_CELL,
     AVAILABILITY_CLOSURE,
+    AVAILABILITY_COMPACT_MARK,
     AVAILABILITY_COMPACT_NAME,
     AVAILABILITY_COMPACT_NAME_TEXT,
     AVAILABILITY_COMPACT_ROW,
@@ -108,13 +117,16 @@ import {
     AVAILABILITY_DAY_CLOSED,
     AVAILABILITY_DAY_CLOSED_PART,
     AVAILABILITY_DAY_ENTRY,
-    AVAILABILITY_DAY_ENTRY_SECOND,
+    AVAILABILITY_DAY_ENTRY_LABEL,
+    AVAILABILITY_DAY_ENTRY_LABELLED,
     AVAILABILITY_DAY_FILL,
     AVAILABILITY_DAY_HEAD,
     AVAILABILITY_DAY_HEAD_NUMBER,
     AVAILABILITY_DAY_HEAD_WEEKDAY,
     AVAILABILITY_DAY_LABEL,
+    AVAILABILITY_DAY_MARK,
     AVAILABILITY_DAY_MORE,
+    AVAILABILITY_DAY_ROW,
     AVAILABILITY_DAY_RULE,
     AVAILABILITY_DRAFT,
     AVAILABILITY_DRAFT_DISABLED,
@@ -135,10 +147,13 @@ import {
     AVAILABILITY_LAYER,
     AVAILABILITY_LOADING,
     AVAILABILITY_LOCK,
+    AVAILABILITY_MARK_DOT,
     AVAILABILITY_MORE_DOT,
     AVAILABILITY_MORE_HEADING,
     AVAILABILITY_MORE_LABEL,
+    AVAILABILITY_MORE_LINE,
     AVAILABILITY_MORE_LIST,
+    AVAILABILITY_MORE_MARK,
     AVAILABILITY_MORE_PANEL,
     AVAILABILITY_MORE_ROW,
     AVAILABILITY_MORE_TIME,
@@ -264,11 +279,26 @@ declare const process: { env: { NODE_ENV?: string } };
  * every slop is the tap on empty time.
  *
  * In the day columns a day draws its blocks as untitled 14px entries in their tones, in place of
- * the share bar, stacked from the top in time order with the cell's foot left free to book; a day
- * with three or more draws its first and "+n", which opens the day's list in a panel. The day
- * cells stay the one roving stop: Tab from the active day walks its entries and "+n", then leaves,
- * and Escape on one returns to its day. An entry or a row of the list calls `onBlockPress` only;
- * the rest of the cell calls `onSlotPress`.
+ * the share bar, stacked from the top in time order with the cell's foot left free to book. A day
+ * has `dayEntries` places (2 to 6, 2 by default, 16px each, every row alike); a day with more
+ * blocks than places draws one less and "+n" in the last, which opens the day's list in a panel.
+ * The day cells stay the one roving stop: Tab from the active day walks its entries and "+n", then
+ * leaves, and Escape on one returns to its day. An entry or a row of the list calls `onBlockPress`
+ * only; the rest of the cell calls `onSlotPress`.
+ *
+ * LABELS (`dayLabel`): an entry prints its start, "cont." on a day after the one it began on, its
+ * title, or a caller's string, in its titled look, truncated, where the column leaves 28px of room
+ * (42px or wider); the whole text stays in its name and its tooltip, and a caller's string, or
+ * "cont.", leads the name. A label draws the entries without `onBlockPress` too: they are then hidden lines, the
+ * cell says their words after its own, "+n" stays a button, and the list's rows are lines. A
+ * column is `dayWidth` px, at least 36; unset, 36, and with a label 56 on a 24-hour clock and 72
+ * on a 12-hour one, read from the language as the times are (without a language, from the
+ * runtime once mounted). The day columns' sizes are written in rem, the px over 16.
+ *
+ * MARKS (`row.dayMarks`): a day with marks draws one 6px dot in the foot's end corner, in the most
+ * urgent of their tones; its tooltip shows the labels on hover, it is no tab stop, the cell says
+ * them after its words, and the day's list puts them under its heading. On a phone the shown
+ * day's dot follows the row's name, which says them.
  *
  * CLOSURES (`row.closures`) are hatched bands under a row's blocks: a closed morning, a closed day.
  * They carry no words; the label is in the band's tooltip and the row's cell. A press on a closure
@@ -315,6 +345,9 @@ const props = withDefaults(
         titleAs: 'h2',
         scale: 'hours',
         dayColumns: 'month',
+        dayLabel: undefined,
+        dayWidth: undefined,
+        dayEntries: undefined,
     },
 );
 
@@ -416,6 +449,41 @@ const box = (from: number, to: number) => ({
 const dayScale = computed(() => props.scale === 'days' && !compact.value);
 const columns = computed(() => availabilityDayColumns(date.value, props.dayColumns));
 const byMonth = computed(() => props.dayColumns === 'month' || !Number.isFinite(props.dayColumns));
+/** The places a day has for entries and "+n" (`dayEntries`). */
+const dayCap = computed(() => availabilityDayEntryCap(props.dayEntries));
+/**
+ * A day column's px: `dayWidth`, else 36, or with a label 56 or 72 by the clock the grid's time is
+ * written on. Where no language is given (`locale`, or a provided one), the runtime's clock is read
+ * only once mounted, so a server and the first client render agree on 56.
+ */
+const dayWidthPx = computed(() =>
+    availabilityDayWidth(
+        props.dayWidth,
+        props.dayLabel !== undefined,
+        Boolean(props.locale || pageLanguage.value || mounted.value) &&
+            availabilityTwelveHour(locale.value),
+    ),
+);
+/** Whether a day's entries print their label: one is asked for and the column has its room. */
+const dayPrints = computed(
+    () => props.dayLabel !== undefined && availabilityDayLabelFits(dayWidthPx.value),
+);
+/**
+ * A size of the day columns in rem: their px at the 16px root, as the rest of the grid is written,
+ * so a reader's larger default text grows the columns, rows and places alike.
+ */
+function rem(px: number): string {
+    return `${px / 16}rem`;
+}
+/** The day columns' row height and column width, written on the grid. */
+const dayGridStyle = computed(() =>
+    dayScale.value
+        ? {
+              '--brix-availability-day': rem(dayWidthPx.value),
+              '--brix-availability-row': rem(16 + 16 * dayCap.value),
+          }
+        : undefined,
+);
 
 const title = computed(() => {
     if (dayScale.value && byMonth.value) return text.value.title('month', date.value, 1);
@@ -949,16 +1017,26 @@ function untitledLook(block: AvailabilityBlock): { look: string; style: Record<s
     };
 }
 
-function drawnBlocks(row: AvailabilityRow): DrawnBlock[] {
-    const drawn = (row.blocks ?? []).flatMap((block, index) => {
-        const tone = blockTone(block.tone);
-        const kind = block.kind ?? 'busy';
-        const look =
+/** A block's look where its title or label is written on it, and its tone's style. */
+function titledLook(block: AvailabilityBlock): { look: string; style: Record<string, string> } {
+    const tone = blockTone(block.tone);
+    const kind = block.kind ?? 'busy';
+    return {
+        look:
             kind === 'out-of-office'
                 ? AVAILABILITY_OUT_OF_OFFICE
                 : kind === 'tentative'
                   ? AVAILABILITY_BLOCK_TENTATIVE
-                  : tone.plate;
+                  : tone.plate,
+        style: tone.style,
+    };
+}
+
+function drawnBlocks(row: AvailabilityRow): DrawnBlock[] {
+    const drawn = (row.blocks ?? []).flatMap((block, index) => {
+        const tone = blockTone(block.tone);
+        const kind = block.kind ?? 'busy';
+        const look = titledLook(block).look;
         const tip = formatLabel(labels.value.availabilityGridSpan, {
             what: blockText(block),
             start: time(block.start),
@@ -1119,8 +1197,15 @@ function facePresence(row: AvailabilityRow) {
 
 /** Whether blocks are buttons: a listener is given, on the hours and on a phone's bars. */
 const blocksPressable = computed(() => listensForBlocks.value && !dayScale.value);
-/** Whether a day draws its blocks as entries: a listener is given, in the day columns. */
+/** Whether a day's entries are buttons: a listener is given, in the day columns. */
 const entriesPressable = computed(() => listensForBlocks.value && dayScale.value);
+/**
+ * Whether a day draws its blocks as entries, in place of the share bar: a listener is given, or a
+ * label is asked for (#264, 4-4 A), which without a listener draws them as lines of the cell.
+ */
+const drawsEntries = computed(
+    () => dayScale.value && (listensForBlocks.value || props.dayLabel !== undefined),
+);
 
 /** Every drawn block's piece, in the rows' order, as the focus moves through them. */
 const focusBlocks = computed<TimelineFocusBlock[]>(() =>
@@ -1241,6 +1326,15 @@ interface DayCell {
     day: string;
     /** The day's blocks, while a day draws them as entries. */
     blocks: AvailabilityDayBlocks | null;
+    /** The entries it draws, and every block of its list. */
+    entries: DayEntry[];
+    listed: DayEntry[];
+    /** The day's marks and the tone of its one dot; `null` where it has none. */
+    marks: {
+        labels: { label: string; tone: AvailabilityDayMarkTone }[];
+        tone: AvailabilityDayMarkTone;
+        words: string;
+    } | null;
     state: AvailabilityDayState | 'hidden';
     busyShare: number;
     closedShare: number;
@@ -1287,8 +1381,8 @@ function dayWords(state: AvailabilityDayState, taken: number, window: number, cl
 function dayCells(row: AvailabilityRow): DayCell[] {
     const access = row.access ?? 'shown';
     const days = availabilityDays(row, columns.value, props.hours, zone.value);
-    const blocks = entriesPressable.value
-        ? availabilityDayBlocks(row, columns.value, props.hours, zone.value)
+    const blocks = drawsEntries.value
+        ? availabilityDayBlocks(row, columns.value, props.hours, zone.value, dayCap.value)
         : [];
     return columns.value.map((day, index) => {
         const read = days[index];
@@ -1297,6 +1391,9 @@ function dayCells(row: AvailabilityRow): DayCell[] {
             return {
                 day,
                 blocks: null,
+                entries: [],
+                listed: [],
+                marks: null,
                 state: 'hidden',
                 busyShare: 0,
                 closedShare: 0,
@@ -1304,16 +1401,35 @@ function dayCells(row: AvailabilityRow): DayCell[] {
                 start: null,
             };
         }
+        const on = blocks[index] ?? null;
+        const entries = on
+            ? on.entries.map((block, place) => dayEntry(row, block, day, place))
+            : [];
+        const marks = dayMarksOf(row, day);
+        const span = dayWords(read.state, read.taken, read.window, read.closures);
+        const words = formatLabel(labels.value.availabilityGridOnDay, {
+            day: name,
+            span: marks
+                ? formatLabel(labels.value.availabilityGridDayMarked, {
+                      words: span,
+                      marks: marks.words,
+                  })
+                : span,
+        });
         return {
             day,
-            blocks: blocks[index] ?? null,
+            blocks: on,
+            entries,
+            listed: on ? on.all.map((block) => dayEntry(row, block, day, 0)) : [],
+            marks,
             state: read.state,
             busyShare: read.busyShare,
             closedShare: read.closedShare,
-            words: formatLabel(labels.value.availabilityGridOnDay, {
-                day: name,
-                span: dayWords(read.state, read.taken, read.window, read.closures),
-            }),
+            // Entries that are not buttons are lines of the cell: their words join its own.
+            words:
+                entriesPressable.value || entries.length === 0
+                    ? words
+                    : [words, ...entries.map((entry) => entry.line)].join('. ') + '.',
             start: read.firstFree,
         };
     });
@@ -1391,25 +1507,94 @@ function onDayKey(event: KeyboardEvent): void {
     );
 }
 
-/** A day's entry as drawn: its untitled look, its words and its place in the cell. */
-function dayEntry(row: AvailabilityRow, index: number, day: string) {
+/** A day's entry as drawn. */
+interface DayEntry {
+    index: number;
+    kind: string;
+    /** Its untitled look, or its titled one while it prints a label. */
+    look: string;
+    /** Its untitled look, for its dot in the day's list. */
+    dot: string;
+    style: Record<string, string>;
+    /** Its `top` in the cell: 4px, and 16px more a place. */
+    top: string;
+    title: string;
+    time: string;
+    /** What its tooltip shows and its name ends with. */
+    words: string;
+    /** What its name starts with: its row, and a caller's own label where it prints one. */
+    prefix: string;
+    /** The label it prints, or `null`. */
+    label: string | null;
+    /** Its words as a line of the cell, where it is no button. */
+    line: string;
+}
+
+/**
+ * What a day's entry prints (`dayLabel`): its start, where it began on this day, else "cont.";
+ * its title or its kind's word; or the caller's string.
+ */
+function dayLabelText(block: AvailabilityBlock, day: string): string {
+    const given = props.dayLabel;
+    if (typeof given === 'function') return String(given(block) ?? '');
+    if (given === 'title') return blockText(block);
+    return zonedDay(block.start, zone.value) === day
+        ? time(block.start)
+        : labels.value.availabilityGridDayContinued;
+}
+
+/** A day's entry as drawn: its look, its label, its words and its place in the cell. */
+function dayEntry(row: AvailabilityRow, index: number, day: string, place: number): DayEntry {
     const block = row.blocks![index]!;
-    const { look, style } = untitledLook(block);
+    const label = dayPrints.value ? dayLabelText(block, day) : null;
+    const { look, style } = label !== null ? titledLook(block) : untitledLook(block);
+    // A caller's own label, and "cont.", are not in the words, so they lead the name (the start
+    // printed on its own day is, as the time the words say).
+    const continued =
+        props.dayLabel === 'start' && label !== null && zonedDay(block.start, zone.value) !== day;
+    const own = (typeof props.dayLabel === 'function' || continued) && label ? label : null;
+    const words = entryWords(
+        {
+            kind: block.kind ?? 'busy',
+            start: block.start,
+            end: block.end,
+            ...(block.title ? { title: block.title } : {}),
+            day,
+        },
+        false,
+    );
     return {
-        key: `${index}`,
         index,
         kind: block.kind ?? 'busy',
         look,
+        dot: untitledLook(block).look,
         style,
+        top: rem(4 + 16 * place),
         title: blockText(block),
         time: `${time(block.start)}–${time(block.end)}`,
         words: blockWords(row, block, index, day, false, true),
+        prefix: own ? `${row.name}, ${own}:` : blockPrefix(row),
+        label,
+        line: own ? `${own}: ${words}` : words,
     };
 }
 
-/** The entries of a day's blocks, by their indexes. */
-function dayEntries(row: AvailabilityRow, indexes: number[], day: string) {
-    return indexes.map((index) => dayEntry(row, index, day));
+/** A day's marks, the tone of its dot, and their labels as the day's words and tooltip say them. */
+function dayMarksOf(row: AvailabilityRow, day: string): DayCell['marks'] {
+    // A row that does not show its calendar draws no mark, as it draws no blocks.
+    if ((row.access ?? 'shown') !== 'shown') return null;
+    const on = availabilityDayMarks(row.dayMarks, day);
+    if (!on) return null;
+    const marks = on.marks.map((mark) => ({
+        label: mark.label,
+        tone: availabilityDayMarkTone(mark.tone),
+    }));
+    return { labels: marks, tone: on.tone, words: marks.map((mark) => mark.label).join('. ') };
+}
+
+/** The shown day's marks on a phone, as the row's name line draws and says them. */
+function compactMarks(row: AvailabilityRow): DayCell['marks'] {
+    return dayMarksOf(row, date.value);
 }
 
 /** The crowded day whose list is open, as `row id|day`. */
@@ -1439,6 +1624,9 @@ function onEntryKey(
     }
     // A row of a day's list leaves Escape to its panel, which closes and returns to "+n", also
     // where a portal target of `null` draws the panel inside the day.
+    // "+n" with its list open leaves Escape to the panel too, which closes it and keeps the focus
+    // there: a list of lines, drawn without `onBlockPress`, takes no focus of its own.
+    if (event.key === 'Escape' && index === null && openMore.value !== null) return;
     if (event.key === 'Escape' && !event.repeat && !listed) {
         const day = (event.currentTarget as HTMLElement).closest<HTMLElement>(
             '[data-slot="availability-grid-day"]',
@@ -1639,7 +1827,9 @@ const lengthText = computed(() =>
                                 <span v-if="$slots.row" :class="AVAILABILITY_NAME_LINES">
                                     <slot name="row" :row="row" />
                                     <span :id="nameId('c', rowIndex)" hidden>{{
-                                        spokenName(row)
+                                        [spokenName(row), compactMarks(row)?.words]
+                                            .filter(Boolean)
+                                            .join(', ')
                                     }}</span>
                                 </span>
                                 <template v-else>
@@ -1651,14 +1841,28 @@ const lengthText = computed(() =>
                                         </template>
                                         <template #content>{{ row.name }}</template>
                                     </Tooltip>
-                                    <span
-                                        v-if="row.secondary"
-                                        :class="AVAILABILITY_COMPACT_SECONDARY"
-                                        >{{ row.secondary }}</span
-                                    >
                                 </template>
+                                <span
+                                    v-if="compactMarks(row)"
+                                    data-slot="availability-grid-compact-mark"
+                                    :data-tone="compactMarks(row)!.tone"
+                                    aria-hidden="true"
+                                    :class="
+                                        cn(
+                                            AVAILABILITY_COMPACT_MARK,
+                                            stateToneDotClasses[compactMarks(row)!.tone],
+                                        )
+                                    "
+                                />
+                                <span
+                                    v-if="!$slots.row && row.secondary"
+                                    :class="AVAILABILITY_COMPACT_SECONDARY"
+                                    >{{ row.secondary }}</span
+                                >
                                 <span v-if="presenceWord(row)" class="sr-only"
                                     >, {{ presenceWord(row) }}</span
+                                ><span v-if="!$slots.row && compactMarks(row)" class="sr-only"
+                                    >, {{ compactMarks(row)!.words }}</span
                                 >
                             </div>
                             <div role="cell" data-slot="availability-grid-timeline">
@@ -1838,6 +2042,7 @@ const lengthText = computed(() =>
                         :role="dayScale ? 'grid' : 'table'"
                         :aria-labelledby="captionId"
                         data-slot="availability-grid-table"
+                        :style="dayGridStyle"
                         @keydown="dayScale ? onDayKey($event) : undefined"
                     >
                         <div role="rowgroup">
@@ -1932,7 +2137,7 @@ const lengthText = computed(() =>
                                 role="row"
                                 data-slot="availability-grid-row"
                                 :data-access="row.access ?? 'shown'"
-                                :class="AVAILABILITY_ROW"
+                                :class="cn(AVAILABILITY_ROW, dayScale && AVAILABILITY_DAY_ROW)"
                             >
                                 <div
                                     role="rowheader"
@@ -2004,7 +2209,7 @@ const lengthText = computed(() =>
                                                     !disabled &&
                                                     listensForSlots &&
                                                     AVAILABILITY_DAY_CELL_PRESSABLE,
-                                                entriesPressable && AVAILABILITY_DAY_CELL_ENTRIES,
+                                                drawsEntries && AVAILABILITY_DAY_CELL_ENTRIES,
                                             )
                                         "
                                         @click="pressDay(row, cell, $event)"
@@ -2034,56 +2239,86 @@ const lengthText = computed(() =>
                                                     height: `calc((100% - 1rem) * ${cell.closedShare})`,
                                                 }"
                                             />
-                                            <Tooltip
-                                                v-for="(entry, order) in dayEntries(
-                                                    row,
-                                                    cell.blocks.entries,
-                                                    cell.day,
-                                                )"
-                                                :key="entry.index"
-                                                as="label"
-                                            >
-                                                <template #trigger>
-                                                    <button
-                                                        type="button"
-                                                        data-slot="availability-grid-day-entry"
-                                                        :data-kind="entry.kind"
-                                                        :aria-labelledby="`${uid}-entry-${rowIndex}-${column}-${entry.index}`"
-                                                        :aria-disabled="
-                                                            disabled ? 'true' : undefined
-                                                        "
-                                                        :tabindex="
-                                                            rowIndex === focusRow &&
-                                                            column === focusColumn
-                                                                ? 0
-                                                                : -1
-                                                        "
-                                                        :class="
-                                                            cn(
-                                                                AVAILABILITY_DAY_ENTRY,
-                                                                order === 1 &&
-                                                                    AVAILABILITY_DAY_ENTRY_SECOND,
-                                                                entry.look,
-                                                                AVAILABILITY_BLOCK_BUTTON,
-                                                                !disabled &&
-                                                                    AVAILABILITY_BLOCK_PRESSABLE,
-                                                            )
-                                                        "
-                                                        :style="entry.style"
-                                                        @click="pressBlock(row, entry.index)"
-                                                        @keydown="
-                                                            onEntryKey($event, row, entry.index)
-                                                        "
-                                                    >
-                                                        <span
-                                                            :id="`${uid}-entry-${rowIndex}-${column}-${entry.index}`"
-                                                            hidden
-                                                            >{{ blockPrefix(row) }}</span
+                                            <template v-if="entriesPressable">
+                                                <Tooltip
+                                                    v-for="entry in cell.entries"
+                                                    :key="entry.index"
+                                                    as="label"
+                                                >
+                                                    <template #trigger>
+                                                        <button
+                                                            type="button"
+                                                            data-slot="availability-grid-day-entry"
+                                                            :data-kind="entry.kind"
+                                                            :aria-labelledby="`${uid}-entry-${rowIndex}-${column}-${entry.index}`"
+                                                            :aria-disabled="
+                                                                disabled ? 'true' : undefined
+                                                            "
+                                                            :tabindex="
+                                                                rowIndex === focusRow &&
+                                                                column === focusColumn
+                                                                    ? 0
+                                                                    : -1
+                                                            "
+                                                            :class="
+                                                                cn(
+                                                                    AVAILABILITY_DAY_ENTRY,
+                                                                    entry.look,
+                                                                    entry.label !== null &&
+                                                                        AVAILABILITY_DAY_ENTRY_LABELLED,
+                                                                    AVAILABILITY_BLOCK_BUTTON,
+                                                                    !disabled &&
+                                                                        AVAILABILITY_BLOCK_PRESSABLE,
+                                                                )
+                                                            "
+                                                            :style="{
+                                                                ...entry.style,
+                                                                top: entry.top,
+                                                            }"
+                                                            @click="pressBlock(row, entry.index)"
+                                                            @keydown="
+                                                                onEntryKey($event, row, entry.index)
+                                                            "
                                                         >
-                                                    </button>
-                                                </template>
-                                                <template #content>{{ entry.words }}</template>
-                                            </Tooltip>
+                                                            <span
+                                                                :id="`${uid}-entry-${rowIndex}-${column}-${entry.index}`"
+                                                                hidden
+                                                                >{{ entry.prefix }}</span><span
+                                                                v-if="entry.label !== null"
+                                                                aria-hidden="true"
+                                                                :class="
+                                                                    AVAILABILITY_DAY_ENTRY_LABEL
+                                                                "
+                                                                >{{ entry.label }}</span
+                                                            >
+                                                        </button>
+                                                    </template>
+                                                    <template #content>{{ entry.words }}</template>
+                                                </Tooltip>
+                                            </template>
+                                            <template v-else>
+                                                <span
+                                                    v-for="entry in cell.entries"
+                                                    :key="entry.index"
+                                                    data-slot="availability-grid-day-line"
+                                                    :data-kind="entry.kind"
+                                                    aria-hidden="true"
+                                                    :class="
+                                                        cn(
+                                                            AVAILABILITY_DAY_ENTRY,
+                                                            entry.look,
+                                                            entry.label !== null &&
+                                                                AVAILABILITY_DAY_ENTRY_LABELLED,
+                                                        )
+                                                    "
+                                                    :style="{ ...entry.style, top: entry.top }"
+                                                    ><span
+                                                        v-if="entry.label !== null"
+                                                        :class="AVAILABILITY_DAY_ENTRY_LABEL"
+                                                        >{{ entry.label }}</span
+                                                    ></span
+                                                >
+                                            </template>
                                             <PopoverPanel
                                                 v-if="cell.blocks.more > 0"
                                                 :class="AVAILABILITY_MORE_PANEL"
@@ -2117,6 +2352,9 @@ const lengthText = computed(() =>
                                                                 : -1
                                                         "
                                                         :class="AVAILABILITY_DAY_MORE"
+                                                        :style="{
+                                                            top: rem(4 + 16 * (dayCap - 1)),
+                                                        }"
                                                         @keydown="onEntryKey($event, row, null)"
                                                     >
                                                         {{
@@ -2143,19 +2381,36 @@ const lengthText = computed(() =>
                                                             )
                                                         }}
                                                     </p>
+                                                    <template v-if="cell.marks">
+                                                        <p
+                                                            v-for="(mark, at) in cell.marks.labels"
+                                                            :key="at"
+                                                            data-slot="availability-grid-day-mark-line"
+                                                            :class="AVAILABILITY_MORE_MARK"
+                                                        >
+                                                            <span
+                                                                aria-hidden="true"
+                                                                :class="
+                                                                    cn(
+                                                                        AVAILABILITY_MARK_DOT,
+                                                                        stateToneDotClasses[
+                                                                            mark.tone
+                                                                        ],
+                                                                    )
+                                                                "
+                                                            />{{ mark.label }}
+                                                        </p>
+                                                    </template>
                                                     <ul
                                                         :class="AVAILABILITY_MORE_LIST"
                                                         @keydown="onListKey"
                                                     >
                                                         <li
-                                                            v-for="entry in dayEntries(
-                                                                row,
-                                                                cell.blocks.all,
-                                                                cell.day,
-                                                            )"
+                                                            v-for="entry in cell.listed"
                                                             :key="entry.index"
                                                         >
                                                             <button
+                                                                v-if="entriesPressable"
                                                                 type="button"
                                                                 data-slot="availability-grid-day-row"
                                                                 :data-kind="entry.kind"
@@ -2181,7 +2436,7 @@ const lengthText = computed(() =>
                                                                     :class="
                                                                         cn(
                                                                             AVAILABILITY_MORE_DOT,
-                                                                            entry.look,
+                                                                            entry.dot,
                                                                         )
                                                                     "
                                                                     :style="entry.style"
@@ -2195,6 +2450,31 @@ const lengthText = computed(() =>
                                                                     >{{ entry.title }}</span
                                                                 >
                                                             </button>
+                                                            <span
+                                                                v-else
+                                                                data-slot="availability-grid-day-row"
+                                                                :data-kind="entry.kind"
+                                                                :class="AVAILABILITY_MORE_LINE"
+                                                            >
+                                                                <span
+                                                                    aria-hidden="true"
+                                                                    :class="
+                                                                        cn(
+                                                                            AVAILABILITY_MORE_DOT,
+                                                                            entry.dot,
+                                                                        )
+                                                                    "
+                                                                    :style="entry.style"
+                                                                />
+                                                                <span
+                                                                    :class="AVAILABILITY_MORE_TIME"
+                                                                    >{{ entry.time }}</span
+                                                                >
+                                                                <span
+                                                                    :class="AVAILABILITY_MORE_LABEL"
+                                                                    >{{ entry.title }}</span
+                                                                >
+                                                            </span>
                                                         </li>
                                                     </ul>
                                                 </template>
@@ -2221,12 +2501,30 @@ const lengthText = computed(() =>
                                                 }"
                                             />
                                         </template>
+                                        <Tooltip v-if="cell.marks">
+                                            <template #trigger>
+                                                <span
+                                                    data-slot="availability-grid-day-mark"
+                                                    :data-tone="cell.marks.tone"
+                                                    aria-hidden="true"
+                                                    :class="
+                                                        cn(
+                                                            AVAILABILITY_DAY_MARK,
+                                                            stateToneDotClasses[cell.marks.tone],
+                                                        )
+                                                    "
+                                                />
+                                            </template>
+                                            <template #content>{{ cell.marks.words }}</template>
+                                        </Tooltip>
                                         <template v-if="column === 0">
                                             <span
                                                 v-if="row.access === 'no-permission'"
                                                 aria-hidden="true"
                                                 :class="AVAILABILITY_NO_PERMISSION"
-                                                :style="{ width: `${columns.length * 2.25}rem` }"
+                                                :style="{
+                                                    width: rem(columns.length * dayWidthPx),
+                                                }"
                                                 ><LockIcon :class="AVAILABILITY_LOCK" />{{
                                                     labels.availabilityGridNoPermission
                                                 }}</span
@@ -2235,7 +2533,9 @@ const lengthText = computed(() =>
                                                 v-else-if="row.access === 'loading'"
                                                 aria-hidden="true"
                                                 :class="AVAILABILITY_LOADING"
-                                                :style="{ width: `${columns.length * 2.25}rem` }"
+                                                :style="{
+                                                    width: rem(columns.length * dayWidthPx),
+                                                }"
                                             >
                                                 <Skeleton
                                                     shape="block"
@@ -2245,7 +2545,9 @@ const lengthText = computed(() =>
                                             <span
                                                 v-else-if="row.access === 'error'"
                                                 :class="cn(AVAILABILITY_ERROR, 'ps-2')"
-                                                :style="{ width: `${columns.length * 2.25}rem` }"
+                                                :style="{
+                                                    width: rem(columns.length * dayWidthPx),
+                                                }"
                                                 ><span aria-hidden="true">{{
                                                     labels.availabilityGridError
                                                 }}</span>

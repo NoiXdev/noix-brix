@@ -83,6 +83,8 @@ const availabilityGrid = {
     availabilityGridMore: '+{count}',
     availabilityGridMoreName: '{count} more on {day}',
     availabilityGridDayList: '{name}, {day}',
+    availabilityGridDayContinued: 'cont.',
+    availabilityGridDayMarked: '{words}. {marks}',
 } satisfies Partial<UiLabels>;
 
 /** The labels the availability grid family reads, with their English defaults. */

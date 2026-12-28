@@ -7209,6 +7209,62 @@
         "importPath": "@noix-dev/brix-core",
         "entries": [
           {
+            "name": "AVAILABILITY_DAY_ENTRIES",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "The places a day cell has for entries and \"+n\" (`dayEntries`): 2 by default, from 2 to 6."
+          },
+          {
+            "name": "AVAILABILITY_DAY_ENTRIES_MAX",
+            "kind": "constant",
+            "signature": "number",
+            "value": "6",
+            "description": "The most places a day cell has for entries and \"+n\"."
+          },
+          {
+            "name": "AVAILABILITY_DAY_ENTRIES_MIN",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "The fewest places a day cell has for entries and \"+n\"."
+          },
+          {
+            "name": "AVAILABILITY_DAY_LABEL_PAD",
+            "kind": "constant",
+            "signature": "number",
+            "value": "14",
+            "description": "The px of a day column an entry's label cannot use: its 4px inset and 3px padding, each side."
+          },
+          {
+            "name": "AVAILABILITY_DAY_LABEL_ROOM",
+            "kind": "constant",
+            "signature": "number",
+            "value": "28",
+            "description": "An entry prints its label from 28px of text room (the hours' floor, #256): the column less 14px, its 4px inset and its 3px padding on each side. A column under 42px prints no label."
+          },
+          {
+            "name": "AVAILABILITY_DAY_WIDTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "36",
+            "description": "A day column's width in px (#264, 1-2 A): 36 where nothing is printed in its entries; with a label, 56 where the grid's time is written on a 24-hour clock and 72 where it is written on a 12-hour one, so \"08:00\" and \"08:00 AM\" print whole. A caller's `dayWidth` wins, held to 36 or more."
+          },
+          {
+            "name": "AVAILABILITY_DAY_WIDTH_LABEL",
+            "kind": "constant",
+            "signature": "number",
+            "value": "56",
+            "description": "A day column's px while it prints labels on a 24-hour clock."
+          },
+          {
+            "name": "AVAILABILITY_DAY_WIDTH_LABEL_TWELVE",
+            "kind": "constant",
+            "signature": "number",
+            "value": "72",
+            "description": "A day column's px while it prints labels on a 12-hour clock."
+          },
+          {
             "name": "AVAILABILITY_TAP_SLOP",
             "kind": "constant",
             "signature": "number",
@@ -7246,9 +7302,9 @@
           {
             "name": "availabilityDayBlocks",
             "kind": "function",
-            "signature": "(row: AvailabilityRowLike, days: readonly string[], hours: readonly [number, number] | undefined, timeZone?: string) => AvailabilityDayBlocks[]",
+            "signature": "(row: AvailabilityRowLike, days: readonly string[], hours: readonly [number, number] | undefined, timeZone?: string, cap?: number) => AvailabilityDayBlocks[]",
             "value": null,
-            "description": "A row's blocks per day of a day-columns grid, one per `days` entry: each block that lies on the day's shown `hours` (whole hours, 07:00 to 19:00 when they cannot be drawn), of any kind, in time order (a tie by its end, then by its index). A block over several days is on each of them. A cell draws two entries and no more: a day with three or more draws its first and leaves the rest to its \"+n\". A row that does not show its calendar has none."
+            "description": "A row's blocks per day of a day-columns grid, one per `days` entry: each block that lies on the day's shown `hours` (whole hours, 07:00 to 19:00 when they cannot be drawn), of any kind, in time order (a tie by its end, then by its index). A block over several days is on each of them. A cell has `cap` places (`availabilityDayEntryCap`, 2 by default): a day with as many blocks as places or fewer draws them all, and a day with more draws the first `cap - 1` and leaves the rest to its \"+n\" in the last place. A row that does not show its calendar has none."
           },
           {
             "name": "availabilityDayColumns",
@@ -7258,11 +7314,46 @@
             "description": "The days a day-columns grid shows: every day of the month `date` falls in for `'month'`, else `count` days from `date` (a whole number from 1 to 62; anything else is read as the nearest, and a value that is no number as the month)."
           },
           {
+            "name": "availabilityDayEntryCap",
+            "kind": "function",
+            "signature": "(entries: number | undefined) => number",
+            "value": null,
+            "description": "The places a day cell has for entries and \"+n\", for a caller's `dayEntries`: a whole number from 2 to 6, rounded down and clamped; 2 where none is given or it is not a number."
+          },
+          {
+            "name": "availabilityDayLabelFits",
+            "kind": "function",
+            "signature": "(width: number) => boolean",
+            "value": null,
+            "description": "Whether a day column `width` px wide prints its entries' labels."
+          },
+          {
+            "name": "availabilityDayMarks",
+            "kind": "function",
+            "signature": "<Mark extends AvailabilityDayMarkLike>(marks: readonly Mark[] | undefined, day: string) => { marks: Mark[]; tone: AvailabilityDayMarkTone; } | null",
+            "value": null,
+            "description": "A row's marks on `day`, in the order given (a mark whose label is empty is left out), and the tone its one dot draws: the most urgent of theirs (danger, warning, info, success, neutral), an unknown tone read as `info`. `null` where the day has none."
+          },
+          {
+            "name": "availabilityDayMarkTone",
+            "kind": "function",
+            "signature": "(tone: unknown) => AvailabilityDayMarkTone",
+            "value": null,
+            "description": "A mark's tone as drawn: its own where it is one of the five, else `info`."
+          },
+          {
             "name": "availabilityDays",
             "kind": "function",
             "signature": "(row: AvailabilityRowLike, days: readonly string[], hours: readonly [number, number] | undefined, timeZone?: string) => AvailabilityDay[]",
             "value": null,
             "description": "A row's days in a day-columns grid, one per `days` entry. A day's working window is the part of its shown `hours` (whole hours, 07:00 to 19:00 when they cannot be drawn) that the row's working hours cover, or all of it when the row gives none; its taken time is what its busy and out-of-office blocks and its closures cover of that window. A tentative block takes nothing. A row that does not show its calendar has no days."
+          },
+          {
+            "name": "availabilityDayWidth",
+            "kind": "function",
+            "signature": "(dayWidth: number | undefined, labelled: boolean, twelveHour: boolean) => number",
+            "value": null,
+            "description": "A day column's width in px, for a caller's `dayWidth`, whether a label is on and the clock."
           },
           {
             "name": "availabilityDrag",
@@ -7370,6 +7461,13 @@
             "description": "The block a tap on a phone's bar takes, as its index in `boxes`, or `null` for a tap on free time. `at` and the boxes are px from the bar's inline start, in its own reading direction, and `width` is the bar's. The block whose box holds the tap wins (of two that overlap, the one that starts later, which is drawn over the other). Else each block reaches `slop` px past each edge, but never more than a third of the free gap to the next block, or to the bar's end, on that side, so the middle third of every gap still books; of the blocks that reach the tap the nearest edge wins, and at an equal distance the block that starts first."
           },
           {
+            "name": "availabilityTwelveHour",
+            "kind": "function",
+            "signature": "(locale: string) => boolean",
+            "value": null,
+            "description": "Whether `locale` writes the grid's time (`hour` and `minute`, two digits) on a 12-hour clock."
+          },
+          {
             "name": "availabilityZoneName",
             "kind": "function",
             "signature": "(locale: string, timeZone: string | undefined, at: string | number) => string",
@@ -7395,6 +7493,8 @@
           "AvailabilityConflict",
           "AvailabilityDay",
           "AvailabilityDayBlocks",
+          "AvailabilityDayMarkLike",
+          "AvailabilityDayMarkTone",
           "AvailabilityDayState",
           "AvailabilityEntry",
           "AvailabilityHourMark",

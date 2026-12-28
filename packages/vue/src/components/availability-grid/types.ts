@@ -1,5 +1,6 @@
 import type { AvailabilityAccess, AvailabilityBlockKind, Presence } from '@noix-dev/brix-core';
 import type { AvailabilityTone } from './availabilityGridClasses';
+import type { StateTone } from '../badge';
 
 /** A span of busy time in a row; the caller's data, read and never changed. */
 export interface AvailabilityBlock {
@@ -60,6 +61,26 @@ export interface AvailabilityRow {
     workingHours?: readonly { start: string | number; end: string | number }[];
     /** The spans the row is closed for, drawn as hatched bands under its blocks. */
     closures?: readonly AvailabilityClosure[];
+    /**
+     * Marks on the row's days, a notice say: in the day columns a 6px dot in a day's foot strip, on
+     * a phone the shown day's dot after the name. Each label is read in the day's words, shown in
+     * the dot's tooltip and listed in the day's "+n" list. The hours draw none.
+     */
+    dayMarks?: readonly AvailabilityDayMark[];
+}
+
+/**
+ * A mark on one of a row's days, the caller's data, read and never changed. A day with several
+ * draws one dot in the most urgent tone of theirs (danger, warning, info, success, neutral) and
+ * says every label in the order given.
+ */
+export interface AvailabilityDayMark {
+    /** 'YYYY-MM-DD', in the grid's `timeZone`. */
+    day: string;
+    /** What the mark says: read in the day's words and its tooltip. Written as text. */
+    label: string;
+    /** One of the five state tones; `info` when not given. */
+    tone?: StateTone;
 }
 
 /** The proposed meeting: two instants, ISO strings with the zone's offset when the grid writes them. */

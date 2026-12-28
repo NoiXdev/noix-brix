@@ -1092,15 +1092,130 @@ export function availabilityCellMove(
     }
 }
 
+/** The places a day cell has for entries and "+n" (`dayEntries`): 2 by default, from 2 to 6. */
+export const AVAILABILITY_DAY_ENTRIES = 2;
+/** The fewest places a day cell has for entries and "+n". */
+export const AVAILABILITY_DAY_ENTRIES_MIN = 2;
+/** The most places a day cell has for entries and "+n". */
+export const AVAILABILITY_DAY_ENTRIES_MAX = 6;
+
+/**
+ * The places a day cell has for entries and "+n", for a caller's `dayEntries`: a whole number from
+ * 2 to 6, rounded down and clamped; 2 where none is given or it is not a number.
+ */
+export function availabilityDayEntryCap(entries: number | undefined): number {
+    if (entries === undefined || !Number.isFinite(entries)) return AVAILABILITY_DAY_ENTRIES;
+    return Math.min(
+        AVAILABILITY_DAY_ENTRIES_MAX,
+        Math.max(AVAILABILITY_DAY_ENTRIES_MIN, Math.floor(entries)),
+    );
+}
+
+/**
+ * A day column's width in px (#264, 1-2 A): 36 where nothing is printed in its entries; with a
+ * label, 56 where the grid's time is written on a 24-hour clock and 72 where it is written on a
+ * 12-hour one, so "08:00" and "08:00 AM" print whole. A caller's `dayWidth` wins, held to 36 or
+ * more.
+ */
+export const AVAILABILITY_DAY_WIDTH = 36;
+/** A day column's px while it prints labels on a 24-hour clock. */
+export const AVAILABILITY_DAY_WIDTH_LABEL = 56;
+/** A day column's px while it prints labels on a 12-hour clock. */
+export const AVAILABILITY_DAY_WIDTH_LABEL_TWELVE = 72;
+
+/**
+ * An entry prints its label from 28px of text room (the hours' floor, #256): the column less 14px,
+ * its 4px inset and its 3px padding on each side. A column under 42px prints no label.
+ */
+export const AVAILABILITY_DAY_LABEL_ROOM = 28;
+/** The px of a day column an entry's label cannot use: its 4px inset and 3px padding, each side. */
+export const AVAILABILITY_DAY_LABEL_PAD = 14;
+
+/** Whether `locale` writes the grid's time (`hour` and `minute`, two digits) on a 12-hour clock. */
+export function availabilityTwelveHour(locale: string): boolean {
+    try {
+        const cycle = new Intl.DateTimeFormat(locale, {
+            hour: '2-digit',
+            minute: '2-digit',
+        }).resolvedOptions().hourCycle;
+        return cycle === 'h11' || cycle === 'h12';
+    } catch {
+        return false;
+    }
+}
+
+/** A day column's width in px, for a caller's `dayWidth`, whether a label is on and the clock. */
+export function availabilityDayWidth(
+    dayWidth: number | undefined,
+    labelled: boolean,
+    twelveHour: boolean,
+): number {
+    if (dayWidth !== undefined && Number.isFinite(dayWidth)) {
+        return Math.max(AVAILABILITY_DAY_WIDTH, dayWidth);
+    }
+    if (!labelled) return AVAILABILITY_DAY_WIDTH;
+    return twelveHour ? AVAILABILITY_DAY_WIDTH_LABEL_TWELVE : AVAILABILITY_DAY_WIDTH_LABEL;
+}
+
+/** Whether a day column `width` px wide prints its entries' labels. */
+export function availabilityDayLabelFits(width: number): boolean {
+    return width - AVAILABILITY_DAY_LABEL_PAD >= AVAILABILITY_DAY_LABEL_ROOM;
+}
+
+/** A day mark's tone: one of the five state tones. */
+export type AvailabilityDayMarkTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+
+/** A mark on one row's day (`AvailabilityRow.dayMarks`), the caller's data. */
+export interface AvailabilityDayMarkLike {
+    /** 'YYYY-MM-DD', in the grid's zone. */
+    day: string;
+    /** What the mark says. */
+    label: string;
+    /** `info` when not given. */
+    tone?: AvailabilityDayMarkTone;
+}
+
+/** The tones from the most urgent: a day with several marks draws the first of theirs here. */
+const MARK_URGENCY: readonly AvailabilityDayMarkTone[] = [
+    'danger',
+    'warning',
+    'info',
+    'success',
+    'neutral',
+];
+
+/**
+ * A row's marks on `day`, in the order given (a mark whose label is empty is left out), and the
+ * tone its one dot draws: the most urgent of theirs (danger, warning, info, success, neutral), an
+ * unknown tone read as `info`. `null` where the day has none.
+ */
+export function availabilityDayMarks<Mark extends AvailabilityDayMarkLike>(
+    marks: readonly Mark[] | undefined,
+    day: string,
+): { marks: Mark[]; tone: AvailabilityDayMarkTone } | null {
+    const on = (marks ?? []).filter((mark) => mark.day === day && mark.label?.trim());
+    if (on.length === 0) return null;
+    const tones = on.map((mark) => availabilityDayMarkTone(mark.tone));
+    const tone = MARK_URGENCY.find((each) => tones.includes(each)) ?? 'info';
+    return { marks: on, tone };
+}
+
+/** A mark's tone as drawn: its own where it is one of the five, else `info`. */
+export function availabilityDayMarkTone(tone: unknown): AvailabilityDayMarkTone {
+    return typeof tone === 'string' && (MARK_URGENCY as readonly string[]).includes(tone)
+        ? (tone as AvailabilityDayMarkTone)
+        : 'info';
+}
+
 /** A row's blocks on one day of a day-columns grid, as its cell draws them. */
 export interface AvailabilityDayBlocks {
     /** 'YYYY-MM-DD'. */
     day: string;
     /** The indexes in `row.blocks` of every block on the day's shown hours, in time order. */
     all: number[];
-    /** The entries the cell draws: all of them up to two, else the first alone. */
+    /** The entries the cell draws: all of them up to the cap, else the first cap less one. */
     entries: number[];
-    /** How many the cell leaves to its "+n" (`all.length - 1` from three on), else 0. */
+    /** How many the cell leaves to its "+n" (`all.length` less the entries drawn), else 0. */
     more: number;
 }
 
@@ -1108,16 +1223,19 @@ export interface AvailabilityDayBlocks {
  * A row's blocks per day of a day-columns grid, one per `days` entry: each block that lies on the
  * day's shown `hours` (whole hours, 07:00 to 19:00 when they cannot be drawn), of any kind, in time
  * order (a tie by its end, then by its index). A block over several days is on each of them. A
- * cell draws two entries and no more: a day with three or more draws its first and leaves the rest
- * to its "+n". A row that does not show its calendar has none.
+ * cell has `cap` places (`availabilityDayEntryCap`, 2 by default): a day with as many blocks as
+ * places or fewer draws them all, and a day with more draws the first `cap - 1` and leaves the rest
+ * to its "+n" in the last place. A row that does not show its calendar has none.
  */
 export function availabilityDayBlocks(
     row: AvailabilityRowLike,
     days: readonly string[],
     hours: readonly [number, number] | undefined,
     timeZone?: string,
+    cap?: number,
 ): AvailabilityDayBlocks[] {
     const [first, last] = readHours(hours);
+    const places = availabilityDayEntryCap(cap);
     const shown = (row.access ?? 'shown') === 'shown';
     const blocks = (row.blocks ?? [])
         .map((block, index) => ({ index, from: msOf(block.start), to: msOf(block.end) }))
@@ -1130,12 +1248,12 @@ export function availabilityDayBlocks(
         const all = shown
             ? blocks.filter((block) => block.from < end && block.to > start).map((b) => b.index)
             : [];
-        const crowded = all.length >= 3;
+        const crowded = all.length > places;
         return {
             day,
             all,
-            entries: crowded ? all.slice(0, 1) : all,
-            more: crowded ? all.length - 1 : 0,
+            entries: crowded ? all.slice(0, places - 1) : all,
+            more: crowded ? all.length - (places - 1) : 0,
         };
     });
 }

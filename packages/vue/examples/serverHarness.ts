@@ -181,6 +181,7 @@ async function availabilityVariant(props: Record<string, unknown>): Promise<Comp
                 { ...benchDay('2026-12-09', '14:30', '17:00'), tone: 'warning' },
                 { ...benchDay('2026-12-10', '09:00', '12:00'), title: 'Brake bleed' },
             ],
+            dayMarks: [{ day: '2026-12-10', label: 'Parts delivery', tone: 'info' }],
         },
     ];
     return defineComponent(
@@ -207,6 +208,42 @@ export const VARIANTS: readonly Variant[] = [
         name: "an AvailabilityGrid's phone bars with block-press",
         family: 'availability-grid',
         load: () => availabilityVariant({ layout: 'compact' }),
+    },
+    {
+        // The column's width follows the clock the language writes, read on the server too.
+        name: "an AvailabilityGrid's labelled day columns on a 12-hour clock",
+        family: 'availability-grid',
+        load: () =>
+            availabilityVariant({
+                scale: 'days',
+                layout: 'full',
+                locale: 'en-US',
+                dayLabel: 'start',
+                dayEntries: 3,
+            }),
+    },
+    {
+        // No language: the server and the first client render both take 56px a column.
+        name: "an AvailabilityGrid's labelled day columns without a language",
+        family: 'availability-grid',
+        load: () =>
+            availabilityVariant({
+                scale: 'days',
+                layout: 'full',
+                locale: undefined,
+                dayLabel: 'start',
+            }),
+    },
+    {
+        name: "an AvailabilityGrid's labelled day columns without block-press",
+        family: 'availability-grid',
+        load: () =>
+            availabilityVariant({
+                scale: 'days',
+                layout: 'full',
+                dayLabel: 'title',
+                onBlockPress: undefined,
+            }),
     },
 ];
 

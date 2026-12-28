@@ -62,5 +62,7 @@
   "availabilityGridNextDays": "Zilele următoare: {count}",
   "availabilityGridMore": "+{count}",
   "availabilityGridMoreName": "Încă {count}, {day}",
-  "availabilityGridDayList": "{name}, {day}"
+  "availabilityGridDayList": "{name}, {day}",
+  "availabilityGridDayContinued": "cont.",
+  "availabilityGridDayMarked": "{words}. {marks}"
 }

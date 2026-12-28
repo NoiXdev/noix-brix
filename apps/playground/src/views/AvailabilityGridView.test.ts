@@ -33,6 +33,7 @@ describe('the availability grid page', () => {
             'Without its toolbar',
             'Benches, a closed morning and an overlap',
             'A month in day columns',
+            'A month with labels and marks',
             'On a phone',
             'Rows that show no blocks',
             'Read-only, disabled and invalid',
@@ -42,7 +43,7 @@ describe('the availability grid page', () => {
         ]) {
             expect(text).toContain(title);
         }
-        expect(page.findAll('[data-slot="availability-grid"]')).toHaveLength(13);
+        expect(page.findAll('[data-slot="availability-grid"]')).toHaveLength(14);
     });
 
     it('prints the summary and moves the range to the suggestion', async () => {
@@ -71,6 +72,12 @@ describe('the availability grid page', () => {
         expect(days.get('[data-slot="availability-grid-title"]').text()).toBe(
             'Thursday, 10 December 2026 – Saturday, 12 December 2026',
         );
+        const labelled = page.get('[data-testid="availability-grid-month-labelled"]');
+        const marked = labelled.findAll('[role="gridcell"]');
+        // The respray's second day prints cont.; the 15th fits its four bookings in four places.
+        expect(marked[8]!.text()).toContain('cont.');
+        expect(marked[14]!.findAll('[data-slot="availability-grid-day-entry"]')).toHaveLength(4);
+        expect(marked[16]!.find('[data-slot="availability-grid-day-mark"]').exists()).toBe(true);
         const phone = page.get('[data-testid="availability-grid-phone"]');
         expect(phone.attributes('data-layout')).toBe('compact');
         expect(phone.find('[data-slot="availability-grid-controls"]').exists()).toBe(true);

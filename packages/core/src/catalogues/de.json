@@ -1165,6 +1165,8 @@
   "availabilityGridMore": "+{count}",
   "availabilityGridMoreName": "{count} weitere am {day}",
   "availabilityGridDayList": "{name}, {day}",
+  "availabilityGridDayContinued": "Forts.",
+  "availabilityGridDayMarked": "{words}. {marks}",
   "chatListAuthor": "{author}: ",
   "chatListYou": "Ich: ",
   "chatListUnread": "Ungelesen: {count}",
