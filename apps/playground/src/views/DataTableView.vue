@@ -210,6 +210,25 @@ const hintRows = computed(() => {
     });
 });
 
+// "Notes that wrap": the jobs' notes in a column that breaks its lines instead of scrolling.
+const noteColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag' },
+    { key: 'bike', label: 'Bike' },
+    { key: 'note', label: 'Note', wrap: true },
+    { key: 'hours', label: 'Hours', align: 'right', class: 'tabular-nums' },
+];
+// The last note is one long word, a part number with its catalogue path, which only a
+// break anywhere (`wrap-anywhere`) keeps inside the column.
+const noteRows = repairJobs.slice(0, 5).map((job, at) =>
+    at === 4
+        ? {
+              ...job,
+              note: 'Ordered: parts/cassettes/CS-9471-X/11-51T-twelve-speed-freehub-spline',
+          }
+        : job,
+);
+const noteChosen = ref<(string | number)[]>([]);
+
 // "Right-click a row": a row menu with a command, a link and a danger action behind a dialog.
 const menuRows = repairJobs.slice(0, 4);
 const menuDone = ref('nothing yet');
@@ -1035,6 +1054,33 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                             <template #cell:amount="{ row }">{{
                                 formatMoney(row.amountCents)
                             }}</template>
+                        </DataTable>
+                    </Card>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Notes that wrap"
+                note="A column's `wrap` breaks its cells' lines, and long words, instead of a
+                      sideways scroll. Its head keeps one line, the column keeps at least 12rem
+                      and takes the room the others leave, and every cell of a row sits at its
+                      top. `truncate` wins on the same column; a windowed table keeps one line."
+            >
+                <div class="max-w-2xl" data-demo="column-wrap">
+                    <Card class="gap-0 py-3">
+                        <DataTable
+                            v-model:selected-keys="noteChosen"
+                            flush
+                            aria-label="Jobs on the bench, with their notes"
+                            :sort="null"
+                            :column-menu="false"
+                            :columns="noteColumns"
+                            :rows="noteRows"
+                            :row-key="(job: RepairJob) => job.id"
+                        >
+                            <template #cell:id="{ row }">{{ row.id }}</template>
+                            <template #cell:bike="{ row }">{{ row.bike }}</template>
+                            <template #cell:note="{ row }">{{ row.note }}</template>
+                            <template #cell:hours="{ row }">{{ formatHours(row.hours) }}</template>
                         </DataTable>
                     </Card>
                 </div>

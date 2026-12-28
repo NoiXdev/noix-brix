@@ -384,6 +384,29 @@ defineOptions({ inheritAttrs: false });
  * `truncate` column its cell takes the body's `max-w-0`, so a long total never widens the column
  * the body cuts, and wraps instead.
  *
+ * WRAPPING COLUMNS (`wrap`). A wrapping column's body cells break their lines, and long words
+ * anywhere (`wrap-anywhere`), instead of forcing a sideways scroll, and so does its total. Safari
+ * reads `overflow-wrap: anywhere` from 15.4; an older one breaks at spaces only and lets a long
+ * word overflow, as every column did before. Its head keeps its one line, so the label is never
+ * cut. A head with no width of the caller's (no `width` or `minWidth`, and no bare `w-*` or
+ * `min-w-*` in `class` or `headClass`) keeps a 12rem floor, merged before the caller's classes, so
+ * the one-line columns beside it never squeeze it to a word per line; above it the column takes
+ * the room the others leave, except beside a `truncate` column with no `width`, whose head asks
+ * for all of it: the wrapping column then holds its floor. While a drawn column wraps, every cell
+ * of every row and of the totals row sits at its top (`align-top`, each cell's own class, merged
+ * before `class` and `cellClass`, so a caller's `align-*` on a column still wins), and a tree's
+ * indent and caret and a flat row's path stay on the label's first line; a group's header is one
+ * cell across the row and is untouched, and grouped rows wrap like any other. Tables with no
+ * wrapping column keep their cells in the middle. At the top, the 20px box and caret and the 22px
+ * kebab reach 1px to 3px past the body's 18.75px first line, up to 6px at the denser steps, and at
+ * the touch size the 28px box and the 48px kebab put their middles 5px and 9px below the first
+ * line's (from the classes, not measured in a browser, nor is the room the column takes). A
+ * wrapping row link draws its ring round each line. `truncate` wins over `wrap` on the same
+ * column, with one warning in development, and so does `virtual`, which draws every row on one
+ * line: there `wrap` is ignored, with one warning. The cards wrap every value already, so `wrap`
+ * changes nothing there. Every class is direction-neutral, and on paper the column wraps as on
+ * screen.
+ *
  * CARDS (`cardsBelow`). While the viewport is narrower than the breakpoint named (`'md'` asks
  * `(max-width: 767px)`), or while the media query a string in parentheses matches, the rows are
  * drawn as a list of cards in the table's place: the table element is not drawn at all (core's
@@ -1000,27 +1023,33 @@ function onTreeCaret(event: MouseEvent, row: T): void {
 // The first drawn column's frame: the tree cell (indent, caret, marker, content) in tree mode,
 // the path before the content in flat mode, and nothing at all otherwise, so a table without a
 // tree draws exactly what it drew.
-type Frame = { kind: 'tree'; info: TreeRow<T>; row: T } | { kind: 'flat'; path: string; row: T };
+type Frame =
+    | { kind: 'tree'; info: TreeRow<T>; row: T; wraps: boolean }
+    | { kind: 'flat'; path: string; row: T; wraps: boolean };
 
 function frameOf(row: T, column: DataTableColumn): Frame | null {
     if (column.key !== visibleColumns.value[0]?.key) {
         return null;
     }
+    const wraps = wrapsColumn(column);
     const info = treeOf(row);
     if (info !== undefined) {
-        return { kind: 'tree', info, row };
+        return { kind: 'tree', info, row, wraps };
     }
     const path = flatPath(row);
-    return path === '' ? null : { kind: 'flat', path: `${path} / `, row };
+    return path === '' ? null : { kind: 'flat', path: `${path} / `, row, wraps };
 }
 
 const TreeFrame: FunctionalComponent<{ frame: Frame | null }> = ({ frame }, { slots }) => {
     if (frame === null) {
         return slots.default?.();
     }
+    // A local: `parity:check` would read `frame` in a class position as the table's other `frame`.
+    const wrapsLabel = frame.wraps;
+    const treeCell = cn(TREE_CELL, wrapsLabel && TREE_CELL_WRAP);
     if (frame.kind === 'flat') {
         // The path itself is drawn by `CellRun`, inside the cell's own text.
-        return h('span', { class: TREE_CELL }, [
+        return h('span', { class: treeCell }, [
             h(
                 'span',
                 { 'data-slot': 'data-table-tree-label', class: 'min-w-0' },
@@ -1079,7 +1108,7 @@ const TreeFrame: FunctionalComponent<{ frame: Frame | null }> = ({ frame }, { sl
         'span',
         {
             'data-slot': 'data-table-tree-cell',
-            class: TREE_CELL,
+            class: treeCell,
             style: { paddingInlineStart: `${steps * TREE_STEP_PX}px` },
         },
         children,
@@ -1337,6 +1366,33 @@ const TOTALS_ROW = 'font-medium hover:bg-transparent has-aria-expanded:bg-transp
 // A total in a `truncate` column takes the body's `max-w-0`, so it never widens the column the
 // body cuts, and wraps instead of being cut itself.
 const TOTALS_CELL_TRUNCATE = 'max-w-0 whitespace-normal';
+// WRAPPING COLUMNS (`wrap`). A wrapping column's body cells and its total break their lines and
+// long words instead of keeping the cell's one line. `wrap-anywhere`, not `break-words`: the latter
+// keeps the column's least width at its longest word, so a long path or address would still force
+// the sideways scroll.
+const CELL_WRAP = 'whitespace-normal wrap-anywhere';
+// `wrap-anywhere` takes the column's least width down to a character, so a wrapping column with
+// neither `width` nor `minWidth` keeps 12rem on its head (about 30 characters of the body's text),
+// and the one-line columns beside it can never squeeze it to a word per line. Above that floor the
+// table's own layout gives it the room the others leave, because its text is the widest.
+const HEAD_WRAP_FLOOR = 'min-w-48';
+// A wrapping head keeps the floor only while the caller sets no width of their own: not the
+// `width` or `minWidth` props, and no bare `w-*` or `min-w-*` in `class` or `headClass`.
+const SETS_WIDTH = /(^|\s)(min-)?w-/;
+const floorsHead = (column: DataTableColumn): boolean =>
+    column.width === undefined &&
+    column.minWidth === undefined &&
+    !SETS_WIDTH.test(`${column.class ?? ''} ${column.headClass ?? ''}`);
+// While a column wraps, every cell of a body or totals row sits at its top, so the box, the caret,
+// a short value and the kebab start at the first line of a long one: the 20px box and caret and
+// the 22px kebab reach 1px to 3px past its 18.75px (the component's docblock has the other
+// figures). It is each cell's own class, merged before the caller's, so tailwind-merge replaces
+// `TableCell`'s `align-middle` with it and a caller's `align-*` (`class`, `cellClass`) replaces it.
+const CELL_TOP = 'align-top';
+// The tree's caret and indent, and a flat row's path, stay on the first line of a wrapping label.
+const TREE_CELL_WRAP = 'items-start';
+// A row link that wraps draws its ring round each line it takes, not open at every line's end.
+const ROW_LINK_WRAP = 'box-decoration-clone';
 
 /** The row's destination, or `undefined` for a row that is not a link. */
 function linkOf(row: T): string | undefined {
@@ -2157,6 +2213,32 @@ warnOnce(
     'Warning: `DataTable` with `virtual` and an `expanded` slot draws every row: a panel row has a height of its own.\n\nDrop `virtual`, or the panels.',
 );
 
+// WRAPPING COLUMNS (`wrap`). A column wraps unless it is cut (`truncate` wins) or the rows are
+// windowed, which measures one row and draws every row on one line.
+const asksWrap = (column: DataTableColumn): boolean =>
+    column.wrap === true && column.truncate !== true;
+function wrapsColumn(column: DataTableColumn): boolean {
+    return asksWrap(column) && !windowed.value;
+}
+// The drawn columns that wrap (`keys`), those whose head keeps the floor because the caller gave
+// no length (`floors`), and whether any wraps (`table`), which sets every cell of a row at its top.
+const wrapping = computed(() => {
+    const on = visibleColumns.value.filter(wrapsColumn);
+    return {
+        table: on.length > 0,
+        keys: new Set(on.map((column) => column.key)),
+        floors: new Set(on.filter(floorsHead).map((column) => column.key)),
+    };
+});
+warnOnce(
+    () => props.columns.some((column) => column.wrap === true && column.truncate === true),
+    'Warning: `DataTable` with a column that has both `wrap` and `truncate` cuts it to one line: `truncate` wins.\n\nDrop one of the two.',
+);
+warnOnce(
+    () => windowed.value && props.columns.some(asksWrap),
+    'Warning: `DataTable` with `virtual` draws every row on one line, so a column with `wrap` does not wrap.\n\nGive it `truncate`, or drop `virtual`.',
+);
+
 // The box scrolls on both axes inside a bounded height; the browser's scroll anchoring would fight
 // the spacers as they change, so it is off. A flush table's head cells stick to the box's top on
 // the pinned actions head's opaque wash, and draw the header's rule themselves, as an inset shadow
@@ -2729,6 +2811,15 @@ function frozenHead(key: string): Record<string, unknown> {
 function frozenColumn(column: DataTableColumn): DataTableColumn {
     const width = frozen.value?.[column.key];
     return width === undefined ? column : { ...column, width: `${width}px` };
+}
+
+// A head's column, with the floor merged first, so tailwind-merge lets a caller's own `min-w-*`
+// in `class` or `headClass` replace it.
+function headColumn(column: DataTableColumn): DataTableColumn {
+    const shown = frozenColumn(column);
+    return wrapping.value.floors.has(column.key)
+        ? { ...shown, class: cn(HEAD_WRAP_FLOOR, shown.class) }
+        : shown;
 }
 
 // BACK TO TOP (`backToTop`): drawn once the box is more than a box height down, and kept while it
@@ -3660,7 +3751,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     <SortableHead
                         v-for="column in visibleColumns"
                         :key="column.key"
-                        :column="frozenColumn(column)"
+                        :column="headColumn(column)"
                         :class="stickyHead"
                         :sort="sort"
                         :clearable="sortCycle !== 'asc-desc'"
@@ -3815,7 +3906,13 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                 >
                                     <TableCell
                                         v-if="hasSelection"
-                                        :class="cn('w-px', isMarked(row) && CELL_DROP_MARK)"
+                                        :class="
+                                            cn(
+                                                'w-px',
+                                                wrapping.table && CELL_TOP,
+                                                isMarked(row) && CELL_DROP_MARK,
+                                            )
+                                        "
                                         data-selection-cell
                                         v-bind="selectionCellListeners()"
                                     >
@@ -3829,7 +3926,13 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     </TableCell>
                                     <TableCell
                                         v-if="hasExpansion"
-                                        :class="cn('w-px pr-0', isMarked(row) && CELL_DROP_MARK)"
+                                        :class="
+                                            cn(
+                                                'w-px pr-0',
+                                                wrapping.table && CELL_TOP,
+                                                isMarked(row) && CELL_DROP_MARK,
+                                            )
+                                        "
                                     >
                                         <ExpandCaret
                                             :data-testid="`data-table-expand-${rowKey(row)}`"
@@ -3852,6 +3955,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                             cn(
                                                 column.align === 'right' && 'text-right',
                                                 column.truncate && 'max-w-0',
+                                                wrapping.table && CELL_TOP,
+                                                wrapping.keys.has(column.key) && CELL_WRAP,
                                                 column.class,
                                                 column.cellClass,
                                                 isMarked(row) && CELL_DROP_MARK,
@@ -3921,7 +4026,13 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                 v-bind="rowLinkBind(linkIn(row, column)!)"
                                                 data-slot="data-table-row-link"
                                                 :aria-label="linkLabel(row)"
-                                                :class="ROW_LINK"
+                                                :class="
+                                                    cn(
+                                                        ROW_LINK,
+                                                        wrapping.keys.has(column.key) &&
+                                                            ROW_LINK_WRAP,
+                                                    )
+                                                "
                                                 ><CellRun
                                                     :path="pathRun(row, column)"
                                                     :chosen="isChosen(row)"
@@ -3949,6 +4060,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                         :class="
                                             cn(
                                                 'text-right',
+                                                wrapping.table && CELL_TOP,
                                                 flush && [PINNED_CELL, PINNED_CELL_HOVER_WASH],
                                                 flush && hasSelection && PINNED_CELL_SELECTED_WASH,
                                                 flush &&
@@ -4016,8 +4128,14 @@ const BoundColumnMenu: FunctionalComponent = () =>
                         countsRows ? rowCountValue() - ($slots.footer ? 1 : 0) : undefined
                     "
                 >
-                    <TableCell v-if="hasSelection" class="w-px" />
-                    <TableCell v-if="hasExpansion" class="w-px pr-0" />
+                    <TableCell
+                        v-if="hasSelection"
+                        :class="cn('w-px', wrapping.table && CELL_TOP)"
+                    />
+                    <TableCell
+                        v-if="hasExpansion"
+                        :class="cn('w-px pr-0', wrapping.table && CELL_TOP)"
+                    />
                     <TableCell
                         v-for="column in visibleColumns"
                         :key="column.key"
@@ -4026,6 +4144,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                             cn(
                                 column.align === 'right' && 'text-right',
                                 column.truncate && TOTALS_CELL_TRUNCATE,
+                                wrapping.table && CELL_TOP,
+                                wrapping.keys.has(column.key) && CELL_WRAP,
                                 column.class,
                             )
                         "
@@ -4034,7 +4154,13 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     </TableCell>
                     <TableCell
                         v-if="hasActions"
-                        :class="cn('w-px', flush && [PINNED_CELL, PINNED_CELL_WASH])"
+                        :class="
+                            cn(
+                                'w-px',
+                                wrapping.table && CELL_TOP,
+                                flush && [PINNED_CELL, PINNED_CELL_WASH],
+                            )
+                        "
                     />
                 </TableRow>
                 <TableRow

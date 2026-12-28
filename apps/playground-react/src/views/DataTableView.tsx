@@ -607,6 +607,29 @@ function hintRowsFor(by: TableSort): MechanicMonth[] {
         return (x < y ? -1 : x > y ? 1 : 0) * sign;
     });
 }
+// "Notes that wrap": the jobs' notes in a column that breaks its lines instead of scrolling.
+const noteColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag' },
+    { key: 'bike', label: 'Bike' },
+    { key: 'note', label: 'Note', wrap: true },
+    { key: 'hours', label: 'Hours', align: 'right', class: 'tabular-nums' },
+];
+// The last note is one long word, a part number with its catalogue path, which only a
+// break anywhere (`wrap-anywhere`) keeps inside the column.
+const noteRows = repairJobs.slice(0, 5).map((job, at) =>
+    at === 4
+        ? {
+              ...job,
+              note: 'Ordered: parts/cassettes/CS-9471-X/11-51T-twelve-speed-freehub-spline',
+          }
+        : job,
+);
+const noteCells: Partial<Record<string, (state: { row: RepairJob }) => ReactNode>> = {
+    id: ({ row }) => row.id,
+    bike: ({ row }) => row.bike,
+    note: ({ row }) => row.note,
+    hours: ({ row }) => formatHours(row.hours),
+};
 function smallRowsFor(by: TableSort, page: number): RepairJob[] {
     const sign = by?.direction === 'desc' ? -1 : 1;
     const sorted = [...repairJobs].sort((a, b) => {
@@ -759,6 +782,7 @@ export function DataTableView() {
     const [smallSort, setSmallSort] = useState<TableSort>({ column: 'id', direction: 'asc' });
     const [monthKeys, setMonthKeys] = useState(() => monthColumns.map((column) => column.key));
     const [hintSort, setHintSort] = useState<TableSort>({ column: 'amount', direction: 'desc' });
+    const [noteChosen, setNoteChosen] = useState<(string | number)[]>([]);
     const [monthChosen, setMonthChosen] = useState<(string | number)[]>([]);
     const [smallPage, setSmallPage] = useState(1);
     const [menuDone, setMenuDone] = useState('nothing yet');
@@ -1241,6 +1265,27 @@ export function DataTableView() {
                                     cardsBelow="sm"
                                     cardTitleColumn="mechanic"
                                     cells={monthCells}
+                                />
+                            </Card>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Notes that wrap"
+                        note="A column's `wrap` breaks its cells' lines, and long words, instead of a sideways scroll. Its head keeps one line, the column keeps at least 12rem and takes the room the others leave, and every cell of a row sits at its top. `truncate` wins on the same column; a windowed table keeps one line."
+                    >
+                        <div className="max-w-2xl" data-demo="column-wrap">
+                            <Card className="gap-0 py-3">
+                                <DataTable<RepairJob>
+                                    aria-label="Jobs on the bench, with their notes"
+                                    flush
+                                    sort={null}
+                                    columnMenu={false}
+                                    columns={noteColumns}
+                                    rows={noteRows}
+                                    rowKey={(job) => job.id}
+                                    selectedKeys={noteChosen}
+                                    onSelectedKeysChange={setNoteChosen}
+                                    cells={noteCells}
                                 />
                             </Card>
                         </div>

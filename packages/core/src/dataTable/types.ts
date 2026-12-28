@@ -35,6 +35,18 @@ export interface DataTableColumn {
      */
     truncate?: boolean;
     /**
+     * Lets the column's body cells and its total wrap, breaking long words anywhere, instead of
+     * forcing a sideways scroll (Safari from 15.4; an older one breaks at spaces only). The head
+     * keeps its one line. Without a width of the caller's (`width`, `minWidth`, or a `w-*` or
+     * `min-w-*` in `class` or `headClass`) the column keeps 12rem, and takes the room the others
+     * leave above it, except beside a `truncate` column with no `width`, which takes all of it.
+     * While a column wraps, every cell of a row sits at its top, unless the caller's `class` or
+     * `cellClass` gives it an `align-*`. `truncate` wins on the same column, and a windowed table
+     * (`virtual`) draws every row on one line and ignores it, each with one warning in
+     * development. The cards wrap every value already.
+     */
+    wrap?: boolean;
+    /**
      * Classes on the head cell, every body cell and the totals cell of the column (a data
      * table's footer cells), after the table's own.
      */

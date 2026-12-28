@@ -498,6 +498,33 @@ const TOTALS_ROW = 'font-medium hover:bg-transparent has-aria-expanded:bg-transp
 // A total in a `truncate` column takes the body's `max-w-0`, so it never widens the column the
 // body cuts, and wraps instead of being cut itself.
 const TOTALS_CELL_TRUNCATE = 'max-w-0 whitespace-normal';
+// WRAPPING COLUMNS (`wrap`). A wrapping column's body cells and its total break their lines and
+// long words instead of keeping the cell's one line. `wrap-anywhere`, not `break-words`: the latter
+// keeps the column's least width at its longest word, so a long path or address would still force
+// the sideways scroll.
+const CELL_WRAP = 'whitespace-normal wrap-anywhere';
+// `wrap-anywhere` takes the column's least width down to a character, so a wrapping column with
+// neither `width` nor `minWidth` keeps 12rem on its head (about 30 characters of the body's text),
+// and the one-line columns beside it can never squeeze it to a word per line. Above that floor the
+// table's own layout gives it the room the others leave, because its text is the widest.
+const HEAD_WRAP_FLOOR = 'min-w-48';
+// A wrapping head keeps the floor only while the caller sets no width of their own: not the
+// `width` or `minWidth` props, and no bare `w-*` or `min-w-*` in `class` or `headClass`.
+const SETS_WIDTH = /(^|\s)(min-)?w-/;
+const floorsHead = (column: DataTableColumn): boolean =>
+    column.width === undefined &&
+    column.minWidth === undefined &&
+    !SETS_WIDTH.test(`${column.class ?? ''} ${column.headClass ?? ''}`);
+// While a column wraps, every cell of a body or totals row sits at its top, so the box, the caret,
+// a short value and the kebab start at the first line of a long one: the 20px box and caret and
+// the 22px kebab reach 1px to 3px past its 18.75px (the component's docblock has the other
+// figures). It is each cell's own class, merged before the caller's, so tailwind-merge replaces
+// `TableCell`'s `align-middle` with it and a caller's `align-*` (`class`, `cellClass`) replaces it.
+const CELL_TOP = 'align-top';
+// The tree's caret and indent, and a flat row's path, stay on the first line of a wrapping label.
+const TREE_CELL_WRAP = 'items-start';
+// A row link that wraps draws its ring round each line it takes, not open at every line's end.
+const ROW_LINK_WRAP = 'box-decoration-clone';
 // The custom property the table writes on its scroll box, and the panel's wrapper that reads it.
 // `start-0` is logical, so the wrapper holds the start edge in either reading direction. A flush
 // table pads its first and last cell 16px, which the single panel cell is both of; the flush
@@ -1100,6 +1127,29 @@ type BodyEntry<T> =
  * column its cell takes the body's `max-w-0`, so a long total never widens the column the body
  * cuts, and wraps instead.
  *
+ * WRAPPING COLUMNS (`wrap`). A wrapping column's body cells break their lines, and long words
+ * anywhere (`wrap-anywhere`), instead of forcing a sideways scroll, and so does its total. Safari
+ * reads `overflow-wrap: anywhere` from 15.4; an older one breaks at spaces only and lets a long
+ * word overflow, as every column did before. Its head keeps its one line, so the label is never
+ * cut. A head with no width of the caller's (no `width` or `minWidth`, and no bare `w-*` or
+ * `min-w-*` in `class` or `headClass`) keeps a 12rem floor, merged before the caller's classes, so
+ * the one-line columns beside it never squeeze it to a word per line; above it the column takes
+ * the room the others leave, except beside a `truncate` column with no `width`, whose head asks
+ * for all of it: the wrapping column then holds its floor. While a drawn column wraps, every cell
+ * of every row and of the totals row sits at its top (`align-top`, each cell's own class, merged
+ * before `class` and `cellClass`, so a caller's `align-*` on a column still wins), and a tree's
+ * indent and caret and a flat row's path stay on the label's first line; a group's header is one
+ * cell across the row and is untouched, and grouped rows wrap like any other. Tables with no
+ * wrapping column keep their cells in the middle. At the top, the 20px box and caret and the 22px
+ * kebab reach 1px to 3px past the body's 18.75px first line, up to 6px at the denser steps, and at
+ * the touch size the 28px box and the 48px kebab put their middles 5px and 9px below the first
+ * line's (from the classes, not measured in a browser, nor is the room the column takes). A
+ * wrapping row link draws its ring round each line. `truncate` wins over `wrap` on the same
+ * column, with one warning in development, and so does `virtual`, which draws every row on one
+ * line: there `wrap` is ignored, with one warning. The cards wrap every value already, so `wrap`
+ * changes nothing there. Every class is direction-neutral, and on paper the column wraps as on
+ * screen.
+ *
  * SELECTION. Passing `selectedKeys` is the column's switch: passed, `[]` included, a box leads
  * every row and one leads the head; left out (or passed as `undefined`), the table draws, spans
  * and reports exactly what it did without it. The header box works on the PAGE KEYS, the keys
@@ -1586,10 +1636,11 @@ export function DataTable<T>({
     // The first drawn column's frame: the tree cell (indent, caret, marker, content) in tree
     // mode, the path before the content in flat mode, and the content alone otherwise, so a table
     // without a tree draws exactly what it drew.
-    function framed(row: T, first: boolean, content: ReactNode): ReactNode {
+    function framed(row: T, first: boolean, content: ReactNode, wrap: boolean): ReactNode {
         if (!first) {
             return content;
         }
+        const treeCell = cn(TREE_CELL, wrap && TREE_CELL_WRAP);
         const info = treeOf(row);
         if (info === undefined) {
             if (flatPath(row) === '') {
@@ -1597,7 +1648,7 @@ export function DataTable<T>({
             }
             // The path itself is in `content`, inside the cell's own text (`pathRun`).
             return (
-                <span className={TREE_CELL}>
+                <span className={treeCell}>
                     <span data-slot="data-table-tree-label" className="min-w-0">
                         {content}
                     </span>
@@ -1609,7 +1660,7 @@ export function DataTable<T>({
         return (
             <span
                 data-slot="data-table-tree-cell"
-                className={TREE_CELL}
+                className={treeCell}
                 style={{ paddingInlineStart: `${steps * TREE_STEP_PX}px` }}
             >
                 {info.hasChildren ? (
@@ -1768,6 +1819,43 @@ export function DataTable<T>({
 
     // Visibility is presentational only: hidden columns are simply not rendered.
     const visibleColumns = orderedColumns(columns, effectiveKeys, columnOrder);
+    // WRAPPING COLUMNS (`wrap`). A column wraps unless it is cut (`truncate` wins) or the rows are
+    // windowed, which measures one row and draws every row on one line.
+    const asksWrap = (column: DataTableColumn): boolean =>
+        column.wrap === true && column.truncate !== true;
+    const wrapsColumn = (column: DataTableColumn): boolean => asksWrap(column) && !windowed;
+    // The drawn columns that wrap (`keys`), those whose head keeps the floor because the caller
+    // gave no length (`floors`), and whether any wraps (`table`), which sets every cell of a row at
+    // its top.
+    const wrapOn = visibleColumns.filter(wrapsColumn);
+    const wrapping = {
+        table: wrapOn.length > 0,
+        keys: new Set(wrapOn.map((column) => column.key)),
+        floors: new Set(wrapOn.filter(floorsHead).map((column) => column.key)),
+    };
+    const warnedWrap = useRef({ truncate: false, virtual: false });
+    const wrapTruncated = columns.some(
+        (column) => column.wrap === true && column.truncate === true,
+    );
+    const wrapWindowed = windowed && columns.some(asksWrap);
+    useEffect(() => {
+        if (process.env.NODE_ENV === 'production') {
+            return;
+        }
+        const warned = warnedWrap.current;
+        if (wrapTruncated && !warned.truncate) {
+            warned.truncate = true;
+            console.warn(
+                'Warning: `DataTable` with a column that has both `wrap` and `truncate` cuts it to one line: `truncate` wins.\n\nDrop one of the two.',
+            );
+        }
+        if (wrapWindowed && !warned.virtual) {
+            warned.virtual = true;
+            console.warn(
+                'Warning: `DataTable` with `virtual` draws every row on one line, so a column with `wrap` does not wrap.\n\nGive it `truncate`, or drop `virtual`.',
+            );
+        }
+    }, [wrapTruncated, wrapWindowed]);
     // The totals row: drawn while a footer cell is given and a column is left to put it under.
     const hasTotals =
         footerCells !== undefined &&
@@ -2496,6 +2584,14 @@ export function DataTable<T>({
     function frozenColumn(column: DataTableColumn): DataTableColumn {
         const width = frozen?.[column.key];
         return width === undefined ? column : { ...column, width: `${width}px` };
+    }
+    // A head's column, with the floor merged first, so tailwind-merge lets a caller's own `min-w-*`
+    // in `class` or `headClass` replace it.
+    function headColumn(column: DataTableColumn): DataTableColumn {
+        const shown = frozenColumn(column);
+        return wrapping.floors.has(column.key)
+            ? { ...shown, class: cn(HEAD_WRAP_FLOOR, shown.class) }
+            : shown;
     }
 
     // THE BOX'S MEASURES, read once mounted and on every resize of the box or the measured row.
@@ -3718,7 +3814,7 @@ export function DataTable<T>({
                             {visibleColumns.map((column) => (
                                 <SortableHead
                                     key={column.key}
-                                    column={frozenColumn(column)}
+                                    column={headColumn(column)}
                                     className={cn(
                                         stickyHeadClass(sticky, surfaceSticky, stickySurface),
                                     )}
@@ -3983,6 +4079,8 @@ export function DataTable<T>({
                                                                     <TableCell
                                                                         className={cn(
                                                                             'w-px',
+                                                                            wrapping.table &&
+                                                                                CELL_TOP,
                                                                             isMarked(row) &&
                                                                                 CELL_DROP_MARK,
                                                                         )}
@@ -4026,6 +4124,8 @@ export function DataTable<T>({
                                                                     <TableCell
                                                                         className={cn(
                                                                             'w-px pr-0',
+                                                                            wrapping.table &&
+                                                                                CELL_TOP,
                                                                             isMarked(row) &&
                                                                                 CELL_DROP_MARK,
                                                                         )}
@@ -4076,6 +4176,11 @@ export function DataTable<T>({
                                                                                         'text-right',
                                                                                     column.truncate &&
                                                                                         'max-w-0',
+                                                                                    wrapping.table &&
+                                                                                        CELL_TOP,
+                                                                                    wrapping.keys.has(
+                                                                                        column.key,
+                                                                                    ) && CELL_WRAP,
                                                                                     column.class,
                                                                                     column.cellClass,
                                                                                     isMarked(row) &&
@@ -4116,9 +4221,13 @@ export function DataTable<T>({
                                                                                             aria-label={rowLinkLabel?.(
                                                                                                 row,
                                                                                             )}
-                                                                                            className={
-                                                                                                ROW_LINK
-                                                                                            }
+                                                                                            className={cn(
+                                                                                                ROW_LINK,
+                                                                                                wrapping.keys.has(
+                                                                                                    column.key,
+                                                                                                ) &&
+                                                                                                    ROW_LINK_WRAP,
+                                                                                            )}
                                                                                             onClick={linkPress(
                                                                                                 rowLink(
                                                                                                     href,
@@ -4138,6 +4247,9 @@ export function DataTable<T>({
                                                                                             content,
                                                                                         )
                                                                                     ),
+                                                                                    wrapping.keys.has(
+                                                                                        column.key,
+                                                                                    ),
                                                                                 )}
                                                                             </TableCell>
                                                                         );
@@ -4147,6 +4259,8 @@ export function DataTable<T>({
                                                                     <TableCell
                                                                         className={cn(
                                                                             'text-right',
+                                                                            wrapping.table &&
+                                                                                CELL_TOP,
                                                                             flush && [
                                                                                 PINNED_CELL,
                                                                                 PINNED_CELL_HOVER_WASH,
@@ -4267,8 +4381,14 @@ export function DataTable<T>({
                                         : undefined
                                 }
                             >
-                                {hasSelection ? <TableCell className="w-px" /> : null}
-                                {hasExpansion ? <TableCell className="w-px pr-0" /> : null}
+                                {hasSelection ? (
+                                    <TableCell className={cn('w-px', wrapping.table && CELL_TOP)} />
+                                ) : null}
+                                {hasExpansion ? (
+                                    <TableCell
+                                        className={cn('w-px pr-0', wrapping.table && CELL_TOP)}
+                                    />
+                                ) : null}
                                 {visibleColumns.map((column) => (
                                     <TableCell
                                         key={column.key}
@@ -4276,6 +4396,8 @@ export function DataTable<T>({
                                         className={cn(
                                             column.align === 'right' && 'text-right',
                                             column.truncate && TOTALS_CELL_TRUNCATE,
+                                            wrapping.table && CELL_TOP,
+                                            wrapping.keys.has(column.key) && CELL_WRAP,
                                             column.class,
                                         )}
                                     >
@@ -4286,6 +4408,7 @@ export function DataTable<T>({
                                     <TableCell
                                         className={cn(
                                             'w-px',
+                                            wrapping.table && CELL_TOP,
                                             flush && [PINNED_CELL, PINNED_CELL_WASH],
                                         )}
                                     />
