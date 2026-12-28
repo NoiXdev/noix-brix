@@ -438,7 +438,7 @@ describe('componentApi, over the fixture tree', () => {
         assert.equal(prop(reactBell, 'renderCount').kind, 'render');
         assert.equal(prop(reactBell, 'badge').kind, 'render');
         assert.equal(prop(reactBell, 'tone').kind, 'prop');
-        assert.equal(prop(reactBell, 'tone').default, "'brass'");
+        assert.equal(prop(reactBell, 'tone').default, "'brass'"); // through a private const
         assert.equal(prop(reactBell, 'tone').description, 'The metal the bell is cast in.');
         assert.equal(prop(reactBell, 'label').required, true);
     });

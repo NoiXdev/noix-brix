@@ -15,7 +15,7 @@ enableAutoUnmount((hook) => afterEach(hook));
 // jsdom cannot paint a canvas, so the charting wrapper is a bare `<canvas>`: what is under test
 // is the page around it, and the panel counts that element exactly as it would a painted one.
 vi.mock('vue-chartjs', () => ({
-    Bar: { name: 'BarStub', props: ['data', 'options'], template: '<canvas />' },
+    Bar: { name: 'BarStub', props: ['data', 'options', 'plugins'], template: '<canvas />' },
     Line: { name: 'LineStub', props: ['data', 'options', 'plugins'], template: '<canvas />' },
     Scatter: {
         name: 'ScatterStub',
@@ -64,10 +64,11 @@ describe('the chart page', () => {
         expect(text).toContain('Jobs by stage');
         expect(text).toContain('Bikes in the workshop, today');
         expect(text).toContain('No data in this window');
+        expect(text).toContain('Revenue by month');
         // One canvas per chart drawn: the bar charts' six (four on cards, one on the page ground,
-        // one by the form field), seven line charts and two scatter charts; the empty line chart
-        // draws none.
-        expect(page.findAll('canvas')).toHaveLength(15);
+        // one by the form field), the combo chart, seven line charts and two scatter charts; the
+        // empty line chart draws none.
+        expect(page.findAll('canvas')).toHaveLength(16);
     });
 
     it('names every bar chart', async () => {
@@ -80,8 +81,9 @@ describe('the chart page', () => {
             .findAllComponents(BarStub)
             .filter(
                 (bar) =>
-                    bar.element.closest('[data-slot="stacked-bar-chart-plot"][role="img"]') ===
-                    null,
+                    bar.element.closest(
+                        '[data-slot="stacked-bar-chart-plot"][role="img"], [data-slot="combo-chart-plot"]',
+                    ) === null,
             );
         expect(bars).toHaveLength(5);
         for (const bar of bars) expect(bar.attributes('aria-label')).toBeTruthy();
@@ -99,12 +101,24 @@ describe('the chart page', () => {
         expect(plot.attributes('aria-label')).toBe('Jobs by stage');
     });
 
+    it('reads the combo chart by month, with December incomplete', async () => {
+        const page = mount(ChartView, { attachTo: document.body });
+        await flushPromises();
+
+        const plot = page.get('[data-slot="combo-chart-plot"]');
+        expect(plot.attributes('tabindex')).toBe('0');
+        expect(plot.attributes('aria-label')).toBe('Revenue by month');
+        const description = page.get(`[id="${plot.attributes('aria-describedby')}"]`).text();
+        expect(description).toContain('Dec (incomplete): Repairs');
+        expect(page.get('[data-slot="combo-chart-key"]').text()).toBe('Incomplete');
+    });
+
     it('declares no open states, so the canvas line speaks for it', async () => {
         const page = mount(ChartView, { attachTo: document.body });
         await flushPromises();
 
         expect(page.findComponent(FamilyPage).props('openStates') ?? []).toEqual([]);
-        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('15 canvases');
+        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('16 canvases');
     });
     it('draws the range band scenes, one with the back bay hidden', async () => {
         const page = mount(ChartView, { attachTo: document.body });

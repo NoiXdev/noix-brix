@@ -352,7 +352,7 @@
             "name": "views",
             "type": "CalendarViewName[]",
             "required": false,
-            "default": "DEFAULT_VIEWS",
+            "default": "['month', 'week', 'agenda']",
             "description": "The views the switch offers, drawn in the order Day, Days, Work week, Week, Month, Agenda; one view hides the switch.",
             "kind": "prop",
             "source": "brix"

@@ -200,7 +200,7 @@
             "name": "defaultCollapsed",
             "type": "string[]",
             "required": false,
-            "default": "NO_IDS",
+            "default": "[]",
             "description": "The ids of the folded columns at first, uncontrolled.",
             "kind": "prop",
             "source": "brix"

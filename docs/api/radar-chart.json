@@ -218,7 +218,7 @@
             "name": "defaultHiddenSeries",
             "type": "string[]",
             "required": false,
-            "default": "NO_IDS",
+            "default": "[]",
             "description": "The hidden series ids while the parent gives none.",
             "kind": "prop",
             "source": "brix"

@@ -618,6 +618,14 @@ describe('StackedBarChart', () => {
             expect((panel(wrapper) as HTMLElement).style.left).toBe('');
         });
 
+        it('holds the panel 4px inside the plot where neither side has its 170px', async () => {
+            // The middle column's centre is at 190 of 360: 168px to its left, 148px to its right.
+            const wrapper = columnChart();
+            await point(wrapper, 'pointermove', 1);
+            expect((panel(wrapper) as HTMLElement).style.left).toBe('4px');
+            expect((panel(wrapper) as HTMLElement).style.right).toBe('');
+        });
+
         it('hides the readout when the mouse leaves, and on a touch press outside the plot', async () => {
             const wrapper = columnChart();
             await point(wrapper, 'pointermove', 1);

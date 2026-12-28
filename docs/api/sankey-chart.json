@@ -209,7 +209,7 @@
             "name": "groups",
             "type": "SankeyGroup[]",
             "required": false,
-            "default": "NO_GROUPS",
+            "default": "[]",
             "description": "The groups in the order they take a colour; the nodes that name no group share one colour.",
             "kind": "prop",
             "source": "brix"

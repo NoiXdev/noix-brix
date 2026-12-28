@@ -48,3 +48,18 @@ export const SCATTER_CHART_PRINT_HIDDEN = 'print:hidden';
 /** The table's number columns, and their heads. */
 export const SCATTER_CHART_NUMBER = 'text-end tabular-nums';
 export const SCATTER_CHART_NUMBER_HEAD = 'text-end';
+
+/** The combo chart's plot height, beside `BAR_PLOT`'s box; a consumer class replaces it. */
+export const COMBO_CHART_PLOT = 'h-64';
+/** The legend under the plot: the series' toggle buttons, then the incomplete key. */
+export const COMBO_CHART_LEGEND = 'mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1';
+/** A line series' mark in the legend and the readout: a 14 by 10 glyph. */
+export const COMBO_CHART_GLYPH = 'block h-2.5 w-3.5';
+/**
+ * The key for an incomplete bar (CC-10 A): the incomplete swatch and its word, laid out as a
+ * legend button is and never one, in `--muted-foreground` on the chart's ground.
+ */
+export const COMBO_CHART_KEY =
+    'inline-flex items-center gap-[7px] px-2 py-[3px] text-[12.5px] text-muted-foreground';
+/** The readout's note under the heading of an incomplete category (CC-11 A). */
+export const COMBO_CHART_READOUT_NOTE = '-mt-1 mb-0.5 text-muted-foreground';

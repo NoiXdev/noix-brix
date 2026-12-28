@@ -7,6 +7,8 @@
   "lineChartReadoutRange": "{label} {value}, {range}",
   "lineChartSummaryRange": "{summary} ; une plage est affichée pour {series}",
   "stackedBarChartTotal": "Total",
+  "comboChartIncomplete": "En cours",
+  "comboChartIncompleteCategory": "{label} (en cours)",
   "scatterChartSummary": "Points : {count}, séries : {series}",
   "scatterChartPoint": "{label} : {x}, {y}",
   "scatterChartPointSize": "{label} : {x}, {y}, {size}",

@@ -66,4 +66,30 @@ describe('barReadout', () => {
             top: '18px',
         });
     });
+
+    it("holds the panel inside the plot at a side's edge where neither side has its 170px", () => {
+        // A 311px phone plot: the middle column's centre at 150 leaves 128 and 139px.
+        const phone = { ...fakeChart(), width: 311 };
+        const middle = (centre: number) => ({
+            ...phone,
+            scales: { x: { getValueForPixel: () => 0, getPixelForValue: () => centre } },
+        });
+
+        expect(readoutPlace(middle(150), { index: 1, dataset: null })).toEqual({
+            left: undefined,
+            right: '4px',
+            top: '18px',
+        });
+        expect(readoutPlace(middle(170), { index: 1, dataset: null })).toEqual({
+            left: '4px',
+            right: undefined,
+            top: '18px',
+        });
+        // A column at the phone plot's edge still has the room on its other side.
+        expect(readoutPlace(middle(30), { index: 0, dataset: null })).toEqual({
+            left: '52px',
+            right: undefined,
+            top: '18px',
+        });
+    });
 });

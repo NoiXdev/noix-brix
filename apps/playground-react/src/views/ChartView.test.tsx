@@ -86,10 +86,11 @@ describe('the chart page', () => {
         expect(text).toContain('Jobs by stage');
         expect(text).toContain('Bikes in the workshop, today');
         expect(text).toContain('No data in this window');
+        expect(text).toContain('Revenue by month');
         // One canvas per chart drawn: the bar charts' six (four on cards, one on the page ground,
-        // one by the form field), seven line charts and two scatter charts; the empty line chart
-        // draws none.
-        expect(container.querySelectorAll('canvas')).toHaveLength(15);
+        // one by the form field), the combo chart, seven line charts and two scatter charts; the
+        // empty line chart draws none.
+        expect(container.querySelectorAll('canvas')).toHaveLength(16);
     });
 
     it('renders its blocks in the Vue page order', () => {
@@ -98,6 +99,7 @@ describe('the chart page', () => {
         const at = [
             'One series',
             'Five series, stacked',
+            'Bars and a line, the month not over yet',
             'Upright bars, one tone each',
             'Parts sold, in euros',
             'Line chart',
@@ -126,7 +128,8 @@ describe('the chart page', () => {
             (canvas) =>
                 canvas.closest('[data-slot="line-chart"]') === null &&
                 canvas.closest('[data-slot="scatter-chart"]') === null &&
-                canvas.closest('[data-slot="stacked-bar-chart-plot"][role="img"]') === null,
+                canvas.closest('[data-slot="stacked-bar-chart-plot"][role="img"]') === null &&
+                canvas.closest('[data-slot="combo-chart"]') === null,
         );
         expect(bars).toHaveLength(5);
         for (const bar of bars) expect(bar.getAttribute('aria-label')).toBeTruthy();
@@ -143,13 +146,26 @@ describe('the chart page', () => {
         expect(plot?.getAttribute('aria-label')).toBe('Jobs by stage');
     });
 
+    it('reads the combo chart by month, with December incomplete', () => {
+        const { container } = render(<ChartView />);
+
+        const plot = container.querySelector('[data-slot="combo-chart-plot"]')!;
+        expect(plot.getAttribute('tabindex')).toBe('0');
+        expect(plot.getAttribute('aria-label')).toBe('Revenue by month');
+        const description = document.getElementById(plot.getAttribute('aria-describedby')!)!;
+        expect(description.textContent).toContain('Dec (incomplete): Repairs');
+        expect(container.querySelector('[data-slot="combo-chart-key"]')?.textContent).toBe(
+            'Incomplete',
+        );
+    });
+
     it('declares no open states, so the canvas line speaks for it', async () => {
         render(<ChartView />);
 
         expect(declared.current ?? []).toEqual([]);
         await waitFor(() =>
             expect(document.querySelector('[data-slot="contrast-canvas"]')?.textContent).toContain(
-                '15 canvases',
+                '16 canvases',
             ),
         );
     });

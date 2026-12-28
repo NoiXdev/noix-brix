@@ -168,9 +168,10 @@ describe('the image upload door', () => {
 // drawing a legend swatch outside the canvas needs them — retyping them one package out is the
 // drift the contract check inside this package exists to stop.
 describe('the chart door', () => {
-    it('exports the four charts and the series role names, and nothing else', () => {
+    it('exports the five charts and the series role names, and nothing else', () => {
         expect(Object.keys(chart).sort()).toEqual([
             'BarChart',
+            'ComboChart',
             'LineChart',
             'SERIES_ROLES',
             'ScatterChart',
@@ -207,7 +208,7 @@ describe('the chart door', () => {
         // The barrel's own chart kinds of stage 25 (`pie-chart`) draw in SVG and reach no chart
         // library, so the pattern names the door's directory and its exports, not the word.
         expect(barrel).not.toMatch(
-            /components\/chart['/]|LineChart|BarChart|ScatterChart|SERIES_ROLES/,
+            /components\/chart['/]|LineChart|BarChart|ScatterChart|ComboChart|SERIES_ROLES/,
         );
     });
 });

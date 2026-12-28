@@ -222,7 +222,13 @@ import {
     WaterfallChart,
 } from '../src/index';
 import { CalendarView } from '../src/components/calendar-view/index';
-import { BarChart, LineChart, ScatterChart, StackedBarChart } from '../src/components/chart/index';
+import {
+    BarChart,
+    ComboChart,
+    LineChart,
+    ScatterChart,
+    StackedBarChart,
+} from '../src/components/chart/index';
 import { ChatComposer } from '../src/components/chat/composer';
 import { CodeEditor } from '../src/components/code-editor/index';
 import { CommentComposer } from '../src/components/comments/composer';
@@ -428,6 +434,10 @@ function noop(): void {}
     <BarChart v-bind="need(BarChart)" title="x" />
     <BarChart v-bind="need(BarChart)" @click="noop" />
     <BarChart v-bind="need(BarChart)" @focus="noop" />
+    <ComboChart v-bind="need(ComboChart)" id="x" />
+    <ComboChart v-bind="need(ComboChart)" title="x" />
+    <ComboChart v-bind="need(ComboChart)" @click="noop" />
+    <ComboChart v-bind="need(ComboChart)" @focus="noop" />
     <LineChart v-bind="need(LineChart)" id="x" />
     <LineChart v-bind="need(LineChart)" title="x" />
     <LineChart v-bind="need(LineChart)" @click="noop" />

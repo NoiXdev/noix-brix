@@ -707,6 +707,14 @@ describe('StackedBarChart', () => {
             expect(panel()!.style.left).toBe('');
         });
 
+        it('holds the panel 4px inside the plot where neither side has its 170px', () => {
+            // The middle column's centre is at 190 of 360: 168px to its left, 148px to its right.
+            columnChart();
+            point('pointerMove', 1);
+            expect(panel()!.style.left).toBe('4px');
+            expect(panel()!.style.right).toBe('');
+        });
+
         it('hides the readout when the mouse leaves, and on a touch press outside the plot', () => {
             columnChart();
             point('pointerMove', 1);

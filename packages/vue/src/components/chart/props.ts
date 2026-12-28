@@ -254,3 +254,72 @@ export interface ScatterChartProps {
     error?: string;
     class?: string;
 }
+
+/** One series of a combo chart: its bars, or its line, over the chart's categories. */
+export interface ComboSeries {
+    /** What the legend and the hidden list know it by. */
+    id: string;
+    /** The series' name, in the legend, the readout and the description. */
+    label: string;
+    /**
+     * One value per category, in the order of `labels`. `null` is no value: a bar is left out
+     * and a line breaks there, never bridged.
+     */
+    values: (number | null)[];
+    /**
+     * The colour role this series takes, as the custom property's own name. Left out, the
+     * series takes the palette role at its own position, bars first and then lines: with two
+     * bar series and one line, `--series-1`, `--series-2` and `--series-3`. A role and never a
+     * value; a series past `--series-5` must name one.
+     */
+    role?: string;
+}
+
+export interface ComboChartProps {
+    /** The categories, in order: one group of bars and one point of every line each. */
+    labels: string[];
+    /** The bar series, drawn side by side in each category, never stacked. */
+    bars: ComboSeries[];
+    /** The line series, drawn over the bars on the same value axis. */
+    lines?: ComboSeries[];
+    /**
+     * The indexes of the categories whose period is not over yet. Every bar of such a category
+     * is drawn as a 10% tint of its role inside a 1.5px edge in it, and the category is said
+     * to be incomplete in the readout, the status line and the description; the lines are
+     * drawn as they are. An index outside `labels` is ignored.
+     */
+    incomplete?: number[];
+    /** The chart's name: the plot is a tab stop named by it. */
+    label: string;
+    /** Replaces the computed description, which lists every category with every series. */
+    summary?: string;
+    /**
+     * Writes a value, for the value axis' ticks, the readout and the description. It is called
+     * while the chart renders, so it must return a string and must not throw. A value that is
+     * not a finite number is written as a dash and never reaches it.
+     */
+    formatValue?: (value: number) => string;
+    /**
+     * Text appended to a value in the readout and in the description, such as a unit; never
+     * on a tick. Nothing when not given.
+     */
+    valueSuffix?: string;
+    /**
+     * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's
+     * own locale, as in the other numeric families.
+     */
+    locale?: string;
+    /** The value axis' range, `[min, max]`. Left out, it is fitted to the values and takes zero in. */
+    yDomain?: [number, number];
+    /** The ids of the series that are hidden (`v-model:hidden-series`), bars and lines alike. */
+    hiddenSeries?: string[];
+    /** Draw the legend of toggle buttons below the plot. */
+    legend?: boolean;
+    /**
+     * The opaque role the chart sits on: the grid, the lines' casing and the points' rings are
+     * read over it. Name what the chart sits on.
+     */
+    ground?: string;
+    /** Lands on the plot, whose height it sets (`h-64` by default). */
+    class?: string;
+}

@@ -380,7 +380,7 @@
             "name": "groups",
             "type": "AppearanceGroupName[]",
             "required": false,
-            "default": "ALL_GROUPS",
+            "default": "['theme', 'mode', 'tableDensity', 'pageDensity']",
             "description": "The groups drawn, in the picker's own order whatever the array's. All four by default.",
             "kind": "prop",
             "source": "brix"

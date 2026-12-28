@@ -387,6 +387,8 @@
   "lineChartReadoutRange": "{label} {value}, {range}",
   "lineChartSummaryRange": "{summary}; un interval este afișat pentru {series}",
   "stackedBarChartTotal": "Total",
+  "comboChartIncomplete": "În curs",
+  "comboChartIncompleteCategory": "{label} (în curs)",
   "scatterChartSummary": "Puncte: {count}, serii: {series}",
   "scatterChartPoint": "{label}: {x}, {y}",
   "scatterChartPointSize": "{label}: {x}, {y}, {size}",

@@ -90,6 +90,8 @@ export function installStandIns(): () => void {
         '--border': '#e5e5e5',
         '--muted-foreground': '#525252',
         '--series-1': '#0f766e',
+        // The combo chart's line takes the role after its bars'.
+        '--series-2': '#2563eb',
         '--ring': '#0f766e',
     };
     for (const [name, value] of Object.entries(roles)) {

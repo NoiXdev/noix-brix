@@ -168,6 +168,7 @@ import CodeEditor from './components/code-editor/CodeEditor.vue';
 import BarChart from './components/chart/BarChart.vue';
 import LineChart from './components/chart/LineChart.vue';
 import ScatterChart from './components/chart/ScatterChart.vue';
+import ComboChart from './components/chart/ComboChart.vue';
 import StackedBarChart from './components/chart/StackedBarChart.vue';
 import ToastHost from './components/toast/ToastHost.vue';
 import Dialog from './components/dialog/Dialog.vue';
@@ -2536,6 +2537,34 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         acting: (root) => $(root, '[data-slot="stacked-bar-chart-plot"]'),
         event: 'keydown',
         init: { key: 'ArrowRight' },
+    },
+    {
+        family: 'chart',
+        part: "the combo chart's plot",
+        mount: () =>
+            h(ComboChart, {
+                label: 'C',
+                labels: ['a', 'b'],
+                bars: [{ id: 'b', label: 'B', values: [1, 2] }],
+                lines: [{ id: 'l', label: 'L', values: [2, 1], role: '--series-1' }],
+                ...on('keydown'),
+            }),
+        acting: (root) => $(root, '[data-slot="combo-chart-plot"]'),
+        event: 'keydown',
+        init: { key: 'ArrowRight' },
+    },
+    {
+        family: 'chart',
+        part: "the combo chart's legend button",
+        mount: () =>
+            h(ComboChart, {
+                label: 'C',
+                labels: ['a'],
+                bars: [{ id: 'b', label: 'B', values: [1] }],
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="combo-chart-series"]'),
+        event: 'click',
     },
     {
         family: 'callout',

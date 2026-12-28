@@ -3,7 +3,7 @@
   "family": "chart",
   "title": "Chart",
   "group": "Data",
-  "summary": "Bar and stacked column charts, a time-series line chart and a scatter or bubble chart, drawn in the theme's colour roles.",
+  "summary": "Bar and stacked column charts, bars and lines over the same categories, a time-series line chart and a scatter or bubble chart, drawn in the theme's colour roles.",
   "playground": {
     "vue": "/chart",
     "react": "/chart"
@@ -582,6 +582,143 @@
           }
         ],
         "exposed": []
+      },
+      {
+        "name": "ComboChart",
+        "importPath": "@noix-dev/brix-vue/chart",
+        "peers": ["chart.js", "vue-chartjs"],
+        "description": "Bars and lines over the same categories, on one shared value axis: grouped bars, never stacked, and lines drawn over them, each series in a colour role of the theme. Upright only, with no second axis.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "labels",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "The categories, in order: one group of bars and one point of every line each.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "bars",
+            "type": "ComboSeries[]",
+            "required": true,
+            "default": null,
+            "description": "The bar series, drawn side by side in each category, never stacked.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lines",
+            "type": "ComboSeries[]",
+            "required": false,
+            "default": "() => []",
+            "description": "The line series, drawn over the bars on the same value axis.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "incomplete",
+            "type": "number[]",
+            "required": false,
+            "default": "() => []",
+            "description": "The indexes of the categories whose period is not over yet. Every bar of such a category is drawn as a 10% tint of its role inside a 1.5px edge in it, and the category is said to be incomplete in the readout, the status line and the description; the lines are drawn as they are. An index outside `labels` is ignored.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name: the plot is a tab stop named by it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Replaces the computed description, which lists every category with every series.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Writes a value, for the value axis' ticks, the readout and the description. It is called while the chart renders, so it must return a string and must not throw. A value that is not a finite number is written as a dash and never reaches it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueSuffix",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Text appended to a value in the readout and in the description, such as a unit; never on a tick. Nothing when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale, as in the other numeric families.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "yDomain",
+            "type": "[number, number]",
+            "required": false,
+            "default": "undefined",
+            "description": "The value axis' range, `[min, max]`. Left out, it is fitted to the values and takes zero in.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hiddenSeries",
+            "type": "string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The ids of the series that are hidden (`v-model:hidden-series`), bars and lines alike.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "legend",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draw the legend of toggle buttons below the plot.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ground",
+            "type": "string",
+            "required": false,
+            "default": "'--card'",
+            "description": "The opaque role the chart sits on: the grid, the lines' casing and the points' rings are read over it. Name what the chart sits on.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:hiddenSeries"],
+        "events": [
+          {
+            "name": "update:hiddenSeries",
+            "payload": "ids: string[]",
+            "description": "A legend press asks for this list of hidden series ids.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
       }
     ],
     "types": [
@@ -592,9 +729,11 @@
       "LineThreshold",
       "ScatterChartProps",
       "ScatterPoint",
-      "ScatterSeries"
+      "ScatterSeries",
+      "ComboChartProps",
+      "ComboSeries"
     ],
-    "example": "<script setup lang=\"ts\">\nimport { BarChart, LineChart, ScatterChart } from '@noix-dev/brix-vue/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\nconst jobs = [\n    {\n        id: 'brakes',\n        label: 'Brakes',\n        points: [\n            { x: 1.5, y: 120 },\n            { x: 0.5, y: 45 },\n        ],\n    },\n];\n</script>\n\n<template>\n    <BarChart label=\"Hours booked this week\" :labels=\"['Mon', 'Tue', 'Wed']\" :values=\"[4, 7, 5]\" />\n    <LineChart label=\"Bikes on the bench\" :timestamps=\"hours\" :series=\"series\" />\n    <ScatterChart label=\"Bills against time\" x-label=\"Hours\" y-label=\"Bill\" :series=\"jobs\" />\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport { BarChart, ComboChart, LineChart, ScatterChart } from '@noix-dev/brix-vue/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\nconst repairs = [{ id: 'repairs', label: 'Repairs', values: [9200, 6100, 3900] }];\nconst plans = [{ id: 'plans', label: 'Service plans', values: [3750, 3800, 3850] }];\nconst jobs = [\n    {\n        id: 'brakes',\n        label: 'Brakes',\n        points: [\n            { x: 1.5, y: 120 },\n            { x: 0.5, y: 45 },\n        ],\n    },\n];\n</script>\n\n<template>\n    <BarChart label=\"Hours booked this week\" :labels=\"['Mon', 'Tue', 'Wed']\" :values=\"[4, 7, 5]\" />\n    <LineChart label=\"Bikes on the bench\" :timestamps=\"hours\" :series=\"series\" />\n    <ScatterChart label=\"Bills against time\" x-label=\"Hours\" y-label=\"Bill\" :series=\"jobs\" />\n    <ComboChart\n        label=\"Revenue by month\"\n        :labels=\"['Oct', 'Nov', 'Dec']\"\n        :bars=\"repairs\"\n        :lines=\"plans\"\n    />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -917,7 +1056,7 @@
             "name": "thresholds",
             "type": "LineThreshold[]",
             "required": false,
-            "default": "NO_THRESHOLDS",
+            "default": "[]",
             "description": "Levels drawn across the chart, each a line with a label. A `tone` of `warning` or `danger` is an alert level and can take a band above or below its line; `muted` is a reference level with no band. `lineStyle` is `dashed` (the default), `dotted` or `solid`.",
             "kind": "prop",
             "source": "brix"
@@ -944,7 +1083,7 @@
             "name": "defaultHiddenSeries",
             "type": "string[]",
             "required": false,
-            "default": "NO_IDS",
+            "default": "[]",
             "description": "The hidden series ids while the parent gives none.",
             "kind": "prop",
             "source": "brix"
@@ -1110,7 +1249,7 @@
             "name": "defaultHiddenSeries",
             "type": "string[]",
             "required": false,
-            "default": "NO_IDS",
+            "default": "[]",
             "description": "The hidden series' ids at first, while `hiddenSeries` is not given.",
             "kind": "prop",
             "source": "brix"
@@ -1201,6 +1340,154 @@
         "events": [],
         "slots": [],
         "exposed": []
+      },
+      {
+        "name": "ComboChart",
+        "importPath": "@noix-dev/brix-react/chart",
+        "peers": ["chart.js"],
+        "description": "Bars and lines over the same categories, on one shared value axis: grouped bars, never stacked, and lines drawn over them, each series in a colour role of the theme. Upright only, with no second axis.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "labels",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "The categories, in order: one group of bars and one point of every line each.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "bars",
+            "type": "ComboSeries[]",
+            "required": true,
+            "default": null,
+            "description": "The bar series, drawn side by side in each category, never stacked.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lines",
+            "type": "ComboSeries[]",
+            "required": false,
+            "default": "[]",
+            "description": "The line series, drawn over the bars on the same value axis.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "incomplete",
+            "type": "number[]",
+            "required": false,
+            "default": "[]",
+            "description": "The indexes of the categories whose period is not over yet. Every bar of such a category is drawn as a 10% tint of its role inside a 1.5px edge in it, and the category is said to be incomplete in the readout, the status line and the description; the lines are drawn as they are. An index outside `labels` is ignored.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The chart's name: the plot is a tab stop named by it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces the computed description, which lists every category with every series.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "formatValue",
+            "type": "(value: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Writes a value, for the value axis' ticks, the readout and the description. It is called while the chart renders, so it must return a string and must not throw. A value that is not a finite number is written as a dash and never reaches it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueSuffix",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Text appended to a value in the readout and in the description, such as a unit; never on a tick. Nothing when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale, as in the other numeric families.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "yDomain",
+            "type": "[number, number]",
+            "required": false,
+            "default": null,
+            "description": "The value axis' range, `[min, max]`. Left out, it is fitted to the values and takes zero in.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hiddenSeries",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The ids of the series that are hidden, bars and lines alike.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onHiddenSeriesChange",
+            "type": "(ids: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "A legend press asks for this list of hidden series ids.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultHiddenSeries",
+            "type": "string[]",
+            "required": false,
+            "default": "[]",
+            "description": "The hidden series ids while the parent gives none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "legend",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draw the legend of toggle buttons below the plot.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ground",
+            "type": "string",
+            "required": false,
+            "default": "'--card'",
+            "description": "The opaque role the chart sits on: the grid, the lines' casing and the points' rings are read over it. Name what the chart sits on.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
       }
     ],
     "types": [
@@ -1211,8 +1498,10 @@
       "LineThreshold",
       "ScatterChartProps",
       "ScatterPoint",
-      "ScatterSeries"
+      "ScatterSeries",
+      "ComboChartProps",
+      "ComboSeries"
     ],
-    "example": "import { BarChart, LineChart, ScatterChart } from '@noix-dev/brix-react/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\nconst jobs = [\n    {\n        id: 'brakes',\n        label: 'Brakes',\n        points: [\n            { x: 1.5, y: 120 },\n            { x: 0.5, y: 45 },\n        ],\n    },\n];\n\nexport function Example() {\n    return (\n        <>\n            <BarChart\n                label=\"Hours booked this week\"\n                labels={['Mon', 'Tue', 'Wed']}\n                values={[4, 7, 5]}\n            />\n            <LineChart label=\"Bikes on the bench\" timestamps={hours} series={series} />\n            <ScatterChart label=\"Bills against time\" xLabel=\"Hours\" yLabel=\"Bill\" series={jobs} />\n        </>\n    );\n}\n"
+    "example": "import { BarChart, ComboChart, LineChart, ScatterChart } from '@noix-dev/brix-react/chart';\n\nconst hours = ['2026-12-09T09:00Z', '2026-12-09T10:00Z', '2026-12-09T11:00Z'];\nconst series = [{ id: 'bench', label: 'On the bench', values: [4, 7, 5] }];\nconst repairs = [{ id: 'repairs', label: 'Repairs', values: [9200, 6100, 3900] }];\nconst plans = [{ id: 'plans', label: 'Service plans', values: [3750, 3800, 3850] }];\nconst jobs = [\n    {\n        id: 'brakes',\n        label: 'Brakes',\n        points: [\n            { x: 1.5, y: 120 },\n            { x: 0.5, y: 45 },\n        ],\n    },\n];\n\nexport function Example() {\n    return (\n        <>\n            <BarChart\n                label=\"Hours booked this week\"\n                labels={['Mon', 'Tue', 'Wed']}\n                values={[4, 7, 5]}\n            />\n            <LineChart label=\"Bikes on the bench\" timestamps={hours} series={series} />\n            <ScatterChart label=\"Bills against time\" xLabel=\"Hours\" yLabel=\"Bill\" series={jobs} />\n            <ComboChart\n                label=\"Revenue by month\"\n                labels={['Oct', 'Nov', 'Dec']}\n                bars={repairs}\n                lines={plans}\n            />\n        </>\n    );\n}\n"
   }
 }

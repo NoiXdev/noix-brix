@@ -326,7 +326,7 @@
             "name": "separators",
             "type": "string[]",
             "required": false,
-            "default": "DEFAULT_SEPARATORS",
+            "default": "[...RECIPIENT_SEPARATORS]",
             "description": "The characters, besides Enter, that commit the text as they are typed.",
             "kind": "prop",
             "source": "brix"

@@ -1668,6 +1668,27 @@ function typeParameterOf(checker, typeNode) {
     return wordParameter(written, declaration?.default?.getText() ?? null);
 }
 
+/**
+ * A React destructuring default as text. A bare name of a module's own `const` whose value is a
+ * literal (`const NO_IDS: string[] = []`) reads as that value, because a private name is
+ * nothing a caller can read; any other default reads as written.
+ */
+function constantDefault(checker, initializer) {
+    if (!ts.isIdentifier(initializer)) return initializer.getText();
+    const declaration = checker.getSymbolAtLocation(initializer)?.declarations?.[0];
+    const literal =
+        declaration !== undefined &&
+        ts.isVariableDeclaration(declaration) &&
+        ts.isSourceFile(declaration.parent?.parent?.parent) &&
+        (declaration.parent.flags & ts.NodeFlags.Const) !== 0 &&
+        declaration.initializer !== undefined &&
+        (ts.isArrayLiteralExpression(declaration.initializer) ||
+            ts.isObjectLiteralExpression(declaration.initializer) ||
+            ts.isStringLiteralLike(declaration.initializer) ||
+            ts.isNumericLiteral(declaration.initializer));
+    return literal ? declaration.initializer.getText() : initializer.getText();
+}
+
 function reactComponent(checker, fn, name, importPath, { docFrom, defaultsFrom } = {}) {
     const declared = docFrom ?? fn;
     const declarationComment = leadingComment(
@@ -1684,7 +1705,7 @@ function reactComponent(checker, fn, name, importPath, { docFrom, defaultsFrom }
             for (const element of pattern.elements) {
                 const key = (element.propertyName ?? element.name).getText();
                 if (element.initializer && !element.dotDotDotToken && !defaults.has(key)) {
-                    defaults.set(key, element.initializer.getText());
+                    defaults.set(key, constantDefault(checker, element.initializer));
                 }
             }
         };

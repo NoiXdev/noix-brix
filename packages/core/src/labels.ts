@@ -339,6 +339,10 @@ export interface UiLabels {
     lineChartSummaryRange: string;
     /** The word for a stacked chart's column total, in its computed description. */
     stackedBarChartTotal: string;
+    /** A combo chart's word for a category whose period is not over yet: its legend key and readout note. */
+    comboChartIncomplete: string;
+    /** An incomplete category's name in a combo chart's description and status line; `{label}`. */
+    comboChartIncompleteCategory: string;
     /** A scatter chart's summary: how many points it draws, in how many series. */
     scatterChartSummary: string;
     /** A scatter point read out by the keys: its name and its two values. */

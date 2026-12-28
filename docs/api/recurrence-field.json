@@ -326,7 +326,7 @@
             "name": "defaultExdates",
             "type": "string[]",
             "required": false,
-            "default": "NO_EXDATES",
+            "default": "[]",
             "description": "The excluded dates the field starts with while it keeps its own.",
             "kind": "prop",
             "source": "brix"

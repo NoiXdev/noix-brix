@@ -315,12 +315,14 @@ const CASING_REACH = CASING_WIDTH / 2;
  * measures and where two lines cross the later one cuts the earlier. chart.js draws the datasets
  * last first, so each casing lands under its own line and over the lines drawn before it. chart.js
  * clips a dataset only after this hook, so the casing clips itself, to the plot grown by half its
- * width.
+ * width. Only a line dataset is cased: the combo chart draws bars in the same chart, and every
+ * one of its lines is cased (CC-8 A).
  */
 export const casingPlugin: Plugin<'line', CasingOptions> = {
     id: 'brixCasing',
     beforeDatasetDraw(chart, { index, meta }, options) {
-        if (!options.color || !chart.isDatasetVisible(index)) return;
+        // A combo chart's bars are datasets too, and a bar is never cased.
+        if (!options.color || meta.type !== 'line' || !chart.isDatasetVisible(index)) return;
         const points = meta.data as unknown as { x: number; y: number; skip?: boolean }[];
         const values = (chart.data.datasets[index]?.data ?? []) as { y?: number | null }[];
         const { ctx, chartArea } = chart;

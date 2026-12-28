@@ -257,7 +257,7 @@
             "name": "actions",
             "type": "('copy' | 'download')[]",
             "required": false,
-            "default": "BOTH",
+            "default": "['copy', 'download']",
             "description": "The toolbar's copy-all and download buttons.",
             "kind": "prop",
             "source": "brix"

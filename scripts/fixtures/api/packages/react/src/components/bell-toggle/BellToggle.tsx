@@ -26,6 +26,9 @@ export type BellToggleProps = Omit<ComponentPropsWithRef<'button'>, 'value' | 'c
     badge?: ReactNode | ((count: number) => ReactNode);
 };
 
+// A private name for the default: the data records its value, never this name.
+const DEFAULT_TONE = 'brass';
+
 /**
  * A bell on the workshop bench that rings when a repair job is done. It stays quiet while
  * the job is open.
@@ -37,7 +40,7 @@ export type BellToggleProps = Omit<ComponentPropsWithRef<'button'>, 'value' | 'c
 export function BellToggle({
     value = false,
     onValueChange,
-    tone = 'brass',
+    tone = DEFAULT_TONE,
     label,
     icon,
     renderCount,

@@ -638,7 +638,7 @@
             "name": "actions",
             "type": "MessageAction[]",
             "required": false,
-            "default": "EMPTY",
+            "default": "[]",
             "description": "The actions, in order.",
             "kind": "prop",
             "source": "brix"

@@ -299,7 +299,7 @@
             "name": "separators",
             "type": "string[]",
             "required": false,
-            "default": "DEFAULT_SEPARATORS",
+            "default": "[',']",
             "description": "The characters, besides Enter, that commit the text as they are typed; a paste is split on them and on newlines.",
             "kind": "prop",
             "source": "brix"

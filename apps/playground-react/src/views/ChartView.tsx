@@ -11,6 +11,7 @@ import {
 } from '@noix-dev/brix-react';
 import {
     BarChart,
+    ComboChart,
     type LineSeries,
     LineChart,
     ScatterChart,
@@ -87,6 +88,31 @@ const partsSold = partGroups.map(
 );
 const euros = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format;
 
+// The workshop's year by month: repairs and parts sold as bars, the service plans as a line on the
+// same axis. December is not over yet; no plan figure was booked for August; parts were refunded
+// in January.
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const monthBars = [
+    {
+        id: 'repairs',
+        label: 'Repairs',
+        values: [4200, 4800, 6900, 8800, 9600, 9900, 9400, 8100, 9200, 8400, 6100, 3900],
+    },
+    {
+        id: 'parts',
+        label: 'Parts sold',
+        values: [-300, 1200, 2100, 3100, 3400, 3600, 3300, 2700, 3100, 2600, 1800, 1100],
+    },
+];
+const monthLines = [
+    {
+        id: 'plans',
+        label: 'Service plans',
+        values: [3100, 3150, 3300, 3450, 3500, 3550, 3600, null, 3700, 3750, 3800, 3850],
+    },
+];
+const DECEMBER = [11];
+
 // The bench chart's data with an area under its first series, held once so it stays one array.
 const benchArea: LineSeries[] = benchSeries.map((series, index) =>
     index === 0 ? { ...series, area: true } : series,
@@ -104,6 +130,7 @@ const NO_SERIES: never[] = [];
 
 export function ChartView() {
     const [week, setWeek] = useState('Week 47');
+    const [monthHidden, setMonthHidden] = useState<string[]>([]);
     const [hidden, setHidden] = useState<string[]>([]);
     const [live, setLive] = useState({ stamps: [liveStart], counts: [6] });
     const [running, setRunning] = useState(false);
@@ -178,6 +205,37 @@ export function ChartView() {
                                     labels={mechanics}
                                     datasets={jobsByStage}
                                     tooltip="column"
+                                />
+                            </CardContent>
+                        </Card>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Bars and a line, the month not over yet"
+                        note='Two bar series side by side and a line over them, on one value axis. December
+                      is still running, so its bars are a tint inside an edge and the chart says
+                      "Incomplete" in its readout, its key and its description; the line
+                      is drawn as it is, and breaks where August has no plan figure. January&apos;s parts
+                      went below zero. The readout reads a whole month, by pointer or by the arrow
+                      keys once the chart has focus, and Escape hides it.'
+                    >
+                        <Card className="overflow-visible">
+                            <CardHeader>
+                                <CardTitle>Revenue by month</CardTitle>
+                                <CardDescription>
+                                    Repairs and parts sold, and the service plans.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <ComboChart
+                                    label="Revenue by month"
+                                    labels={months}
+                                    bars={monthBars}
+                                    lines={monthLines}
+                                    incomplete={DECEMBER}
+                                    formatValue={euros}
+                                    hiddenSeries={monthHidden}
+                                    onHiddenSeriesChange={setMonthHidden}
                                 />
                             </CardContent>
                         </Card>
@@ -483,11 +541,12 @@ export function ChartView() {
                 <DemoBlock title="Usage">
                     <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
                         <code>
-                            {`import { BarChart, LineChart, ScatterChart, StackedBarChart } from '@noix-dev/brix-react/chart';
+                            {`import { BarChart, ComboChart, LineChart, ScatterChart, StackedBarChart } from '@noix-dev/brix-react/chart';
 
 <BarChart label="Hours booked" labels={names} values={hours} valueSuffix=" h" />
 <BarChart label="Parts sold" labels={groups} values={euros} formatValue={formatEuros} />
 <StackedBarChart label="Jobs ready" labels={names} datasets={[{ label: 'Ready', values: [2, 1, 3] }]} tooltip="column" />
+<ComboChart label="Revenue by month" labels={months} bars={bars} lines={lines} incomplete={[11]} />
 <LineChart label="Bikes today" timestamps={hours} series={[{ id: 'bench', label: 'On the bench', values }]} />
 <ScatterChart label="Bills" xLabel="Hours" yLabel="Bill" series={[{ id: 'brakes', label: 'Brakes', points }]} />`}
                         </code>

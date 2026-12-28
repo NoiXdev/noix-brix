@@ -448,7 +448,7 @@ describe('the casing of an area chart', () => {
         }));
         return { data, points };
     }
-    const cased = (color: string | undefined, index = 0) => {
+    const cased = (color: string | undefined, index = 0, type = 'line') => {
         const { data, points } = lineMeta();
         const { chart, calls } = fakeChart([
             { data, borderColor: '#111111' },
@@ -456,7 +456,7 @@ describe('the casing of an area chart', () => {
         ]);
         (casingPlugin.beforeDatasetDraw as (c: unknown, a: unknown, o: unknown) => void)(
             chart,
-            { index, meta: { data: points } },
+            { index, meta: { type, data: points } },
             { color },
         );
         return calls;
@@ -490,6 +490,10 @@ describe('the casing of an area chart', () => {
         expect(cased(undefined)).toEqual([]);
         // The stand-in's second dataset is hidden.
         expect(cased('#ffffff', 1)).toEqual([]);
+    });
+
+    it("never cases a combo chart's bars", () => {
+        expect(cased('#ffffff', 0, 'bar')).toEqual([]);
     });
 
     it('cases a threshold line under its stroke and puts a plate under its label', () => {

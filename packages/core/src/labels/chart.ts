@@ -21,6 +21,8 @@ const chart = {
     lineChartReadoutRange: '{label} {value}, {range}',
     lineChartSummaryRange: '{summary}; a range is shown for {series}',
     stackedBarChartTotal: 'Total',
+    comboChartIncomplete: 'Incomplete',
+    comboChartIncompleteCategory: '{label} (incomplete)',
     chartShowChart,
     chartShowTable,
     chartViewLabel,
