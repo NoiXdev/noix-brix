@@ -25,10 +25,11 @@ export interface RadioGroupProps {
     /** Sets `aria-required` on the group; an explicit `aria-required` attribute wins over it. */
     required?: boolean;
     /**
-     * When given, a hidden input of this name carries the value for a native form, while an
-     * option that is still among the options is chosen and the group is enabled; otherwise
-     * nothing is submitted, as with native radios. `required` blocks no submit. In a group drawn
-     * from free content the chosen `Radio` carries the input, while it is enabled.
+     * When given, a hidden input of this name carries the value for a native form while the
+     * chosen option is still among the options and neither it nor the group is disabled;
+     * otherwise nothing is submitted, as a disabled native radio submits nothing. `required`
+     * blocks no submit. In a group drawn
+     * from free content the chosen `Radio` carries the input, on the same terms.
      */
     name?: string;
     /** The group's `id`, for a `FormField`'s label and message. */

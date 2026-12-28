@@ -133,6 +133,12 @@ describe('RadioGroup', () => {
         expect(gone.find('[data-slot="radio-input"]').exists()).toBe(false);
     });
 
+    it('submits nothing while the chosen option is disabled, as a disabled native radio', () => {
+        const locked = make({ name: 'contact', modelValue: 'email' });
+        expect(checked(locked)).toEqual(['Email']);
+        expect(locked.find('[data-slot="radio-input"]').exists()).toBe(false);
+    });
+
     it('leaves an arrow pressed with a modifier to the browser', async () => {
         const wrapper = make({ modelValue: 'sms' });
         for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {

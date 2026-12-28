@@ -148,6 +148,12 @@ describe('RadioGroup', () => {
         expect(input(container)).toBeNull();
     });
 
+    it('submits nothing while the chosen option is disabled, as a disabled native radio', () => {
+        const { container } = make({ name: 'contact', value: 'email' });
+        expect(checked(container)).toEqual(['Email']);
+        expect(container.querySelector('[data-slot="radio-input"]')).toBeNull();
+    });
+
     it('leaves an arrow pressed with a modifier to the browser', () => {
         const onValueChange = vi.fn();
         const { container } = make({ value: 'sms', onValueChange });

@@ -101,9 +101,12 @@ const emit = defineEmits<{
 // Once the parent has given a value, it owns it: a later `undefined` is nothing chosen.
 const model = latchedModel(() => props.modelValue);
 const current = model.current;
-/** What the hidden input submits: a chosen option still among the options, in an enabled group. */
+/**
+ * What the hidden input submits: a chosen option still among the options, enabled itself and in an
+ * enabled group, as a disabled native radio submits nothing.
+ */
 const submitted = computed(() =>
-    !props.disabled && props.options?.some((o) => o.value === current.value)
+    props.options?.some((o) => o.value === current.value && !isOff(o, props.disabled))
         ? current.value
         : undefined,
 );
