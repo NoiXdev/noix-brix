@@ -67,6 +67,7 @@ import {
     sortMenuState,
 } from '../lib/dataDrive';
 import { formatDate, formatHours, formatMoney } from '../lib/format';
+import { mechanicMonths, monthTotal, type MechanicMonth } from '../fixtures/mechanicMonths';
 import type { OpenState } from '../lib/measureContrast';
 
 /**
@@ -152,6 +153,17 @@ const smallRows = computed(() => {
     return sorted.slice((smallPage.value - 1) * SMALL_PAGE, smallPage.value * SMALL_PAGE);
 });
 const smallLastPage = Math.ceil(repairJobs.length / SMALL_PAGE);
+
+// "Totals under the columns": November per mechanic, every number column added up in the footer.
+const monthColumns: DataTableColumn[] = [
+    { key: 'mechanic', label: 'Mechanic', alwaysVisible: true },
+    { key: 'jobs', label: 'Jobs', align: 'right', class: 'tabular-nums' },
+    { key: 'hours', label: 'Hours', align: 'right', class: 'tabular-nums' },
+    { key: 'charged', label: 'Charged', align: 'right', class: 'tabular-nums' },
+    { key: 'amount', label: 'Amount', align: 'right', class: 'tabular-nums' },
+];
+const monthKeys = ref(monthColumns.map((column) => column.key));
+const monthChosen = ref<(string | number)[]>([]);
 
 // "Right-click a row": a row menu with a command, a link and a danger action behind a dialog.
 const menuRows = repairJobs.slice(0, 4);
@@ -891,6 +903,59 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                                     :total="repairJobs.length"
                                     :per-page="SMALL_PAGE"
                                     @update:page="smallPage = $event"
+                                />
+                            </template>
+                        </DataTable>
+                    </Card>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Totals under the columns"
+                note="November per mechanic. The totals row has one cell under each column, at the
+                      column's alignment, with empty cells under the box and the actions; a column
+                      hidden in the menu takes its total with it, and the pager comes after."
+            >
+                <div class="max-w-2xl">
+                    <Card class="gap-0 py-3">
+                        <DataTable
+                            v-model:visible-keys="monthKeys"
+                            v-model:selected-keys="monthChosen"
+                            flush
+                            aria-label="Hours in November"
+                            :sort="null"
+                            :columns="monthColumns"
+                            :rows="mechanicMonths"
+                            :row-key="(row: MechanicMonth) => row.id"
+                        >
+                            <template #cell:mechanic="{ row }">{{ row.mechanic }}</template>
+                            <template #cell:jobs="{ row }">{{ row.jobs }}</template>
+                            <template #cell:hours="{ row }">{{ formatHours(row.hours) }}</template>
+                            <template #cell:charged="{ row }">{{
+                                formatHours(row.charged)
+                            }}</template>
+                            <template #cell:amount="{ row }">{{
+                                formatMoney(row.amountCents)
+                            }}</template>
+                            <template #actions>
+                                <Button variant="ghost" size="sm">Statement</Button>
+                            </template>
+                            <template #footer-cell:mechanic>Total</template>
+                            <template #footer-cell:jobs>{{ monthTotal('jobs') }}</template>
+                            <template #footer-cell:hours>{{
+                                formatHours(monthTotal('hours'))
+                            }}</template>
+                            <template #footer-cell:charged>{{
+                                formatHours(monthTotal('charged'))
+                            }}</template>
+                            <template #footer-cell:amount>{{
+                                formatMoney(monthTotal('amountCents'))
+                            }}</template>
+                            <template #footer>
+                                <Pagination
+                                    :current-page="1"
+                                    :last-page="1"
+                                    :total="mechanicMonths.length"
+                                    :per-page="10"
                                 />
                             </template>
                         </DataTable>

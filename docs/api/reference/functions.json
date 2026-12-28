@@ -4129,9 +4129,9 @@
           {
             "name": "virtualRowCount",
             "kind": "function",
-            "signature": "(input: { rows: number; rowCount?: number; loadingMore: boolean; footer: boolean; }) => number",
+            "signature": "(input: { rows: number; rowCount?: number; loadingMore: boolean; footer: boolean; totals?: boolean; }) => number",
             "value": null,
-            "description": "The `aria-rowcount` of a windowed table: the header row, the body rows (`rowCount` when the caller knows the whole list is longer than the rows it has), the loading row while more are loading, and the footer row. Never fewer than the rows that carry an index."
+            "description": "The `aria-rowcount` of a windowed table: the header row, the body rows (`rowCount` when the caller knows the whole list is longer than the rows it has), the loading row while more are loading, the totals row (`totals`, the row of one cell per column) and the footer row. Never fewer than the rows that carry an index. The totals row's own index is the count less the footer row, so it comes after every body row and before the footer."
           },
           {
             "name": "virtualWindow",

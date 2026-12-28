@@ -296,6 +296,58 @@ describe('DataTable with virtual', () => {
         expect(document.querySelector('tfoot tr')!.getAttribute('aria-rowindex')).toBe('20002');
     });
 
+    // Fails if: the totals row is windowed, left out of the count, or indexed after the footer.
+    it('counts the totals row before the footer, after every row and outside the window', async () => {
+        await mountWindowed({ footer: 'Page 1', footerCells: { stock: () => 'Total 160000' } });
+        expect(document.querySelector('table')!.getAttribute('aria-rowcount')).toBe('20003');
+        const [totals, footer] = Array.from(document.querySelectorAll('tfoot tr'));
+        expect(totals!.getAttribute('data-testid')).toBe('data-table-totals');
+        expect(totals!.getAttribute('aria-rowindex')).toBe('20002');
+        expect(footer!.getAttribute('aria-rowindex')).toBe('20003');
+        expect(totals!.closest('tbody')).toBeNull();
+        expect(spacers().at(-1)!.closest('tbody')).not.toBeNull();
+        await scrollTo(40 + 9999 * 32);
+        expect(document.querySelectorAll('[data-testid="data-table-totals"]')).toHaveLength(1);
+        expect(document.querySelector('[data-footer-cell="stock"]')!.textContent).toBe(
+            'Total 160000',
+        );
+    });
+
+    // Fails if: the totals row takes an index of its own without a footer, or the footer's.
+    it('gives the totals row the last index without a footer', async () => {
+        await mountWindowed({ footerCells: { stock: () => 'Total' } });
+        expect(document.querySelector('table')!.getAttribute('aria-rowcount')).toBe('20002');
+        expect(
+            document
+                .querySelector('[data-testid="data-table-totals"]')!
+                .getAttribute('aria-rowindex'),
+        ).toBe('20002');
+    });
+
+    // Fails if: the row count or an index keeps what was given at mount, so a totals cell or a
+    // footer that comes or goes after mount leaves the totals row on the footer's index or past
+    // the count.
+    it('recounts when a totals cell or the footer comes or goes after mount', async () => {
+        const { rerender } = await mountWindowed({ footer: 'Page 1' });
+        const table = () => document.querySelector('table')!;
+        const totals = () => document.querySelector('[data-testid="data-table-totals"]');
+        expect(table().getAttribute('aria-rowcount')).toBe('20002');
+        expect(totals()).toBeNull();
+        await rerender({ footer: 'Page 1', footerCells: { stock: () => 'Total' } });
+        expect(table().getAttribute('aria-rowcount')).toBe('20003');
+        expect(totals()!.getAttribute('aria-rowindex')).toBe('20002');
+        expect(
+            Array.from(document.querySelectorAll('tfoot tr')).at(-1)!.getAttribute('aria-rowindex'),
+        ).toBe('20003');
+        await rerender({ footer: undefined, footerCells: { stock: () => 'Total' } });
+        expect(table().getAttribute('aria-rowcount')).toBe('20002');
+        expect(totals()!.getAttribute('aria-rowindex')).toBe('20002');
+        expect(document.querySelectorAll('tfoot tr')).toHaveLength(1);
+        await rerender({ footer: undefined, footerCells: undefined });
+        expect(table().getAttribute('aria-rowcount')).toBe('20001');
+        expect(document.querySelector('tfoot')).toBeNull();
+    });
+
     it('selects every row with the header box, drawn or not', async () => {
         const { chosen } = await mountWindowed({ initial: [] });
         fireEvent.click(document.querySelector('[data-testid="data-table-select-all"]')!);

@@ -206,6 +206,19 @@ describe('virtualRowCount', () => {
             virtualRowCount({ rows: 1000, rowCount: 10, loadingMore: false, footer: false }),
         ).toBe(1001);
     });
+
+    // Fails if: the totals row is left out of the count, or counted when it is not drawn.
+    it('counts the totals row beside the footer row', () => {
+        expect(virtualRowCount({ rows: 10, loadingMore: false, footer: false, totals: true })).toBe(
+            12,
+        );
+        expect(virtualRowCount({ rows: 10, loadingMore: false, footer: true, totals: true })).toBe(
+            13,
+        );
+        expect(virtualRowCount({ rows: 10, loadingMore: false, footer: true, totals: false })).toBe(
+            12,
+        );
+    });
 });
 
 describe('frozenWidthsReady', () => {

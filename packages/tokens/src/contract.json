@@ -824,7 +824,7 @@
       "over": "--background",
       "mix": 0.5,
       "min": 4.5,
-      "site": "file-upload/FileUpload.vue — the dropzone's headline on its 50% --muted ground over the page; rich-editor/RichEditor.vue — a table's header row on the same ground; 13.79 at worst, graphite dark; message-list/messageListClasses.ts — a hovered or checked row's sender and subject on the same ground; chat/chatClasses.ts — a hovered conversation row's name and an unread row's preview and time, on the row's 50% --muted wash; sortable-tree/sortableTreeClasses.ts — a hovered row's label on its 50% --muted wash over the page"
+      "site": "file-upload/FileUpload.vue — the dropzone's headline on its 50% --muted ground over the page; rich-editor/RichEditor.vue — a table's header row on the same ground; 13.79 at worst, graphite dark; message-list/messageListClasses.ts — a hovered or checked row's sender and subject on the same ground; chat/chatClasses.ts — a hovered conversation row's name and an unread row's preview and time, on the row's 50% --muted wash; sortable-tree/sortableTreeClasses.ts — a hovered row's label on its 50% --muted wash over the page; data-table/ — the totals row's cells (`footerCells`, `footer-cell:<key>`) on the table footer's 50% --muted ground (`TableFooter`'s `bg-muted/50`) over the page"
     },
     {
       "text": "--foreground",
@@ -925,7 +925,7 @@
       "over": "--card",
       "mix": 0.5,
       "min": 4.5,
-      "site": "calendar-view/ — an event row's title on its 50% --muted hover ground, over a card (the month's rows, the agenda's rows); 13.13 at worst, graphite dark; calendar-view/ — a compact day row's title on its 50% --muted hover ground, over a card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); sortable-tree/sortableTreeClasses.ts — a hovered row's label on its 50% --muted wash over a card; gantt-chart/ganttChartClasses.ts — a hovered row's name on the 50% --muted wash"
+      "site": "calendar-view/ — an event row's title on its 50% --muted hover ground, over a card (the month's rows, the agenda's rows); 13.13 at worst, graphite dark; calendar-view/ — a compact day row's title on its 50% --muted hover ground, over a card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); sortable-tree/sortableTreeClasses.ts — a hovered row's label on its 50% --muted wash over a card; gantt-chart/ganttChartClasses.ts — a hovered row's name on the 50% --muted wash; data-table/ — the totals row's cells (`footerCells`, `footer-cell:<key>`) on the table footer's 50% --muted ground over a card, and under `flush` the pinned actions cell's opaque wash (`PINNED_CELL_WASH`, which this sRGB entry stands in for)"
     },
     {
       "text": "--foreground",

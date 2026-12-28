@@ -371,6 +371,18 @@ defineOptions({ inheritAttrs: false });
  * THE FOOTER slot is drawn inside the table, as `TableFooter` with one cell across every column,
  * in every state (loading, empty, every column hidden). A `Pagination` is its usual content.
  *
+ * THE TOTALS ROW (the `footer-cell:<key>` slots) is a second row of that `TableFooter`, before the
+ * footer's when both are given: one cell per drawn column, a hidden column drawing none, each told
+ * nothing and taking its column's `align` and `class` (not `cellClass`, which is the body's), its
+ * width from the column's head, and an empty cell under the box, the caret and the actions
+ * columns, so it lines up under a grouped table and a tree as under a flat one. It is drawn in
+ * every state while a column is left, at the `TableFooter`'s `font-medium`, with no hover wash and
+ * no wash while a control in it is open; under `flush` its actions cell is pinned with the head's
+ * opaque wash. It is no record: no key, no box, no press, no menu, no tab stop of its own, out of
+ * the arrows, `Home` and `End`, and out of every count the table says. A total is never cut: in a
+ * `truncate` column its cell takes the body's `max-w-0`, so a long total never widens the column
+ * the body cuts, and wraps instead.
+ *
  * CARDS (`cardsBelow`). While the viewport is narrower than the breakpoint named (`'md'` asks
  * `(max-width: 767px)`), or while the media query a string in parentheses matches, the rows are
  * drawn as a list of cards in the table's place: the table element is not drawn at all (core's
@@ -387,16 +399,17 @@ defineOptions({ inheritAttrs: false });
  * becomes one sort control in the toolbar, an outline `Button` opening the heads' menu
  * (`sortEntries`), named `tableSortNamed` while a sort is in force; the head's box becomes a
  * select-all row with `tableSelectAllRows` printed; the column menu keeps its glyph alone. Groups
- * are a band above a nested list, a panel opens inside its card, the first load and the empty
- * state are a box with the card's edge, the reload bar runs above the list and the footer sits
- * under it. A right-click opens the row menu at the pointer only from a mouse; a touch's long
- * press is the browser's. Crossing the breakpoint while a row or a card, or a control in it, holds
- * focus moves focus to the same row in the other layout: to the same control (its box, its link,
- * its kebab, the control at the same place in its panel), else to the row when it is a stop, else
- * to its first control, else to the stop at its position; never to the page. A tree (`parentKey` without `treeFlat`) ignores `cardsBelow`
- * and warns once in development; `treeFlat` draws cards, the path before the title. The control
- * size is the application's: with `data-brix-control-size="touch"` the box, the kebab, a caret, the
- * select-all row, the sort control and the column menu's trigger are 48px targets.
+ * are a band above a nested list, a panel opens inside its card, the first load and the empty state
+ * are a box with the card's edge, the reload bar runs above the list and the footer sits under it;
+ * the cards draw no totals row (`footer-cell:<key>`). A right-click opens the row menu at the
+ * pointer only from a mouse; a touch's long press is the browser's. Crossing the breakpoint while a
+ * row or a card, or a control in it, holds focus moves focus to the same row in the other layout:
+ * to the same control (its box, its link, its kebab, the control at the same place in its panel),
+ * else to the row when it is a stop, else to its first control, else to the stop at its position;
+ * never to the page. A tree (`parentKey` without `treeFlat`) ignores `cardsBelow` and warns once in
+ * development; `treeFlat` draws cards, the path before the title. The control size is the
+ * application's: with `data-brix-control-size="touch"` the box, the kebab, a caret, the select-all
+ * row, the sort control and the column menu's trigger are 48px targets.
  *
  * DRAGGING ROWS (`rowDraggable`, `canDrop`). With `rowDraggable` (`true`, or a function of the
  * row, as `rowActivatable` is spelled) a body row of the table layout is `draggable`, a press on
@@ -441,7 +454,9 @@ defineOptions({ inheritAttrs: false });
  * taken only here. The header box picks every row, drawn or not; a Shift-press on a row's box sets
  * the range from the last box pressed without Shift, and Ctrl+A or Cmd+A on a row or a box picks
  * every row, both only here. While it draws rows, the table carries `aria-rowcount` (the header,
- * the rows or `rowCount`, the loading row and the footer) and every drawn row its `aria-rowindex`.
+ * the rows or `rowCount`, the loading row, the totals row and the footer) and every drawn row its
+ * `aria-rowindex`, the totals row and the footer's counted after every row, windowed or not:
+ * neither is windowed, and both sit after the last spacer.
  * Near the end (within a page of rows) it emits `endReached`, once until the number of rows changes
  * or the window leaves the end, never while `loading` or `loadingMore`, and again as either ends.
  * `loadingMore`, in any table with rows, draws the loading row after the last row, and in the cards
@@ -484,6 +499,11 @@ defineOptions({ inheritAttrs: false });
  * @slot cell:<key> { row: T, layout: 'table' | 'card' } - The body of the cell in the column with
  * that key, in the table and on a card (a title, a status or a field's value). A key without one
  * draws an empty cell, and an empty field on a card.
+ * @slot footer-cell:<key> - - The cell in the column with that key in the totals row, a row of one
+ * cell per drawn column in the table's footer, before the `footer` slot (a total under each
+ * column). It is told nothing, as a total belongs to no row. A key without one draws an empty
+ * cell, and so do the box, caret and actions columns. Given for at least one key, the row is
+ * drawn; the cards draw none.
  */
 const props = withDefaults(
     defineProps<DataTableProps<T> & /* @vue-ignore */ ElementPassThrough>(),
@@ -632,6 +652,8 @@ const slots = defineSlots<
         footer?(): unknown;
     } & {
         [K in `cell:${string}`]?: (props: { row: T; layout: 'table' | 'card' }) => unknown;
+    } & {
+        [K in `footer-cell:${string}`]?: () => unknown;
     }
 >();
 
@@ -1187,6 +1209,13 @@ watch(
 const visibleColumns = computed(() =>
     orderedColumns(props.columns, effectiveKeys.value, props.columnOrder),
 );
+// The totals row: drawn while a footer cell is given and a column is left to put it under. A
+// function read in render, not a computed: `slots` is not reactive, and render re-runs whenever a
+// slot comes or goes. Without totals the template draws the footer in a branch of its own, so a
+// table with no footer cell renders exactly what it rendered before the totals row.
+const hasTotals = (): boolean =>
+    Object.keys(slots).some((name) => name.startsWith('footer-cell:')) &&
+    visibleColumns.value.length > 0;
 
 // A `colspan` of 0 is read as 1 by the browser; say 1, so the number the table states is the
 // number it means when no column is left.
@@ -1301,6 +1330,12 @@ const hasEmpty = () => hasContent(slots.empty as Slot | undefined);
 
 // The footer's look is the shipped `TableFooter`'s, its weight the body's.
 const FOOTER = 'font-normal';
+// The totals row takes the shipped `TableFooter`'s weight back, and no hover wash of its own: a
+// wash over the footer's `bg-muted/50` would be a ground no contract entry measures.
+const TOTALS_ROW = 'font-medium hover:bg-transparent has-aria-expanded:bg-transparent';
+// A total in a `truncate` column takes the body's `max-w-0`, so it never widens the column the
+// body cuts, and wraps instead of being cut itself.
+const TOTALS_CELL_TRUNCATE = 'max-w-0 whitespace-normal';
 
 /** The row's destination, or `undefined` for a row that is not a link. */
 function linkOf(row: T): string | undefined {
@@ -2198,14 +2233,15 @@ watch(
         countOwed = false;
     },
 );
-const rowCountValue = computed(() =>
+// Read in render, for the reason `hasTotals` gives: the footer slot and the totals can come and go.
+const rowCountValue = (): number =>
     virtualRowCount({
         rows: props.rows.length,
         rowCount: props.rowCount,
         loadingMore: loadingMoreDrawn.value,
         footer: slots.footer !== undefined,
-    }),
-);
+        totals: hasTotals(),
+    });
 
 // Each row's index in the data, for the rows the window keeps wherever they are. It is keyed on
 // the key as text, which is how a drawn row's attribute gives it back.
@@ -3570,7 +3606,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
             ref="ownTable"
             :aria-label="gridName('aria-label')"
             :aria-labelledby="gridName('aria-labelledby')"
-            :aria-rowcount="countsRows ? rowCountValue : undefined"
+            :aria-rowcount="countsRows ? rowCountValue() : undefined"
             :loading="loading"
             :container-class="containerClass"
             v-bind="containerStyle"
@@ -3955,10 +3991,49 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     </template>
                 </template>
             </TableBody>
-            <TableFooter v-if="$slots.footer" :class="FOOTER">
+            <TableFooter v-if="hasTotals()" :class="FOOTER">
+                <TableRow
+                    data-testid="data-table-totals"
+                    :class="TOTALS_ROW"
+                    :aria-rowindex="
+                        countsRows ? rowCountValue() - ($slots.footer ? 1 : 0) : undefined
+                    "
+                >
+                    <TableCell v-if="hasSelection" class="w-px" />
+                    <TableCell v-if="hasExpansion" class="w-px pr-0" />
+                    <TableCell
+                        v-for="column in visibleColumns"
+                        :key="column.key"
+                        :data-footer-cell="column.key"
+                        :class="
+                            cn(
+                                column.align === 'right' && 'text-right',
+                                column.truncate && TOTALS_CELL_TRUNCATE,
+                                column.class,
+                            )
+                        "
+                    >
+                        <slot :name="`footer-cell:${column.key}`" />
+                    </TableCell>
+                    <TableCell
+                        v-if="hasActions"
+                        :class="cn('w-px', flush && [PINNED_CELL, PINNED_CELL_WASH])"
+                    />
+                </TableRow>
+                <TableRow
+                    v-if="$slots.footer"
+                    class="hover:bg-transparent"
+                    :aria-rowindex="countsRows ? rowCountValue() : undefined"
+                >
+                    <TableCell :colspan="colspan" class="px-2.5 py-2">
+                        <div data-slot="data-table-footer"><slot name="footer" /></div>
+                    </TableCell>
+                </TableRow>
+            </TableFooter>
+            <TableFooter v-else-if="$slots.footer" :class="FOOTER">
                 <TableRow
                     class="hover:bg-transparent"
-                    :aria-rowindex="countsRows ? rowCountValue : undefined"
+                    :aria-rowindex="countsRows ? rowCountValue() : undefined"
                 >
                     <TableCell :colspan="colspan" class="px-2.5 py-2">
                         <div data-slot="data-table-footer"><slot name="footer" /></div>

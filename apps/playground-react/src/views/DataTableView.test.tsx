@@ -151,6 +151,7 @@ describe('the data table page', () => {
         expect(text).toContain('Documents');
         expect(text).toContain('Your own columns');
         expect(text).toContain('Small table');
+        expect(text).toContain('Totals under the columns');
         expect(text).toContain('Right-click a row');
         expect(text).toContain('Your own row menu');
         expect(text).toContain('Built by hand from the parts');
@@ -162,7 +163,8 @@ describe('the data table page', () => {
         expect(text).toContain('Cards, more on the way');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage, by hand');
-        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(21);
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(22);
+        expect(container.querySelectorAll('[data-testid="data-table-totals"]')).toHaveLength(1);
         // The listing's toolbar: the stage filter, the count, the clear button and the menu.
         const toolbar = container.querySelector(
             '[data-testid="datatable-main"] [data-testid="data-table-toolbar"]',

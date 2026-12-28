@@ -153,17 +153,20 @@ export function reachesEnd(end: number, count: number, threshold: number): boole
 /**
  * The `aria-rowcount` of a windowed table: the header row, the body rows (`rowCount` when the
  * caller knows the whole list is longer than the rows it has), the loading row while more are
- * loading, and the footer row. Never fewer than the rows that carry an index.
+ * loading, the totals row (`totals`, the row of one cell per column) and the footer row. Never
+ * fewer than the rows that carry an index. The totals row's own index is the count less the
+ * footer row, so it comes after every body row and before the footer.
  */
 export function virtualRowCount(input: {
     rows: number;
     rowCount?: number;
     loadingMore: boolean;
     footer: boolean;
+    totals?: boolean;
 }): number {
     const indexed = input.rows + (input.loadingMore ? 1 : 0);
     const body = Math.max(input.rowCount ?? 0, indexed);
-    return 1 + body + (input.footer ? 1 : 0);
+    return 1 + body + (input.totals ? 1 : 0) + (input.footer ? 1 : 0);
 }
 
 /** Whether measured head widths may be frozen: every width is a finite number above 0. */

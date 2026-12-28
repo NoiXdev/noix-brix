@@ -295,6 +295,7 @@ describe('the data table page, stage 3 sections', () => {
             'Rows that are links',
             'Your own columns',
             'Small table',
+            'Totals under the columns',
             'Right-click a row',
             'Your own row menu',
             'Rows that open per row',
@@ -305,7 +306,8 @@ describe('the data table page, stage 3 sections', () => {
         ]) {
             expect(text).toContain(title);
         }
-        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(20);
+        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(21);
+        expect(document.querySelectorAll('[data-testid="data-table-totals"]')).toHaveLength(1);
         expect(document.querySelector('a[data-slot="data-table-row-link"]')).not.toBeNull();
         expect(document.querySelector('tfoot [data-slot="pagination"]')).not.toBeNull();
         expect(

@@ -57,6 +57,35 @@ describe('DataTable on the server', () => {
             }),
         );
 
+    // Fails if: the totals row is drawn only once mounted, after the footer, or not on the server.
+    it('renders the totals row before the footer on the server', async () => {
+        const html = await renderToString(
+            createSSRApp({
+                render: () =>
+                    h(
+                        DataTable,
+                        {
+                            'aria-label': 'Jobs on the bench',
+                            columns: [...columns, { key: 'hours', label: 'Hours', align: 'right' }],
+                            rows,
+                            rowKey: (row: unknown) => (row as Job).id,
+                            visibleKeys: ['service', 'hours'],
+                            sort: null,
+                            columnMenu: false,
+                        } as never,
+                        {
+                            'footer-cell:hours': () => '3.5',
+                            footer: () => 'Page 1',
+                        } as never,
+                    ),
+            }),
+        );
+        const foot = /<tfoot[^>]*>([\s\S]*)<\/tfoot>/.exec(html)?.[1] ?? '';
+        expect(foot).toMatch(/^<!--\[--><tr[^>]*data-testid="data-table-totals"/);
+        expect(/<td[^>]*data-footer-cell="hours"[^>]*>/.exec(foot)?.[0]).toContain('text-right');
+        expect(foot.indexOf('3.5')).toBeLessThan(foot.indexOf('Page 1'));
+    });
+
     // Fails if: `virtual: false` writes anything a table without the prop does not.
     it('a table without virtual writes the same server markup', async () => {
         expect(await render({ virtual: false })).toBe(await render({}));

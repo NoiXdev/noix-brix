@@ -57,6 +57,11 @@ import {
     stageLabels,
 } from '../../../playground/src/fixtures/workshop';
 import { formatDate, formatHours, formatMoney } from '../../../playground/src/lib/format';
+import {
+    mechanicMonths,
+    monthTotal,
+    type MechanicMonth,
+} from '../../../playground/src/fixtures/mechanicMonths';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
 import { appears, byTestId, goes, need, until } from '../../../playground/src/lib/mediaDrive';
 
@@ -537,6 +542,29 @@ const smallColumns: DataTableColumn[] = [
 ];
 const SMALL_PAGE = 4;
 const smallLastPage = Math.ceil(repairJobs.length / SMALL_PAGE);
+
+// "Totals under the columns": November per mechanic, every number column added up in the footer.
+const monthColumns: DataTableColumn[] = [
+    { key: 'mechanic', label: 'Mechanic', alwaysVisible: true },
+    { key: 'jobs', label: 'Jobs', align: 'right', class: 'tabular-nums' },
+    { key: 'hours', label: 'Hours', align: 'right', class: 'tabular-nums' },
+    { key: 'charged', label: 'Charged', align: 'right', class: 'tabular-nums' },
+    { key: 'amount', label: 'Amount', align: 'right', class: 'tabular-nums' },
+];
+const monthCells: Partial<Record<string, (state: { row: MechanicMonth }) => ReactNode>> = {
+    mechanic: ({ row }) => row.mechanic,
+    jobs: ({ row }) => row.jobs,
+    hours: ({ row }) => formatHours(row.hours),
+    charged: ({ row }) => formatHours(row.charged),
+    amount: ({ row }) => formatMoney(row.amountCents),
+};
+const monthFooterCells: Partial<Record<string, () => ReactNode>> = {
+    mechanic: () => 'Total',
+    jobs: () => monthTotal('jobs'),
+    hours: () => formatHours(monthTotal('hours')),
+    charged: () => formatHours(monthTotal('charged')),
+    amount: () => formatMoney(monthTotal('amountCents')),
+};
 function smallRowsFor(by: TableSort, page: number): RepairJob[] {
     const sign = by?.direction === 'desc' ? -1 : 1;
     const sorted = [...repairJobs].sort((a, b) => {
@@ -687,6 +715,8 @@ export function DataTableView() {
     const [cardFlush, setCardFlush] = useState(false);
     const [ownKeys, setOwnKeys] = useState<string[]>(OWN_KEYS);
     const [smallSort, setSmallSort] = useState<TableSort>({ column: 'id', direction: 'asc' });
+    const [monthKeys, setMonthKeys] = useState(() => monthColumns.map((column) => column.key));
+    const [monthChosen, setMonthChosen] = useState<(string | number)[]>([]);
     const [smallPage, setSmallPage] = useState(1);
     const [menuDone, setMenuDone] = useState('nothing yet');
     const [cancelling, setCancelling] = useState<RepairJob | null>(null);
@@ -1108,6 +1138,42 @@ export function DataTableView() {
                                             total={repairJobs.length}
                                             perPage={SMALL_PAGE}
                                             onPageChange={setSmallPage}
+                                        />
+                                    }
+                                />
+                            </Card>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Totals under the columns"
+                        note="November per mechanic. The totals row has one cell under each column, at the column's alignment, with empty cells under the box and the actions; a column hidden in the menu takes its total with it, and the pager comes after."
+                    >
+                        <div className="max-w-2xl">
+                            <Card className="gap-0 py-3">
+                                <DataTable<MechanicMonth>
+                                    aria-label="Hours in November"
+                                    flush
+                                    sort={null}
+                                    columns={monthColumns}
+                                    rows={mechanicMonths}
+                                    rowKey={(row) => row.id}
+                                    visibleKeys={monthKeys}
+                                    onVisibleKeysChange={setMonthKeys}
+                                    selectedKeys={monthChosen}
+                                    onSelectedKeysChange={setMonthChosen}
+                                    cells={monthCells}
+                                    actions={() => (
+                                        <Button variant="ghost" size="sm">
+                                            Statement
+                                        </Button>
+                                    )}
+                                    footerCells={monthFooterCells}
+                                    footer={
+                                        <Pagination
+                                            currentPage={1}
+                                            lastPage={1}
+                                            total={mechanicMonths.length}
+                                            perPage={10}
                                         />
                                     }
                                 />

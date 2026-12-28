@@ -649,6 +649,11 @@
             "name": "cell:<key>",
             "props": "{ row: T, layout: 'table' | 'card' }",
             "description": "The body of the cell in the column with that key, in the table and on a card (a title, a status or a field's value). A key without one draws an empty cell, and an empty field on a card."
+          },
+          {
+            "name": "footer-cell:<key>",
+            "props": "",
+            "description": "The cell in the column with that key in the totals row, a row of one cell per drawn column in the table's footer, before the `footer` slot (a total under each column). It is told nothing, as a total belongs to no row. A key without one draws an empty cell, and so do the box, caret and actions columns. Given for at least one key, the row is drawn; the cards draw none."
           }
         ],
         "exposed": []
@@ -1303,6 +1308,15 @@
             "required": false,
             "default": null,
             "description": "One render function per column key: the body of that column's cell, in the table and on a card (a title, a status or a field's value), told which (`layout`). A key without one draws an empty cell, and an empty field on a card.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "footerCells",
+            "type": "Partial<Record<string, () => ReactNode>>",
+            "required": false,
+            "default": null,
+            "description": "One render function per column key: that column's cell in the totals row, a row of one cell per drawn column in the table's footer, before `footer` (a total under each column). It is told nothing, as a total belongs to no row. A key without one draws an empty cell, and so do the box, caret and actions columns. Given with at least one key, the row is drawn; the cards draw none.",
             "kind": "prop",
             "source": "brix"
           },

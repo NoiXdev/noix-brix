@@ -686,6 +686,23 @@ describe('DataTable cards, loading, empty and the footer', () => {
         expect(footer.previousElementSibling).toBe(list());
         expect(footer.textContent).toBe('1–3 of 3');
     });
+
+    // Fails if: the cards draw the totals row, or a total anywhere in the list.
+    it('draws no totals row, where the table above the breakpoint draws one', () => {
+        const footerCells = { 'footer-cell:job': () => 'Total', 'footer-cell:due': () => '3 jobs' };
+        mountJobs({}, footerCells, DESKTOP);
+        expect(document.querySelector('[data-testid="data-table-totals"]')).not.toBeNull();
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        mountJobs(
+            {},
+            { ...footerCells, footer: () => h('nav', { 'data-testid': 'pages' }, '1–3 of 3') },
+        );
+        expect(document.querySelector('[data-testid="data-table-totals"]')).toBeNull();
+        expect(document.body.textContent).not.toContain('3 jobs');
+        expect(document.querySelector('[data-slot="data-table-footer"]')?.textContent).toBe(
+            '1–3 of 3',
+        );
+    });
 });
 
 describe('DataTable cards, focus across the swap', () => {

@@ -1,6 +1,6 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSSRApp, h, nextTick } from 'vue';
+import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { pageRows, scrollTopFor, virtualWindow, type DataTableColumn } from '@noix-dev/brix-core';
 import type { RowMenuAction } from '../row-actions';
@@ -279,6 +279,85 @@ describe('DataTable with virtual', () => {
         await settle();
         expect(wrapper.get('table').attributes('aria-rowcount')).toBe('20002');
         expect(wrapper.get('tfoot tr').attributes('aria-rowindex')).toBe('20002');
+    });
+
+    // Fails if: the totals row is windowed, left out of the count, or indexed after the footer.
+    it('counts the totals row before the footer, after every row and outside the window', async () => {
+        const wrapper = mountWindowed(
+            {},
+            { footer: () => 'Page 1', 'footer-cell:stock': () => 'Total 160000' },
+        );
+        await settle();
+        expect(wrapper.get('table').attributes('aria-rowcount')).toBe('20003');
+        const [totals, footer] = wrapper.findAll('tfoot tr').map((row) => row.element);
+        expect(totals!.getAttribute('data-testid')).toBe('data-table-totals');
+        expect(totals!.getAttribute('aria-rowindex')).toBe('20002');
+        expect(footer!.getAttribute('aria-rowindex')).toBe('20003');
+        expect(totals!.closest('tbody')).toBeNull();
+        expect(spacers(wrapper).at(-1)!.closest('tbody')).not.toBeNull();
+        await scrollTo(wrapper, 40 + 9999 * 32);
+        expect(wrapper.findAll('[data-testid="data-table-totals"]')).toHaveLength(1);
+        expect(wrapper.get('[data-footer-cell="stock"]').text()).toBe('Total 160000');
+    });
+
+    // Fails if: the totals row takes an index of its own without a footer, or the footer's.
+    it('gives the totals row the last index without a footer', async () => {
+        const wrapper = mountWindowed({}, { 'footer-cell:stock': () => 'Total' });
+        await settle();
+        expect(wrapper.get('table').attributes('aria-rowcount')).toBe('20002');
+        expect(wrapper.get('[data-testid="data-table-totals"]').attributes('aria-rowindex')).toBe(
+            '20002',
+        );
+    });
+
+    // Fails if: the row count or an index keeps what the slots were at mount, so a totals cell or
+    // a footer that comes or goes after mount leaves the totals row on the footer's index or past
+    // the count.
+    it('recounts when a totals cell or the footer comes or goes after mount', async () => {
+        stubLayout();
+        const showTotals = ref(false);
+        const showFooter = ref(true);
+        const Host = defineComponent({
+            setup: () => () =>
+                h(
+                    DataTable as never,
+                    {
+                        'aria-label': 'Parts',
+                        columns,
+                        rows: ALL,
+                        rowKey: (row: Part) => row.id,
+                        sort: null,
+                        columnMenu: false,
+                        virtual: true,
+                    } as never,
+                    {
+                        ...cells,
+                        ...(showTotals.value ? { 'footer-cell:stock': () => 'Total' } : {}),
+                        ...(showFooter.value ? { footer: () => 'Page 1' } : {}),
+                    } as never,
+                ),
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        await settle();
+        const table = () => wrapper.get('table');
+        const totals = () => wrapper.find('[data-testid="data-table-totals"]');
+        expect(table().attributes('aria-rowcount')).toBe('20002');
+        expect(totals().exists()).toBe(false);
+        showTotals.value = true;
+        await settle();
+        expect(table().attributes('aria-rowcount')).toBe('20003');
+        expect(totals().attributes('aria-rowindex')).toBe('20002');
+        expect(wrapper.findAll('tfoot tr').at(-1)!.attributes('aria-rowindex')).toBe('20003');
+        showFooter.value = false;
+        await settle();
+        expect(table().attributes('aria-rowcount')).toBe('20002');
+        expect(totals().attributes('aria-rowindex')).toBe('20002');
+        expect(wrapper.findAll('tfoot tr')).toHaveLength(1);
+        showTotals.value = false;
+        await settle();
+        expect(table().attributes('aria-rowcount')).toBe('20001');
+        expect(wrapper.find('tfoot').exists()).toBe(false);
     });
 
     it('selects every row with the header box, drawn or not', async () => {

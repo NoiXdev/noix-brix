@@ -26,11 +26,14 @@ export interface DataTableColumn {
      * takes the room the other columns leave.
      */
     truncate?: boolean;
-    /** Classes on the head cell and every body cell of the column, after the table's own. */
+    /**
+     * Classes on the head cell, every body cell and the totals cell of the column (a data
+     * table's footer cells), after the table's own.
+     */
     class?: string;
     /** Classes on the head cell only, after `class`. */
     headClass?: string;
-    /** Classes on the body cells only, after `class`. */
+    /** Classes on the body cells only, after `class`: not on the head cell nor the totals cell. */
     cellClass?: string;
     /**
      * `false` leaves the column out of a data table's card (`cardsBelow`); it stays in the table
