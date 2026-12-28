@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — bars and a line over the same categories (combo chart)</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Drawn for the owner's approval before any code was written (issue #260),
+   and approved on 2026-12-28 with every recommendation, CC-1 A to CC-14 A:
+   a chart in the `chart` door that draws bars and one or more
+   lines over the same category labels, on one shared value axis, with a bar
+   drawn as incomplete for a period that is not over yet.
+
+   Every colour is a role; no ramp rung is named. The shipped parts are
+   restated from their sources: chart/BarChart.vue (upright bars,
+   `borderRadius: 5`, `maxBarThickness: 28`, `beginAtZero`, the value grid in
+   `--border`, the ticks in `--muted-foreground`, no grid on the categories),
+   chart/StackedBarChart.vue (the column readout, its keys, its polite status
+   line, `barReadout.ts`'s place beside the column), chart/LineChart.vue (the
+   2px series line, `spanGaps: false`, the 3.5px point ringed 2px in the
+   ground, the 4px read points, the HTML legend of toggle buttons with its
+   line glyph and the hidden series' empty ring), chart/lineChartPlugins.ts
+   (the 5px casing of the ground under a 2px line), chart/chartClasses.ts
+   (BAR_PLOT, the plot's outset focus recipe) and lib/chartReadout.ts
+   (READOUT, READOUT_HEADING, READOUT_ROW, READOUT_VALUE, READOUT_SWATCH,
+   LEGEND_BUTTON).
+
+   Washes are drawn with `fill-opacity` on the role, which composites in gamma
+   sRGB as a canvas `rgba()` fill does and as contrast.ts's `wash()` measures.
+   Each pane is drawn twice: once in light, and once in a pane that carries
+   the theme and the `dark` class itself, filled from the light pane by the
+   script. The three-theme section draws its six panes with fixed themes.
+   Parts that are NEW carry `data-new`, outlined by the review bar. Pointer,
+   hover and focus are drawn statically.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.ns code,table.ch code,.lede code,.st code,.opt code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+pre{margin:var(--s3) 0 0;padding:12px 14px;border-radius:10px;background:var(--muted);color:var(--foreground);font-size:12px;line-height:1.5;overflow-x:auto;max-width:100ch}
+
+/* ---- panes and option cards ------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:24px 28px}
+.opts.three{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr))}
+.opt{min-width:0;display:grid;gap:10px;align-content:start}
+.opt>h3{font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.opt>h3 .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted-foreground);font-weight:600}
+.opt>p{font-size:13px;color:var(--muted-foreground)}
+.opt>p b{color:var(--foreground)}
+.opt .cost{font-size:12.5px;color:var(--foreground)}
+.opt .cost::before{content:"What it costs: ";font-weight:700}
+.st{font-size:11.5px;color:var(--muted-foreground)}
+.st code{color:var(--foreground)}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:16px}
+.themes>.pane{margin-top:0}
+
+/* ---- Card: `ring-foreground/10 bg-card rounded-xl ring-1`; the chart's ground ---- */
+.cd{border-radius:calc(var(--radius) + 4px);background:var(--card);color:var(--card-foreground);font-size:14px;box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:14px 16px 12px}
+.cd>h4{margin:0 0 10px;font-size:14px;font-weight:700}
+
+/* ======================= CHART CANVAS (drawn as SVG) ======================== */
+/* the plot box: BAR_PLOT (`relative h-full w-full rounded-md` + the outset recipe) */
+.plot{position:relative;border-radius:6px}
+.plot.fv{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.plot>svg{display:block;width:100%;height:auto;overflow:visible}
+.gr{stroke:var(--border);stroke-width:1}
+.zl{stroke:var(--muted-foreground);stroke-width:1}
+.tk{fill:var(--muted-foreground);font-size:11px;font-variant-numeric:tabular-nums}
+.s1{stroke:var(--series-1)}.s2{stroke:var(--series-2)}.s3{stroke:var(--series-3)}.s4{stroke:var(--series-4)}.s5{stroke:var(--series-5)}
+.f1{fill:var(--series-1)}.f2{fill:var(--series-2)}.f3{fill:var(--series-3)}.f4{fill:var(--series-4)}.f5{fill:var(--series-5)}
+.fp{fill:var(--primary)}.sp{stroke:var(--primary)}
+.ln2{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.case{fill:none;stroke:var(--card);stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+.pt{stroke:var(--card);stroke-width:2}
+/* an incomplete bar, by option */
+.tint{fill-opacity:.1;stroke-width:1.5}
+.half{fill-opacity:.5}
+.outl{fill:none;stroke-width:1.5;stroke-dasharray:4 3}
+
+/* ---- the readout: READOUT, the popover look drawn in place ---- */
+.rd{position:absolute;z-index:10;display:grid;gap:4px;min-width:170px;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.35;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 12px color-mix(in oklab,var(--foreground) 14%,transparent);pointer-events:none}
+.rd .h{font-weight:700;margin-bottom:2px}
+.rd .note{margin:-4px 0 2px;color:var(--muted-foreground)}
+.rd .r3{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:8px;align-items:center}
+.rd .v{font-variant-numeric:tabular-nums;font-weight:600;text-align:end}
+/* READOUT_SWATCH: a 10px square with a 2px radius; the line glyph is LineChart's */
+.sq{display:block;width:10px;height:10px;margin-inline-start:2px;border-radius:2px;flex:none}
+.sq.inc{box-sizing:border-box;border:1.5px solid}
+.sw3{display:block;width:14px;height:10px;flex:none}
+
+/* ---- legends ---- */
+/* LEGEND_BUTTON */
+.lg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:10px}
+.li{display:inline-flex;align-items:center;gap:7px;padding:3px 8px;border:0;border-radius:6px;background:transparent;color:var(--foreground);font:inherit;font-size:12.5px}
+.li[aria-pressed=false]{color:var(--muted-foreground)}
+.li.hov{background:var(--muted)}
+.li .sq{margin-inline-start:2px}
+/* NEW: the incomplete key, not a button */
+.key{display:inline-flex;align-items:center;gap:7px;padding:3px 8px;font-size:12.5px;color:var(--muted-foreground)}
+/* chart.js's canvas legend, as the stacked chart draws it today */
+.cjl{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:6px;font-size:12px;color:var(--muted-foreground)}
+.cjl span{display:inline-flex;align-items:center;gap:6px}
+.cjl i{display:inline-block;width:12px;height:12px}
+
+/* a 375px phone */
+.phone{width:375px;max-width:100%;padding:16px;box-shadow:0 0 0 1px var(--border);border-radius:24px;background:var(--background)}
+.phone .cap{margin:0 0 10px;font-size:11px;color:var(--muted-foreground)}
+.phones{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+</style>
+</head>
+<body class="mark">
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+<main>
+<h1>Bars and a line over the same categories</h1>
+<p class="lede"><b>APPROVED by the owner on 2026-12-28, with every recommendation</b>: CC-1 A to CC-14 A, listed under <a class="lk" href="#decisions">Decisions</a>. The cards and tags below still read as the page was drawn. Issue #260 asks for one chart that draws bars and a line over the same category labels on one shared value axis, with the bar of a period that is not over yet drawn lighter. Today no family does it: <code>BarChart</code> draws one series of bars and no line, <code>StackedBarChart</code> stacks every series, and <code>LineChart</code> is a time series over <code>timestamps</code>, with no bars. This page draws a new family in the <code>chart</code> door (chart.js), built from the parts those three ship. Each open question has an id and its options, the recommended option first, with what each costs.</p>
+<p class="lede">The examples come from the bicycle workshop: the repair revenue of each month as bars, and the monthly amount of the workshop's service plans (a yearly tune-up paid by the month) as a line over them. December, the month this page was drawn in, is not over, so its bar is the incomplete one. Figures are contrast ratios computed with <code>packages/tokens/src/contrast.ts</code> over the shipped theme files, in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), and perceptual distances (ΔEok) with <code>perceptual.ts</code>. The shipped themes bind the five series roles to the same values, so the series figures are the same in every theme of one mode, and differ by the ground only.</p>
+<p class="toc"><a class="lk" href="#look">The chart</a><a class="lk" href="#api">CC-1 to CC-3 Name, props, colours</a><a class="lk" href="#inc">CC-4 to CC-6 The incomplete bar</a><a class="lk" href="#neg">CC-7 Negatives</a><a class="lk" href="#line">CC-8, CC-9 The line over bars</a><a class="lk" href="#legend">CC-10 Legend</a><a class="lk" href="#readout">CC-11 Readout</a><a class="lk" href="#keys">CC-12 Keyboard</a><a class="lk" href="#phone">CC-13 Phone</a><a class="lk" href="#axis">CC-14 A second axis</a><a class="lk" href="#themes">Three themes</a><a class="lk" href="#contrast">Contrast</a><a class="lk" href="#decisions">Decisions</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= THE CHART ======================= -->
+<section class="sec" id="look">
+  <header>
+    <p class="n">ComboChart · the recommended look</p>
+    <h2>Twelve months of repair revenue, and the service plans over them</h2>
+    <p>Every recommendation at once, in a card, as a dashboard widget would put it. The bars are upright <code>BarChart</code> bars in <code>--series-1</code>; the line is a <code>LineChart</code> line in <code>--series-2</code> in its 5px casing of the card, with a point at every month. December's bar is a 10% tint of its role inside a 1.5px edge in the role, and the legend carries a key for it. The second card holds the keyboard focus on December: the plot's outset ring, the readout beside the column with its "Incomplete" line, and the read month's points grown to 4px.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p>
+    <div class="opts">
+      <div class="opt"><div class="cd"><h4>Revenue by month, 2026</h4><div data-cc='{"set":"rev","legend":"html","key":true}'></div></div></div>
+      <div class="opt"><div class="cd"><h4>Revenue by month, 2026</h4><div data-cc='{"set":"rev","legend":"html","key":true,"read":11,"focus":true}'></div></div>
+        <p class="st">Polite status line, said after End: <code>December (incomplete): Repair revenue €7,600, Service plans €3,850</code></p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <p class="ns"><b>The computed description</b>, read with the plot's name, takes every category with every series in order, bars first, and names the incomplete one with the same words: <code>January: Repair revenue €9,400, Service plans €2,100; February: …; December (incomplete): Repair revenue €7,600, Service plans €3,850</code>. It names every series, also one the legend hides, as the stacked chart's does. A <code>summary</code> replaces it.</p>
+</section>
+
+<!-- ======================= CC-1 to CC-3 ======================= -->
+<section class="sec" id="api">
+  <header>
+    <p class="n">ComboChart · CC-1, CC-2, CC-3</p>
+    <h2>The name, the props, and which roles it takes</h2>
+    <p>The props follow the three charts it is built from. A value is <code>number | null</code> in both lists, because a line breaks on a <code>null</code> (CC-9) and a bar draws nothing there; <code>id</code> is what <code>hiddenSeries</code> names, as on the line chart. The chart is upright only: a line over bars that run sideways reads in neither direction, so there is no <code>orientation</code>.</p>
+  </header>
+<pre data-new>// chart door: import { ComboChart } from '@noix-dev/brix-vue/chart'
+export interface ComboSeries {
+    id: string;
+    label: string;
+    values: (number | null)[];   // one per label; null draws no bar, and breaks a line
+    role?: string;               // a colour role; the next series role by default (CC-3)
+}
+export interface ComboChartProps {
+    labels: string[];            // the categories, such as months
+    bars: ComboSeries[];         // one or several, grouped side by side in each category
+    lines?: ComboSeries[];       // drawn over the bars, on the same value axis
+    incomplete?: number[];       // the indexes of the categories whose period is not over (CC-4)
+    label: string;               // the chart's name; required, as on the line chart
+    summary?: string;            // replaces the computed description
+    formatValue?: (value: number) => string;  // the ticks, the readout and the description
+    valueSuffix?: string;        // after a value in the readout and the description, as on BarChart
+    locale?: string;
+    yDomain?: [number, number];  // a fixed value axis; automatic from the shown series otherwise
+    hiddenSeries?: string[];     // v-model:hidden-series, as on the line chart
+    legend?: boolean;            // true by default
+    ground?: string;             // '--card' by default
+    class?: string;              // lands on the plot (default h-64)
+}</pre>
+  <ol class="dec">
+    <li><b>CC-1, the name and the door.</b> <span class="prop rec">recommended</span> A, <code>ComboChart</code>, a family of its own in the <code>chart</code> door beside the bar, stacked, line and scatter charts, drawing on chart.js's mixed bar and line datasets. The other ways are B, <code>BarLineChart</code>, which says what it draws but reads oddly once it draws several bars; and C, a <code>lines</code> prop on <code>BarChart</code>, which ships no legend, readout or keyboard today and runs sideways by default, so the prop would change the family's whole shape.</li>
+    <li><b>CC-2, the shape of the series.</b> <span class="prop rec">recommended</span> A, <code>bars</code> and <code>lines</code> as two lists of <code>{ id, label, values, role? }</code>, the bars grouped side by side (never stacked). The other ways are B, the issue's shape, one <code>bars</code> object beside a list of lines, which makes a second bar series a breaking change later; and C, one <code>series</code> list with <code>kind: 'bar' | 'line'</code>, which lets the order of the list decide the drawing order and the colour order at once.</li>
+    <li><b>CC-3, the default roles.</b> <span class="prop rec">recommended</span> A, the five series roles in order, the bars first and the lines after them: one bar series and one line take <code>--series-1</code> and <code>--series-2</code>. Past the fifth, a series names its own role or the chart throws, as the stacked chart does. The <code>series</code> entry holds the five apart: <code>--series-1</code> and <code>--series-2</code> are 0.10 ΔEok apart at the least (deuteranopia, every dark mode), against its 0.09. The other ways are B, the bars in <code>--primary</code> as on <code>BarChart</code> and the lines from <code>--series-2</code>, which no entry holds apart: <code>--primary</code> against <code>--series-2</code> is <b>0.06</b> ΔEok in graphite dark and 0.08 in graphite light under tritanopia, so a reader with tritanopia could not tell the bars from the line by colour; and C, no default, every series naming its role.</li>
+  </ol>
+  <p class="ns"><b>What it costs, in sum.</b> A new family in both packages, <code>ComboChart.vue</code> and <code>ComboChart.tsx</code>, behind the existing door (the door already declares <code>chart.js</code>; the React one, like the line chart, drives it with no wrapper), with its props in <code>props.ts</code>, tests in each package, <code>pnpm api</code>, a usage example of at most 40 lines in each package, both playgrounds' pages and the docs sync. It reuses <code>BAR_PLOT</code>, the readout and legend strings of <code>lib/chartReadout.ts</code>, <code>barReadout.ts</code>'s geometry, <code>casingPlugin</code> and core's <code>isolatedPoints</code>.</p>
+</section>
+
+<!-- ======================= CC-4 to CC-6 ======================= -->
+<section class="sec" id="inc">
+  <header>
+    <p class="n">ComboChart · CC-4, CC-5, CC-6</p>
+    <h2>The bar of a period that is not over</h2>
+    <p>The issue calls it a muted bar. This page calls it <b>incomplete</b>, because "muted" is already a role here (<code>--muted</code>, a faint fill) and a prop named <code>mutedIndexes</code> would read as "draw it in <code>--muted</code>". Four looks, the same December, each beside the solid bar a complete month draws. The incomplete bar has to stay a bar of its series' colour, read at a glance as the same series and as less than final, and stay measurable on the contract.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p>
+    <div class="opts">
+      <div class="opt"><h3><span class="id">CC-5 A</span>A 10% tint inside a 1.5px edge in its role<span class="prop rec">recommended</span></h3><div class="cd"><div data-cc='{"set":"rev","inc":"tint","legend":"html","key":true}'></div></div>
+        <p>The scatter chart's bubble and the box plot's box: the fill is the series' 10% tint, the edge the series at full strength, drawn inside the bar as chart.js draws <code>borderWidth</code>. <b>Every pairing is an entry already</b>: the edge against the card is the <code>series</code> entry (3.02 at worst, <code>--series-5</code> in light), the edge against its own tint the 148th to 152nd indicators (<code>--series-1</code> 3.08 at worst, enforced; <code>--series-5</code> recorded at 2.74), and the tint against the card the 112th to 116th, recorded (1.09 to 1.31), because the edge carries the bar.</p>
+        <p class="cost">no contract entry; a second dataset style per bar (chart.js takes an array of <code>backgroundColor</code>, <code>borderColor</code> and <code>borderWidth</code>), which the role reader already resolves (<code>washOf</code>).</p></div>
+      <div class="opt"><h3><span class="id">CC-5 B</span>Half the fill</h3><div class="cd"><div data-cc='{"set":"rev","inc":"half","legend":"html"}'></div></div>
+        <p>The role at 50% over the card, no edge. It reads as the same colour, lighter, which is the issue's own words. But nothing measures it, and it fails in dark: <code>--series-1</code> at 50% reads <b>1.82</b> against the card in kingfisher dark, <code>--series-2</code> 2.38, <code>--series-5</code> <b>1.69</b> in every light mode.</p>
+        <p class="cost">five new indicator entries (each series at 50% over a card against the card), four of them recorded under 3:1 in at least one mode; the bar's shape then has no measured edge at all.</p></div>
+      <div class="opt"><h3><span class="id">CC-5 C</span>A hatch of its role</h3><div class="cd"><div data-cc='{"set":"rev","inc":"hatch","legend":"html"}'></div></div>
+        <p>Stripes of the role at 35% on the card, the availability grid's tentative hatch in the series' colour. It says "not final" well, also in grey print. A stripe reads 1.43 to 2.94 against the card, and the gate cannot read a gradient at all (<code>docs/residuals.md</code>, as for the heatmaps' and the segmented bar's hatch).</p>
+        <p class="cost">a hatch the canvas draws as a pattern (a <code>CanvasPattern</code> per role, rebuilt on every appearance change), a residual, and an edge in the role beside it to be measurable, which is A with stripes.</p></div>
+      <div class="opt"><h3><span class="id">CC-5 D</span>A dashed outline, no fill</h3><div class="cd"><div data-cc='{"set":"rev","inc":"outline","legend":"html"}'></div></div>
+        <p>The bar's edge only, 1.5px dashed 4 and 3 in its role, the card inside it. The edge is the <code>series</code> entry against the card. It reads as "planned" more than "under way", and a short incomplete bar becomes a few dashes.</p>
+        <p class="cost">no contract entry; chart.js has no dashed bar border, so a plugin draws the edge.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ol class="dec">
+    <li><b>CC-4, the prop.</b> <span class="prop rec">recommended</span> A, <code>incomplete?: number[]</code>, the indexes of the categories whose period is not over. It marks the category, so every bar series in it takes the look (CC-5) and the lines are left as they are, because a line's value (a plan amount, a target) is usually known for the whole month. An index outside <code>labels</code> is ignored. The other ways are B, the issue's <code>mutedIndexes</code>, which names a look and collides with the <code>--muted</code> role; and C, a per-bar <code>emphasis?: ('normal' | 'muted')[]</code> on each bar series, which allows one series of a category to be incomplete and another not, a case nobody has asked for, at the cost of saying it in the readout per row.</li>
+    <li><b>CC-5, the look.</b> <span class="prop rec">recommended</span> A, the tint inside its edge, the one look that stays on existing entries in every mode, and the shape the chart door already draws for a bubble. The other ways are B, half the fill, C, a hatch, and D, a dashed outline, each above with its figures and cost.</li>
+    <li><b>CC-6, how it is said.</b> <span class="prop rec">recommended</span> A, in words everywhere the bar is read: the readout's second line under its heading (<code>Incomplete</code>, in <code>--muted-foreground</code>), the status line and the computed description (<code>December (incomplete): …</code>), and a key in the legend with the incomplete swatch (CC-10). Two new keys in core's <code>CHART_LABELS</code>: <code>comboChartIncomplete</code> ("Incomplete") and <code>comboChartIncompleteCategory</code> ("{label} (incomplete)"). The other ways are B, the readout only, which leaves the description and a screen reader without it; and C, a caller's <code>incompleteLabel</code> prop in place of the label contract, which every caller then has to word and translate.</li>
+  </ol>
+  <p class="ns"><b>What it costs, in sum.</b> A: the prop in both packages with its docblock and tests. CC-6 A: two keys in <code>packages/core/src/labels/chart.ts</code>, their values in all six catalogues (<code>de</code>, <code>en</code>, <code>fr</code>, <code>nl</code>, <code>pl</code>, <code>ro</code>), <code>pnpm labels</code> and the slices it writes. No contract entry arrives with A.</p>
+</section>
+
+<!-- ======================= CC-7 ======================= -->
+<section class="sec" id="neg">
+  <header>
+    <p class="n">ComboChart · CC-7</p>
+    <h2>Negative values</h2>
+    <p>The workshop's result each month (revenue less parts and wages), with the service plans over it. January, February and November are below zero, and so is December so far. The bars hang from zero as the upright <code>BarChart</code> draws them: <code>beginAtZero</code>, chart.js's bar below zero, its rounded corners at the far end, and zero on the value grid in <code>--border</code>. The value axis takes every shown bar and line in, and always zero.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p>
+    <div class="opts">
+      <div class="opt"><h3><span class="id">CC-7 A</span>As BarChart: zero is a grid line<span class="prop rec">recommended</span></h3><div class="cd"><h4>Workshop result by month</h4><div data-cc='{"set":"net","legend":"html","key":true}'></div></div>
+        <p>Zero is one of the value grid's lines, <code>--border</code> against the card (the 5th indicator, recorded at 1.26 to 1.43). A bar's own edge at zero is the cue, and the tick label "€0" names the line. The incomplete December is drawn the same way above or below zero.</p>
+        <p class="cost">nothing beyond the chart: chart.js does it.</p></div>
+      <div class="opt"><h3><span class="id">CC-7 B</span>A zero line in the tick ink</h3><div class="cd"><h4>Workshop result by month</h4><div data-cc='{"set":"net","legend":"html","key":true,"zero":true}'></div></div>
+        <p>Zero drawn 1px in <code>--muted-foreground</code> over the grid, the radio circle's entry against a card (the 39th indicator, 5.49 at worst, kingfisher light). It makes the split between profit and loss read faster, and no other chart in the door draws it.</p>
+        <p class="cost">a grid colour per tick (chart.js's scriptable <code>grid.color</code>), the same in <code>BarChart</code> for consistency or a difference between the two.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= CC-8, CC-9 ======================= -->
+<section class="sec" id="line">
+  <header>
+    <p class="n">ComboChart · CC-8, CC-9</p>
+    <h2>A line drawn over bars</h2>
+    <p>The line is drawn after the bars, so it crosses them. A 2px <code>--series-2</code> line read against a <code>--series-1</code> bar is <b>1.52</b> in every light mode and 1.57 in every dark one, which no entry measures, and the <code>series</code> entry measures the line against the card only.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p>
+    <div class="opts">
+      <div class="opt"><h3><span class="id">CC-8 A</span>The line in a casing of the card<span class="prop rec">recommended</span></h3><div class="cd"><div data-cc='{"set":"rev","legend":"html","key":true}'></div></div>
+        <p>The line chart's casing, always on: a 5px <code>--card</code> stroke under the 2px line, 1.5px each side, so the line is read against the card it is measured on wherever it runs, also across a bar. The points are ringed 2px in the card, the isolated point's look. The bar shows a 1.5px notch where the line crosses it.</p>
+        <p class="cost">none new: <code>casingPlugin</code> with the ground, which the line chart turns on only over an area.</p></div>
+      <div class="opt"><h3><span class="id">CC-8 B</span>No casing</h3><div class="cd"><div data-cc='{"set":"rev","legend":"html","key":true,"casing":false}'></div></div>
+        <p>The line as it is drawn on a bare plot. Where it crosses a bar it reads 1.52 against it, and here, where the line runs inside the bars in every month, the two series' colours touch twelve times.</p>
+        <p class="cost">a pairing no entry measures, under 3:1 in every theme and mode; five series give twenty such pairings.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <div class="pane" data-pane="light"><p class="pl">Light · a gap in the line</p>
+    <div class="opts">
+      <div class="opt"><h3><span class="id">CC-9 A</span>A point at every category, a null a gap<span class="prop rec">recommended</span></h3><div class="cd"><div data-cc='{"set":"gap","legend":"html","key":true}'></div></div>
+        <p>No plan figure was booked for August or October. A <code>null</code> breaks the line and is never bridged (<code>spanGaps: false</code>), as on the line chart, and September, alone between two gaps, is still its point. Every value is a 3.5px point in its role ringed 2px in the card: the categories are discrete, and the point says which bar the value belongs to.</p>
+        <p class="cost">none new: the isolated point's look at every value.</p></div>
+      <div class="opt"><h3><span class="id">CC-9 B</span>The line chart's points only</h3><div class="cd"><div data-cc='{"set":"gap","legend":"html","key":true,"points":"alone"}'></div></div>
+        <p>A point only where a value stands alone, as <code>LineChart</code> draws, and the read category's points at 4px. A month's value is then read from where the line bends over the middle of the bars.</p>
+        <p class="cost">nothing; the line reads as a time series, which a category axis is not.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <p class="ns"><b>Bridging a null</b> (C, <code>spanGaps: true</code>) is left out: it draws a value nobody booked, and the line chart's rule is that a gap is never bridged.</p>
+</section>
+
+<!-- ======================= CC-10 ======================= -->
+<section class="sec" id="legend">
+  <header>
+    <p class="n">ComboChart · CC-10</p>
+    <h2>The legend: which entries toggle, and how a bar and a line are told apart</h2>
+    <p>Six months, two bar series grouped (repairs and parts sales) and the service plans over them, so the legend has three series. The hidden series is parts sales; the pointer is over it.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p>
+    <div class="opts">
+      <div class="opt"><h3><span class="id">CC-10 A</span>Toggle buttons, a mark per kind, a key for the incomplete bar<span class="prop rec">recommended</span></h3><div class="cd"><div data-cc='{"set":"grp","legend":"html","key":true,"hide":["parts"],"hover":"parts"}'></div></div>
+        <p>The line chart's legend: a group of toggle buttons (<code>LEGEND_BUTTON</code>, <code>aria-pressed</code>, pressed = shown), bars first, then lines. A bar series takes the readout's 10px square (<code>READOUT_SWATCH</code>), a line the line glyph, so the kind reads from the mark as well as the colour; a hidden series is the empty ring and its name turns <code>--muted-foreground</code>. After the buttons, only while <code>incomplete</code> marks a category that is drawn, a key that is not a button: the incomplete swatch and "Incomplete" in <code>--muted-foreground</code>. The remaining bar takes the group's whole width.</p>
+        <p class="cost">the key's markup (one new string, <code>COMBO_CHART_KEY</code>); <code>hiddenSeries</code> as on the line chart. A hidden series under the pointer is <code>--muted-foreground</code> on <code>--muted</code>, 5.05 at worst (kingfisher light), which no entry measures, as on the line chart's legend.</p></div>
+      <div class="opt"><h3><span class="id">CC-10 B</span>chart.js's canvas legend</h3><div class="cd"><div data-cc='{"set":"grp","legend":"canvas","hide":["parts"]}'></div></div>
+        <p>The stacked chart's legend: 12px boxes drawn on the canvas, a hidden series struck through. It is not a tab stop, says nothing to a screen reader, draws a line and a bar the same box, and has nowhere to put the incomplete key.</p>
+        <p class="cost">nothing to build; a legend the keyboard cannot reach.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <p class="ns"><b>A legend with no toggles</b> (C, a static key) is left out: the line chart and the scatter chart both toggle, and a combo chart whose line hides the bar's top is the case where hiding one series helps most.</p>
+</section>
+
+<!-- ======================= CC-11 ======================= -->
+<section class="sec" id="readout">
+  <header>
+    <p class="n">ComboChart · CC-11</p>
+    <h2>The readout: one month, its bars and its lines</h2>
+    <p>The pointer anywhere in a category reads the whole category, as the stacked chart's <code>tooltip="column"</code> does. The panel is <code>READOUT</code> exactly, beside the column on the side with more room and 8px below the plot's top (<code>barReadout.ts</code>), <code>aria-hidden</code>, never under the pointer. A tap shows it and a press outside the plot hides it.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p>
+    <div class="opts">
+      <div class="opt"><h3><span class="id">CC-11 A</span>A row per series, bars then lines, no total<span class="prop rec">recommended</span></h3><div class="cd"><div data-cc='{"set":"grp","legend":"html","key":true,"read":5}'></div></div>
+        <p>The heading is the category; under it, for an incomplete one, the "Incomplete" line. Then a row per shown series in the legend's order, each with its mark (the square, the incomplete square, the line glyph), name and value; a missing value is "–". No total: a bar and a line on one axis are not parts of one whole. The read category's points grow to 4px, the line chart's read points; no other mark is drawn on the canvas, as the stacked chart decided (stage 13, C3).</p>
+        <p class="cost">the readout rows of the stacked chart with a second mark; one new string for the note (<code>COMBO_CHART_READOUT_NOTE</code>, <code>-mt-1 mb-0.5 text-muted-foreground</code>).</p></div>
+      <div class="opt"><h3><span class="id">CC-11 B</span>A total row as well</h3><div class="cd"><div data-cc='{"set":"grp","legend":"html","key":true,"read":5,"total":true}'></div></div>
+        <p>The stacked chart's total under a rule, here summing the bars only. With grouped bars it is a figure the chart does not draw, and with one bar series it repeats the bar.</p>
+        <p class="cost">a label and a rule for a sum the caller can compute; a question every reader asks of what it adds.</p></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <p class="ns"><b>chart.js's own tooltip</b> (C, the library's black box) is left out: the three charts it sits beside have all moved to <code>READOUT</code>.</p>
+</section>
+
+<!-- ======================= CC-12 ======================= -->
+<section class="sec" id="keys">
+  <header>
+    <p class="n">ComboChart · CC-12</p>
+    <h2>The keyboard: one tab stop, a category per arrow</h2>
+    <p>The stacked chart's column model, unchanged in what it does: the plot is one tab stop, <code>role="img"</code>, named by <code>label</code> and described by the computed description or <code>summary</code>, with <code>BAR_PLOT</code>'s outset ring. ArrowRight goes to the next category and ArrowLeft to the one before, Home and End go to the first and the last, all clamped; from nothing read, ArrowRight and Home go to the first and ArrowLeft and End to the last. While the keys drive the readout its text is said through a polite status line; the pointer says nothing. A readout the keys set goes with the focus. An arrow, Home or End with Alt, Ctrl or Meta is the browser's. The legend's buttons follow the plot in the tab order.</p>
+  </header>
+  <ol class="dec">
+    <li><b>CC-12, Escape.</b> <span class="prop rec">recommended</span> A, Escape hides the readout under core's <code>carryEscapeGuard</code>, as the pie chart, the heatmaps and the other stage-25 kinds do: it ends the readout and is cancelled in the window's capture phase, so a dialog or a panel around the chart stays open, and the next Escape is theirs; with nothing read it is not taken. The other way is B, the stacked chart's Escape exactly, a plain <code>preventDefault</code> on the plot, which a dialog round the chart may still hear and close on. Either way <code>label</code> is required, as on the line chart, so the plot is always a tab stop; the stacked chart's warning for a missing label is not needed.</li>
+  </ol>
+  <p class="ns"><b>What it costs.</b> A: one guard, a suite case for a chart inside a dialog, in both packages. Bringing the stacked chart's Escape to the same rule is a follow-up, not part of this change.</p>
+</section>
+
+<!-- ======================= CC-13 ======================= -->
+<section class="sec" id="phone">
+  <header>
+    <p class="n">ComboChart · CC-13</p>
+    <h2>On a 375px phone</h2>
+    <p>A 343px box less the card's 16px padding leaves a 311px plot. Twelve months are 22px a category; at chart.js's 80% category and 90% bar shares a single bar is 16px (the 28px cap is not reached), and two grouped bars are 8px each.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p>
+    <div class="phones">
+      <div class="phone"><p class="cap">CC-13 A · recommended · the same chart, December tapped</p><div class="cd"><h4>Revenue by month</h4><div data-cc='{"set":"rev","legend":"html","key":true,"phone":true,"read":11}'></div></div></div>
+      <div class="phone"><p class="cap">CC-13 A · six grouped months, at rest</p><div class="cd"><h4>Repairs and parts</h4><div data-cc='{"set":"grp","legend":"html","key":true,"phone":true}'></div></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ol class="dec">
+    <li><b>CC-13, the phone.</b> <span class="prop rec">recommended</span> A, the same upright chart, nothing switched. The category ticks do not rotate (<code>maxRotation: 0</code>) and chart.js skips the ones that do not fit, here every other month; the value ticks thin with the plot's height. The legend wraps under the plot. The readout sits beside the column where 170px fit, and otherwise is held inside the plot at its top, so a card's <code>overflow-hidden</code> never cuts it, which is what the drawing on the left shows. The other ways are B, the bars turned sideways below a breakpoint, under which a line has no reading direction; and C, a fixed width per category with the plot scrolling sideways, which hides the months a reader compares against and adds a scroller with its own focus rules.</li>
+  </ol>
+  <p class="ns"><b>What it costs.</b> A: the readout's place clamped to the plot in <code>barReadout.ts</code> (a change the stacked chart gains too, and its suites with it); the tick options. No new string.</p>
+</section>
+
+<!-- ======================= CC-14 ======================= -->
+<section class="sec" id="axis">
+  <header>
+    <p class="n">ComboChart · CC-14</p>
+    <h2>A second value axis</h2>
+  </header>
+  <ol class="dec">
+    <li><b>CC-14.</b> <span class="prop rec">recommended</span> A, none, as the issue proposes: every bar and line shares one value axis, so a bar and a line at the same height are the same amount, and the chart cannot be made to show a correlation by picking two scales. A caller whose line is in another unit (a count of plans, a percentage) draws two charts, or a line chart. The other way is B, a per-line <code>axis: 'end'</code> with a second scale on the end side, its own ticks, <code>yDomain</code> per axis, the unit in every readout row and in the description, and a legend that says which axis a series reads on: a second family's worth of rules, and a known way to mislead.</li>
+  </ol>
+</section>
+
+<!-- ======================= THREE THEMES ======================= -->
+<section class="sec" id="themes">
+  <header>
+    <p class="n">ComboChart · in every theme</p>
+    <h2>The recommended look, three themes, both modes</h2>
+    <p>The same card with every recommendation, December read by the keyboard. The series roles are the same in every theme; the ground, the ticks, the grid, the readout and the ring are the theme's.</p>
+  </header>
+  <div class="themes">
+    <div class="pane" data-pane="fixed" data-brix-theme="kingfisher"><p class="pl">Kingfisher · light</p><div class="cd"><div data-cc='{"set":"rev","legend":"html","key":true,"read":11,"focus":true}'></div></div></div>
+    <div class="pane dark" data-pane="fixed" data-brix-theme="kingfisher"><p class="pl">Kingfisher · dark</p><div class="cd"><div data-cc='{"set":"rev","legend":"html","key":true,"read":11,"focus":true}'></div></div></div>
+    <div class="pane" data-pane="fixed" data-brix-theme="graphite"><p class="pl">Graphite · light</p><div class="cd"><div data-cc='{"set":"rev","legend":"html","key":true,"read":11,"focus":true}'></div></div></div>
+    <div class="pane dark" data-pane="fixed" data-brix-theme="graphite"><p class="pl">Graphite · dark</p><div class="cd"><div data-cc='{"set":"rev","legend":"html","key":true,"read":11,"focus":true}'></div></div></div>
+    <div class="pane" data-pane="fixed" data-brix-theme="noix"><p class="pl">Noix · light</p><div class="cd"><div data-cc='{"set":"rev","legend":"html","key":true,"read":11,"focus":true}'></div></div></div>
+    <div class="pane dark" data-pane="fixed" data-brix-theme="noix"><p class="pl">Noix · dark</p><div class="cd"><div data-cc='{"set":"rev","legend":"html","key":true,"read":11,"focus":true}'></div></div></div>
+  </div>
+</section>
+
+<!-- ======================= CONTRAST ======================= -->
+<section class="sec" id="contrast">
+  <header>
+    <p class="n">ComboChart · contrast</p>
+    <h2>Every pairing the recommended chart draws is an entry already</h2>
+    <p>Computed with <code>contrast.ts</code> over the shipped themes, in house order, on the gate's indicator path for marks (the ink washed over its ground, the ground raw) and its pair path for text. Ordinals are positions in <code>contract.json</code>'s <code>pairs</code> (124) and <code>indicators</code> (156) today. <b>The recommended options add no contract entry.</b></p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Spelling</th><th>Entry</th><th>Figures</th></tr></thead>
+    <tbody>
+      <tr><td>A bar, a line, a point (series 1 to 5)</td><td><code>--series-n</code> against <code>--card</code></td><td><code>series</code>, 3:1 and 0.09 ΔEok</td><td class="fig">1: 16.55 3.61 16.55 3.38 16.55 3.46<br>2: 10.92 5.67 10.92 5.30 10.92 5.43<br>3: 6.48 8.31 6.48 7.76 6.48 7.96<br>4: 4.19 11.21 4.19 10.47 4.19 10.74<br>5: 3.02 15.30 3.02 14.30 3.02 14.66</td></tr>
+      <tr><td>The incomplete bar's edge, inside (CC-5 A)</td><td><code>--series-n</code> against its own 10% wash over <code>--card</code></td><td>148th to 151st, enforced at 3:1; 152nd recorded</td><td class="fig">1: 13.34 3.30 13.46 3.08 13.46 3.17<br>2: 9.17 4.96 9.17 4.62 9.17 4.75<br>3: 5.56 6.96 5.56 6.45 5.56 6.63<br>4: 3.70 9.08 3.70 8.40 3.70 8.66<br>5: 2.74 11.85 2.74 10.90 2.74 11.27</td></tr>
+      <tr><td>The incomplete bar's tint (CC-5 A)</td><td>a 10% wash of <code>--series-n</code> over <code>--card</code>, against <code>--card</code></td><td>112th to 116th, recorded</td><td class="fig">1: 1.24 1.10 1.23 1.10 1.23 1.09<br>5: 1.10 1.29 1.10 1.31 1.10 1.30</td></tr>
+      <tr><td>The value grid, zero included (CC-7 A)</td><td><code>--border</code> against <code>--card</code></td><td>5th, recorded</td><td class="fig">1.26 1.32 1.28 1.33 1.26 1.43</td></tr>
+      <tr><td>The ticks; a hidden legend entry; the key's word</td><td><code>--muted-foreground</code> on <code>--card</code></td><td>26th pair</td><td class="fig">5.51 6.91 5.60 7.20 5.54 7.61</td></tr>
+      <tr><td>A shown legend entry's name</td><td><code>--foreground</code> on <code>--card</code></td><td>29th pair</td><td class="fig">19.79 17.16 17.80 14.11 17.39 14.59</td></tr>
+      <tr><td>A shown legend entry under the pointer</td><td><code>--foreground</code> on <code>--muted</code></td><td>24th pair</td><td class="fig">18.15 14.48 16.31 12.18 15.96 12.58</td></tr>
+      <tr><td>The readout's heading, names and values</td><td><code>--popover-foreground</code> on <code>--popover</code></td><td>68th pair</td><td class="fig">19.79 17.16 17.80 14.11 17.39 14.59</td></tr>
+      <tr><td>The readout's "Incomplete" line (CC-6 A)</td><td><code>--muted-foreground</code> on <code>--popover</code></td><td>41st pair</td><td class="fig">5.51 6.91 5.60 7.20 5.54 7.61</td></tr>
+      <tr><td>The plot's focus ring, across its gap</td><td><code>--ring</code> against <code>--background</code></td><td>86th</td><td class="fig">9.34 13.38 9.65 7.00 4.09 8.21</td></tr>
+      <tr><td>The plot's focus ring, outside on a card</td><td><code>--ring</code> against <code>--card</code></td><td>83rd</td><td class="fig">9.34 12.11 9.65 6.46 4.09 7.51</td></tr>
+      <tr><td>This page: body text, notes, links, tags</td><td><code>--foreground</code>, <code>--muted-foreground</code>, <code>--primary-on-wash</code> on <code>--background</code>; <code>--success-on-wash</code> on its 10% wash</td><td>28th, 25th, 40th, 6th pairs</td><td class="fig">15.29, 5.51, 5.79, 6.70 at worst</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Not measured, and named.</b> The readout's and the legend's swatches sit on <code>--popover</code> and the page or the card, while the <code>series</code> entry reads against <code>--card</code>; the shipped themes bind <code>--popover</code> to <code>--card</code>, as the stacked and line charts' readouts already assume. A hidden legend entry under the pointer, <code>--muted-foreground</code> on <code>--muted</code>, reads 5.05 5.83 5.13 6.21 5.09 6.56 and has no entry, as on the line chart's legend. A series in a caller's <code>role</code> is the caller's to measure. <b>What the other options would need.</b> CC-8 B: the line against a bar, 1.52 1.57 1.52 1.57 1.52 1.57 for series 2 on series 1, no entry. CC-5 B: five new indicators, the role at 50% over a card against it, 3.53 1.82 3.50 1.79 3.50 1.79 for series 1 and 1.69 4.67 1.69 4.58 1.69 4.58 for series 5. CC-5 C: a gradient the gate cannot read, its stripes 1.43 to 2.94. CC-7 B: the 39th indicator, <code>--muted-foreground</code> against a card, 5.49 at worst. CC-3 B: <code>--primary</code> and <code>--series-2</code> 0.06 ΔEok apart in graphite dark under tritanopia, held by no entry.</p>
+</section>
+
+<!-- ======================= DECISIONS ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">ComboChart · all the open choices</p>
+    <h2>What the owner decides for #260</h2>
+    <p>The recommendation for each, in one list; the reasons and the other options are in the sections above.</p>
+  </header>
+  <ol class="dec">
+    <li><b>CC-1</b> A, <code>ComboChart</code> in the <code>chart</code> door.</li>
+    <li><b>CC-2</b> A, <code>bars</code> and <code>lines</code> as two lists of <code>{ id, label, values, role? }</code>, bars grouped.</li>
+    <li><b>CC-3</b> A, the series roles in order, bars first.</li>
+    <li><b>CC-4</b> A, <code>incomplete?: number[]</code>, per category.</li>
+    <li><b>CC-5</b> A, a 10% tint inside a 1.5px edge in the role.</li>
+    <li><b>CC-6</b> A, said in the readout, the status line, the description and a legend key, with two label keys.</li>
+    <li><b>CC-7</b> A, negatives as <code>BarChart</code> draws them.</li>
+    <li><b>CC-8</b> A, every line in a 5px casing of the card.</li>
+    <li><b>CC-9</b> A, a point at every value; a null breaks the line.</li>
+    <li><b>CC-10</b> A, the line chart's toggle legend, a square for a bar and a line glyph for a line, and the incomplete key.</li>
+    <li><b>CC-11</b> A, the column readout, a row per series, no total.</li>
+    <li><b>CC-12</b> A, the stacked chart's keys, Escape under <code>carryEscapeGuard</code>, <code>label</code> required.</li>
+    <li><b>CC-13</b> A, the same chart on a phone, the readout held inside the plot.</li>
+    <li><b>CC-14</b> A, no second value axis.</li>
+  </ol>
+  <p class="ns"><b>What it costs, in sum.</b> One new family in both packages and its tests, docs, example and playground pages; three new class strings (<code>COMBO_CHART_KEY</code>, <code>COMBO_CHART_READOUT_NOTE</code> and the plot's height beside <code>BAR_PLOT</code>); two label keys in six catalogues; the readout's clamp in <code>barReadout.ts</code>, shared with the stacked chart. <b>No contract entry</b>: every ink and mark is read on a ground it is gated or recorded on already, and the incomplete bar's three pairings are the 148th to 152nd and 112th to 116th indicators and the <code>series</code> entry.</p>
+</section>
+</main>
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function f1(n){return Math.round(n*10)/10}
+  function eur(n){return n==null?'–':(n<0?'−':'')+'€'+Math.abs(n).toLocaleString('en-GB')}
+  var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var MF=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var PLANS=[2100,2250,2400,2700,3000,3300,3450,3500,3600,3700,3800,3850];
+  var SETS={
+    rev:{cat:M,full:MF,min:0,max:20000,step:4000,inc:[11],
+      bars:[{id:'rev',label:'Repair revenue',role:1,v:[9400,8800,11200,13600,15100,16400,15800,14200,13100,11900,10300,7600]}],
+      lines:[{id:'plans',label:'Service plans',role:2,v:PLANS}]},
+    net:{cat:M,full:MF,min:-2000,max:6000,step:2000,inc:[11],
+      bars:[{id:'net',label:'Workshop result',role:1,v:[-1400,-900,600,2100,3400,4200,3900,2600,1800,700,-300,-600]}],
+      lines:[{id:'plans',label:'Service plans',role:2,v:PLANS}]},
+    gap:{cat:M,full:MF,min:0,max:20000,step:4000,inc:[11],
+      bars:[{id:'rev',label:'Repair revenue',role:1,v:[9400,8800,11200,13600,15100,16400,15800,14200,13100,11900,10300,7600]}],
+      lines:[{id:'plans',label:'Service plans',role:2,v:[2100,2250,2400,2700,3000,3300,3450,null,3600,null,3800,3850]}]},
+    grp:{cat:M.slice(6),full:MF.slice(6),min:0,max:20000,step:4000,inc:[5],
+      bars:[{id:'rev',label:'Repairs',role:1,v:[15800,14200,13100,11900,10300,7600]},{id:'parts',label:'Parts sales',role:2,v:[4100,3800,3500,3200,2900,1800]}],
+      lines:[{id:'plans',label:'Service plans',role:3,v:PLANS.slice(6)}]}
+  };
+  var uid=0;
+  function barPath(x0,w,yb,yt,r){
+    var d=yt<yb?1:-1;r=Math.min(r,Math.abs(yb-yt)/2,w/2);
+    return 'M'+f1(x0)+' '+f1(yb)+'V'+f1(yt+d*r)+'Q'+f1(x0)+' '+f1(yt)+' '+f1(x0+r)+' '+f1(yt)+'H'+f1(x0+w-r)+'Q'+f1(x0+w)+' '+f1(yt)+' '+f1(x0+w)+' '+f1(yt+d*r)+'V'+f1(yb)+'Z';
+  }
+  function sqMark(role,inc){
+    return inc?'<i class="sq inc" style="background:color-mix(in srgb,var(--series-'+role+') 10%,var(--card));border-color:var(--series-'+role+')"></i>':'<i class="sq" style="background:var(--series-'+role+')"></i>';
+  }
+  function lineMark(role){return '<svg class="sw3" viewBox="0 0 14 10" aria-hidden="true"><line x1="1" x2="13" y1="5" y2="5" stroke-width="2.5" stroke-linecap="round" style="stroke:var(--series-'+role+')"/></svg>'}
+  function cc(c){
+    var set=SETS[c.set],hide=c.hide||[],n=set.cat.length,inc=c.inc||'tint',id='p'+(++uid);
+    var W=c.phone?311:640,H=c.phone?236:250,X0=c.phone?52:62,X1=W-4,Y0=10,Y1=H-30;
+    var cw=(X1-X0)/n;
+    function y(v){return Y1-(v-set.min)/(set.max-set.min)*(Y1-Y0)}
+    function cx(i){return X0+cw*i+cw/2}
+    var g=[],defs='';
+    var step=c.phone?set.step*2:set.step;
+    var ticks=[];for(var t=set.min;t<=set.max;t+=step)ticks.push(t);
+    g.push('<g class="gr">'+ticks.map(function(t){return '<line x1="'+X0+'" x2="'+X1+'" y1="'+f1(y(t))+'" y2="'+f1(y(t))+'"/>'}).join('')+'</g>');
+    if(c.zero&&set.min<0)g.push('<line class="zl" data-new x1="'+X0+'" x2="'+X1+'" y1="'+f1(y(0))+'" y2="'+f1(y(0))+'"/>');
+    g.push('<g class="tk" text-anchor="end">'+ticks.map(function(t){return '<text x="'+(X0-8)+'" y="'+f1(y(t)+4)+'">'+eur(t)+'</text>'}).join('')+'</g>');
+    var skip=c.phone&&n>6?2:1;
+    g.push('<g class="tk" text-anchor="middle">'+set.cat.map(function(l,i){return i%skip===0?'<text x="'+f1(cx(i))+'" y="'+(Y1+17)+'">'+l+'</text>':''}).join('')+'</g>');
+    var shownBars=set.bars.filter(function(b){return hide.indexOf(b.id)<0});
+    var nb=shownBars.length,gw=cw*0.8,slot=gw/Math.max(nb,1),bw=Math.min(28,slot*0.9);
+    shownBars.forEach(function(b,k){
+      b.v.forEach(function(v,i){
+        if(v==null)return;
+        var x0=cx(i)-gw/2+slot*k+(slot-bw)/2,yb=y(0),yt=y(v),isInc=set.inc.indexOf(i)>=0&&inc!=='solid';
+        if(!isInc){g.push('<path class="f'+b.role+'" d="'+barPath(x0,bw,yb,yt,5)+'"/>');return}
+        if(inc==='tint'){var dd=yt<yb?1:-1;g.push('<path class="tint f'+b.role+' s'+b.role+'" data-new d="'+barPath(x0+.75,bw-1.5,yb,yt+dd*.75,4.25)+'"/>')}
+        else if(inc==='half')g.push('<path class="half f'+b.role+'" data-new d="'+barPath(x0,bw,yb,yt,5)+'"/>');
+        else if(inc==='outline'){var d2=yt<yb?1:-1;g.push('<path class="outl s'+b.role+'" data-new d="'+barPath(x0+.75,bw-1.5,yb,yt+d2*.75,4.25)+'"/>')}
+        else if(inc==='hatch'){
+          var pid=id+'h'+b.role;
+          defs+='<pattern id="'+pid+'" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style="fill:var(--card)"/><rect width="2.5" height="6" class="f'+b.role+'" style="fill-opacity:.35"/></pattern>';
+          g.push('<path data-new style="fill:url(#'+pid+')" d="'+barPath(x0,bw,yb,yt,5)+'"/>');
+        }
+      });
+    });
+    var shownLines=(set.lines||[]).filter(function(l){return hide.indexOf(l.id)<0});
+    function runs(v){var out=[],cur=[];v.forEach(function(val,i){if(val==null){if(cur.length)out.push(cur);cur=[]}else cur.push(i)});if(cur.length)out.push(cur);return out}
+    shownLines.forEach(function(l){
+      runs(l.v).forEach(function(r){
+        if(r.length<2)return;
+        var pts=r.map(function(i){return f1(cx(i))+','+f1(y(l.v[i]))}).join(' ');
+        if(c.casing!==false)g.push('<polyline class="case" points="'+pts+'"/>');
+        g.push('<polyline class="ln2 s'+l.role+'" points="'+pts+'"/>');
+      });
+      var alone=runs(l.v).filter(function(r){return r.length===1}).map(function(r){return r[0]});
+      l.v.forEach(function(v,i){
+        if(v==null)return;
+        var read=c.read===i,show=c.points==='alone'?(alone.indexOf(i)>=0||read):true;
+        if(show)g.push('<circle class="pt f'+l.role+'" cx="'+f1(cx(i))+'" cy="'+f1(y(v))+'" r="'+(read?4:3.5)+'"/>');
+      });
+    });
+    var label=set.bars.map(function(b){return b.label}).concat((set.lines||[]).map(function(l){return l.label})).join(' and ')+' by month';
+    var h='<div class="plot'+(c.focus?' fv':'')+'"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+'">'+(defs?'<defs>'+defs+'</defs>':'')+g.join('')+'</svg>';
+    if(c.read!=null){
+      var i=c.read,isInc=set.inc.indexOf(i)>=0,px=cx(i),pos;
+      if(c.phone){var lp=px+22;if(lp+174>W)lp=px-22-174;if(lp<4)lp=4;pos='left:'+f1(lp)+'px'}
+      else{var left=px/W*100;pos=left>50?'right:calc('+f1(100-left)+'% + 22px)':'left:calc('+f1(left)+'% + 22px)'}
+      var rows=shownBars.map(function(b){return '<span class="r3">'+sqMark(b.role,isInc&&inc==='tint')+'<span>'+esc(b.label)+'</span><span class="v">'+eur(b.v[i])+'</span></span>'}).join('')+
+        shownLines.map(function(l){return '<span class="r3">'+lineMark(l.role)+'<span>'+esc(l.label)+'</span><span class="v">'+eur(l.v[i])+'</span></span>'}).join('');
+      var tot='';
+      if(c.total){var s=0;shownBars.forEach(function(b){s+=b.v[i]||0});tot='<span class="r3" data-new style="margin-top:2px;padding-top:5px;border-top:1px solid var(--border);font-weight:700"><span></span><span>Total</span><span class="v" style="font-weight:700">'+eur(s)+'</span></span>'}
+      h+='<div class="rd" style="'+pos+';top:18px" aria-hidden="true"><span class="h">'+set.full[i]+'</span>'+(isInc?'<span class="note" data-new>Incomplete</span>':'')+rows+tot+'</div>';
+    }
+    h+='</div>';
+    if(c.legend==='html'){
+      h+='<div class="lg" role="group" aria-label="Series">'+set.bars.map(function(b){
+        var off=hide.indexOf(b.id)>=0;
+        return '<button class="li'+(c.hover===b.id?' hov':'')+'" type="button" aria-pressed="'+(!off)+'"'+(c.set==='grp'||c.set==='rev'?' data-new':'')+'>'+(off?'<svg class="sw3" viewBox="0 0 14 10" aria-hidden="true"><circle cx="7" cy="5" r="3.5" style="fill:none;stroke:var(--muted-foreground);stroke-width:1.5"/></svg>':sqMark(b.role,false))+esc(b.label)+'</button>';
+      }).join('')+(set.lines||[]).map(function(l){
+        var off=hide.indexOf(l.id)>=0;
+        return '<button class="li" type="button" aria-pressed="'+(!off)+'">'+(off?'<svg class="sw3" viewBox="0 0 14 10" aria-hidden="true"><circle cx="7" cy="5" r="3.5" style="fill:none;stroke:var(--muted-foreground);stroke-width:1.5"/></svg>':lineMark(l.role))+esc(l.label)+'</button>';
+      }).join('')+(c.key&&inc==='tint'&&shownBars.length?'<span class="key" data-new>'+sqMark(shownBars[0].role,true)+'Incomplete</span>':'')+'</div>';
+    }else if(c.legend==='canvas'){
+      h+='<div class="cjl" aria-hidden="true">'+set.bars.concat(set.lines||[]).map(function(s){return '<span'+(hide.indexOf(s.id)>=0?' style="text-decoration:line-through"':'')+'><i style="background:var(--series-'+s.role+')"></i>'+esc(s.label)+'</span>'}).join('')+'</div>';
+    }
+    return h;
+  }
+
+  document.querySelectorAll('[data-cc]').forEach(function(el){el.outerHTML=cc(JSON.parse(el.getAttribute('data-cc')))});
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML
+      .replace(/\b(id|aria-labelledby)="([^"]*)"/g,function(_,a,v){return a+'="'+v.split(' ').map(function(x){return x+'-d'}).join(' ')+'"'})
+      .replace(/url\(#([^)]+)\)/g,function(_,v){return 'url(#'+v+'-d)'});
+    var pl=d.querySelector('.pl');if(pl)pl.textContent=pl.textContent.replace(/^Light/,'Dark');
+  });
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(b){b.setAttribute('aria-pressed',String((b.dataset.mark==='on')===on))});
+      return;
+    }
+    var b=e.target.closest('[data-bar-v]');if(!b)return;
+    state.theme=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane=dark]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(b){b.setAttribute('aria-pressed',String(state.theme===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · light and dark panes · the three-theme section is fixed';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

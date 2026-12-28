@@ -59,6 +59,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `slider-number-field.html`                                           | a number field beside the slider's track for an exact value (#242): approved 2026-12-27                 | —    |
 | `issues-256-258.html`                                                | a short block's title (#256) and a long timeline row label (#258): approved 2026-12-27                  | —    |
 | `issue-264-month-cells.html`                                         | start times, an entry cap and a day's mark in the month's day cells (#264): approved 2026-12-28         | —    |
+| `issue-260-combo-chart.html`                                         | bars and lines over the same categories, an incomplete period (#260): approved 2026-12-28               | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                               | —    |
