@@ -60,6 +60,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `issues-256-258.html`                                                | a short block's title (#256) and a long timeline row label (#258): approved 2026-12-27                  | —    |
 | `issue-264-month-cells.html`                                         | start times, an entry cap and a day's mark in the month's day cells (#264): approved 2026-12-28         | —    |
 | `issue-267-column-hint.html`                                         | a hint on a data table's column head and card field (#267): approved 2026-12-28                         | —    |
+| `issue-269-current-row.html`                                         | the current row of a data table and its card (#269): approved 2026-12-28                                | —    |
 | `issue-260-combo-chart.html`                                         | bars and lines over the same categories, an incomplete period (#260): approved 2026-12-28               | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
@@ -12974,3 +12975,27 @@ packages, the card term in `DataTable`, the `Tooltip`'s `openOnPress`):
   column grows by the button and its 4px gap on its own, with nothing measured or set.
 - **A table without a hint is drawn byte for byte as before**, in the browser and on a server,
   which `DataTable.hint.test.*` pins by the hashes of the output before this change.
+
+## The current row (`issue-269-current-row.html`, 2026-12-28)
+
+**Status: approved on 2026-12-28.** The owner took every recommendation on the page.
+`DataTable` takes `currentKey`, one key compared with `rowKey`, set by the caller and never by
+the table (1-1 A), and at most one row is current (1-2 A). The table brings that row into view
+with `block: 'nearest'` when the key changes and on mount, never moving focus; a windowed table
+draws the row first, and a sort, a filter or a layout change scrolls nothing (1-3 A). In an
+activatable table or a tree the current row is the tab stop until a row has taken focus, which
+is what lets `FrameListDetail`'s way back land on it (1-4 A). A current row that is not drawn
+(a shut parent, a folded group, filtered out, another page) marks nothing and unfolds nothing
+(1-5 A). The row takes the message list's active look: an opaque `--muted` fill and a 3px
+`--primary` bar at its start (2-1 A), with every ink unchanged (2-2 A). The bar steps 2px in
+while the row holds the focus ring (2-3 A). The fill holds under the pointer, the selection and
+an open row menu; the drop mark wins the fill and the bar stays (2-4 A). The bar is the first
+cell's `::after` at logical `start-0`, so it mirrors right to left and stays clear of the drop
+mark's `::before` (2-5 A). The row and a card's `li` carry `aria-current="true"` (3-1 A) and no
+other words (3-2 A). A current card takes the row's look, with its text set to `--foreground`
+and its bar 12px clear of the corners, full height on a `flush` card (4-1 A). The bar is 3px at
+every density and at the touch size (5-1 A), and it is drawn as a border so it prints, while the
+fill follows the reader's print setting (5-2 A). One contract entry arrives:
+`--muted-foreground` on an opaque `--muted`, enforced at 4.5:1, 5.05 5.84 5.13 6.21 5.09 6.56 in
+house order, kingfisher light the thinnest. Every other pairing is an entry already. In light
+the fill is only 1.04 to 1.17 from a chosen row's half wash, so the bar carries the cue.

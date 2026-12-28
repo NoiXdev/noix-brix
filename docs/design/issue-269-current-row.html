@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — the current row of a data table</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="tokens/density.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Drawn for the owner's approval before any code was written (issue #269),
+   and approved on 2026-12-28 with every recommendation: a `currentKey` on
+   `DataTable`, drawn as an opaque `--muted` fill and a 3px `--primary` bar at
+   the row's start, with `aria-current="true"`. Nothing here is built.
+
+   Every colour is a role. The shipped parts are restated from their class
+   strings: table/TableRow.vue (hover:bg-muted/50, data-[state=selected]:bg-muted,
+   has-aria-expanded:bg-muted/50), data-table/DataTable.vue (SELECTED_ROW_WASH
+   and MENU_OPEN_ROW_WASH, which narrow a chosen row and a menu-open row to
+   bg-muted/50; TOTALS_ROW), data-table/cardClasses.ts (CARD, CARD_FLUSH, the
+   card washes, CARD_FOCUS_RING, ROW_FOCUS_RING, CARD_HEAD, CARD_FIELD*,
+   CARD_GROUP_BAND), data-table/dataTableDragClasses.ts (ROW_DROP_MARK,
+   CELL_DROP_MARK), data-table/pinned.ts (PINNED_CELL and its washes),
+   message-list/messageListClasses.ts (MESSAGE_LIST_ROW_ACTIVE, the opaque
+   --muted and the 3px --primary bar this page proposes to reuse) and
+   frames/FrameListDetail.vue (the way back into the list, which focuses the
+   list's [aria-current] or [aria-selected=true]). The tables carry the shipped
+   `data-slot` values, so the linked density.css reaches them as it reaches
+   the shipped table.
+
+   Each states pane is drawn twice: once in light, and once in a pane that
+   carries the theme and the `dark` class itself, filled from the light pane by
+   the script. Parts that are NEW carry `data-new`, outlined by the review bar.
+   No font is requested: the tokens name the family, and a machine without
+   Figtree draws the stack's next face. The row menu is drawn in place under its
+   kebab; the shipped one is portalled.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:96ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code,.opt code,.say code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.sec>header p+p{margin-top:var(--s2)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+pre{margin:var(--s3) 0 0;padding:12px 14px;border-radius:10px;background:var(--code-surface);color:var(--code-foreground);overflow-x:auto;font-size:12.5px;line-height:1.5;max-width:100ch}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes and option cards ------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr));gap:24px 28px}
+.opts.one{grid-template-columns:minmax(0,1fr)}
+.opts.three{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr))}
+.opts.four{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.opt{position:relative;min-width:0;display:grid;gap:10px;align-content:start}
+.opt>h3{font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.opt>h3 .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted-foreground);font-weight:600}
+.opt>p{font-size:13px;color:var(--muted-foreground)}
+.opt>p b{color:var(--foreground)}
+.opt .cost{font-size:12.5px;color:var(--foreground)}
+.opt .cost::before{content:"What it costs: ";font-weight:700}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:4px 0 2px}
+.six{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:14px}
+.six>.pane{margin-top:0}
+/* what a screen reader says, a review annotation */
+.say{font-size:12px;color:var(--foreground);border-inline-start:3px solid var(--border);padding:2px 0 2px 10px;display:grid;gap:2px}
+.say i{font-style:normal;color:var(--muted-foreground)}
+.ptr{font-size:11px;color:var(--muted-foreground)}
+
+/* ---- the table, restated ----------------------------------------------------- */
+.on-card{min-width:0;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:4px 12px}
+.on-card.flush{padding:0;overflow:hidden}
+/* Table.vue: relative -my-1 w-full overflow-x-auto py-1 */
+.tc{position:relative;margin-block:-4px;width:100%;overflow-x:auto;padding-block:4px}
+.tb{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.tb thead tr{border-bottom:1px solid var(--border)}
+.flush .tb thead tr{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+.th{height:32px;padding:0 10px;text-align:start;vertical-align:middle;font-size:10px;font-weight:700;letter-spacing:.025em;white-space:nowrap;text-transform:uppercase;color:var(--muted-foreground)}
+.th.box,.td.box{width:36px;padding-inline:10px 0}
+.th.act,.td.act{width:44px;padding-inline:0 6px;text-align:end}
+/* TableRow.vue as DataTable draws it: a chosen row and a menu-open row narrowed to the hover wash */
+.tb tbody tr{border-bottom:1px solid var(--border);transition:background-color .15s}
+.tb tbody tr:last-child{border-bottom:0}
+.tb tbody tr:hover,.tb tbody tr.hov,.tb tbody tr[data-state=selected],.tb tbody tr[data-menu-open]{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+.td{padding:6px 10px;vertical-align:middle;white-space:nowrap}
+.td.sub{color:var(--muted-foreground)}
+.td.end{text-align:end}
+[dir=rtl] .td{unicode-bidi:plaintext}
+.tb tbody tr.fv{outline:none;box-shadow:inset 0 0 0 2px var(--ring)}
+/* the totals row: no wash of its own */
+.tb tfoot tr{border-top:1px solid var(--border);font-weight:500;background:color-mix(in srgb,var(--muted) 50%,transparent)}
+/* a group header row: bg-primary/5, its caret and count */
+.tb tr.grp{background:color-mix(in srgb,var(--primary) 5%,transparent);font-weight:600}
+.tb tr.grp:hover{background:color-mix(in srgb,var(--primary) 10%,transparent)}
+.grp .n{font-weight:400;color:var(--foreground);margin-inline-start:6px}
+.car{display:inline-grid;place-items:center;width:20px;height:20px;margin-inline-end:4px;color:var(--muted-foreground);vertical-align:middle}
+.car svg{width:14px;height:14px}
+[dir=rtl] .car.side svg{transform:scaleX(-1)}
+.ind{display:inline-block;width:20px}
+/* the box: Checkbox.vue */
+.cb{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:4px;border:1px solid var(--muted-foreground);background:transparent;vertical-align:middle}
+.cb.on{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.cb svg{width:12px;height:12px}
+/* a kebab: RowActions' ghost icon button */
+.kb2{display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--muted-foreground);padding:0}
+.kb2 svg{width:16px;height:16px}
+.kb2.open{background:var(--accent);color:var(--accent-foreground)}
+/* the drop mark: ROW_DROP_MARK and CELL_DROP_MARK (the cells' ::before) */
+.tb tbody tr.drop,.tb tbody tr.drop:hover{background:color-mix(in srgb,var(--primary) 10%,transparent)}
+.tb tbody tr.drop>td{position:relative;color:var(--foreground)}
+.tb tbody tr.drop>td::before{content:"";pointer-events:none;position:absolute;inset:0;border-block:2px dashed var(--primary)}
+.tb tbody tr.drop>td:first-child::before{border-inline-start:2px dashed var(--primary)}
+.tb tbody tr.drop>td:last-child::before{border-inline-end:2px dashed var(--primary)}
+/* pinned actions under flush: PINNED_CELL and its washes */
+.flush .td.act{position:sticky;inset-inline-end:0;background:var(--card)}
+.flush tr:hover>.td.act,.flush tr.hov>.td.act,.flush tr[data-state=selected]>.td.act,.flush tr[data-menu-open]>.td.act{background:color-mix(in oklab,var(--muted) 50%,var(--card))}
+.flush tr.drop>.td.act{background:color-mix(in srgb,var(--primary) 10%,var(--card))}
+/* badges: Badge's semantic tones */
+.bd{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:99px;font-size:10.5px;font-weight:700}
+.bd.info{background:color-mix(in srgb,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash))}
+.bd.success{background:color-mix(in srgb,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.bd.warning{background:color-mix(in srgb,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.bd.danger{background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.bd.neutral{background:var(--muted);color:var(--foreground)}
+
+/* ---- NEW: the current row, per option. The script writes aria-current on the row. ----- */
+/* the bar: a pseudo-element of the first cell, at the row's start (2-5 A). ::after, because
+   the drop mark already holds the cells' ::before. */
+.tb tbody tr[aria-current]>td:first-child{position:relative}
+.bar-on .tb tbody tr[aria-current]>td:first-child::after{content:"";pointer-events:none;position:absolute;inset-block:0;inset-inline-start:0;width:0;border-inline-start:3px solid var(--primary)}
+/* 2-3 A: under the focus ring the bar steps 2px in, so the ring stays whole */
+.bar-on.ring-in .tb tbody tr.fv[aria-current]>td:first-child::after{inset-block:2px;inset-inline-start:2px}
+/* 2-1 A: the opaque --muted, held under the pointer, a choice and an open menu */
+.look-A .tb tbody tr[aria-current],.look-A .tb tbody tr[aria-current]:hover{background:var(--muted)}
+.look-A.flush tr[aria-current]>.td.act{background:var(--muted)}
+/* 2-1 B: a 5% --primary tint */
+.look-B .tb tbody tr[aria-current],.look-B .tb tbody tr[aria-current]:hover{background:color-mix(in srgb,var(--primary) 5%,transparent)}
+/* 2-1 D: the chosen look reused, the half wash */
+.look-D .tb tbody tr[aria-current]{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+/* 2-1 E: an inset 2px --primary edge */
+.look-E .tb tbody tr[aria-current]{box-shadow:inset 0 0 0 2px var(--primary)}
+/* the drop mark wins the fill in every option; the bar stays (2-4 A) */
+.tb tbody tr.drop[aria-current],.tb tbody tr.drop[aria-current]:hover{background:color-mix(in srgb,var(--primary) 10%,transparent)}
+.flush tr.drop[aria-current]>.td.act{background:color-mix(in srgb,var(--primary) 10%,var(--card))}
+/* 2-2 B: the message list's ink swap */
+.swap .tb tbody tr[aria-current] .sub{color:var(--foreground)}
+
+/* ---- the frame, restated (FrameListDetail) ------------------------------------- */
+.fld{display:grid;grid-template-columns:minmax(0,1.35fr) 1px minmax(0,1fr);min-height:330px;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--border);background:var(--background)}
+.fld>.rule{background:var(--border)}
+.fld .ph{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-bottom:1px solid var(--border);font-size:13px}
+.fld .ph b{font-weight:700}
+.fld .ph span{color:var(--muted-foreground);font-size:12px}
+.fld .pb{padding:4px 10px}
+.det{padding:14px 18px;display:grid;gap:10px;align-content:start}
+.det h4{margin:0;font-size:16px}
+.det .meta{font-size:12px;color:var(--muted-foreground)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0;font-size:13px}
+.dl dt{color:var(--muted-foreground)}
+.dl dd{margin:0}
+
+/* ---- the cards, restated (cardClasses.ts) ------------------------------------- */
+.cards{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.cards.flush{gap:0;border-top:1px solid var(--border)}
+.card{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;border-radius:12px;padding:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:14px}
+.cards.flush .card{border-radius:0;box-shadow:none;border-bottom:1px solid var(--border);padding:12px 16px}
+.card.hov,.card[data-state=selected]{background:color-mix(in oklab,var(--muted) 50%,var(--card))}
+.card.fv{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* a flush card takes the row's inset ring (ROW_FOCUS_RING), and 2-3 A's step for the bar */
+.cards.flush .card.fv{box-shadow:inset 0 0 0 2px var(--ring)}
+.cards.flush .card.fv[aria-current]::after{inset-block:2px;inset-inline-start:2px}
+.card-head{display:flex;min-height:24px;align-items:center;gap:8px}
+.card-title{min-width:0;flex:1;font-weight:600;overflow-wrap:anywhere}
+.fields{margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:13px}
+.field{display:flex;min-width:0;align-items:baseline;justify-content:space-between;gap:12px}
+.flabel{max-width:45%;flex:none;margin:0;font-size:12.5px;font-weight:500;color:var(--muted-foreground)}
+.fvalue{margin:0;min-width:0;text-align:end;color:var(--foreground);overflow-wrap:anywhere}
+/* NEW 4-1 A: the row's look on a card; the card's ink turns --foreground */
+.card-A[aria-current]{background:var(--muted);color:var(--foreground)}
+.card-A[aria-current]::after,.card-C[aria-current]::after{content:"";pointer-events:none;position:absolute;inset-block:12px;inset-inline-start:0;width:3px;border-radius:0 3px 3px 0;background:var(--primary)}
+[dir=rtl] .card-A[aria-current]::after,[dir=rtl] .card-C[aria-current]::after{border-radius:3px 0 0 3px}
+.cards.flush .card-A[aria-current]::after,.cards.flush .card-C[aria-current]::after{inset-block:0;border-radius:0}
+/* 4-1 B: a 2px --primary outline in place of the hairline */
+.card-B[aria-current]{box-shadow:none;outline:2px solid var(--primary);outline-offset:-2px}
+.card-B[aria-current].fv{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.phone{width:375px;max-width:100%;padding:16px;box-shadow:0 0 0 1px var(--border);border-radius:24px;background:var(--background)}
+.phone .cap{display:block;margin:0 0 10px;font-size:11px;color:var(--muted-foreground)}
+.ptitle{display:flex;align-items:baseline;gap:8px;margin-bottom:10px;font-size:13px}
+.ptitle b{font-weight:700}
+.ptitle span{font-size:12px;color:var(--muted-foreground)}
+/* the touch size: the box and the kebab grow to 48px, and with them the row */
+.touch .td.box{padding-inline:0}
+.touch .boxhit{display:inline-grid;place-items:center;width:48px;height:48px}
+.touch .kb2{width:48px;height:48px}
+/* paper: what a browser prints with "background graphics" off */
+.paper,.paper *{background:transparent!important;box-shadow:none!important}
+.paper{background:#fff!important;color:#000}
+.paper.forced,.paper.forced *{print-color-adjust:exact}
+.paper.none .tb tbody tr[aria-current]>td:first-child::after{display:none}
+.paper.forced .tb tbody tr[aria-current]{background:var(--muted)!important}
+/* a row menu drawn in place */
+.menu{position:absolute;z-index:5;width:170px;padding:4px;border-radius:8px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 10px 24px color-mix(in oklab,var(--foreground) 14%,transparent);font-size:13px}
+.menu div{padding:5px 8px;border-radius:5px}
+.menu div.hi{background:var(--accent);color:var(--accent-foreground)}
+</style>
+</head>
+<body class="mark">
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>The current row of a data table</h1>
+<p class="lede"><b>APPROVED by the owner on 2026-12-28, with every recommendation</b>: 1-1 A to 1-5 A, 2-1 A to 2-5 A, 3-1 A, 3-2 A, 4-1 A, 5-1 A and 5-2 A. The cards and tags below still read as the page was drawn. Issue #269. A list beside an open record wants the record's row to look current, a fill across the row, and to say so to assistive technology (<code>aria-current</code>). <code>DataTable</code> has no per-row state for it: <code>selectedKeys</code> draws the selection boxes, which mean something else, and a caller today puts <code>aria-current</code> and a tint on a span in the title cell, a weaker cue than a whole row. The page lays out <b>1</b> the API, <b>2</b> the row's look in every state the table draws, <b>3</b> what it says, <b>4</b> the card layout, and <b>5</b> the density steps, the touch size and print. Each choice is numbered, the recommended option first.</p>
+<p class="lede"><b>One correction to the starting point.</b> The plain <code>TableRow</code> draws a chosen row on the opaque <code>--muted</code> (<code>data-[state=selected]:bg-muted</code>), but <code>DataTable</code> narrows it: <code>SELECTED_ROW_WASH</code> gives a chosen row <code>bg-muted/50</code>, the same wash as the pointer's (<code>hover:bg-muted/50</code>) and an open row menu's (<code>MENU_OPEN_ROW_WASH</code>), because <code>--muted-foreground</code> on the full <code>--muted</code> read 4.34 in kingfisher light when that was decided. So in a data table <b>three states already share one fill</b>, and "current" has to differ from all three, with or without boxes. The opaque <code>--muted</code> is free in a data table, and it is the fill the message list gives its active row, beside a 3px <code>--primary</code> bar.</p>
+<p class="lede"><b>The fill is the tint, the bar is the cue.</b> In light the opaque <code>--muted</code> and the half wash are close: 1.04 apart over a card or the page in kingfisher light, 1.04 to 1.17 across the six (the gate's maths, the half wash over each ground against <code>--muted</code>, an indicator no entry holds and none is asked for). So no option here lets the fill alone tell the current row from a chosen one; the 3px bar does, at 5.32 or more against every ground it meets.</p>
+<p class="lede">The example is the workshop's bench: repair jobs in a list beside the open job, <b>#1053 Brake bleed</b>. Figures are in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), the theme gate's own maths (<code>packages/tokens/src/contrast.ts</code> over the shipped themes, pair path for inks, indicator path for marks, the lower of the two dark preludes), and every entry is named by its spelling and its place in <code>contract.json</code> today (124 <code>pairs</code>, 156 <code>indicators</code>).</p>
+<p class="toc"><a class="lk" href="#rec">The recommended set</a><a class="lk" href="#s1">1 The API</a><a class="lk" href="#s2">2 The look</a><a class="lk" href="#s2s">2 Every state</a><a class="lk" href="#s3">3 What it says</a><a class="lk" href="#s4">4 The cards</a><a class="lk" href="#s5">5 Density, touch, print</a><a class="lk" href="#decisions">Open choices</a><a class="lk" href="#contrast">Contrast</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= the recommended set ======================= -->
+<section class="sec" id="rec">
+  <header>
+    <p class="n">DataTable · the recommended set (#269)</p>
+    <h2>The bench beside the open job</h2>
+    <p><b>Today</b> (top): the list as a caller draws it now, the open job #1053 marked by nothing the table draws; #1061 is chosen, which looks the same as the row under the pointer. <b>Recommended</b> (below): <code>currentKey</code> set to <code>1053</code> (1-1 A). The row takes the opaque <code>--muted</code> and a 3px <code>--primary</code> bar at its start, the message list's active row (2-1 A); its muted inks keep their ink (2-2 A); it carries <code>aria-current="true"</code> (3-1 A). The chosen row #1061 keeps the half wash and its ticked box, so the two read apart.</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="opts one">
+      <div class="opt"><p class="st">Today: <code>selectedKeys</code> [1061]; no current row</p><div data-t="today"></div></div>
+      <div class="opt"><p class="st">Recommended: <code>currentKey</code> 1053, <code>selectedKeys</code> [1061]</p><div data-t="rec"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">The recommended row in all three themes, both modes</h3>
+  <p class="ns">These six panes carry their theme and mode themselves, so the review bar's theme switch leaves them alone. Each has the current row (#1053), a chosen row (#1061) and the row under the pointer (#1048).</p>
+  <div class="six" data-six></div>
+</section>
+
+<!-- ======================= 1 ======================= -->
+<section class="sec" id="s1">
+  <header>
+    <p class="n">DataTable · 1, the API</p>
+    <h2>One key, the caller's, compared with <code>rowKey</code></h2>
+    <p>The table never changes which row is current: a press on a row emits <code>rowActivate</code> as today, the caller opens the record and passes its key back. So the prop is not a model. <b>1-1 A</b> is <code>currentKey</code>, one key; <b>1-1 B</b> a predicate, <code>rowCurrent(row)</code>, as <code>rowActivatable</code> takes; <b>1-1 C</b> both.</p>
+  </header>
+<pre>&lt;FrameListDetail :detail-open="openJob !== null" @close="openJob = null"&gt;
+  &lt;template #list&gt;
+    &lt;DataTable :rows="jobs" :columns="columns" :row-key="(job) =&gt; job.id"
+               row-activatable <b>:current-key="openJob"</b>
+               v-model:selected-keys="chosen" @row-activate="(job) =&gt; (openJob = job.id)" /&gt;
+  &lt;/template&gt;
+  &lt;template #detail&gt;&lt;JobRecord :id="openJob" /&gt;&lt;/template&gt;
+&lt;/FrameListDetail&gt;</pre>
+  <ul class="kb">
+    <li><b>One row at most (1-2 A).</b> <code>aria-current</code> names the one current item of a set, and a list beside a record has one record open. A key that matches no drawn row marks nothing.</li>
+    <li><b>Scrolling (1-3 A).</b> When <code>currentKey</code> changes, and when the table mounts with one, the table brings the row into its scroller with <code>block: 'nearest'</code> and no smooth motion, so a row already in view does not move. It never moves the focus. A windowed table (<code>virtual</code>) draws the row first, as its page keys already do for a row that is not drawn. A layout change, a sort, a filter or new rows scroll nothing: the reader did not ask for it, as <code>FrameListDetail</code> says of its own moves.</li>
+    <li><b>The tab stop (1-4 A).</b> In an activatable table or a tree the table is one tab stop. Until a row has taken the focus, that stop is the current row, so Tab into the list lands on the open job, and <code>FrameListDetail</code>'s way back (closing the detail on a phone) finds a row it can focus: it queries <code>[aria-current]:not([aria-current="false"])</code> and focuses it, which works only on a row that takes focus. A table that is neither activatable nor a tree keeps its rows out of the tab order; the frame then focuses its list pane, as today.</li>
+    <li><b>A current row that is not drawn (1-5 A)</b>, under a folded group, a shut tree parent, a filter or on another page: nothing is marked and nothing unfolds, opens or turns the page. The caller who wants it shown opens the group (<code>collapsedGroups</code>), the parent (<code>expandedKeys</code>) or the page.</li>
+  </ul>
+</section>
+
+<!-- ======================= 2 ======================= -->
+<section class="sec" id="s2">
+  <header>
+    <p class="n">DataTable · 2, the look</p>
+    <h2>Five ways to mark the row, each beside a chosen row and the pointer</h2>
+    <p>Each option draws the same four rows: #1048 under the pointer, #1053 current, #1061 chosen, #1063 at rest, with the selection boxes. <b>2-1 A</b> the opaque <code>--muted</code> and a 3px <code>--primary</code> bar (the message list's active row); <b>B</b> a 5% <code>--primary</code> tint and the bar; <b>C</b> the bar alone, the row keeping whatever wash it has; <b>D</b> the chosen look reused, the half wash; <b>E</b> an inset 2px <code>--primary</code> edge.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts three" data-s2></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<section class="sec" id="s2s">
+  <header>
+    <p class="n">DataTable · 2, every state under 2-1 A</p>
+    <h2>Without boxes, with them, and in every other state a row takes</h2>
+    <p>The fill is written on the current row only, restated under each state that would otherwise outrank it (<code>hover:</code>, <code>data-[state=selected]:</code>, <code>data-[menu-open]:</code>, <code>has-aria-expanded:</code>), as <code>ROW_DROP_MARK</code> restates its tint: a hovered, chosen or menu-open current row keeps the opaque <code>--muted</code> (2-4 A). The drop mark still wins the fill, and the bar stays beside its dashed edge, on the first cell's <code>::after</code>, because the drop mark holds the cells' <code>::before</code> (2-5 A). Under the inset focus ring the bar steps 2px in, so the ring is whole on all four sides (2-3 A); 2-3 B draws the bar over the ring's start side, as the message list does.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts" data-s2s></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>The totals row, a group header, a panel, the loading and progress rows</b> are other kinds of row and are never current; a group header keeps its <code>bg-primary/5</code> band.</li>
+    <li><b>A tree.</b> The bar is at the row's edge, not at the indent: it is the first cell's, and in a tree the first cell is the tree cell, or the box cell before it with <code>selectable</code>.</li>
+    <li><b><code>flush</code> and the pinned actions cell.</b> The pinned cell is opaque, so it takes the row's fill: <code>bg-muted</code>, which is opaque already and needs no oklab mix, written with the doubled attribute <code>PINNED_CELL_DROP_WASH</code> uses, so it outranks the pinned hover, chosen and menu-open washes in either order; the drop wash keeps outranking it.</li>
+    <li><b>Right to left.</b> The bar is drawn at the logical start (<code>start-0</code>), so it sits at the right edge; nothing else mirrors.</li>
+  </ul>
+</section>
+
+<!-- ======================= 3 ======================= -->
+<section class="sec" id="s3">
+  <header>
+    <p class="n">DataTable · 3, what it says</p>
+    <h2><code>aria-current</code> on the row, and no extra words</h2>
+    <p>Under each option is what a screen reader is <b>expected</b> to say on moving to the row, read from the markup: no screen reader was run for this page. <code>aria-current</code> is a global attribute, allowed on a <code>tr</code> in a table, a grid and a treegrid. <code>"page"</code> means a link to the page being shown and belongs on the link that goes there, <code>"location"</code> a place in a flow or a map; a row whose record is open beside it is <code>"true"</code>, the token the issue asks for.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts three" data-s3></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>The row's name is unchanged</b>, and so is its row link's: a row with <code>rowTo</code> keeps its link to the record, which takes no <code>aria-current</code> of its own, so the state is said once.</li>
+    <li><b>Selection is unchanged</b>: the box says "checked", <code>data-state="selected"</code> draws the wash, and a chosen current row says both.</li>
+    <li><b>The cards (4)</b> put the same attribute on the card's <code>li</code>.</li>
+  </ul>
+</section>
+
+<!-- ======================= 4 ======================= -->
+<section class="sec" id="s4">
+  <header>
+    <p class="n">DataTable · 4, the card layout (<code>cardsBelow</code>)</p>
+    <h2>A current card</h2>
+    <p>Below <code>cardsBelow</code> a row is a card on <code>--card</code> with a hairline edge (<code>ring-foreground/10</code>) and the outset focus ring (<code>CARD_FOCUS_RING</code>), and a hovered, chosen or menu-open card takes the 50% oklab mix of <code>--muted</code> over <code>--card</code>. A phone draws the list as cards, and on a phone <code>FrameListDetail</code> draws the list and the detail one at a time, so the current card is what the reader sees on coming back. <b>4-1 A</b> the row's look: the opaque <code>--muted</code>, a 3px bar inside the start edge, 12px clear of the corners (full height on a <code>flush</code> card), the card's ink turned <code>--foreground</code>; <b>B</b> a 2px <code>--primary</code> outline in place of the hairline, the fill unchanged; <b>C</b> the bar alone on <code>--card</code>. Drawn at 343px, a 375px phone's card list, the current card focused in the second card of each.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts four" data-s4></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>4-1 A's ink.</b> <code>CARD</code> sets <code>text-card-foreground</code>; a current card writes <code>text-foreground</code>, so its title reads on the 24th pair, <code>--foreground</code> on <code>--muted</code>, and no pair of <code>--card-foreground</code> on <code>--muted</code> is needed. The field labels keep <code>--muted-foreground</code>, which 2-2 A measures.</li>
+    <li><b>4-1 B's collision.</b> The card's hairline and its focus ring are both <code>ring-*</code> utilities, which write the same variables: a 2px <code>ring-primary</code> edge would vanish while the card holds the focus. So B draws an <code>outline</code>, and <code>CARD_FOCUS_RING</code>'s <code>outline-none</code> has to give way on a current card.</li>
+  </ul>
+</section>
+
+<!-- ======================= 5 ======================= -->
+<section class="sec" id="s5">
+  <header>
+    <p class="n">DataTable · 5, the density steps, the touch size and print</p>
+    <h2>The bar is the row's height at every step</h2>
+    <p>Each density pane carries its own <code>data-brix-table-density</code> (normal writes none), so the linked <code>density.css</code> sets the cells' padding: the row grows and shrinks, and the fill and the bar with it. The bar is 3px at every step and size (5-1 A). At the touch size the box's hit target and the kebab are 48px, so the row is too, and nothing about the mark changes.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts four" data-s5d></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">Print (5-2)</h3>
+  <p class="ns">A browser prints no background colour unless the reader turns "background graphics" on, and nothing in the table, the data table or the message list has a <code>print:</code> rule today. So the fill does not print. <b>5-2 A</b> draws the bar as a 3px <b>border</b> of the first cell's <code>::after</code>, which prints whatever the setting; <b>B</b> prints nothing of the mark; <b>C</b> forces both with <code>print-color-adjust: exact</code>. The panes below draw paper with background graphics off (C forced). Paper is read without a screen reader, so <code>aria-current</code> says nothing there.</p>
+  <div class="pane" data-pane="light"><p class="pl">Paper</p><div class="opts three" data-s5p></div></div>
+</section>
+
+<!-- ======================= decisions ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">DataTable · open choices (#269)</p>
+    <h2>What the owner decides</h2>
+    <p>Each with the recommendation first, and what it costs.</p>
+  </header>
+  <h3 class="dh">1, the API</h3>
+  <ol class="dec">
+    <li><b>1-1, the prop.</b> <span class="prop rec">recommended</span> A, <code>currentKey?: string | number | null</code>, compared with <code>rowKey</code>, in the table and the cards. <i>Costs:</i> the prop in core's types and both packages' props, its docblock, <code>pnpm api</code>, <code>pnpm passthrough</code>, the playground's data table and list-detail pages. The other ways are <b>B</b>, <code>rowCurrent?: (row) =&gt; boolean</code>, the shape of <code>rowActivatable</code>: it allows several current rows and a test the caller has to keep cheap, since it runs per drawn row per render, and the table cannot tell which row to scroll to; and <b>C</b>, both, two ways to say one thing and a rule for which wins.</li>
+    <li><b>1-2, how many.</b> <span class="prop rec">recommended</span> A, one row at most, which 1-1 A gives by its type. The other way is <b>B</b>, several (1-1 B): <code>aria-current</code> on several rows of one set says nothing a reader can use, and several open records are a selection.</li>
+    <li><b>1-3, who scrolls.</b> <span class="prop rec">recommended</span> A, the table: when <code>currentKey</code> changes and on mount it brings the row into its scroller, <code>block: 'nearest'</code>, never smooth, never moving the focus; a windowed table draws it first; a layout change scrolls nothing. <i>Costs:</i> a watcher on the key in both packages, the windowed table's reach for a row it does not draw (it has one for its page keys), tests that a drawn row in view does not move, that focus stays, that a sort does not scroll. The other ways are <b>B</b>, the caller's: an exposed <code>scrollToRow(key)</code>, which every caller then calls, and which a windowed table needs anyway; and <b>C</b>, nobody, which leaves the open job out of sight in a long or windowed list.</li>
+    <li><b>1-4, the tab stop.</b> <span class="prop rec">recommended</span> A, in an activatable table or a tree the current row is the table's tab stop until a row has taken the focus, after which the row focused last is, as today. <i>Costs:</i> one more input to the roving stop in both packages, and a test with <code>FrameListDetail</code>'s way back. The other way is <b>B</b>, unchanged (the first activatable row): Tab into the list lands on the first job, and the frame's way back finds the current row only if it takes focus.</li>
+    <li><b>1-5, a current row that is not drawn.</b> <span class="prop rec">recommended</span> A, nothing is marked and nothing unfolds, opens or turns the page; the caller does that with the props it already has. The other way is <b>B</b>, the table unfolds the group and opens the parents: a fold the reader made undone by a record opened elsewhere, and an <code>expandedKeys</code> model the table would have to write.</li>
+  </ol>
+  <h3 class="dh">2, the look</h3>
+  <ol class="dec">
+    <li><b>2-1, the mark.</b> <span class="prop rec">recommended</span> A, the opaque <code>--muted</code> and a 3px <code>--primary</code> bar at the row's start: the message list's active row, so a list beside a record looks the same in both families, and the fill is opaque, so it reads the same on the page, a card and a dialog's panel. <i>Costs:</i> one class string per package for the row and one for the first cell, the pinned cell's rule, a cascade test in each package (the fill against the hover, chosen and menu-open washes and the drop mark, in both rule orders, as <code>pinnedCascade.test.ts</code> does), and one new pair (2-2 A). The other ways are <b>B</b>, a 5% <code>--primary</code> tint and the bar: the hue says "current" apart from the neutral washes, but the tint is the group header's band, it is a wash whose figures follow the ground (page, card, panel), and it needs five new entries (the muted ink, the bar, the ring and the box on it, and the tint itself recorded; contrast below); <b>C</b>, the bar alone: no entry at all, but no fill across the row, which the issue asks for, and a 3px mark on one edge of a wide row; <b>D</b>, the chosen look reused: no new part, and a current row that looks chosen and hovered; and <b>E</b>, an inset 2px <code>--primary</code> edge: the focus ring is the same inset 2px in <code>--ring</code>, which is <code>--primary</code>'s value in five of six (1.00 apart, 1.42 in noix light), and the drop mark is a dashed <code>--primary</code> edge, so a focused or drop-marked current row loses its mark.</li>
+    <li><b>2-2, the inks on the fill.</b> <span class="prop rec">recommended</span> A, every ink keeps its colour, the caller's <code>text-muted-foreground</code> in a cell slot, a tree path, the empty dash and a card's field labels included, and a new pair holds <code>--muted-foreground</code> on <code>--muted</code>: 5.05 5.84 5.13 6.21 5.09 6.56, kingfisher light the thinnest, over 4.5 everywhere. <i>Costs:</i> one <code>pairs</code> entry (it also measures the badge hue <code>neutral</code>'s pairing, which no entry measures today). The other way is <b>B</b>, the message list's swap: the table's own muted inks turn <code>--foreground</code> on the current row, no new entry, but a caller's muted ink in a cell slot is the caller's to switch, as the drop mark's docblock says of its rows, and a current card's labels read as its values.</li>
+    <li><b>2-3, the bar under the focus ring.</b> <span class="prop rec">recommended</span> A, the bar steps 2px in while the row holds keyboard focus (<code>[tr:focus-visible&gt;&amp;]:after:</code>), so the inset ring is whole on all four sides. <i>Costs:</i> one more variant on the first cell's string. The other way is <b>B</b>, the bar over the ring's start side, as the message list draws it: the ring reads on three sides, and the bar, <code>--ring</code>'s colour in five of six, stands for the fourth.</li>
+    <li><b>2-4, the other states.</b> <span class="prop rec">recommended</span> A, a hovered, chosen or menu-open current row keeps the opaque fill; the drop mark wins the fill and the bar stays. The other way is <b>B</b>, the state washes over the current fill: the half wash is lighter than the opaque one, so the pointer would lighten the row it rests on.</li>
+    <li><b>2-5, where the bar is drawn.</b> <span class="prop rec">recommended</span> A, the first cell's <code>::after</code>, positioned at <code>start-0</code> in the cell made <code>relative</code>, as the drop mark positions its edge: logical, so it mirrors in right to left, and clear of the drop mark's <code>::before</code>. The other ways are <b>B</b>, a pseudo-element of the <code>tr</code>: a positioned table row is not one every engine has drawn alike; and <b>C</b>, an inset box-shadow on the first cell: physical, so it needs a right-to-left twin, and the ring and the shadow share the property.</li>
+  </ol>
+  <h3 class="dh">3, what it says</h3>
+  <ol class="dec">
+    <li><b>3-1, the token.</b> <span class="prop rec">recommended</span> A, <code>aria-current="true"</code> on the row, always: the issue's ask, and what <code>FrameListDetail</code>'s way back already looks for. The other ways are <b>B</b>, a prop that chooses the token (<code>"page"</code>, <code>"location"</code>, …): a second prop for a choice a row hardly has; and <b>C</b>, <code>"page"</code> where the row has a row link: the token belongs on the link, and then the state is said on the link and not the row.</li>
+    <li><b>3-2, words.</b> <span class="prop rec">recommended</span> A, none beside the attribute, which screen readers announce as "current". The other way is <b>B</b>, a visually hidden word ("open") in the first cell, a new label key in six catalogues: said twice where the attribute is read, and part of the cell's text where it is copied.</li>
+  </ol>
+  <h3 class="dh">4, the cards</h3>
+  <ol class="dec">
+    <li><b>4-1, a current card.</b> <span class="prop rec">recommended</span> A, the row's look: the opaque <code>--muted</code>, the bar inside the start edge (12px clear of the corners, full height on a <code>flush</code> card), the card's ink <code>--foreground</code>; hover, choice and an open menu hold the fill. <i>Costs:</i> one class string per package and the card's <code>li</code> made <code>relative</code>. The other ways are <b>B</b>, a 2px <code>--primary</code> outline in place of the hairline (the tree diagram's selected card): no fill, and the outline has to replace <code>CARD_FOCUS_RING</code>'s <code>outline-none</code> because a ring edge would vanish under the focus ring; and <b>C</b>, the bar alone on <code>--card</code>: the bar on a hovered or chosen card's mix is a ground no entry measures (5.57 at worst on the sRGB stand-in).</li>
+  </ol>
+  <h3 class="dh">5, density, touch and print</h3>
+  <ol class="dec">
+    <li><b>5-1, the steps and sizes.</b> <span class="prop rec">recommended</span> A, the bar 3px and the row's height at every table density and at the touch size. The other way is <b>B</b>, 2px at the dense step: a thinner mark where rows are hardest to tell apart.</li>
+    <li><b>5-2, print.</b> <span class="prop rec">recommended</span> A, the bar drawn as a border, so it prints; the fill follows the reader's print setting. <i>Costs:</i> none over 2-5 A (a border in place of a background on the same pseudo-element). The other ways are <b>B</b>, nothing of the mark on paper; and <b>C</b>, both forced with <code>print-color-adjust: exact</code>, which spends the reader's toner on a fill against their setting.</li>
+  </ol>
+  <p class="ns"><b>What it costs, in sum.</b> Core: <code>currentKey</code> on the data table's props type with its docblock. Both packages: the row's string (the fill restated under its states), the first cell's string (the bar, its focus step), the pinned cell's rule, the card's string, <code>aria-current</code> on the row and the card, the scroll on a key change, the roving stop's start; a cascade suite; tests in both packages that fail without the change (the attribute, the fill, the bar's place in right to left, the scroll, focus untouched, the stop, a row not drawn); <code>pnpm api</code>, <code>pnpm passthrough</code>, <code>pnpm parity:check</code>; the playground's data table and list-detail pages; the server and hydration suites (the scroll runs on mount, never while rendering). One contract entry (2-2 A). No label key.</p>
+</section>
+
+<!-- ======================= contrast ======================= -->
+<section class="sec" id="contrast">
+  <header>
+    <p class="n">DataTable · contrast</p>
+    <h2>Every new ink and mark, on its own ground</h2>
+    <p>The gate's maths over the shipped themes, in house order; ordinals are places in <code>contract.json</code> today. Under the recommendations every pairing but one is an entry already; the one is 2-2 A's <code>--muted-foreground</code> on <code>--muted</code>. The rows marked <i>not recommended</i> say where an option would draw, and <b>NEW</b> marks a pairing no entry holds.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Spelling</th><th>Entry</th><th>Figures</th></tr></thead>
+    <tbody>
+      <tr><td>2-1 A: the cells' body ink on the current row, a current card's title and values (4-1 A), a neutral badge</td><td><code>--foreground</code> on <code>--muted</code></td><td>24th pair</td><td class="fig">18.16 14.49 16.31 12.18 15.96 12.58</td></tr>
+      <tr><td>2-2 A: a muted column, a tree path, the empty dash, a card's field labels on the current fill</td><td><code>--muted-foreground</code> on <code>--muted</code></td><td><b>NEW</b> pair, enforced at 4.5</td><td class="fig">5.05 5.84 5.13 6.21 5.09 6.56</td></tr>
+      <tr><td>2-1 A: a link in <code>--primary-on-wash</code> in a cell</td><td><code>--primary-on-wash</code> on <code>--muted</code></td><td>86th pair</td><td class="fig">8.57 10.23 8.84 5.58 5.32 6.47</td></tr>
+      <tr><td>2-1 A: a status badge on the current fill (info, success, warning, danger)</td><td>each tone's on-wash ink on its 10% wash over <code>--muted</code></td><td>95th to 98th pairs, the list-detail frame's</td><td class="fig">7.26 8.03 7.55 4.71 4.64 5.41<br>6.13 8.21 6.16 7.78 6.13 7.91<br>6.40 7.40 6.40 7.05 6.41 7.27<br>4.99 4.60 5.13 5.33 5.39 5.08</td></tr>
+      <tr><td>2-1 A: the bar on the current fill, and a ticked box on it</td><td><code>--primary</code> against <code>--muted</code></td><td>27th indicator</td><td class="fig">8.56 10.22 8.84 5.58 5.32 6.47</td></tr>
+      <tr><td>2-1 A: the bar's outer side, at the box's or the card's edge</td><td><code>--primary</code> against <code>--background</code>, against <code>--card</code></td><td>34th, 33rd indicators</td><td class="fig">9.34 13.38 9.65 7.00 5.79 8.21<br>9.34 12.11 9.65 6.46 5.79 7.51</td></tr>
+      <tr><td>2-3 A: the inset focus ring on the current row</td><td><code>--ring</code> against <code>--muted</code></td><td>85th indicator</td><td class="fig">8.56 10.22 8.84 5.58 3.76 6.47</td></tr>
+      <tr><td>2-1 A: an empty box, the kebab, a tree caret on the current fill</td><td><code>--muted-foreground</code> against <code>--muted</code></td><td>45th indicator</td><td class="fig">5.03 5.85 5.13 6.21 5.09 6.56</td></tr>
+      <tr><td>2-1 A: the fill itself, against the page and a card</td><td><code>--muted</code> against <code>--background</code>, against <code>--card</code></td><td>68th, 32nd indicators (recorded): the bar carries the mark, as the message list's active fill</td><td class="fig">1.09 1.31 1.09 1.26 1.09 1.27<br>1.09 1.18 1.09 1.16 1.09 1.16</td></tr>
+      <tr><td>2-1 A: the current fill against the chosen row's half wash beside it</td><td>50% <code>--muted</code> over <code>--card</code>, over <code>--background</code>, against <code>--muted</code></td><td><b>none</b>, and none asked for: the bar carries the difference</td><td class="fig">1.04 1.09 1.05 1.08 1.05 1.08<br>1.04 1.17 1.05 1.13 1.05 1.15</td></tr>
+      <tr><td>2-4 A: the bar on a drop-marked current row</td><td>10% <code>--primary</code> over <code>--background</code>, over <code>--card</code>, against <code>--primary</code></td><td>117th, 118th indicators, the drop mark's edge</td><td class="fig">7.89 11.35 8.21 6.04 5.03 7.08<br>7.89 9.80 8.21 5.50 5.03 6.36</td></tr>
+      <tr><td>2-4 A: the cells of a drop-marked current row</td><td><code>--foreground</code> on 10% <code>--primary</code> over <code>--background</code>, over <code>--card</code></td><td>69th, 89th pairs</td><td class="fig">16.72 16.08 15.15 13.18 15.10 13.76<br>16.72 13.88 15.15 12.02 15.10 12.35</td></tr>
+      <tr><td>4-1 A: a current card's outset focus ring</td><td><code>--ring</code> against <code>--background</code></td><td>86th indicator</td><td class="fig">9.34 13.38 9.65 7.00 4.09 8.21</td></tr>
+      <tr><td>2-2 B (not recommended): the swapped inks</td><td><code>--foreground</code> on <code>--muted</code></td><td>24th pair; a caller's slot ink unmeasured</td><td class="fig">12.18 at worst</td></tr>
+      <tr><td>2-1 B (not recommended): the muted ink on the 5% tint</td><td><code>--muted-foreground</code> on 5% <code>--primary</code> over <code>--background</code>, over <code>--card</code></td><td><b>NEW</b> pairs</td><td class="fig">5.07 7.13 5.17 7.28 5.17 7.82<br>5.07 6.24 5.17 6.64 5.17 7.04</td></tr>
+      <tr><td>2-1 B: the body ink on the tint</td><td><code>--foreground</code> on 5% <code>--primary</code></td><td>93rd, 94th pairs, the group band's</td><td class="fig">14.28, 13.01 at worst</td></tr>
+      <tr><td>2-1 B: the bar, the ring and an empty box on the tint</td><td>5% <code>--primary</code> over each ground, against <code>--primary</code>, <code>--ring</code>, <code>--muted-foreground</code></td><td><b>NEW</b> indicators</td><td class="fig">5.40 at worst; 3.82 at worst (noix light); 5.07 at worst</td></tr>
+      <tr><td>2-1 B: the tint against its ground</td><td>5% <code>--primary</code> against <code>--background</code>, <code>--card</code></td><td><b>NEW</b>, recorded</td><td class="fig">1.06-1.11</td></tr>
+      <tr><td>2-1 C, 4-1 C (not recommended): the bar on a hovered or chosen row's wash</td><td>50% <code>--muted</code> over <code>--background</code>, over <code>--card</code>, against <code>--primary</code></td><td>107th indicator; <b>NEW</b> over a card</td><td class="fig">8.95 12.00 9.25 6.32 5.57 7.42<br>8.95 11.14 9.25 6.02 5.57 6.97</td></tr>
+      <tr><td>2-1 E (not recommended): the inset edge beside the focus ring</td><td><code>--primary</code> against <code>--ring</code></td><td><b>NEW</b>, and under every floor</td><td class="fig">1.00 1.00 1.00 1.00 1.42 1.00</td></tr>
+      <tr><td>4-1 B (not recommended): the outline, against the card and the page</td><td><code>--primary</code> against <code>--card</code>, <code>--background</code></td><td>33rd, 34th indicators</td><td class="fig">5.79 at worst</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The lowest readings</b> the recommendations draw are the inset ring on the current fill in noix light, 3.76 (the 85th indicator, against a 3:1 floor), and the danger badge on it in kingfisher dark, 4.60 (the 98th pair). The one new pair, 2-2 A's, reads 5.05 at worst. <b>One ground nothing measures:</b> a badge on the current fill of a card that is also hovered or chosen does not arise under 4-1 A, because the fill holds; under 4-1 C it would be a wash over a wash, which the gate has no shape for.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+  var TICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  var DOTS='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
+  var CHEV_D='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  var CHEV_R='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+
+  // ---- the bench -----------------------------------------------------------------------
+  var JOBS=[
+    {id:1048,job:'#1048 Wheel build',cust:'Jonas Weber',bench:'Bench 2',due:'Mon 4 Jan',st:['info','On the bench']},
+    {id:1053,job:'#1053 Brake bleed',cust:'Mara Linden',bench:'Bench 1',due:'Tue 5 Jan',st:['warning','Waiting for parts']},
+    {id:1061,job:'#1061 Chain swap',cust:'Ayla Demir',bench:'Bench 1',due:'Tue 5 Jan',st:['success','Ready']},
+    {id:1063,job:'#1063 E-bike service',cust:'Ruth Okafor',bench:'Bench 3',due:'Wed 6 Jan',st:['danger','Overdue']},
+    {id:1066,job:'#1066 Spoke check',cust:'Tomas Varga',bench:'Bench 2',due:'Thu 7 Jan',st:['neutral','Booked']}
+  ];
+  function J(id){return JOBS.filter(function(j){return j.id===id})[0]}
+
+  // A table. o: look ('A'..'E'|'none'), box, sel [ids], cur id, hov id, fv id, menu id, drop id,
+  // rows [ids], flush, act (kebab column), tree, group, rtl, swap, ringIn (2-3 A), touch, density.
+  function table(o){
+    o=o||{};
+    var ids=o.rows||[1048,1053,1061,1063];
+    var look=o.look||'A';
+    var bar=look==='A'||look==='B'||look==='C';
+    var wrap='look-'+look+(bar?' bar-on':'')+(o.ringIn!==false?' ring-in':'')+(o.swap?' swap':'');
+    var cols=o.cols||['job','cust','bench','st'];
+    var h='<thead><tr>'+(o.box?'<th data-slot="table-head" class="th box"><span class="cb"></span></th>':'')+
+      cols.map(function(c){return '<th data-slot="table-head" class="th">'+({job:'Job',cust:'Customer',bench:'Bench',due:'Due',st:'Status'})[c]+'</th>'}).join('')+
+      (o.act?'<th data-slot="table-head" class="th act"></th>':'')+'</tr></thead><tbody>';
+    var rowsHtml=function(list){return list.map(function(r){
+      var j=r.job?r:J(r.id||r);var lvl=r.lvl||0;var kids=r.kids;
+      var attrs=' data-slot="table-row"';
+      var cls=[];
+      if(o.sel&&o.sel.indexOf(j.id)>=0)attrs+=' data-state="selected"';
+      if(o.cur===j.id)attrs+=' aria-current="true"';
+      if(o.hov===j.id)cls.push('hov');
+      if(o.fv===j.id){cls.push('fv');attrs+=' tabindex="0"'}
+      if(o.menu===j.id)attrs+=' data-menu-open';
+      if(o.drop===j.id){cls.push('drop');attrs+=' data-drop-target'}
+      if(o.tree)attrs+=' aria-level="'+(lvl+1)+'"';
+      var tds='';
+      if(o.box)tds+='<td data-slot="table-cell" class="td box">'+(o.touch?'<span class="boxhit">':'')+'<span class="cb'+(o.sel&&o.sel.indexOf(j.id)>=0?' on':'')+'">'+(o.sel&&o.sel.indexOf(j.id)>=0?TICK:'')+'</span>'+(o.touch?'</span>':'')+'</td>';
+      cols.forEach(function(c,i){
+        var v;
+        if(c==='st')v='<span class="bd '+j.st[0]+'">'+esc(j.st[1])+'</span>';
+        else v=esc(j[c]);
+        if(i===0&&o.tree){
+          var ind='';for(var k=0;k<lvl;k++)ind+='<span class="ind"></span>';
+          v=ind+(kids===undefined?'<span class="ind"></span>':'<span class="car side">'+(kids?CHEV_D:CHEV_R)+'</span>')+v;
+        }
+        tds+='<td data-slot="table-cell" class="td'+(c==='bench'||c==='due'?' sub':'')+'">'+v+'</td>';
+      });
+      if(o.act)tds+='<td data-slot="table-cell" class="td act" data-actions-cell><button type="button" class="kb2'+(o.menu===j.id?' open':'')+'" aria-label="More actions" aria-haspopup="menu"'+(o.menu===j.id?' aria-expanded="true"':'')+'>'+DOTS+'</button></td>';
+      return '<tr'+attrs+(cls.length?' class="'+cls.join(' ')+'"':'')+(o.cur===j.id?' data-new':'')+'>'+tds+'</tr>';
+    }).join('')};
+    if(o.group){
+      var span=(o.box?1:0)+cols.length+(o.act?1:0);
+      o.group.forEach(function(g){
+        h+='<tr class="grp"><td data-slot="table-cell" class="td" colspan="'+span+'"><span class="car">'+CHEV_D+'</span>'+esc(g[0])+'<span class="n">'+g[1].length+'</span></td></tr>'+rowsHtml(g[1]);
+      });
+    } else h+=rowsHtml(ids.map(function(i){return typeof i==='object'?i:{id:i}}));
+    h+='</tbody>';
+    if(o.totals){h+='<tfoot><tr><td data-slot="table-cell" class="td"'+(o.box?' colspan="2"':'')+'>'+ids.length+' jobs</td><td data-slot="table-cell" class="td" colspan="'+(cols.length-1+(o.act?1:0))+'"></td></tr></tfoot>'}
+    var t='<div class="tc"><table class="tb">'+h+'</table></div>';
+    var cls2=wrap+(o.flush?' on-card flush':' on-card')+(o.touch?' touch':'');
+    var out='<div class="'+cls2+'"'+(o.rtl?' dir="rtl"':'')+'>'+t+'</div>';
+    if(o.density)out='<div data-brix-table-density="'+o.density+'">'+out+'</div>';
+    return out;
+  }
+  function opt(id,title,rec,text,cost,body,say){
+    return '<div class="opt"><h3><span class="id">'+id+'</span>'+title+(rec?'<span class="prop rec">recommended</span>':'')+'</h3><p>'+text+'</p>'+(cost?'<p class="cost">'+cost+'</p>':'')+(say?'<div class="say">'+say+'</div>':'')+body+'</div>';
+  }
+
+  // ---- the recommended set: the list beside the open job ------------------------------------
+  function frame(o){
+    var j=J(1053);
+    return '<div class="fld"><div><div class="ph"><b>On the bench</b><span>5 jobs</span></div><div class="pb">'+
+      table(Object.assign({look:'A',box:true,act:true,rows:[1048,1053,1061,1063,1066]},o))+'</div></div><div class="rule"></div>'+
+      '<div class="det"><h4>'+esc(j.job)+'</h4><p class="meta">'+esc(j.cust)+' · '+esc(j.bench)+' · due '+esc(j.due)+'</p><span class="bd warning" style="justify-self:start">Waiting for parts</span>'+
+      '<dl class="dl"><dt>Bike</dt><dd>Trekking, hydraulic discs</dd><dt>Work</dt><dd>Bleed both brakes, new pads front</dd><dt>Parts</dt><dd>Pads ordered, due Monday</dd><dt>Booked</dt><dd>1.5 hours</dd></dl></div></div>';
+  }
+  document.querySelector('[data-t=today]').innerHTML=frame({look:'none',sel:[1061],hov:1048});
+  document.querySelector('[data-t=rec]').innerHTML=frame({cur:1053,sel:[1061],hov:1048});
+
+  document.querySelector('[data-six]').innerHTML=THEMES.map(function(t){
+    return ['light','dark'].map(function(m){
+      return '<div class="pane'+(m==='dark'?' dark':'')+'" data-fixed data-brix-theme="'+t[0]+'"><p class="pl">'+t[1]+' '+m+'</p>'+
+        table({look:'A',box:true,cur:1053,sel:[1061],hov:1048,rows:[1048,1053,1061],cols:['job','bench','st']})+'</div>';
+    }).join('');
+  }).join('');
+
+  // ---- 2, the five looks --------------------------------------------------------------------
+  var S={box:true,cur:1053,sel:[1061],hov:1048,cols:['job','bench','st']};
+  function S2(look){return Object.assign({},S,{look:look})}
+  document.querySelector('[data-s2]').innerHTML=[
+    opt('2-1 A','Opaque --muted and a 3px bar',true,'The message list\'s active row. The fill is heavier than the pointer\'s and the chosen row\'s half wash, and the bar is a second cue that does not depend on telling two greys apart.','one new pair (2-2 A); the fill restated under the other states.',table(S2('A'))),
+    opt('2-1 B','A 5% --primary tint and the bar',false,'The group header\'s band under the row. Apart from the neutral washes by its hue.','five new entries; a wash whose figures follow the ground.',table(S2('B'))),
+    opt('2-1 C','The bar alone',false,'No fill: the current row is at rest, hovered or chosen as any other, with a bar.','no fill across the row, which the issue asks for.',table(S2('C'))),
+    opt('2-1 D','The chosen look reused',false,'The half wash: the current row, the chosen row and the row under the pointer are one look.','the three states cannot be told apart.',table(S2('D'))),
+    opt('2-1 E','An inset 2px --primary edge',false,'An edge round the row, drawn where the inset focus ring is drawn, in the ring\'s colour in five of six.','lost under the focus ring and beside the drop mark\'s edge.',table(S2('E'))+'<p class="st">The same row with the keyboard on it:</p>'+table(Object.assign(S2('E'),{fv:1053,hov:null,rows:[1053,1061]})))
+  ].join('');
+
+  // ---- 2, every state under A ------------------------------------------------------------------
+  var TREE=[{id:1048,lvl:0,kids:true},{id:1053,lvl:1},{id:1061,lvl:1,kids:false},{id:1063,lvl:0}];
+  var GROUP=[['Bench 1',[{id:1053},{id:1061}]],['Bench 2',[{id:1048},{id:1066}]]];
+  document.querySelector('[data-s2s]').innerHTML=[
+    opt('no boxes','Without selection',true,'A table that only opens records: no box column. The pointer is on #1048.','',table({look:'A',cur:1053,hov:1048})),
+    opt('boxes','With the boxes, the current row chosen too',true,'#1053 is current and chosen: the fill and the bar stay, and the box is ticked. #1061 is chosen only.','',table({look:'A',box:true,cur:1053,sel:[1053,1061]})),
+    opt('hover','The pointer on the current row',true,'The fill holds; nothing lightens it.','',table({look:'A',box:true,cur:1053,hov:1053})),
+    opt('2-3 A','Focused: the bar steps 2px in',true,'The keyboard is on #1053: the inset ring is whole, the bar inside it.','one variant.',table({look:'A',box:true,cur:1053,fv:1053,rows:[1048,1053,1061]})),
+    opt('2-3 B','Focused: the bar over the ring',false,'The ring\'s start side is under the bar, as on the message list.','',table({look:'A',box:true,cur:1053,fv:1053,ringIn:false,rows:[1048,1053,1061]})),
+    opt('menu','The row menu open',true,'The kebab of #1053 is pressed and its menu is open; the fill holds (the shipped menu is portalled).','',
+      '<div style="position:relative">'+table({look:'A',box:true,act:true,cur:1053,menu:1053,rows:[1048,1053,1061,1063]})+'<div class="menu" style="inset-inline-end:8px;top:96px"><div class="hi">Open</div><div>Mark ready</div><div>Move to bench…</div></div></div>'),
+    opt('drop','A drop target',true,'A part dragged from the shelf is over #1053: the drop mark\'s 10% tint and dashed edge win the fill; the bar stays at the start.','',table({look:'A',box:true,cur:1053,drop:1053})),
+    opt('tree','A tree',true,'#1053 is a child of #1048. The bar is at the row\'s edge, before the box and the indent.','',table({look:'A',box:true,tree:true,cur:1053,rows:TREE})),
+    opt('group','A grouped table, with totals',true,'Grouped by bench. The group headers keep their band; the totals row is never current.','',table({look:'A',box:true,cur:1053,group:GROUP,totals:true,rows:[1053,1061,1048,1066]})),
+    opt('flush','flush, with the pinned actions cell',true,'The table on a card, run to its edges, the actions cell pinned. The pinned cell takes the opaque fill too; #1048 is under the pointer.','the doubled attribute in the pinned rule.',table({look:'A',box:true,act:true,flush:true,cur:1053,hov:1048,cols:['job','cust','bench','due','st']})),
+    opt('rtl','Right to left',true,'The bar is at the logical start, here the right edge.','',table({look:'A',box:true,cur:1053,sel:[1061],rtl:true}))
+  ].join('');
+
+  // ---- 3, what it says ---------------------------------------------------------------------------
+  var small={look:'A',box:true,cur:1053,rows:[1048,1053],cols:['job','st']};
+  document.querySelector('[data-s3]').innerHTML=[
+    opt('3-1 A, 3-2 A','aria-current="true", no words',true,'The row carries the attribute and nothing else.','',table(small),
+      '<span><i>Moving to the row (an activatable table, the row focused):</i> "#1053 Brake bleed, current, row 3 of 6."</span><span><i>With the box:</i> "not checked, #1053 Brake bleed, Waiting for parts, current."</span>'),
+    opt('3-1 C','"page" on the row link',false,'The row link to the record carries <code>aria-current="page"</code>; the row carries nothing.','said only where the link is reached.',table(small),
+      '<span><i>On the link:</i> "#1053 Brake bleed, current page, link."</span><span><i>Moving to the row:</i> "#1053 Brake bleed, row 3 of 6", no state.</span>'),
+    opt('3-2 B','A hidden word',false,'A visually hidden "open" after the first cell\'s text, and the attribute.','a label key; said twice.',table(small),
+      '<span><i>Moving to the row:</i> "#1053 Brake bleed open, current, row 3 of 6."</span>')
+  ].join('');
+
+  // ---- 4, the cards --------------------------------------------------------------------------------
+  function card(j,v,o){
+    o=o||{};
+    var cur=o.cur===j.id;
+    var f=[['Customer',j.cust],['Bench',j.bench],['Due',j.due]].map(function(x){return '<div class="field"><dt class="flabel">'+x[0]+'</dt><dd class="fvalue">'+esc(x[1])+'</dd></div>'}).join('');
+    return '<li class="card card-'+v+(o.fv===j.id?' fv':'')+(o.hov===j.id?' hov':'')+'"'+(cur?' aria-current="true"'+(v==='B'?'':' data-new'):'')+(o.sel&&o.sel.indexOf(j.id)>=0?' data-state="selected"':'')+'><div class="card-head"><span class="cb'+(o.sel&&o.sel.indexOf(j.id)>=0?' on':'')+'">'+(o.sel&&o.sel.indexOf(j.id)>=0?TICK:'')+'</span><span class="card-title">'+esc(j.job)+'</span><span class="bd '+j.st[0]+'">'+esc(j.st[1])+'</span><button type="button" class="kb2" aria-label="More actions">'+DOTS+'</button></div><dl class="fields">'+f+'</dl></li>';
+  }
+  function phone(v,o){
+    o=o||{};
+    var list=[1048,1053,1061].map(function(id){return card(J(id),v,{cur:1053,sel:[1061],hov:o.hov})}).join('');
+    var list2=[1053].map(function(id){return card(J(id),v,{cur:1053,fv:1053})}).join('');
+    return '<div class="phone"'+(o.rtl?' dir="rtl"':'')+'><p class="cap">375px, the list 343px wide; <code>cards-below="md"</code></p><div class="ptitle"><b>On the bench</b><span>5 jobs</span></div><ul class="cards'+(o.flush?' flush':'')+'">'+list+'</ul><p class="st" style="margin-top:12px">The current card with the keyboard on it:</p><ul class="cards'+(o.flush?' flush':'')+'">'+list2+'</ul></div>';
+  }
+  document.querySelector('[data-s4]').innerHTML=[
+    opt('4-1 A','The row\'s look on the card',true,'#1053 current; #1061 chosen, on the half mix.','one class string per package.',phone('A')),
+    opt('4-1 A, flush','The same on a flush list',true,'The bar runs the card\'s height.','',phone('A',{flush:true})),
+    opt('4-1 B','A 2px --primary outline',false,'The fill unchanged; the outline in place of the hairline, the focus ring outside it.','the card\'s <code>outline-none</code> gives way.',phone('B')),
+    opt('4-1 C','The bar alone',false,'The fill unchanged; the bar on <code>--card</code>, and on the half mix when hovered or chosen.','a ground no entry measures.',phone('C'))
+  ].join('');
+
+  // ---- 5, density, touch, print ------------------------------------------------------------------------
+  document.querySelector('[data-s5d]').innerHTML=[['comfortable','Comfortable'],['','Normal'],['compact','Compact'],['dense','Dense']].map(function(d){
+    return '<div class="opt"><p class="st">'+d[1]+'</p>'+table({look:'A',box:true,act:true,cur:1053,sel:[1061],density:d[0]||undefined,rows:[1048,1053,1061],cols:['job','bench']})+'<p class="st" data-rowh></p></div>';
+  }).join('')+'<div class="opt"><p class="st">The touch size (48px box target and kebab)</p>'+table({look:'A',box:true,act:true,touch:true,cur:1053,sel:[1061],rows:[1048,1053,1061],cols:['job','bench']})+'<p class="st" data-rowh></p></div>';
+  document.querySelector('[data-s5p]').innerHTML=[
+    opt('5-2 A','The bar prints, the fill does not',true,'The bar is a border of the first cell\'s <code>::after</code>.','none over 2-5 A.','<div class="paper">'+table({look:'A',cur:1053,rows:[1048,1053,1061],cols:['job','cust','bench']})+'</div>'),
+    opt('5-2 B','Nothing prints',false,'The current row is a row like any other on paper.','',' <div class="paper none">'+table({look:'A',cur:1053,rows:[1048,1053,1061],cols:['job','cust','bench']})+'</div>'),
+    opt('5-2 C','Both forced',false,'<code>print-color-adjust: exact</code> on the row and the bar.','the fill against the reader\'s setting.','<div class="paper forced">'+table({look:'A',cur:1053,rows:[1048,1053,1061],cols:['job','cust','bench']})+'</div>')
+  ].join('');
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  // Measure the current row in the density panes, so the page says what this browser drew.
+  function measure(){
+    document.querySelectorAll('[data-pane=light] [data-rowh]').forEach(function(p){
+      var tr=p.closest('.opt').querySelector('tr[aria-current]');
+      if(tr)p.textContent='Measured in this browser: the current row '+tr.getBoundingClientRect().height.toFixed(1)+'px high.';
+    });
+  }
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · every pane in light and dark';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+    measure();
+  }
+  window.addEventListener('resize',apply);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(measure);
+  apply();
+})();
+</script>
+</body>
+</html>
