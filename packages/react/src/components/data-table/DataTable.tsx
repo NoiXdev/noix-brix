@@ -149,6 +149,7 @@ import {
     CARD_EMPTY,
     CARD_EXTRA,
     CARD_FIELD,
+    CARD_FIELD_HINT,
     CARD_FIELD_LABEL,
     CARD_FIELD_VALUE,
     CARD_FIELDS,
@@ -3206,7 +3207,17 @@ export function DataTable<T>({
                             const value = cardCell(row, column);
                             return (
                                 <div key={column.key} className={CARD_FIELD}>
-                                    <dt className={CARD_FIELD_LABEL}>{column.label}</dt>
+                                    <dt className={CARD_FIELD_LABEL}>
+                                        {column.label}
+                                        {column.hint ? (
+                                            <span
+                                                data-slot="data-table-card-hint"
+                                                className={CARD_FIELD_HINT}
+                                            >
+                                                {column.hint}
+                                            </span>
+                                        ) : null}
+                                    </dt>
                                     <dd
                                         className={cn(
                                             CARD_FIELD_VALUE,

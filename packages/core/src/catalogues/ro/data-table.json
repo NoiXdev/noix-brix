@@ -24,6 +24,7 @@
   "tableColumnHiddenByDefault": "Ascunsă implicit",
   "tableColumnOff": "ascunsă",
   "tableColumnsResetOrder": "Resetați ordinea",
+  "tableColumnHint": "Despre {label}",
   "tableSortBy": "Sortare după",
   "tableSortClear": "Ștergeți sortarea",
   "tableSortAscending": "A–Z",

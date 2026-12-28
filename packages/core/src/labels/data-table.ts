@@ -66,6 +66,7 @@ const dataTable = {
     tableColumnHiddenByDefault: 'Hidden by default',
     tableColumnOff: 'off',
     tableColumnsResetOrder: 'Reset order',
+    tableColumnHint: 'About {label}',
     tableSortBy: 'Sort by',
     tableSortClear: 'Clear sort',
     tableSortAscending: 'A–Z',

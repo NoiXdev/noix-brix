@@ -68,6 +68,13 @@ export const CARD_FIELDS = 'm-0 grid grid-cols-[minmax(0,1fr)] gap-1 text-[13px]
 export const CARD_FIELD = 'flex min-w-0 items-baseline justify-between gap-3';
 export const CARD_FIELD_LABEL =
     'text-muted-foreground max-w-[45%] flex-none text-[12.5px] font-medium';
+
+/**
+ * A column's `hint` on a card: a second line of the field's term, under its label, read with the
+ * field (issue #267's approved page, 4-1 A). The label's ink on the card, smaller and plain.
+ */
+export const CARD_FIELD_HINT =
+    'text-muted-foreground mt-px block text-[11.5px] leading-[1.35] font-normal';
 export const CARD_FIELD_VALUE = 'text-foreground m-0 min-w-0 text-end tabular-nums wrap-anywhere';
 
 /** An empty value: the description list's dash, in the label's ink. */

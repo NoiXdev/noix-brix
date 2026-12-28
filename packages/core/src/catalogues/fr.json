@@ -301,6 +301,7 @@
   "tableColumnHiddenByDefault": "Masquée par défaut",
   "tableColumnOff": "masquée",
   "tableColumnsResetOrder": "Rétablir l’ordre",
+  "tableColumnHint": "À propos de « {label} »",
   "tableSortBy": "Trier par",
   "tableSortClear": "Annuler le tri",
   "tableSortAscending": "A–Z",

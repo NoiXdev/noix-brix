@@ -157,6 +157,8 @@ export interface UiLabels {
     tableColumnOff: string;
     /** The column menu's button that puts the visible columns back in definition order. */
     tableColumnsResetOrder: string;
+    /** The name of a column head's hint button: the column's label is `{label}`. */
+    tableColumnHint: string;
     /** The heading of a column header's sort menu. */
     tableSortBy: string;
     /** The sort menu's entry that removes the sort. */

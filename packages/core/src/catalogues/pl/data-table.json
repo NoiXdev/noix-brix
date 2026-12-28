@@ -24,6 +24,7 @@
   "tableColumnHiddenByDefault": "Domyślnie ukryta",
   "tableColumnOff": "wył.",
   "tableColumnsResetOrder": "Przywróć kolejność",
+  "tableColumnHint": "Informacje: {label}",
   "tableSortBy": "Sortuj według",
   "tableSortClear": "Wyczyść sortowanie",
   "tableSortAscending": "A–Z",

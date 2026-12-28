@@ -565,6 +565,48 @@ const monthFooterCells: Partial<Record<string, () => ReactNode>> = {
     charged: () => formatHours(monthTotal('charged')),
     amount: () => formatMoney(monthTotal('amountCents')),
 };
+// "A hint on a column head": the same month, with a sentence on what three columns hold.
+const hintColumns: DataTableColumn[] = [
+    { key: 'mechanic', label: 'Mechanic', sortable: true },
+    {
+        key: 'hours',
+        label: 'Hours',
+        align: 'right',
+        class: 'tabular-nums',
+        sortable: true,
+        hint: 'Hours on the bench, booked in quarter hours',
+    },
+    {
+        key: 'charged',
+        label: 'Charged',
+        align: 'right',
+        class: 'tabular-nums',
+        hint: 'The hours a customer paid for',
+    },
+    {
+        key: 'amount',
+        label: 'Amount',
+        align: 'right',
+        class: 'tabular-nums',
+        sortable: true,
+        hint: 'Net charges transferred this month, before VAT',
+    },
+];
+function hintRowsFor(by: TableSort): MechanicMonth[] {
+    if (by === null) return mechanicMonths;
+    const sign = by.direction === 'asc' ? 1 : -1;
+    const value = (row: MechanicMonth) =>
+        by.column === 'mechanic'
+            ? row.mechanic
+            : by.column === 'hours'
+              ? row.hours
+              : row.amountCents;
+    return [...mechanicMonths].sort((a, b) => {
+        const x = value(a);
+        const y = value(b);
+        return (x < y ? -1 : x > y ? 1 : 0) * sign;
+    });
+}
 function smallRowsFor(by: TableSort, page: number): RepairJob[] {
     const sign = by?.direction === 'desc' ? -1 : 1;
     const sorted = [...repairJobs].sort((a, b) => {
@@ -716,6 +758,7 @@ export function DataTableView() {
     const [ownKeys, setOwnKeys] = useState<string[]>(OWN_KEYS);
     const [smallSort, setSmallSort] = useState<TableSort>({ column: 'id', direction: 'asc' });
     const [monthKeys, setMonthKeys] = useState(() => monthColumns.map((column) => column.key));
+    const [hintSort, setHintSort] = useState<TableSort>({ column: 'amount', direction: 'desc' });
     const [monthChosen, setMonthChosen] = useState<(string | number)[]>([]);
     const [smallPage, setSmallPage] = useState(1);
     const [menuDone, setMenuDone] = useState('nothing yet');
@@ -1176,6 +1219,28 @@ export function DataTableView() {
                                             perPage={10}
                                         />
                                     }
+                                />
+                            </Card>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A hint on a column head"
+                        note="A column's `hint` draws an info button beside its label, sortable or not, named `About {label}`. Its tooltip says the hint on hover, on keyboard focus and on a press or a tap; the rest of a sortable head still sorts. Below `cardsBelow` the hint is a second line under the field's label."
+                    >
+                        <div className="max-w-2xl" data-demo="column-hint">
+                            <Card className="gap-0 py-3">
+                                <DataTable<MechanicMonth>
+                                    aria-label="Hours in November, with hints"
+                                    flush
+                                    columnMenu={false}
+                                    sort={hintSort}
+                                    onSortChange={setHintSort}
+                                    columns={hintColumns}
+                                    rows={hintRowsFor(hintSort)}
+                                    rowKey={(row) => row.id}
+                                    cardsBelow="sm"
+                                    cardTitleColumn="mechanic"
+                                    cells={monthCells}
                                 />
                             </Card>
                         </div>

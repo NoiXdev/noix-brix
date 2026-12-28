@@ -21,6 +21,14 @@ export interface DataTableColumn {
     /** The column's least width, any CSS length, written on its head cell as `width` is. */
     minWidth?: string;
     /**
+     * A short sentence on what the column holds. The head draws an info button beside its label,
+     * named "About {label}" (`tableColumnHint`), whose tooltip says it on hover, on keyboard focus
+     * and on a press; a card says it as a muted second line under the field's label. A head never
+     * cuts its label, so a hinted column is 28px wider (52px at the touch size). An empty string
+     * is no hint.
+     */
+    hint?: string;
+    /**
      * Cuts the cells' content to one line with an ellipsis. Only while a cell is actually cut it
      * is a tab stop and names its whole text in a tooltip. A truncated column with no `width`
      * takes the room the other columns leave.

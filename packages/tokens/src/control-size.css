@@ -1108,6 +1108,19 @@
     min-height: 3rem;
 }
 
+/* ---- A column head's hint ----------------------------------------------------------
+   Issue #267's approved page (5-2 A). A hinted head's info button (`data-table-hint`) is at
+   least 48 x 48 at the touch size, its 14px glyph centred, and the gap a sortable head keeps for
+   it between its label and its mark (`data-table-hint-gap`) grows with it, so the button never
+   covers the label's end or the mark. Minimums beat the `size-6` and the `w-6`. */
+[data-brix-control-size='touch'] [data-slot='data-table-hint'] {
+    min-width: 3rem;
+    min-height: 3rem;
+}
+[data-brix-control-size='touch'] [data-slot='data-table-hint-gap'] {
+    min-width: 3rem;
+}
+
 /* ---- A long data table's pill ------------------------------------------------------
    Stage 13's approved page. The Back to top pill a windowed table draws at its box's foot
    (`data-table-back-to-top`) is at least 48px high at the touch size (a minimum beats its `h-7`), its words 16px and its inline

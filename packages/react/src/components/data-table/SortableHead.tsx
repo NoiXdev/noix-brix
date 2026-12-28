@@ -13,6 +13,8 @@ import {
     menuLabelClass,
 } from '../menu';
 import { TableHead } from '../table';
+import { ColumnHint } from './ColumnHint';
+import { HINT_COPY, HINT_GAP, HINT_LAYER, HINT_LAYERS, HINT_PLAIN } from './hintClasses';
 import type { DataTableColumn, TableSort } from '@noix-dev/brix-core';
 
 export type SortableHeadProps = Omit<ComponentProps<'th'>, 'children'> & {
@@ -88,6 +90,16 @@ const BUTTON =
  * The vertical axis is already paid for — the same box carries `py-1 -my-1` — so an outset ring
  * here would be drawn on two sides out of four, which is not an indicator. The fourth kind of
  * `ring-inset` site in CLAUDE.md's control-state recipe.
+ *
+ * A HINT. A column with `hint` draws an info button beside its label (`ColumnHint`, issue #267's
+ * approved page), in a plain head as a run of the label and the button, and in a sortable head
+ * over the sort button: the head is then two layers in one grid cell, the sort button, which still
+ * fills the cell and keeps a gap the button's width between its label and its mark, and a layer
+ * over it that repeats the label, the chosen sort and the mark invisibly, so that the button lands
+ * in the gap. Only the button takes the pointer in that layer, so the rest of the cell still sorts,
+ * and the sort button is not described by the hint. The order is the label, the button and the
+ * mark in an end-aligned column too, so the mark stays at the cell's edge. A column without `hint`
+ * draws exactly what it drew before.
  */
 export function SortableHead({
     column,
@@ -140,39 +152,108 @@ export function SortableHead({
         >
             {hasMenu ? (
                 <MenuRoot>
-                    <MenuTrigger asChild>
-                        <button
-                            type="button"
-                            data-slot="data-table-sort"
-                            data-testid="sortable-head-button"
-                            className={cn(
-                                BUTTON,
-                                column.align === 'right' ? 'justify-end' : 'justify-start',
-                                direction !== 'none' && 'text-foreground',
-                            )}
-                        >
-                            <span>{column.label}</span>
-                            {activeChoice && (
-                                <span
-                                    data-testid="sortable-head-choice"
-                                    className="font-semibold normal-case"
+                    {column.hint ? (
+                        <div className={HINT_LAYERS}>
+                            <MenuTrigger asChild>
+                                <button
+                                    type="button"
+                                    data-slot="data-table-sort"
+                                    data-testid="sortable-head-button"
+                                    className={cn(
+                                        BUTTON,
+                                        column.align === 'right' ? 'justify-end' : 'justify-start',
+                                        direction !== 'none' && 'text-foreground',
+                                    )}
                                 >
-                                    · {activeChoice.label}
-                                </span>
-                            )}
+                                    <span>{column.label}</span>
+                                    {activeChoice && (
+                                        <span
+                                            data-testid="sortable-head-choice"
+                                            className="font-semibold normal-case"
+                                        >
+                                            · {activeChoice.label}
+                                        </span>
+                                    )}
+                                    <span
+                                        data-slot="data-table-hint-gap"
+                                        aria-hidden="true"
+                                        className={HINT_GAP}
+                                    />
+                                    <span
+                                        data-testid="sortable-head-indicator"
+                                        data-direction={direction}
+                                        aria-hidden="true"
+                                        className={cn(
+                                            'text-[8px] leading-none',
+                                            direction === 'none' && 'opacity-40',
+                                        )}
+                                    >
+                                        {indicator}
+                                    </span>
+                                </button>
+                            </MenuTrigger>
                             <span
-                                data-testid="sortable-head-indicator"
-                                data-direction={direction}
-                                aria-hidden="true"
+                                data-slot="data-table-hint-layer"
                                 className={cn(
-                                    'text-[8px] leading-none',
-                                    direction === 'none' && 'opacity-40',
+                                    HINT_LAYER,
+                                    column.align === 'right' ? 'justify-end' : 'justify-start',
                                 )}
                             >
-                                {indicator}
+                                <span aria-hidden="true" className={HINT_COPY}>
+                                    {column.label}
+                                </span>
+                                {activeChoice && (
+                                    <span
+                                        aria-hidden="true"
+                                        className={cn(HINT_COPY, 'font-semibold normal-case')}
+                                    >
+                                        · {activeChoice.label}
+                                    </span>
+                                )}
+                                <ColumnHint label={column.label} hint={column.hint} />
+                                <span
+                                    aria-hidden="true"
+                                    className={cn(HINT_COPY, 'text-[8px] leading-none')}
+                                >
+                                    {indicator}
+                                </span>
                             </span>
-                        </button>
-                    </MenuTrigger>
+                        </div>
+                    ) : (
+                        <MenuTrigger asChild>
+                            <button
+                                type="button"
+                                data-slot="data-table-sort"
+                                data-testid="sortable-head-button"
+                                className={cn(
+                                    BUTTON,
+                                    column.align === 'right' ? 'justify-end' : 'justify-start',
+                                    direction !== 'none' && 'text-foreground',
+                                )}
+                            >
+                                <span>{column.label}</span>
+                                {activeChoice && (
+                                    <span
+                                        data-testid="sortable-head-choice"
+                                        className="font-semibold normal-case"
+                                    >
+                                        · {activeChoice.label}
+                                    </span>
+                                )}
+                                <span
+                                    data-testid="sortable-head-indicator"
+                                    data-direction={direction}
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'text-[8px] leading-none',
+                                        direction === 'none' && 'opacity-40',
+                                    )}
+                                >
+                                    {indicator}
+                                </span>
+                            </button>
+                        </MenuTrigger>
+                    )}
                     <MenuContent
                         align="start"
                         className="min-w-52"
@@ -222,6 +303,56 @@ export function SortableHead({
                         ) : null}
                     </MenuContent>
                 </MenuRoot>
+            ) : column.sortable && column.hint ? (
+                <div className={HINT_LAYERS}>
+                    <button
+                        type="button"
+                        data-slot="data-table-sort"
+                        data-testid="sortable-head-button"
+                        className={cn(
+                            BUTTON,
+                            column.align === 'right' ? 'justify-end' : 'justify-start',
+                            direction !== 'none' && 'text-foreground',
+                        )}
+                        onClick={() => onCycle?.(column.key)}
+                    >
+                        <span>{column.label}</span>
+                        <span
+                            data-slot="data-table-hint-gap"
+                            aria-hidden="true"
+                            className={HINT_GAP}
+                        />
+                        <span
+                            data-testid="sortable-head-indicator"
+                            data-direction={direction}
+                            aria-hidden="true"
+                            className={cn(
+                                'text-[8px] leading-none',
+                                direction === 'none' && 'opacity-40',
+                            )}
+                        >
+                            {indicator}
+                        </span>
+                    </button>
+                    <span
+                        data-slot="data-table-hint-layer"
+                        className={cn(
+                            HINT_LAYER,
+                            column.align === 'right' ? 'justify-end' : 'justify-start',
+                        )}
+                    >
+                        <span aria-hidden="true" className={HINT_COPY}>
+                            {column.label}
+                        </span>
+                        <ColumnHint label={column.label} hint={column.hint} />
+                        <span
+                            aria-hidden="true"
+                            className={cn(HINT_COPY, 'text-[8px] leading-none')}
+                        >
+                            {indicator}
+                        </span>
+                    </span>
+                </div>
             ) : column.sortable ? (
                 <button
                     type="button"
@@ -247,6 +378,11 @@ export function SortableHead({
                         {indicator}
                     </span>
                 </button>
+            ) : column.hint ? (
+                <span className={HINT_PLAIN}>
+                    {column.label}
+                    <ColumnHint label={column.label} hint={column.hint} />
+                </span>
             ) : (
                 column.label
             )}

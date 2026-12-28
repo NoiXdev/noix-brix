@@ -24,6 +24,7 @@
   "tableColumnHiddenByDefault": "Standaard verborgen",
   "tableColumnOff": "uit",
   "tableColumnsResetOrder": "Volgorde herstellen",
+  "tableColumnHint": "Over {label}",
   "tableSortBy": "Sorteren op",
   "tableSortClear": "Sortering wissen",
   "tableSortAscending": "A–Z",

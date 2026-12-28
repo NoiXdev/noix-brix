@@ -156,6 +156,7 @@ import {
     CARD_EMPTY,
     CARD_EXTRA,
     CARD_FIELD,
+    CARD_FIELD_HINT,
     CARD_FIELD_LABEL,
     CARD_FIELD_VALUE,
     CARD_FIELDS,
@@ -3177,7 +3178,23 @@ function cardFields(row: T): VNode[] {
                 { 'data-slot': 'data-table-card-fields', class: CARD_FIELDS },
                 namedFields.value.map((column) =>
                     h('div', { key: column.key, class: CARD_FIELD }, [
-                        h('dt', { class: CARD_FIELD_LABEL }, column.label),
+                        h(
+                            'dt',
+                            { class: CARD_FIELD_LABEL },
+                            !column.hint
+                                ? column.label
+                                : [
+                                      column.label,
+                                      h(
+                                          'span',
+                                          {
+                                              'data-slot': 'data-table-card-hint',
+                                              class: CARD_FIELD_HINT,
+                                          },
+                                          column.hint,
+                                      ),
+                                  ],
+                        ),
                         h(
                             'dd',
                             { class: cn(CARD_FIELD_VALUE, column.class, column.cellClass) },

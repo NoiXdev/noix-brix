@@ -165,6 +165,51 @@ const monthColumns: DataTableColumn[] = [
 const monthKeys = ref(monthColumns.map((column) => column.key));
 const monthChosen = ref<(string | number)[]>([]);
 
+// "A hint on a column head": the same month, with a sentence on what three columns hold.
+const hintColumns: DataTableColumn[] = [
+    { key: 'mechanic', label: 'Mechanic', sortable: true },
+    {
+        key: 'hours',
+        label: 'Hours',
+        align: 'right',
+        class: 'tabular-nums',
+        sortable: true,
+        hint: 'Hours on the bench, booked in quarter hours',
+    },
+    {
+        key: 'charged',
+        label: 'Charged',
+        align: 'right',
+        class: 'tabular-nums',
+        hint: 'The hours a customer paid for',
+    },
+    {
+        key: 'amount',
+        label: 'Amount',
+        align: 'right',
+        class: 'tabular-nums',
+        sortable: true,
+        hint: 'Net charges transferred this month, before VAT',
+    },
+];
+const hintSort = ref<TableSort>({ column: 'amount', direction: 'desc' });
+const hintRows = computed(() => {
+    const by = hintSort.value;
+    if (by === null) return mechanicMonths;
+    const sign = by.direction === 'asc' ? 1 : -1;
+    const value = (row: MechanicMonth) =>
+        by.column === 'mechanic'
+            ? row.mechanic
+            : by.column === 'hours'
+              ? row.hours
+              : row.amountCents;
+    return [...mechanicMonths].sort((a, b) => {
+        const x = value(a);
+        const y = value(b);
+        return (x < y ? -1 : x > y ? 1 : 0) * sign;
+    });
+});
+
 // "Right-click a row": a row menu with a command, a link and a danger action behind a dialog.
 const menuRows = repairJobs.slice(0, 4);
 const menuDone = ref('nothing yet');
@@ -958,6 +1003,38 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                                     :per-page="10"
                                 />
                             </template>
+                        </DataTable>
+                    </Card>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A hint on a column head"
+                note="A column's `hint` draws an info button beside its label, sortable or not, named
+                      `About {label}`. Its tooltip says the hint on hover, on keyboard focus
+                      and on a press or a tap; the rest of a sortable head still sorts. Below
+                      `cards-below` the hint is a second line under the field's label."
+            >
+                <div class="max-w-2xl" data-demo="column-hint">
+                    <Card class="gap-0 py-3">
+                        <DataTable
+                            v-model:sort="hintSort"
+                            flush
+                            aria-label="Hours in November, with hints"
+                            :column-menu="false"
+                            :columns="hintColumns"
+                            :rows="hintRows"
+                            :row-key="(row: MechanicMonth) => row.id"
+                            cards-below="sm"
+                            card-title-column="mechanic"
+                        >
+                            <template #cell:mechanic="{ row }">{{ row.mechanic }}</template>
+                            <template #cell:hours="{ row }">{{ formatHours(row.hours) }}</template>
+                            <template #cell:charged="{ row }">{{
+                                formatHours(row.charged)
+                            }}</template>
+                            <template #cell:amount="{ row }">{{
+                                formatMoney(row.amountCents)
+                            }}</template>
                         </DataTable>
                     </Card>
                 </div>

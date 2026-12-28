@@ -301,6 +301,7 @@
   "tableColumnHiddenByDefault": "Standardmäßig ausgeblendet",
   "tableColumnOff": "aus",
   "tableColumnsResetOrder": "Reihenfolge zurücksetzen",
+  "tableColumnHint": "Über {label}",
   "tableSortBy": "Sortieren nach",
   "tableSortClear": "Sortierung aufheben",
   "tableSortAscending": "A–Z",

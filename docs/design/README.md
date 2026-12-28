@@ -12942,3 +12942,35 @@ pressed (5-1 A). At the touch size the glyph button and the gap kept for it grow
 covers neither the label nor the mark (5-2 A); it is 24px at every table density (5-3 A). Every
 pairing it draws is an entry already, so no contract entry arrives. The glyph's hover in a
 `flush` header is a wash over a wash and is measured by nothing, as the sort button's is.
+
+**Deviations of the shipped parts** (`SortableHead`, `ColumnHint` and `hintClasses.ts` in both
+packages, the card term in `DataTable`, the `Tooltip`'s `openOnPress`):
+
+- **The glyph keeps its hover look whenever its tooltip is open**, not only while a press holds
+  it: the look keys on the `data-state` the shell writes on its trigger (`delayed-open`,
+  `instant-open`), which a hover or a focus open writes too. The pairings are the page's own, the
+  hover's `--foreground` on the 50% `--muted` wash. One ground follows from it that nothing
+  measures: the glyph held open while the pointer rests on the rest of the sort button, its 50%
+  `--muted` wash over the sort button's own 50% hover wash, a wash over a wash the gate has no
+  shape for. By interpolation between the 50% wash (3.94) and opaque `--muted` (3.76) the ring
+  there reads about 3.8 at worst (noix light), over 3:1.
+- **The press mode's live region is the document's, at the end of `body`** (core's
+  `sayPolitely`, `data-brix-live="polite"`), not one beside the glyph: a region inside the head
+  would put the hint into the header's name, and so into every cell's, which 2-1 A rules out.
+  It holds the hint's text only while a press holds the tooltip open; a focus or hover open
+  says nothing there, so the hint is not said twice. Both suites hold that no header's or cell's
+  name ever holds the hint, open or shut.
+- **A hint a press opened stays open as the pointer leaves** the glyph or the tooltip: only a
+  second press, Escape, a press elsewhere, a scroll or focus leaving closes it (5-1 A's list),
+  and another tooltip opening, so two are never shown at once. A hover or focus open still closes
+  as a pointer leaves, as every tooltip does.
+- **An empty hint is no hint**: `hint: ''` draws no button and no card line, in both packages.
+- **The hint layer copies the chosen sort as well** in a menu head (`· Hours`), in its own
+  `font-semibold normal-case`, so the glyph lands between the chosen sort and the mark there.
+- **The gap grows by a minimum at the touch size** (`min-width: 3rem` on `data-table-hint-gap`
+  beside `min-width` and `min-height` on `data-table-hint`), never by a width, as every touch
+  target in `control-size.css` does, so the rule wins over `w-6` whatever the layer order.
+- **No width rule arrives for 3-5 A.** The head is `whitespace-nowrap` already, so a hinted
+  column grows by the button and its 4px gap on its own, with nothing measured or set.
+- **A table without a hint is drawn byte for byte as before**, in the browser and on a server,
+  which `DataTable.hint.test.*` pins by the hashes of the output before this change.

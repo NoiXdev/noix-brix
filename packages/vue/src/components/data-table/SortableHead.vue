@@ -17,6 +17,8 @@ import { TableHead } from '../table';
 import type { TableSort } from '@noix-dev/brix-core';
 import type { CellPassThrough } from '../../lib/passThrough';
 import type { SortableHeadProps } from './props';
+import ColumnHint from './ColumnHint.vue';
+import { HINT_COPY, HINT_GAP, HINT_LAYER, HINT_LAYERS, HINT_PLAIN } from './hintClasses';
 
 /**
  * One column head. A plain column is a label; a sortable one is a button that fills the whole
@@ -58,6 +60,16 @@ import type { SortableHeadProps } from './props';
  * The vertical axis is already paid for — the same box carries `py-1 -my-1` — so an outset ring
  * here would be drawn on two sides out of four, which is not an indicator. The fourth kind of
  * `ring-inset` site in CLAUDE.md's control-state recipe.
+ *
+ * A HINT. A column with `hint` draws an info button beside its label (`ColumnHint`, issue #267's
+ * approved page), in a plain head as a run of the label and the button, and in a sortable head
+ * over the sort button: the head is then two layers in one grid cell, the sort button, which still
+ * fills the cell and keeps a gap the button's width between its label and its mark, and a layer
+ * over it that repeats the label, the chosen sort and the mark invisibly, so that the button lands
+ * in the gap. Only the button takes the pointer in that layer, so the rest of the cell still sorts,
+ * and the sort button is not described by the hint. The order is the label, the button and the
+ * mark in an end-aligned column too, so the mark stays at the cell's edge. A column without `hint`
+ * draws exactly what it drew before.
  */
 const props = withDefaults(defineProps<SortableHeadProps & /* @vue-ignore */ CellPassThrough>(), {
     clearable: true,
@@ -135,7 +147,63 @@ const BUTTON =
         :aria-sort="isSortable ? ariaSort : undefined"
     >
         <MenuRoot v-if="hasMenu">
-            <MenuTrigger as-child>
+            <div v-if="column.hint" :class="HINT_LAYERS">
+                <MenuTrigger as-child>
+                    <button
+                        type="button"
+                        data-slot="data-table-sort"
+                        data-testid="sortable-head-button"
+                        :class="
+                            cn(
+                                BUTTON,
+                                column.align === 'right' ? 'justify-end' : 'justify-start',
+                                direction !== 'none' && 'text-foreground',
+                            )
+                        "
+                    >
+                        <span>{{ column.label }}</span>
+                        <span
+                            v-if="activeChoice"
+                            data-testid="sortable-head-choice"
+                            class="font-semibold normal-case"
+                            >· {{ activeChoice.label }}</span
+                        >
+                        <span
+                            data-slot="data-table-hint-gap"
+                            aria-hidden="true"
+                            :class="HINT_GAP"
+                        />
+                        <span
+                            data-testid="sortable-head-indicator"
+                            :data-direction="direction"
+                            aria-hidden="true"
+                            :class="
+                                cn('text-[8px] leading-none', direction === 'none' && 'opacity-40')
+                            "
+                            >{{ indicator }}</span
+                        >
+                    </button>
+                </MenuTrigger>
+                <span
+                    data-slot="data-table-hint-layer"
+                    :class="
+                        cn(HINT_LAYER, column.align === 'right' ? 'justify-end' : 'justify-start')
+                    "
+                >
+                    <span aria-hidden="true" :class="HINT_COPY">{{ column.label }}</span>
+                    <span
+                        v-if="activeChoice"
+                        aria-hidden="true"
+                        :class="cn(HINT_COPY, 'font-semibold normal-case')"
+                        >· {{ activeChoice.label }}</span
+                    >
+                    <ColumnHint :label="column.label" :hint="column.hint" />
+                    <span aria-hidden="true" :class="cn(HINT_COPY, 'text-[8px] leading-none')">{{
+                        indicator
+                    }}</span>
+                </span>
+            </div>
+            <MenuTrigger v-else as-child>
                 <button
                     type="button"
                     data-slot="data-table-sort"
@@ -202,6 +270,41 @@ const BUTTON =
                 </template>
             </MenuContent>
         </MenuRoot>
+        <div v-else-if="column.sortable && column.hint" :class="HINT_LAYERS">
+            <button
+                type="button"
+                data-slot="data-table-sort"
+                data-testid="sortable-head-button"
+                :class="
+                    cn(
+                        BUTTON,
+                        column.align === 'right' ? 'justify-end' : 'justify-start',
+                        direction !== 'none' && 'text-foreground',
+                    )
+                "
+                @click="emit('cycle', column.key)"
+            >
+                <span>{{ column.label }}</span>
+                <span data-slot="data-table-hint-gap" aria-hidden="true" :class="HINT_GAP" />
+                <span
+                    data-testid="sortable-head-indicator"
+                    :data-direction="direction"
+                    aria-hidden="true"
+                    :class="cn('text-[8px] leading-none', direction === 'none' && 'opacity-40')"
+                    >{{ indicator }}</span
+                >
+            </button>
+            <span
+                data-slot="data-table-hint-layer"
+                :class="cn(HINT_LAYER, column.align === 'right' ? 'justify-end' : 'justify-start')"
+            >
+                <span aria-hidden="true" :class="HINT_COPY">{{ column.label }}</span>
+                <ColumnHint :label="column.label" :hint="column.hint" />
+                <span aria-hidden="true" :class="cn(HINT_COPY, 'text-[8px] leading-none')">{{
+                    indicator
+                }}</span>
+            </span>
+        </div>
         <button
             v-else-if="column.sortable"
             type="button"
@@ -225,6 +328,9 @@ const BUTTON =
                 >{{ indicator }}</span
             >
         </button>
+        <span v-else-if="column.hint" :class="HINT_PLAIN"
+            >{{ column.label }}<ColumnHint :label="column.label" :hint="column.hint"
+        /></span>
         <template v-else>{{ column.label }}</template>
     </TableHead>
 </template>

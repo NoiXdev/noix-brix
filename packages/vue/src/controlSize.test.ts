@@ -2041,6 +2041,38 @@ describe('the touch size reaches', () => {
         expectTable(touch(jobTable));
     });
 
+    it("a column head's hint: its button 48 x 48, and the gap a sortable head keeps for it", () => {
+        const root = touch(() =>
+            h(
+                DataTable as Component,
+                {
+                    columns: [
+                        { ...JOB_COLUMNS[0], hint: 'The tag on the bike' },
+                        JOB_COLUMNS[1],
+                        { ...JOB_COLUMNS[2], hint: 'The bench the bike is on' },
+                    ],
+                    rows: JOB_ROWS,
+                    rowKey: (row: unknown) => (row as (typeof JOB_ROWS)[number]).tag,
+                    sort: null,
+                },
+                {
+                    'cell:tag': ({ row }: { row: { tag: string } }) => row.tag,
+                    'cell:job': ({ row }: { row: { job: string } }) => row.job,
+                    'cell:bay': ({ row }: { row: { bay: string } }) => row.bay,
+                },
+            ),
+        );
+        const hints = root.querySelectorAll('[data-slot="data-table-hint"]');
+        expect(hints).toHaveLength(2);
+        for (const hint of hints)
+            expect(declared(hint)).toEqual(new Set(['min-width', 'min-height']));
+        const gaps = root.querySelectorAll('[data-slot="data-table-hint-gap"]');
+        expect(gaps).toHaveLength(1);
+        expect(declared(gaps[0]!)).toEqual(new Set(['min-width']));
+        for (const sort of root.querySelectorAll('[data-slot="data-table-sort"]'))
+            expect(declared(sort)).toEqual(new Set(['min-height']));
+    });
+
     it("a data table's cards: the box, the kebab, a caret, the select-all row, the sort control and the column menu", () => {
         vi.stubGlobal(
             'matchMedia',

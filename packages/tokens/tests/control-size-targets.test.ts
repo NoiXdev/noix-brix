@@ -199,6 +199,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
         from: "[data-slot='row-actions-trigger']",
     },
     "[data-slot='data-table-sort']": {},
+    // A column head's hint (issue #267): its info button 48 x 48.
+    "[data-slot='data-table-hint']": { width: true },
     // A long data table's Back to top pill (stage 13): 48px high, its width from its words.
     "[data-slot='data-table-back-to-top']": {},
     // A data table's cards (stage 10): the card's box label 48 x 48, the kebab in a card the row
@@ -673,6 +675,8 @@ const NOT_A_TARGET = new Set([
     // it, and the hidden table's buttons are the equivalent at the normal size.
     "[data-slot='calendar-heatmap']",
     "[data-slot='matrix-heatmap']",
+    // A sortable head's gap for its hint button is room, not a target: the button over it is.
+    "[data-slot='data-table-hint-gap']",
 ]);
 
 describe('touch hit targets', () => {
