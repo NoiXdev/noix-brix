@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DATE_PICKER_LABELS } from '@noix-dev/brix-core';
+import { DATE_PICKER_LABELS, type DateTypingState } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { computed, nextTick, useAttrs, useId, useTemplateRef, watch } from 'vue';
@@ -49,10 +49,12 @@ const props = withDefaults(
              */
             keyboard?: 'numeric' | 'text';
             /**
-             * Rewrites the text while it is typed at its end (the date pickers put in the dots).
-             * Deleting, typing in the middle and pasting are left alone.
+             * Rewrites the text while it is typed at its end (the date pickers put in the dots):
+             * given what it returned for the key before (`null` for none), the text and the key.
+             * Deleting, typing in the middle and pasting are left alone; the field keeps the
+             * returned state between keys (core's `maskDateKey`).
              */
-            mask?: (text: string) => string;
+            mask?: (state: DateTypingState | null, text: string, key: string) => DateTypingState;
             /** The error paragraph's text; the `dateInvalid` label when not given. */
             errorText?: string;
             class?: HTMLAttributes['class'];
@@ -121,6 +123,9 @@ function setOpen(value: boolean): void {
     emit('update:open', value && !locked.value);
 }
 
+// What the mask returned for the last key typed at the end: the field's typing history.
+let typing: DateTypingState | null = null;
+
 function onInput(event: Event): void {
     const el = event.target as HTMLInputElement;
     const typedAtEnd =
@@ -130,7 +135,8 @@ function onInput(event: Event): void {
     if (props.mask && typedAtEnd) {
         // Written to the element as well: when the mask swallows a keystroke (a dot after an
         // automatic one) the text prop does not change, so Vue would not touch the input.
-        el.value = props.mask(el.value);
+        typing = props.mask(typing, el.value, (event as InputEvent).data ?? '');
+        el.value = typing.text;
     }
     emit('update:text', el.value);
 }

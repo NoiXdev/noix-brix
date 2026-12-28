@@ -1,4 +1,4 @@
-import { DEFAULT_UI_LABELS, maskDateTyping } from '@noix-dev/brix-core';
+import { DEFAULT_UI_LABELS, maskDateKey } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
@@ -75,7 +75,7 @@ describe('DateField mask', () => {
         ['10920', '10.9.20'],
         ['01011990', '01.01.1990'],
     ])('applies the mask prop while %j is typed at the end', async (keys, shown) => {
-        const wrapper = mountField({ mask: maskDateTyping });
+        const wrapper = mountField({ mask: maskDateKey });
 
         await pressAll(wrapper, keys);
 
@@ -84,7 +84,12 @@ describe('DateField mask', () => {
     });
 
     it('takes whatever mask the parent passes in, and none without one', async () => {
-        const upper = mountField({ mask: (text: string) => text.toUpperCase() });
+        const upper = mountField({
+            mask: (_state: unknown, text: string) => ({
+                text: text.toUpperCase(),
+                typedSeparator: false,
+            }),
+        });
         await pressAll(upper, 'ab');
         expect(input(upper).element.value).toBe('AB');
 
@@ -94,7 +99,7 @@ describe('DateField mask', () => {
     });
 
     it('writes the masked text to the element even when the text prop would not change', async () => {
-        const wrapper = mountField({ mask: maskDateTyping });
+        const wrapper = mountField({ mask: maskDateKey });
 
         await pressAll(wrapper, '9.');
 
@@ -102,7 +107,7 @@ describe('DateField mask', () => {
     });
 
     it('leaves deleting alone, so a backspace can take an automatic dot away', async () => {
-        const wrapper = mountField({ mask: maskDateTyping });
+        const wrapper = mountField({ mask: maskDateKey });
         await pressAll(wrapper, '9');
         const el = input(wrapper).element;
 
@@ -114,7 +119,7 @@ describe('DateField mask', () => {
     });
 
     it('leaves a paste alone: the mask runs on typing only', async () => {
-        const wrapper = mountField({ mask: maskDateTyping });
+        const wrapper = mountField({ mask: maskDateKey });
 
         await input(wrapper).setValue('9999');
 

@@ -347,6 +347,15 @@ function press(el: HTMLInputElement, char: string): void {
     });
 }
 
+/** Sets the whole text with the caret at its end, then fires one input event of `inputType`. */
+function edit(el: HTMLInputElement, text: string, inputType: string, data: string | null): void {
+    act(() => {
+        valueSetter.call(el, text);
+        el.setSelectionRange(text.length, text.length);
+        el.dispatchEvent(new InputEvent('input', { inputType, data, bubbles: true }));
+    });
+}
+
 function pressAll(el: HTMLInputElement, text: string): void {
     for (const char of text) {
         press(el, char);
@@ -404,6 +413,100 @@ describe('DatePicker typing mask', () => {
         fireEvent.keyDown(input(container), { key: 'Enter' });
 
         expect(emitted).toEqual(['2026-12-01']);
+    });
+
+    it.each([
+        [{ format: 'DD-MM-YYYY' }, '2012-12-01', '2012-12-01', '01-12-2012'],
+        [{ format: 'locale', locale: 'nl-NL' }, '2012-12-01', '2012-12-01', '01-12-2012'],
+        [{ format: 'DD-MM-YYYY' }, '2112-3-4', '2112-03-04', '04-03-2112'],
+        [{ format: 'MM-DD-YYYY' }, '1231-12-01', '1231-12-01', '12-01-1231'],
+        [{ format: 'MM-DD-YYYY' }, '2005-12-01', '2005-12-01', '12-01-2005'],
+    ] as [Props, string, string, string][])(
+        'reads ISO whose year fills a day and a month with %j',
+        (props, keys, iso, shown) => {
+            const { container, emitted } = renderPicker(props);
+
+            pressAll(input(container), keys);
+            expect(input(container).value).toBe(keys);
+
+            fireEvent.blur(input(container));
+            expect(emitted).toEqual([iso]);
+            expect(input(container).value).toBe(shown);
+        },
+    );
+
+    it.each([
+        [{ format: 'DD-MM-YYYY' }, '20-12-2026', '2026-12-20'],
+        [{ format: 'locale', locale: 'nl-NL' }, '20-12-2026', '2026-12-20'],
+        [{ format: 'MM-DD-YYYY' }, '12-31-2026', '2026-12-31'],
+    ] as [Props, string, string][])(
+        'keeps hand-typed hyphens as the format with %j',
+        (props, keys, iso) => {
+            const { container, emitted } = renderPicker(props);
+
+            pressAll(input(container), keys);
+            expect(input(container).value).toBe(keys);
+
+            fireEvent.blur(input(container));
+            expect(emitted).toEqual([iso]);
+        },
+    );
+
+    it('forgets the typing history once the field is emptied or committed', () => {
+        const { container, emitted } = renderPicker({ format: 'DD-MM-YYYY' });
+
+        // A hand-typed hyphen, then the field emptied: ISO typed next is read.
+        pressAll(input(container), '20-');
+        fireEvent.change(input(container), { target: { value: '' } });
+        pressAll(input(container), '2012-12-01');
+        expect(input(container).value).toBe('2012-12-01');
+        fireEvent.blur(input(container));
+        expect(emitted).toEqual(['2012-12-01']);
+    });
+
+    it('goes on masking after a paste', () => {
+        const { container, emitted } = renderPicker({ format: 'DD-MM-YYYY' });
+        const el = input(container);
+
+        pressAll(el, '20-');
+        edit(el, '20-12-', 'insertFromPaste', '12-');
+        pressAll(el, '2026');
+        expect(el.value).toBe('20-12-2026');
+        fireEvent.blur(el);
+        expect(emitted).toEqual(['2026-12-20']);
+
+        edit(el, '2012-12', 'insertFromPaste', '2012-12');
+        pressAll(el, '-01');
+        expect(el.value).toBe('2012-12-01');
+        fireEvent.blur(el);
+        expect(emitted).toEqual(['2026-12-20', '2012-12-01']);
+    });
+
+    it('absorbs a hyphen typed over a selection at the end', () => {
+        const { container, emitted } = renderPicker({ format: 'DD-MM-YYYY' });
+        const el = input(container);
+
+        pressAll(el, '20-12-');
+        // `12-` selected and typed over with a hand-typed hyphen.
+        edit(el, '20--', 'insertText', '-');
+        expect(el.value).toBe('20-');
+        pressAll(el, '12-2026');
+        expect(el.value).toBe('20-12-2026');
+        fireEvent.blur(el);
+        expect(emitted).toEqual(['2026-12-20']);
+    });
+
+    it('takes an insertText with no data as the whole text', () => {
+        const { container, emitted } = renderPicker({ format: 'DD-MM-YYYY' });
+        const el = input(container);
+
+        pressAll(el, '20-12-');
+        edit(el, '20-12-2', 'insertText', null);
+        expect(el.value).toBe('20-12-2');
+        pressAll(el, '026');
+        expect(el.value).toBe('20-12-2026');
+        fireEvent.blur(el);
+        expect(emitted).toEqual(['2026-12-20']);
     });
 
     it('still masks four digits typed in the format order', () => {

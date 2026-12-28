@@ -254,18 +254,20 @@ export function parseDateInput(
  * first four digits are masked as the format's own (`2026` shows `20.2.6`, since `0112` has to
  * become `01.12.`), and a hyphen typed after exactly the mask of four digits that do not start
  * with a zero turns the text back into those digits (`20.2.6-` → `2026-`), which is then left as
- * typed like a paste. In a hyphen format a hyphen typed right after an automatic one is still the
- * format's own and is absorbed, so there a year whose last two digits close a month (`2012`,
- * shown `20-12-`) is read as ISO only when it is pasted. `YYYY-MM-DD` is ISO already and is
- * masked as it always was.
+ * typed like a paste. In a hyphen format a hyphen typed right after an automatic one (`20-12-`)
+ * is the ISO hyphen only when `typedSeparator` is `false`, that is when no separator before it
+ * was typed by hand; with `true`, the default, it is the format's own and is absorbed, as a
+ * hand-typed `20`, `-`, `12`, `-` needs. A field passes the history through `maskDateKey`, which
+ * keeps it. `YYYY-MM-DD` is ISO already and is masked as it always was.
  */
 export function maskDateTyping(
     text: string,
     format: DateFormatPattern = DEFAULT_DATE_FORMAT,
+    typedSeparator = true,
 ): string {
     const { order, separator } = formatParts(format);
 
-    const typedIso = unmaskTypedIso(text, format, separator);
+    const typedIso = unmaskTypedIso(text, format, separator, typedSeparator);
     if (typedIso !== null) {
         return typedIso;
     }
@@ -324,7 +326,12 @@ export function maskDateTyping(
  * The text with its masked year put back into the digits that were typed (`20.2.6-12` →
  * `2026-12`), when a hyphen follows exactly the mask of a four-digit year; `null` otherwise.
  */
-function unmaskTypedIso(text: string, format: DateFormatPattern, separator: string): string | null {
+function unmaskTypedIso(
+    text: string,
+    format: DateFormatPattern,
+    separator: string,
+    typedSeparator: boolean,
+): string | null {
     if (format === 'YYYY-MM-DD') {
         return null;
     }
@@ -334,8 +341,9 @@ function unmaskTypedIso(text: string, format: DateFormatPattern, separator: stri
         if (!/^[1-9]\d{3}$/.test(digits) || before === digits) {
             continue;
         }
-        // In a hyphen format a hyphen right after an automatic one is the format's own.
-        if (separator === '-' && before.endsWith('-')) {
+        // In a hyphen format a hyphen right after an automatic one is the format's own, unless
+        // every separator so far was the mask's.
+        if (separator === '-' && before.endsWith('-') && typedSeparator) {
             continue;
         }
         if (maskDateTyping(digits, format) === before) {
@@ -344,6 +352,47 @@ function unmaskTypedIso(text: string, format: DateFormatPattern, separator: stri
     }
 
     return null;
+}
+
+/** What a date field remembers between keys: the text it showed, and how its separators came. */
+export interface DateTypingState {
+    /** The text after the last key, as the mask left it. */
+    readonly text: string;
+    /** Whether a separator of the format was typed by hand since the field was last set. */
+    readonly typedSeparator: boolean;
+}
+
+/**
+ * One key typed at the end of a date field, masked by `maskDateTyping` with the field's history:
+ * `state` is what this returned for the key before (`null` for none), `text` the field's text
+ * with `key` at its end. The history holds while the text before the key is the one the last key
+ * left, or that text deleted back from its end, and still holds a separator. It is forgotten (no
+ * separator typed by hand) once the text before the key holds none, so an emptied field and one
+ * deleted back past its first separator start again, and when the text came from anywhere else:
+ * a paste, a committed or an outside value, an edit in the middle. A key that is the format's
+ * separator is remembered as typed by hand, unless it is the hyphen of ISO text (`2012-`, or a
+ * hyphen typed into text that is ISO already), which types no separator of the format.
+ */
+export function maskDateKey(
+    state: DateTypingState | null,
+    text: string,
+    key: string,
+    format: DateFormatPattern = DEFAULT_DATE_FORMAT,
+): DateTypingState {
+    const { order, separator } = formatParts(format);
+    const before = text.endsWith(key) ? text.slice(0, text.length - key.length) : null;
+    const kept =
+        state !== null &&
+        before !== null &&
+        state.text.startsWith(before) &&
+        before.includes(separator);
+    const typedSeparator = kept && state.typedSeparator;
+
+    const masked = maskDateTyping(text, format, typedSeparator);
+    // A hyphen that turned the text into ISO, or one typed into ISO text, is ISO's.
+    const iso = order[0] !== 'Y' && /^\d{4}-/.test(masked);
+
+    return { text: masked, typedSeparator: typedSeparator || (key.includes(separator) && !iso) };
 }
 
 /**

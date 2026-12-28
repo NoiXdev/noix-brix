@@ -14,7 +14,7 @@ import {
     type Ref,
 } from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
-import { DATE_PICKER_LABELS } from '@noix-dev/brix-core';
+import { DATE_PICKER_LABELS, type DateTypingState } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
@@ -52,10 +52,12 @@ export type DateFieldProps = Omit<
      */
     keyboard?: 'numeric' | 'text';
     /**
-     * Rewrites the text while it is typed at its end (the date pickers put in the dots).
-     * Deleting, typing in the middle and pasting are left alone.
+     * Rewrites the text while it is typed at its end (the date pickers put in the dots): given
+     * what it returned for the key before (`null` for none), the text and the key. Deleting,
+     * typing in the middle and pasting are left alone; the field keeps the returned state between
+     * keys (core's `maskDateKey`).
      */
-    mask?: (text: string) => string;
+    mask?: (state: DateTypingState | null, text: string, key: string) => DateTypingState;
     /** The error paragraph's text; the `dateInvalid` label when not given. */
     errorText?: string;
     className?: string;
@@ -213,6 +215,8 @@ export function DateField({
      * consumer's handler runs first and could veto the field's own close with it.
      */
     const openNow = useRef(open);
+    // What the mask returned for the last key typed at the end: the field's typing history.
+    const typing = useRef<DateTypingState | null>(null);
     useLayoutEffect(() => {
         openNow.current = open;
     });
@@ -238,7 +242,8 @@ export function DateField({
         if (mask && typedAtEnd) {
             // Written to the element as well: when the mask swallows a keystroke (a dot after an
             // automatic one) the text does not change, so nothing else would touch the input.
-            el.value = mask(el.value);
+            typing.current = mask(typing.current, el.value, native.data ?? '');
+            el.value = typing.current.text;
         }
         onTextChange?.(el.value);
     }

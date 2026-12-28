@@ -1,4 +1,4 @@
-import { DEFAULT_UI_LABELS, maskDateTyping } from '@noix-dev/brix-core';
+import { DEFAULT_UI_LABELS, maskDateKey } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import {
     StrictMode,
@@ -116,7 +116,7 @@ describe('DateField mask', () => {
         ['10920', '10.9.20'],
         ['01011990', '01.01.1990'],
     ])('applies the mask prop while %j is typed at the end', (keys, shown) => {
-        const { container, calls } = renderField({ mask: maskDateTyping });
+        const { container, calls } = renderField({ mask: maskDateKey });
 
         pressAll(input(container), keys);
 
@@ -125,7 +125,12 @@ describe('DateField mask', () => {
     });
 
     it('takes whatever mask the parent passes in, and none without one', () => {
-        const upper = renderField({ mask: (text: string) => text.toUpperCase() });
+        const upper = renderField({
+            mask: (_state: unknown, text: string) => ({
+                text: text.toUpperCase(),
+                typedSeparator: false,
+            }),
+        });
         pressAll(input(upper.container), 'ab');
         expect(input(upper.container).value).toBe('AB');
 
@@ -135,7 +140,7 @@ describe('DateField mask', () => {
     });
 
     it('writes the masked text to the element even when the text would not change', () => {
-        const { container } = renderField({ mask: maskDateTyping });
+        const { container } = renderField({ mask: maskDateKey });
 
         pressAll(input(container), '9.');
 
@@ -143,7 +148,7 @@ describe('DateField mask', () => {
     });
 
     it('leaves deleting alone, so a backspace can take an automatic dot away', () => {
-        const { container } = renderField({ mask: maskDateTyping });
+        const { container } = renderField({ mask: maskDateKey });
         pressAll(input(container), '9');
         const el = input(container);
 
@@ -158,7 +163,7 @@ describe('DateField mask', () => {
     });
 
     it('leaves a paste alone: the mask runs on typing only', () => {
-        const { container, calls } = renderField({ mask: maskDateTyping });
+        const { container, calls } = renderField({ mask: maskDateKey });
 
         fireEvent.change(input(container), { target: { value: '9999' } });
 

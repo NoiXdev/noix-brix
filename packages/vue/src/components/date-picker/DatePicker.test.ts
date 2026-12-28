@@ -314,6 +314,20 @@ async function press(wrapper: VueWrapper, char: string): Promise<void> {
     await flushPromises();
 }
 
+/** Sets the whole text with the caret at its end, then fires one input event of `inputType`. */
+async function edit(
+    wrapper: VueWrapper,
+    text: string,
+    inputType: string,
+    data: string | null,
+): Promise<void> {
+    const el = input(wrapper).element;
+    el.value = text;
+    el.setSelectionRange(text.length, text.length);
+    el.dispatchEvent(new InputEvent('input', { inputType, data }));
+    await flushPromises();
+}
+
 async function pressAll(wrapper: VueWrapper, text: string): Promise<void> {
     for (const char of text) {
         await press(wrapper, char);
@@ -371,6 +385,91 @@ describe('DatePicker typing mask', () => {
         await input(wrapper).trigger('keydown', { key: 'Enter' });
 
         expect(emitted(wrapper)).toEqual(['2026-12-01']);
+    });
+
+    it.each([
+        [{ format: 'DD-MM-YYYY' }, '2012-12-01', '2012-12-01', '01-12-2012'],
+        [{ format: 'locale', locale: 'nl-NL' }, '2012-12-01', '2012-12-01', '01-12-2012'],
+        [{ format: 'DD-MM-YYYY' }, '2112-3-4', '2112-03-04', '04-03-2112'],
+        [{ format: 'MM-DD-YYYY' }, '1231-12-01', '1231-12-01', '12-01-1231'],
+        [{ format: 'MM-DD-YYYY' }, '2005-12-01', '2005-12-01', '12-01-2005'],
+    ])('reads ISO whose year fills a day and a month with %j', async (props, keys, iso, shown) => {
+        const wrapper = mountPicker(props);
+
+        await pressAll(wrapper, keys);
+        expect(input(wrapper).element.value).toBe(keys);
+
+        await input(wrapper).trigger('blur');
+        expect(emitted(wrapper)).toEqual([iso]);
+        expect(input(wrapper).element.value).toBe(shown);
+    });
+
+    it.each([
+        [{ format: 'DD-MM-YYYY' }, '20-12-2026', '2026-12-20'],
+        [{ format: 'locale', locale: 'nl-NL' }, '20-12-2026', '2026-12-20'],
+        [{ format: 'MM-DD-YYYY' }, '12-31-2026', '2026-12-31'],
+    ])('keeps hand-typed hyphens as the format with %j', async (props, keys, iso) => {
+        const wrapper = mountPicker(props);
+
+        await pressAll(wrapper, keys);
+        expect(input(wrapper).element.value).toBe(keys);
+
+        await input(wrapper).trigger('blur');
+        expect(emitted(wrapper)).toEqual([iso]);
+    });
+
+    it('forgets the typing history once the field is emptied or committed', async () => {
+        const wrapper = mountPicker({ format: 'DD-MM-YYYY' });
+
+        // A hand-typed hyphen, then the field emptied: ISO typed next is read.
+        await pressAll(wrapper, '20-');
+        await input(wrapper).setValue('');
+        await pressAll(wrapper, '2012-12-01');
+        expect(input(wrapper).element.value).toBe('2012-12-01');
+        await input(wrapper).trigger('blur');
+        expect(emitted(wrapper)).toEqual(['2012-12-01']);
+    });
+
+    it('goes on masking after a paste', async () => {
+        const wrapper = mountPicker({ format: 'DD-MM-YYYY' });
+
+        await pressAll(wrapper, '20-');
+        await edit(wrapper, '20-12-', 'insertFromPaste', '12-');
+        await pressAll(wrapper, '2026');
+        expect(input(wrapper).element.value).toBe('20-12-2026');
+        await input(wrapper).trigger('blur');
+        expect(emitted(wrapper)).toEqual(['2026-12-20']);
+
+        await edit(wrapper, '2012-12', 'insertFromPaste', '2012-12');
+        await pressAll(wrapper, '-01');
+        expect(input(wrapper).element.value).toBe('2012-12-01');
+        await input(wrapper).trigger('blur');
+        expect(emitted(wrapper)).toEqual(['2026-12-20', '2012-12-01']);
+    });
+
+    it('absorbs a hyphen typed over a selection at the end', async () => {
+        const wrapper = mountPicker({ format: 'DD-MM-YYYY' });
+
+        await pressAll(wrapper, '20-12-');
+        // `12-` selected and typed over with a hand-typed hyphen.
+        await edit(wrapper, '20--', 'insertText', '-');
+        expect(input(wrapper).element.value).toBe('20-');
+        await pressAll(wrapper, '12-2026');
+        expect(input(wrapper).element.value).toBe('20-12-2026');
+        await input(wrapper).trigger('blur');
+        expect(emitted(wrapper)).toEqual(['2026-12-20']);
+    });
+
+    it('takes an insertText with no data as the whole text', async () => {
+        const wrapper = mountPicker({ format: 'DD-MM-YYYY' });
+
+        await pressAll(wrapper, '20-12-');
+        await edit(wrapper, '20-12-2', 'insertText', null);
+        expect(input(wrapper).element.value).toBe('20-12-2');
+        await pressAll(wrapper, '026');
+        expect(input(wrapper).element.value).toBe('20-12-2026');
+        await input(wrapper).trigger('blur');
+        expect(emitted(wrapper)).toEqual(['2026-12-20']);
     });
 
     it('still masks four digits typed in the format order', async () => {

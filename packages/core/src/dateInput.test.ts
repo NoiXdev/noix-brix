@@ -23,7 +23,9 @@ import {
     parseDateTimeInput,
     parseRangeInput,
     rangePreset,
+    maskDateKey,
     type DateFormatPattern,
+    type DateTypingState,
 } from './dateInput';
 
 /** Tuesday 03.11.2026. */
@@ -505,8 +507,135 @@ describe('typed formats', () => {
         expect(typed('20-12-2026', 'DD-MM-YYYY')).toBe('20-12-2026');
         expect(typed('5-3-2026', 'DD-MM-YYYY')).toBe('5-3-2026');
         expect(typed('12-31-2026', 'MM-DD-YYYY')).toBe('12-31-2026');
+        // Pinned: without the history (`typedSeparator` left at its default) that hyphen is
+        // absorbed after a full day and month, so `2012-` typed this way stays `20-12-`;
+        // `maskDateKey` is what tells it apart from a hand-typed `20-12-`.
+        expect(typed('2012-', 'DD-MM-YYYY')).toBe('20-12-');
+        expect(typed('1231-', 'MM-DD-YYYY')).toBe('12-31-');
+        expect(maskDateTyping('20-12--', 'DD-MM-YYYY', false)).toBe('2012-');
         expect(typed('2026-12-01', 'YYYY-MM-DD')).toBe('2026-12-01');
         expect(typed('20261201', 'YYYY-MM-DD')).toBe('2026-12-01');
+    });
+
+    describe('maskDateKey', () => {
+        /** Types `keys` one at a time from `start`, as a field does, keeping the history. */
+        const keep = (keys: string, f: DateFormatPattern, start: DateTypingState | null = null) =>
+            [...keys].reduce<DateTypingState | null>(
+                (state, key) => maskDateKey(state, (state?.text ?? '') + key, key, f),
+                start,
+            )!;
+        const typed = (keys: string, f: DateFormatPattern, start: DateTypingState | null = null) =>
+            keep(keys, f, start).text;
+
+        it('reads ISO years that fill a day and a month in the hyphen formats', () => {
+            expect(typed('2012-12-01', 'DD-MM-YYYY')).toBe('2012-12-01');
+            expect(typed('2112-3-4', 'DD-MM-YYYY')).toBe('2112-3-4');
+            expect(typed('1231-12-01', 'MM-DD-YYYY')).toBe('1231-12-01');
+            expect(typed('2012-', 'DD-MM-YYYY')).toBe('2012-');
+            for (let year = 2001; year <= 2012; year++) {
+                for (const f of ['DD-MM-YYYY', 'MM-DD-YYYY'] as const) {
+                    const iso = `${year}-12-01`;
+                    const text = typed(iso, f);
+                    expect(text, `${f} ${iso}`).toBe(iso);
+                    expect(parseDateInput(text, TODAY, f), `${f} ${iso}`).toEqual({
+                        kind: 'date',
+                        iso,
+                    });
+                }
+            }
+            for (const f of ['DD.MM.YYYY', 'MM/DD/YYYY', 'YYYY/MM/DD', 'YYYY-MM-DD'] as const) {
+                expect(typed('2012-12-01', f), f).toBe('2012-12-01');
+            }
+        });
+
+        it('keeps a hand-typed separator absorbing, so the date stays day and month', () => {
+            expect(typed('20-12-', 'DD-MM-YYYY')).toBe('20-12-');
+            expect(typed('20-12-2026', 'DD-MM-YYYY')).toBe('20-12-2026');
+            expect(typed('12-31-2026', 'MM-DD-YYYY')).toBe('12-31-2026');
+            expect(keep('20-', 'DD-MM-YYYY')).toEqual({ text: '20-', typedSeparator: true });
+        });
+
+        it('remembers no separator typed by hand when a hyphen is ISO', () => {
+            expect(keep('2012-', 'DD-MM-YYYY')).toEqual({ text: '2012-', typedSeparator: false });
+            expect(keep('2012-12-', 'DD-MM-YYYY')).toEqual({
+                text: '2012-12-',
+                typedSeparator: false,
+            });
+            expect(keep('1231-12-01', 'MM-DD-YYYY')).toEqual({
+                text: '1231-12-01',
+                typedSeparator: false,
+            });
+            // YYYY-MM-DD is the format itself, so its hyphens are its own.
+            expect(keep('2012-', 'YYYY-MM-DD')).toEqual({ text: '2012-', typedSeparator: true });
+        });
+
+        it('forgets the history when typing goes on after a paste', () => {
+            const f = 'DD-MM-YYYY';
+            const before = keep('20-', f);
+            // A paste is no key, so the field still holds the state of the key before it.
+            const after = maskDateKey(before, '20-12-2', '2', f);
+            expect(after).toEqual({ text: '20-12-2', typedSeparator: false });
+            expect(typed('026', f, after)).toBe('20-12-2026');
+            expect(typed('-01', f, maskDateKey(before, '2012-12', '2', f))).toBe('2012-12-01');
+        });
+
+        it('keeps the history when a hyphen replaces a selection at the end', () => {
+            const f = 'DD-MM-YYYY';
+            // `12-` of `20-12-` selected and typed over with `-`.
+            const after = maskDateKey(keep('20-12-', f), '20--', '-', f);
+            expect(after).toEqual({ text: '20-', typedSeparator: true });
+            expect(typed('12-2026', f, after)).toBe('20-12-2026');
+        });
+
+        it('takes a key with no data as the whole text', () => {
+            const f = 'DD-MM-YYYY';
+            const state = keep('20-12-', f);
+            expect(maskDateKey(state, '20-12-', '', f)).toEqual(state);
+            expect(maskDateKey(state, '20-12-2', '', f)).toEqual({
+                text: '20-12-2',
+                typedSeparator: false,
+            });
+            expect(maskDateKey(null, '2012', '', f)).toEqual({
+                text: '20-12-',
+                typedSeparator: false,
+            });
+        });
+
+        it('masks the format order as maskDateTyping does', () => {
+            expect(typed('01122026', 'DD-MM-YYYY')).toBe('01-12-2026');
+            expect(typed('0112', 'DD.MM.YYYY')).toBe('01.12.');
+            expect(typed('9999', 'DD.MM.YYYY')).toBe('9.9.99');
+        });
+
+        it('keeps the history after deleting back while a separator is left', () => {
+            const handTyped = keep('20-1', 'DD-MM-YYYY');
+            expect(handTyped).toEqual({ text: '20-1', typedSeparator: true });
+            // `1` deleted, then typed again: the text before it is `20-`, and the hand-typed
+            // hyphen is still remembered.
+            const again = maskDateKey(handTyped, '20-1', '1', 'DD-MM-YYYY');
+            expect(again).toEqual({ text: '20-1', typedSeparator: true });
+            expect(typed('2-', 'DD-MM-YYYY', again)).toBe('20-12-');
+        });
+
+        it('forgets the history once no separator is left, and when the text came from elsewhere', () => {
+            const handTyped: DateTypingState = { text: '20-12-', typedSeparator: true };
+            // Deleted back to `20`: no separator is left, so the field starts again.
+            const restart = maskDateKey(handTyped, '201', '1', 'DD-MM-YYYY');
+            expect(restart).toEqual({ text: '20-1', typedSeparator: false });
+            expect(typed('2-', 'DD-MM-YYYY', restart)).toBe('2012-');
+            // An emptied field starts again.
+            expect(maskDateKey(handTyped, '2', '2', 'DD-MM-YYYY').typedSeparator).toBe(false);
+            // A committed or outside value, a paste or an edit in the middle: the text before
+            // the key is not what the last key left.
+            expect(maskDateKey(handTyped, '01-12-20261', '1', 'DD-MM-YYYY').typedSeparator).toBe(
+                false,
+            );
+        });
+
+        it('remembers a typed separator of the format, and no other', () => {
+            expect(maskDateKey(null, '5.', '.', 'DD.MM.YYYY').typedSeparator).toBe(true);
+            expect(maskDateKey(null, '5-', '-', 'DD.MM.YYYY').typedSeparator).toBe(false);
+        });
     });
 
     // Pins a known cost of leaving pasted ISO alone: text that starts with four digits and a

@@ -10,6 +10,7 @@ import {
     instantToWall,
     isTimeZone,
     sameTimeZone,
+    maskDateKey,
     maskDateTyping,
     parseDateInput,
     parseDateTimeInput,
@@ -20,6 +21,7 @@ import {
     type DateFormatPattern,
     type WallDateTime,
     type WeekStart,
+    type DateTypingState,
 } from '@noix-dev/brix-core';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import {
@@ -395,6 +397,9 @@ export function DateTimePicker({
     }
 
     const mask = (typed: string) => maskDateTyping(typed, typedFormat);
+    // A key typed at the end, masked with the field's history (see `maskDateKey`).
+    const maskKey = (state: DateTypingState | null, typed: string, key: string) =>
+        maskDateKey(state, typed, key, typedFormat);
 
     /**
      * Reads the typed text from the input itself: an Enter that submits a form submits this
@@ -575,7 +580,7 @@ export function DateTimePicker({
             style={style}
             placeholder={placeholder}
             errorText={errorText}
-            mask={mask}
+            mask={maskKey}
             narrow={narrow}
             error={error}
             onCommit={commit}

@@ -304,6 +304,27 @@ describe('DateTimePicker typing ISO key by key', () => {
         },
     );
 
+    it.each([
+        [{ format: 'DD-MM-YYYY' }, '2012-12-01 14:07', '2012-12-01T14:07', '01-12-2012 14:07'],
+        [
+            { format: 'locale', locale: 'nl-NL' },
+            '2012-12-01 14:07',
+            '2012-12-01T14:07',
+            '01-12-2012 14:07',
+        ],
+        [{ format: 'MM-DD-YYYY' }, '1231-12-01 14:07', '1231-12-01T14:07', '12-01-1231 14:07'],
+        [{ format: 'DD-MM-YYYY' }, '20-12-2026 14:07', '2026-12-20T14:07', '20-12-2026 14:07'],
+    ])('reads %j in a hyphen format', async (props, keys, local, shown) => {
+        const wrapper = mountPicker(props);
+
+        await pressAll(wrapper, keys);
+        expect(input(wrapper).element.value).toBe(keys);
+        await input(wrapper).trigger('blur');
+
+        expect(emitted(wrapper)).toEqual([isoOf(local)]);
+        expect(input(wrapper).element.value).toBe(shown);
+    });
+
     it('still masks the date typed in the format order', async () => {
         const wrapper = mountPicker({ format: 'DD.MM.YYYY' });
 

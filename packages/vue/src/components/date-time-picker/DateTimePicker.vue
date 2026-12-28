@@ -12,6 +12,7 @@ import {
     instantToWall,
     isTimeZone,
     sameTimeZone,
+    maskDateKey,
     maskDateTyping,
     parseDateInput,
     parseDateTimeInput,
@@ -20,6 +21,7 @@ import {
     zoneLabel,
     zoneOffset,
     type WallDateTime,
+    type DateTypingState,
 } from '@noix-dev/brix-core';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -362,6 +364,11 @@ function mask(value: string): string {
     return maskDateTyping(value, typedFormat.value);
 }
 
+/** A key typed at the end, masked with the field's history (see `maskDateKey`). */
+function maskKey(state: DateTypingState | null, typed: string, key: string): DateTypingState {
+    return maskDateKey(state, typed, key, typedFormat.value);
+}
+
 // --- The calendar and the time list: a popover, or a bottom sheet on a phone. ---
 
 // The shared table's `sm`, asked as "narrower than sm" rather than `!useBreakpoint('sm')`:
@@ -489,7 +496,7 @@ function onOpened(): void {
         :class="props.class"
         :placeholder="placeholder"
         :error-text="errorText"
-        :mask="mask"
+        :mask="maskKey"
         :narrow="narrow"
         :error="error"
         :aria-describedby="describedBy"

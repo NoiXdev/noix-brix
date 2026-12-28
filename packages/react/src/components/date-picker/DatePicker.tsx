@@ -7,11 +7,13 @@ import {
     datePlaceholderFor,
     formatIsoDate,
     isWithin,
+    maskDateKey,
     maskDateTyping,
     parseDateInput,
     zoneToday,
     type DateFormatPattern,
     type WeekStart,
+    type DateTypingState,
 } from '@noix-dev/brix-core';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react';
@@ -159,6 +161,9 @@ export function DatePicker({
     // Read only while `error` is set, and every commit that sets it sets `refused` too.
     const errorText = wordsFor(refused);
     const mask = (typed: string) => maskDateTyping(typed, format);
+    // A key typed at the end, masked with the field's history (see `maskDateKey`).
+    const maskKey = (state: DateTypingState | null, typed: string, key: string) =>
+        maskDateKey(state, typed, key, format);
     const show = (iso: string) => formatIsoDate(iso, format);
 
     const [model, setModel] = useControllableState({
@@ -277,7 +282,7 @@ export function DatePicker({
             style={style}
             placeholder={datePlaceholderFor(format, labels)}
             errorText={errorText}
-            mask={mask}
+            mask={maskKey}
             narrow={narrow}
             error={error}
             disabled={disabled}

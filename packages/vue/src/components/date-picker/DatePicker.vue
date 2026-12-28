@@ -8,9 +8,11 @@ import {
     datePlaceholderFor,
     formatIsoDate,
     isWithin,
+    maskDateKey,
     maskDateTyping,
     parseDateInput,
     zoneToday,
+    type DateTypingState,
 } from '@noix-dev/brix-core';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -108,6 +110,9 @@ const errorText = computed(() => {
 /** The zone whose date is today, or none for the browser's own. */
 const zone = computed(() => resolveTodayZone('DatePicker', props.timeZone));
 const mask = (text: string) => maskDateTyping(text, typedFormat.value);
+/** A key typed at the end, masked with the field's history (see `maskDateKey`). */
+const maskKey = (state: DateTypingState | null, typed: string, key: string) =>
+    maskDateKey(state, typed, key, typedFormat.value);
 const show = (iso: string) => formatIsoDate(iso, typedFormat.value);
 
 const fieldRef = useTemplateRef<InstanceType<typeof DateField>>('field');
@@ -216,7 +221,7 @@ function reset(): void {
         :class="props.class"
         :placeholder="placeholder"
         :error-text="errorText"
-        :mask="mask"
+        :mask="maskKey"
         :narrow="narrow"
         :error="error"
         :disabled="props.disabled"

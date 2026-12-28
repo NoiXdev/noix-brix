@@ -4264,11 +4264,18 @@
             "description": "Whether `iso` lies inside the inclusive bounds; an empty or missing bound is open."
           },
           {
+            "name": "maskDateKey",
+            "kind": "function",
+            "signature": "(state: DateTypingState | null, text: string, key: string, format?: DateFormatPattern) => DateTypingState",
+            "value": null,
+            "description": "One key typed at the end of a date field, masked by `maskDateTyping` with the field's history: `state` is what this returned for the key before (`null` for none), `text` the field's text with `key` at its end. The history holds while the text before the key is the one the last key left, or that text deleted back from its end, and still holds a separator. It is forgotten (no separator typed by hand) once the text before the key holds none, so an emptied field and one deleted back past its first separator start again, and when the text came from anywhere else: a paste, a committed or an outside value, an edit in the middle. A key that is the format's separator is remembered as typed by hand, unless it is the hyphen of ISO text (`2012-`, or a hyphen typed into text that is ISO already), which types no separator of the format."
+          },
+          {
             "name": "maskDateTyping",
             "kind": "function",
-            "signature": "(text: string, format?: DateFormatPattern) => string",
+            "signature": "(text: string, format?: DateFormatPattern, typedSeparator?: boolean) => string",
             "value": null,
-            "description": "Puts in the separators while a date is typed, in the order of `format` (day first with dots by default), wherever they can only go: a day digit 4-9 and a month digit 2-9 stand alone ('9999' → '9.9.99'), 0-3 and 0-1 wait for the next digit, and a pair that is no day or month splits ('35' → '3.5.'). A year that comes first closes after four digits, unless its first digit is a zero: `050326` is no year-first date, so it is left for the parser to refuse rather than closed into the year 503. A typed separator ends the part it follows; one with no digits before it (right after an automatic one, say) is absorbed. The last part takes the digits as they come. Anything but digits and the format's separator (another separator, a `T`, a space, a time) is left as typed, and so is text that starts with four digits and a hyphen in a format that does not start with the year (`DD-MM-YYYY`): the mask never grows a first part past two digits, so that text was pasted, and pasted ISO text reaches the parser intact in every format. The cost: a day and a month typed together and then a hyphen (`0503-2026`) are left as typed too, and `parseDateInput` refuses them. ISO typed key by key steps out of the mask the same way: the first four digits are masked as the format's own (`2026` shows `20.2.6`, since `0112` has to become `01.12.`), and a hyphen typed after exactly the mask of four digits that do not start with a zero turns the text back into those digits (`20.2.6-` → `2026-`), which is then left as typed like a paste. In a hyphen format a hyphen typed right after an automatic one is still the format's own and is absorbed, so there a year whose last two digits close a month (`2012`, shown `20-12-`) is read as ISO only when it is pasted. `YYYY-MM-DD` is ISO already and is masked as it always was."
+            "description": "Puts in the separators while a date is typed, in the order of `format` (day first with dots by default), wherever they can only go: a day digit 4-9 and a month digit 2-9 stand alone ('9999' → '9.9.99'), 0-3 and 0-1 wait for the next digit, and a pair that is no day or month splits ('35' → '3.5.'). A year that comes first closes after four digits, unless its first digit is a zero: `050326` is no year-first date, so it is left for the parser to refuse rather than closed into the year 503. A typed separator ends the part it follows; one with no digits before it (right after an automatic one, say) is absorbed. The last part takes the digits as they come. Anything but digits and the format's separator (another separator, a `T`, a space, a time) is left as typed, and so is text that starts with four digits and a hyphen in a format that does not start with the year (`DD-MM-YYYY`): the mask never grows a first part past two digits, so that text was pasted, and pasted ISO text reaches the parser intact in every format. The cost: a day and a month typed together and then a hyphen (`0503-2026`) are left as typed too, and `parseDateInput` refuses them. ISO typed key by key steps out of the mask the same way: the first four digits are masked as the format's own (`2026` shows `20.2.6`, since `0112` has to become `01.12.`), and a hyphen typed after exactly the mask of four digits that do not start with a zero turns the text back into those digits (`20.2.6-` → `2026-`), which is then left as typed like a paste. In a hyphen format a hyphen typed right after an automatic one (`20-12-`) is the ISO hyphen only when `typedSeparator` is `false`, that is when no separator before it was typed by hand; with `true`, the default, it is the format's own and is absorbed, as a hand-typed `20`, `-`, `12`, `-` needs. A field passes the history through `maskDateKey`, which keeps it. `YYYY-MM-DD` is ISO already and is masked as it always was."
           },
           {
             "name": "parseDateInput",
@@ -4329,6 +4336,7 @@
           "DatePlaceholderLabels",
           "DateTimeParse",
           "DateTimePlaceholderLabels",
+          "DateTypingState",
           "RangeParse",
           "RangePresetKey",
           "Weekday",
