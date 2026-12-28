@@ -219,6 +219,29 @@ export function TooltipView() {
                         </ul>
                     </DemoBlock>
                     <DemoBlock
+                        title="Opened by a press"
+                        note="`openOnPress` lets a press or a tap on the trigger open the tooltip and the
+                      next press close it, so a touch screen reaches it too. Hover and keyboard
+                      focus still open it, and a polite live region says what a press opened."
+                    >
+                        <div className="flex items-center gap-2 text-sm" data-demo="open-on-press">
+                            <span>Bench time</span>
+                            <Tooltip
+                                openOnPress
+                                trigger={
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        aria-label="About bench time"
+                                    >
+                                        i
+                                    </Button>
+                                }
+                                content="Booked in quarter hours"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
                         title="Explaining an unavailable action"
                         note="A `disabled` button takes no focus and no pointer, so its tooltip could never
                       open. This one stays focusable with `aria-disabled`, refuses the press in its

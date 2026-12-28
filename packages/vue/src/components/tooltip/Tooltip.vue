@@ -2,6 +2,7 @@
 import {
     cloneVNode,
     Comment,
+    computed,
     Fragment,
     getCurrentInstance,
     h,
@@ -23,6 +24,7 @@ import {
     TooltipRoot,
     TooltipTrigger,
 } from 'reka-ui';
+import { attachPoliteRegion, sayPolitely } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import { usePortalBinding } from '../../lib/portalTarget';
 import EngineChild from '../../lib/EngineChild.vue';
@@ -92,6 +94,24 @@ import type { TooltipProps } from './props';
  * handler, and draws the recipe's fade (`opacity-50`) itself. Never wrap a disabled control in a
  * focusable element to carry a tooltip.
  *
+ * OPENED BY A PRESS: `open-on-press` lets a primary press on the trigger (a click, a tap, or Enter
+ * or Space on a button) open the tooltip, and the next press close it; Escape, a press elsewhere,
+ * a scroll that moves the trigger and focus leaving close it as before, and hover and keyboard
+ * focus still open it. It is for a trigger a touch screen has to reach, such as a hint's info
+ * button, which a tooltip otherwise never opens for, because a tap is a press. Both engines close
+ * a tooltip when its trigger is pressed; in this mode the shell keeps that close from happening
+ * and decides itself, from whether the tooltip was open when the press began. A tooltip a press
+ * opened is also said: its text is written into the document's one polite live region (core's
+ * `sayPolitely`, a visually hidden element at the end of `body`, `data-brix-live="polite"`) and
+ * taken out when it closes, because a description that appears after a press is not announced by
+ * itself. The region is outside the trigger and whatever holds it, so the text never joins
+ * another element's name (a column head's, and so every cell's), and it holds the content's text
+ * only, so ids inside the content are never repeated. A tooltip opened by hover or focus says
+ * nothing there, so the description is read once. A tooltip a press opened stays open when a
+ * pointer leaves the trigger or the tooltip: only a second press, Escape, a press elsewhere, a
+ * scroll that moves the trigger, focus leaving or another tooltip opening closes it. Without the prop the shell draws and
+ * wires none of this, and the region is not made.
+ *
  * WHO OWNS THE OPEN STATE. `v-model:open` follows the user and lets the caller say otherwise.
  * `open` given with no `update:open` listener holds the tooltip as the caller says: hover,
  * focus, Escape and another tooltip opening change nothing, as with a controlled `open` in the
@@ -134,6 +154,84 @@ const open = defineModel<boolean>('open', { default: false });
 const portal = usePortalBinding(() => props.portalTarget);
 
 const nameId = useId();
+
+/**
+ * The press mode's state. `pressing` is set while a press on the trigger is under way, from its
+ * pointer going down until just after its click, so every close the engines ask for meanwhile (an
+ * outside press their dismissal layer sees on the trigger, their own close on the trigger's press)
+ * is ignored; `wasOpen` is whether the tooltip was shown when the press began, which is what the
+ * click toggles from. `byPress` is whether a press opened the tooltip, which the live region says.
+ */
+let pressing = false;
+let wasOpen = false;
+/**
+ * Whether the last event that could close the tooltip was a pointer moving or leaving: the
+ * engines' close as a pointer leaves the trigger or the tooltip comes from those events, and a
+ * tooltip a press opened ignores it. Every other cause of a close it keeps (a press, a key, a
+ * blur, a scroll, another tooltip opening) sets it back first: on the trigger's window, in the
+ * capture phase, which runs before the engines' own listeners there and on its document.
+ */
+let leaving = false;
+const LEAVE_EVENTS = ['pointermove', 'pointerleave'] as const;
+const OTHER_EVENTS = ['pointerdown', 'keydown', 'focusout', 'scroll', 'tooltip.open'] as const;
+function markLeaving(): void {
+    leaving = true;
+}
+function markOther(): void {
+    leaving = false;
+}
+let detachRegion: (() => void) | undefined;
+let said: { clear: () => void } | undefined;
+/** The document the trigger is drawn in, which the press mode listens on and says through. */
+let pressDoc: Document | undefined;
+function pressModeOn(): void {
+    if (detachRegion) return;
+    pressDoc = triggerEl?.ownerDocument ?? document;
+    const win = pressDoc.defaultView ?? window;
+    detachRegion = attachPoliteRegion(pressDoc);
+    for (const name of LEAVE_EVENTS) pressDoc.addEventListener(name, markLeaving, true);
+    for (const name of OTHER_EVENTS) win.addEventListener(name, markOther, true);
+}
+function pressModeOff(): void {
+    said?.clear();
+    said = undefined;
+    detachRegion?.();
+    detachRegion = undefined;
+    leaving = false;
+    if (!pressDoc) return;
+    const win = pressDoc.defaultView ?? window;
+    for (const name of LEAVE_EVENTS) pressDoc.removeEventListener(name, markLeaving, true);
+    for (const name of OTHER_EVENTS) win.removeEventListener(name, markOther, true);
+    pressDoc = undefined;
+}
+let pressTimer: ReturnType<typeof setTimeout> | undefined;
+const byPress = ref(false);
+const shownNow = (): boolean => open.value && !shut();
+function endPressSoon(): void {
+    clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => {
+        pressing = false;
+    }, 0);
+}
+function onPressStart(event: PointerEvent): void {
+    if (event.button !== 0) return;
+    clearTimeout(pressTimer);
+    pressing = true;
+    wasOpen = shownNow();
+    // A press that never clicks (dragged off the trigger) ends with its pointer.
+    document.addEventListener('pointerup', endPressSoon, { once: true });
+}
+function onPress(): void {
+    const was = pressing ? wasOpen : shownNow();
+    pressing = true;
+    endPressSoon();
+    if (shut()) return;
+    const next = !was;
+    byPress.value = next;
+    if (!next) skipWindow.closed();
+    if (heldByProp()) return;
+    open.value = next;
+}
 
 /**
  * The trigger's element, set by the shell's ref on it. The ref runs on every patch of the
@@ -247,6 +345,11 @@ watch(
 );
 onBeforeUnmount(() => {
     alive = false;
+    clearTimeout(pressTimer);
+    if (typeof document !== 'undefined') {
+        document.removeEventListener('pointerup', endPressSoon);
+        pressModeOff();
+    }
     observer?.disconnect();
     observer = undefined;
     observed?.removeEventListener('pointerenter', measure);
@@ -293,6 +396,11 @@ function wired(nodes: VNode[], describedBy: (own: unknown) => string | undefined
         const labelled = own['aria-labelledby'] ?? own.ariaLabelledby;
         const described = own['aria-describedby'] ?? own.ariaDescribedby;
         for (const name of TRIGGER_STATE) delete own[name];
+        if (props.openOnPress) {
+            // Consumer first: the child's own listeners run before the press mode's.
+            own.onPointerdown = [own.onPointerdown, onPressStart].flat().filter(Boolean);
+            own.onClick = [own.onClick, onPress].flat().filter(Boolean);
+        }
         clone.props = {
             ...own,
             'aria-describedby': describedBy(described),
@@ -348,6 +456,27 @@ function say(vnode: VNode): void {
 /** What the family's one skip window says: no wait for a neighbour just after a close. */
 const wait = () => (skipWindow.skipping.value ? 0 : props.delay);
 
+/**
+ * Whether the press mode says the content: while a tooltip a press opened is shown. What is said
+ * is its text, `spoken`, written into the document's polite live region once it is read.
+ */
+const saying = computed(() => Boolean(props.openOnPress) && byPress.value && shownNow());
+onMounted(() => {
+    watch(
+        () => props.openOnPress,
+        (on) => (on ? pressModeOn() : pressModeOff()),
+        { immediate: true },
+    );
+    watch(
+        [saying, spoken],
+        ([now, text]) => {
+            said?.clear();
+            said = now && text ? sayPolitely(text, pressDoc) : undefined;
+        },
+        { flush: 'post' },
+    );
+});
+
 const instance = getCurrentInstance();
 
 /**
@@ -361,6 +490,14 @@ function heldByProp(): boolean {
 }
 
 function onOpenChange(next: boolean): void {
+    // Under a press on the trigger the press decides: its click toggles from `wasOpen`.
+    if (props.openOnPress && pressing && !next) return;
+    // A tooltip a press opened stays open as a pointer leaves it.
+    if (props.openOnPress && byPress.value && leaving && !next) return;
+    // An open the engine asks for again while shown (a hover's timer that ends after the press)
+    // leaves what opened it as it was.
+    if (props.openOnPress && next && shownNow()) return;
+    byPress.value = false;
     if (props.onlyWhenTruncated && !props.disabled) {
         // Measured again as the engine asks, so a text that became cut since the last
         // measurement opens, and one that now fits does not.
@@ -395,6 +532,7 @@ watch(
             :open="open && !shut()"
             :delay-duration="wait()"
             :disabled="props.disabled"
+            :disable-closing-trigger="props.openOnPress || undefined"
             @update:open="onOpenChange"
         >
             <Trigger><slot name="trigger" /></Trigger>

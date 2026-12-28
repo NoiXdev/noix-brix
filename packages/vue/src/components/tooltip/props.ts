@@ -22,6 +22,11 @@ export interface TooltipProps {
     /** Lets the tooltip exist only while its trigger's text is cut (its own overflow). */
     onlyWhenTruncated?: boolean;
     /**
+     * Lets a press on the trigger open the tooltip and a second press close it, and says what a
+     * press opened through a polite live region: a tooltip a touch screen can reach.
+     */
+    openOnPress?: boolean;
+    /**
      * Where the tooltip is drawn: a selector, an element, or `null` for in place, where it is
      * declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else
      * `document.body`. Give a selector under server rendering, where no element exists yet. Inside a

@@ -84,6 +84,15 @@
             "source": "brix"
           },
           {
+            "name": "openOnPress",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets a press on the trigger open the tooltip and a second press close it, and says what a press opened through a polite live region: a tooltip a touch screen can reach.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "portalTarget",
             "type": "PortalTarget",
             "required": false,
@@ -327,6 +336,15 @@
             "required": false,
             "default": "false",
             "description": "Lets the tooltip exist only while its trigger's text is cut (its own overflow).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "openOnPress",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets a press on the trigger open the tooltip and a second press close it, and says what a press opened through a polite live region: a tooltip a touch screen can reach.",
             "kind": "prop",
             "source": "brix"
           },

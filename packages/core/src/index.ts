@@ -167,6 +167,7 @@ export * from './pageSize';
 export * from './panelFocus';
 export * from './panelTabLoop';
 export * from './pinCode';
+export * from './politeRegion';
 export * from './pointerDrag';
 export * from './portalTarget';
 export * from './postalAddress';

@@ -7767,6 +7767,36 @@
         "types": ["PinFieldCharset", "PinFieldCharsetOptions"]
       },
       {
+        "id": "polite-region",
+        "title": "Polite region",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "attachPoliteRegion",
+            "kind": "function",
+            "signature": "(doc?: Document) => () => void",
+            "value": null,
+            "description": "Makes the document's polite live region exist, at the end of `body`, and returns the detach that gives the hold up again. The region is removed when its last holder detaches."
+          },
+          {
+            "name": "POLITE_REGION_ATTRIBUTE",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'data-brix-live'",
+            "description": "The attribute that marks the region, and what it is looked up by."
+          },
+          {
+            "name": "sayPolitely",
+            "kind": "function",
+            "signature": "(text: string, doc?: Document) => { clear: () => void; }",
+            "value": null,
+            "description": "Writes `text` into the document's polite live region, attaching it for as long as the sentence is held, and returns the `clear` that empties the region again, only while this sentence is still the last one written: a later one, from another part or with the same words, is left alone. Each sentence takes a turn, counted on the region."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "pointer-drag",
         "title": "Pointer drag",
         "family": null,
