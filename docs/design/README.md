@@ -59,6 +59,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `slider-number-field.html`                                           | a number field beside the slider's track for an exact value (#242): approved 2026-12-27                 | —    |
 | `issues-256-258.html`                                                | a short block's title (#256) and a long timeline row label (#258): approved 2026-12-27                  | —    |
 | `issue-264-month-cells.html`                                         | start times, an entry cap and a day's mark in the month's day cells (#264): approved 2026-12-28         | —    |
+| `issue-267-column-hint.html`                                         | a hint on a data table's column head and card field (#267): approved 2026-12-28                         | —    |
 | `issue-260-combo-chart.html`                                         | bars and lines over the same categories, an incomplete period (#260): approved 2026-12-28               | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
@@ -12922,3 +12923,22 @@ class files, and core's `availabilityGrid.ts`):
   list holds lines (no `block-press` listener) and so takes no focus of its own.
 - **Dutch "verv."** abbreviates the continuation as the other five languages do ("vervolg" would be
   the only full word, and the longest).
+
+## A hint on a column head (`issue-267-column-hint.html`, 2026-12-28)
+
+**Status: approved on 2026-12-28.** The owner took every recommendation on the page. A
+`DataTableColumn` takes `hint?: string`. Every hinted head, sortable or not, draws its own 24px
+glyph button with a 14px info glyph in `--muted-foreground` (1-1 A, 1-2 A), named "About {label}"
+by a new label key, `tableColumnHint`, and described by the hint through the `Tooltip` (2-1 A);
+the sort button is not described (2-2 A). In a sortable head the glyph stands over the sort
+button between the label and the mark, through a layer of invisible copies, so the whole cell
+still sorts, and an end-aligned head keeps that order (3-1 A, 3-2 A). The glyph takes an inset
+ring (3-3 A), the column menu is unchanged (3-4 A), and a head never cuts its label: a hinted
+column grows by 28px (3-5 A). In the card layout the hint is a muted second line inside the
+field's term (4-1 A). A press on the glyph opens the hint and a second press, Escape, a press
+elsewhere or focus leaving closes it, through a press mode in the `Tooltip` family of both
+packages with a polite live region, because both engines close a tooltip when its trigger is
+pressed (5-1 A). At the touch size the glyph button and the gap kept for it grow to 48px, so it
+covers neither the label nor the mark (5-2 A); it is 24px at every table density (5-3 A). Every
+pairing it draws is an entry already, so no contract entry arrives. The glyph's hover in a
+`flush` header is a wash over a wash and is measured by nothing, as the sort button's is.

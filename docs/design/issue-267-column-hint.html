@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — a hint on a data table's column head</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="tokens/density.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Drawn for the owner's approval before any code was written (issue #267),
+   and approved on 2026-12-28 with every recommendation: a `hint?: string` on `DataTableColumn`, drawn on the column's head in the
+   table and on the field in the card layout. Nothing here is built.
+
+   Every colour is a role. The shipped parts are restated from their class
+   strings: table/Table.vue (the container and the table), table/TableHead.vue
+   (the head), table/TableRow.vue and table/TableCell.vue, data-table/
+   SortableHead.vue (BUTTON, the indicator), data-table/cardClasses.ts (CARD,
+   CARD_HEAD, CARD_TITLE, CARD_FIELDS, CARD_FIELD, CARD_FIELD_LABEL,
+   CARD_FIELD_VALUE), data-table/pinned.ts (PINNED_CELL_WASH), icon/InfoIcon.vue
+   and tooltip/Tooltip.vue (TIP). The tables carry the shipped `data-slot`
+   values, so the linked density.css reaches them as it reaches the shipped
+   table.
+
+   Each states pane is drawn twice: once in light, and once in a pane that
+   carries the theme and the `dark` class itself, filled from the light pane by
+   the script. Parts that are NEW carry `data-new`, outlined by the review bar.
+   No font is requested: the tokens name the family, and a machine without
+   Figtree draws the stack's next face. An open tooltip is drawn in place, in
+   room the table box keeps above its head; the shipped one is portalled, so no
+   box or sticky head clips it.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code,.opt code,.say code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.sec>header p+p{margin-top:var(--s2)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes and option cards ------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr));gap:24px 28px}
+.opts.one{grid-template-columns:minmax(0,1fr)}
+.opts.four{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.opt{min-width:0;display:grid;gap:10px;align-content:start}
+.opt>h3{font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.opt>h3 .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted-foreground);font-weight:600}
+.opt>p{font-size:13px;color:var(--muted-foreground)}
+.opt>p b{color:var(--foreground)}
+.opt .cost{font-size:12.5px;color:var(--foreground)}
+.opt .cost::before{content:"What it costs: ";font-weight:700}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:4px 0 2px}
+/* what a screen reader says, a review annotation */
+.say{font-size:12px;color:var(--foreground);border-inline-start:3px solid var(--border);padding:2px 0 2px 10px;display:grid;gap:2px}
+.say i{font-style:normal;color:var(--muted-foreground)}
+/* review annotations, not part of the design */
+.hitbox{position:absolute;inset:0;margin:auto;border:1px dashed color-mix(in oklab,var(--warning) 80%,transparent);border-radius:12px;pointer-events:none}
+
+/* ---- the table, restated ----------------------------------------------------- */
+.on-card{min-width:0;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:4px 12px}
+.on-card.flush{padding:0;overflow:hidden}
+/* Table.vue: relative -my-1 w-full overflow-x-auto py-1 */
+.tc{position:relative;margin-block:-4px;width:100%;overflow-x:auto;padding-block:4px}
+.tc.open{padding-top:64px;margin-top:-60px}
+/* table: w-full caption-bottom text-[12.5px] */
+.tb{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.tb thead tr{border-bottom:1px solid var(--border)}
+.flush .tb thead tr{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+/* TableHead.vue */
+.th{height:32px;padding:0 10px;text-align:left;vertical-align:middle;font-size:10px;font-weight:700;letter-spacing:.025em;white-space:nowrap;text-transform:uppercase;color:var(--muted-foreground)}
+.th.end{text-align:right}
+.th.px0{padding:0}
+/* TableRow.vue, TableCell.vue */
+.tb tbody tr{border-bottom:1px solid var(--border)}
+.tb tbody tr:last-child{border-bottom:0}
+.tb tbody tr:hover{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+.td{padding:6px 10px;vertical-align:middle;white-space:nowrap}
+.td.end{text-align:right}
+.td.sub{color:var(--muted-foreground)}
+/* SortableHead.vue, BUTTON */
+.sb{display:flex;height:32px;width:100%;align-items:center;gap:4px;border:0;border-radius:2px;padding:0 10px;background:transparent;font:inherit;text-transform:uppercase;letter-spacing:inherit;color:inherit;cursor:pointer;outline:none;justify-content:flex-start;transition:background-color .15s,color .15s}
+.sb.end{justify-content:flex-end}
+.sb:hover,.sb.hov{background:color-mix(in srgb,var(--muted) 50%,transparent);color:var(--foreground)}
+.sb.on{color:var(--foreground)}
+.sb:focus-visible,.sb.fv{box-shadow:inset 0 0 0 2px var(--ring)}
+.ind{font-size:8px;line-height:1}
+.ind.none{opacity:.4}
+/* NEW 1-1 A, 1-2 A: the hint's glyph button. 24px, the InfoIcon at 14px, the head's ink,
+   the sort button's hover; its ring inset (3-3 A). */
+.hb{position:relative;display:inline-grid;place-items:center;width:24px;height:24px;flex:none;border:0;border-radius:2px;padding:0;background:transparent;color:var(--muted-foreground);cursor:pointer;outline:none;vertical-align:middle;transition:background-color .15s,color .15s}
+.hb svg{width:14px;height:14px}
+.hb:hover,.hb.hov,.hb.open{background:color-mix(in srgb,var(--muted) 50%,transparent);color:var(--foreground)}
+.hb:focus-visible,.hb.fv{box-shadow:inset 0 0 0 2px var(--ring)}
+.hb.out:focus-visible,.hb.out.fv{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* NEW 1-2 B: the glyph as the sort button's decoration, aria-hidden */
+.hg{display:inline-grid;place-items:center;width:14px;height:14px;flex:none}
+.hg svg{width:14px;height:14px}
+/* NEW 1-1 B: a dotted underline on the label, in the label's ink */
+.du{text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:3px}
+.lbt{border-radius:2px;outline:none}
+.lbt.fv{box-shadow:inset 0 0 0 2px var(--ring)}
+/* NEW 3-1 A: the head as two layers. The sort button fills the cell; over it, a row that
+   repeats the label and the mark invisibly, so the glyph lands between them, takes the
+   pointer only on the glyph. */
+.hd{display:grid;height:100%}
+.hd>*{grid-area:1/1}
+.ov{display:flex;align-items:center;gap:4px;padding:0 10px;pointer-events:none;justify-content:flex-start}
+.ov.end{justify-content:flex-end}
+.ov .cp{visibility:hidden}
+.ov .hb{pointer-events:auto}
+.sp{display:inline-block;width:24px;flex:none}
+/* a plain head: the label and the glyph in one run */
+.ph{display:inline-flex;align-items:center;gap:4px;vertical-align:middle}
+/* 3-1 B: the glyph after the sort button, the sort button filling the rest */
+.hrow{display:flex;align-items:center;height:100%}
+.hrow>.sb{flex:1;min-width:0}
+.hrow>.hb{margin-inline-end:4px}
+.hrow.shrink>.sb{flex:none;width:auto}
+.hrow.shrink>.hb{margin-inline-end:auto}
+/* the sticky flush head: PINNED_CELL_WASH, opaque */
+.th.stuck{background:color-mix(in oklab,var(--muted) 50%,var(--card));box-shadow:inset 0 -1px 0 var(--border)}
+/* Tooltip.vue, TIP, drawn in place above its trigger */
+.tipw{position:relative;display:inline-grid}
+.tip{position:absolute;z-index:60;bottom:calc(100% + 6px);inset-inline-end:-8px;width:max-content;max-width:240px;border-radius:6px;background:var(--foreground);color:var(--background);padding:5px 9px;font-size:12px;line-height:1.35;font-weight:500;overflow-wrap:break-word;pointer-events:none;text-align:start;text-transform:none;letter-spacing:normal;white-space:normal}
+.tip::after{content:"";position:absolute;inset-inline-end:14px;bottom:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--foreground)}
+.tip.start{inset-inline-end:auto;inset-inline-start:-8px}
+.tip.start::after{inset-inline-end:auto;inset-inline-start:14px}
+.room{padding-top:64px}
+/* the touch size: the sort button, the glyph button and its gap at 48px (5-2 A) */
+.touch .th{height:48px}
+.touch .sb{min-height:48px;height:48px}
+.touch .hb{width:48px;height:48px}
+.touch .sp{width:48px}
+/* ---- the cards, restated (cardClasses.ts) ------------------------------------- */
+.cards{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.card{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;border-radius:12px;padding:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:14px}
+.card-head{display:flex;min-height:24px;align-items:center;gap:8px}
+.card-title{min-width:0;flex:1;font-weight:600;overflow-wrap:anywhere}
+.card-st{flex:none;font-size:12px;color:var(--muted-foreground)}
+.fields{margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:13px}
+.field{display:flex;min-width:0;align-items:baseline;justify-content:space-between;gap:12px}
+.field.wrap{flex-wrap:wrap}
+.flabel{max-width:45%;flex:none;margin:0;font-size:12.5px;font-weight:500;color:var(--muted-foreground)}
+.fvalue{margin:0;min-width:0;text-align:end;color:var(--foreground);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* NEW 4-1 A: the hint as a second line of the term */
+.fhint{display:block;margin-top:1px;font-size:11.5px;line-height:1.35;font-weight:400;color:var(--muted-foreground)}
+/* 4-1 B: the hint as a line across the field, under the term and the value */
+.fhint.full{flex-basis:100%;margin:0}
+.flabel .hb{margin-inline-start:2px;vertical-align:-6px}
+/* the phone frame */
+.phone{width:375px;max-width:100%;padding:16px;box-shadow:0 0 0 1px var(--border);border-radius:24px;background:var(--background)}
+.phone .cap{display:block;margin:0 0 10px;font-size:11px;color:var(--muted-foreground)}
+.ptitle{display:flex;align-items:baseline;gap:8px;margin-bottom:10px;font-size:13px}
+.ptitle b{font-weight:700}
+.ptitle span{font-size:12px;color:var(--muted-foreground)}
+</style>
+</head>
+<body class="mark">
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>A hint on a data table's column head</h1>
+<p class="lede"><b>APPROVED by the owner on 2026-12-28, with every recommendation</b>: 1-1 A, 1-2 A, 2-1 A, 2-2 A, 3-1 A to 3-5 A, 4-1 A, 5-1 A, 5-2 A and 5-3 A. The cards and tags below still read as the page was drawn. Issue #267. <code>DataTableColumn.label</code> is a plain string, and <code>DataTable</code> has no slot for a column head. A column whose meaning needs one more sentence cannot say it on its head, and a caller that moves a table of the plain <code>Table</code> parts to <code>DataTable</code> loses the <code>Tooltip</code> it had there. The issue asks for a <code>hint?: string</code> on <code>DataTableColumn</code>, drawn on the head in the table and as the field's hint in the card layout, in the way <code>truncate</code> names cut text today. The page lays out <b>1</b> the cue and its trigger, <b>2</b> how the hint is named and announced, <b>3</b> what it changes about the sort button, its ring, the column menu and the column's width, <b>4</b> the card layout, and <b>5</b> touch, the phone and the density steps. Each choice is numbered, the recommended option first.</p>
+<p class="lede">The example is the workshop's December 2026 statement: one row per invoiced job, with the bench, the hours booked, the parts at cost and the amount. Three columns carry a hint: <b>Hours</b> ("Bench time booked, in quarter hours"), <b>Parts</b> ("Parts fitted, at cost price") and <b>Amount</b> ("Net charges transferred this month, before VAT"). Job, Customer, Hours and Amount sort; Bench and Parts do not. Figures are in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), the theme gate's own (<code>checkTheme</code> over the shipped themes, pair path for inks, indicator path for marks), and every entry is named by its spelling and its place in <code>contract.json</code> today (124 <code>pairs</code>, 156 <code>indicators</code>).</p>
+<p class="toc"><a class="lk" href="#rec">The recommended set</a><a class="lk" href="#s1">1 The cue and the trigger</a><a class="lk" href="#s2">2 The name</a><a class="lk" href="#s3">3 The sort button and the column</a><a class="lk" href="#s4">4 The cards</a><a class="lk" href="#s5">5 Touch, phone, density</a><a class="lk" href="#decisions">Open choices</a><a class="lk" href="#contrast">Contrast</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= the recommended set ======================= -->
+<section class="sec" id="rec">
+  <header>
+    <p class="n">DataTable · the recommended set (#267)</p>
+    <h2>December's statement, today and with the recommendations</h2>
+    <p><b>Today</b> (top): the shipped table, sorted by Amount, falling. <b>Recommended</b> (below): a 14px info glyph after the label of each hinted head, its own 24px button (1-1 A, 1-2 A), named "About Amount" and described by the hint (2-1 A); in a sortable head it sits over the sort button between the label and the mark, and the rest of the cell still sorts (3-1 A, 3-2 A); its focus ring is inset, as the sort button's is beside it (3-3 A). The keyboard is on Amount's glyph, so its hint is open. On a card the hint is a muted second line under the field's label (4-1 A, <a class="lk" href="#s4">4</a>).</p>
+  </header>
+  <div class="pane" data-pane="light">
+    <p class="pl">Light</p>
+    <div class="opts one">
+      <div class="opt"><p class="st">Today: <code>columns</code> without a hint, <code>sort</code> on <code>amount</code>, descending</p><div data-t="today"></div></div>
+      <div class="opt room"><p class="st">Recommended: <code>hint</code> on Hours, Parts and Amount; the keyboard on Amount's glyph</p><div data-t="rec"></div></div>
+    </div>
+  </div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= 1 ======================= -->
+<section class="sec" id="s1">
+  <header>
+    <p class="n">DataTable · 1, the cue and the trigger</p>
+    <h2>A sortable head has a button; a plain head has nothing that takes focus</h2>
+    <p>A <code>Tooltip</code> opens on hover and on keyboard focus, so whatever carries the hint has to take focus (WCAG 2.1.1), and it has to stay open while the pointer moves onto it and close on Escape (1.4.13), which the Tooltip does. In a sortable head the sort button already takes focus and fills the cell (<code>SortableHead</code>'s docblock: "the entire head is the sort target"); a plain head (Bench, Parts) is text in a <code>th</code> and has no stop at all. A focusable glyph cannot sit <b>inside</b> the sort button, because a button cannot hold a button. <b>1-1</b> is the cue a sighted reader sees, <b>1-2</b> the element that opens the hint.</p>
+    <p><b>1-1 A with 1-2 A</b>: the glyph is its own button in every hinted head, sortable or not. <b>1-2 B</b>: in a sortable head the glyph is the sort button's decoration and the sort button opens the hint; a plain head has the glyph button. <b>1-1 B with 1-2 C</b>: a dotted underline on the label and no glyph; the sort button opens the hint, and a plain head's label becomes a tab stop, as a cut cell's text does under <code>truncate</code>.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts" data-s1></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= 2 ======================= -->
+<section class="sec" id="s2">
+  <header>
+    <p class="n">DataTable · 2, how the hint is named and announced</p>
+    <h2>The head's name is repeated on every cell; the hint should not be</h2>
+    <p>A column header's name is what a screen reader repeats each time the reader moves into the column, so it should stay the label. A <code>th</code>'s name is its content, so a button inside it adds its own name to the header. And the Tooltip family writes <code>aria-describedby</code> <b>only while the tooltip is open</b>: a reader who moves through the table with the virtual cursor never opens it and never hears a description. Below, under each option, is what a screen reader is <b>expected</b> to say on Tab to the hint's trigger and on moving into the column from Customer, read from the markup: no screen reader was run for this page.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts" data-s2></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">The words, under 2-1 A</h3>
+  <ul class="kb">
+    <li><b>The glyph's name</b> is a new key, <code>tableColumnHint</code>, "About {label}" ("About Amount"), in the six catalogues (<code>pnpm labels</code>), as the row kebab is named "More actions".</li>
+    <li><b>Its description</b> is the hint, through the Tooltip (<code>as="description"</code>), which opens at once on keyboard focus, where it is read as the button's description. A reader with the virtual cursor meets "About Amount, button" and no description, because the tooltip is shut; under 5-1 A a press opens it and a polite live region says it, which the Tooltip family does not have today.</li>
+    <li><b>The header</b> says "Amount About Amount" on moving into the column, the label and the glyph's name, and never the hint. The sort button's name stays "Amount" and the head's <code>aria-sort</code> is unchanged.</li>
+  </ul>
+</section>
+
+<!-- ======================= 3 ======================= -->
+<section class="sec" id="s3">
+  <header>
+    <p class="n">DataTable · 3, the sort button, its ring, the column menu and the column</p>
+    <h2>Where the glyph stands in a sortable head</h2>
+    <p>The sort button is <code>flex h-8 w-full</code> with the label and the mark (▲ ▼ ↕) in a run, <code>justify-end</code> in an end-aligned column such as Amount. <b>3-1 A</b> draws the head as two layers: the sort button fills the cell as today and keeps a 24px gap between the label and the mark; over it, a row that repeats the label and the mark invisibly (<code>invisible</code>, so out of the accessibility tree) places the glyph button in that gap, and only the glyph takes the pointer. No measure is needed, because the copy is the same text in the same run, and a head never cuts its label (<code>whitespace-nowrap</code>). <b>3-1 B</b> puts the glyph after the sort button at the cell's end; <b>3-1 C</b> shrinks the sort button to its content.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts" data-s3></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">The rest of the head, under the recommendations</h3>
+  <ul class="kb">
+    <li><b>Tab order.</b> A sortable hinted head is two stops, the sort button and then the glyph; a plain hinted head is one, the glyph. A head without a hint is unchanged.</li>
+    <li><b>A <code>sortChoices</code> head</b> draws its menu trigger where the sort button is, and the glyph over it in the same way. A Tooltip round a <code>MenuTrigger as-child</code> is already shipped (the row kebab's <code>kebab-tooltip</code>), but the glyph needs none of that: it is a sibling of the trigger, not inside it.</li>
+    <li><b>The ring (3-3 A).</b> The glyph's ring is the inset one the sort button beside it draws, <code>focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring</code>, on the head's ground. An outset ring and its 2px gap need 4px on every side: the glyph sits mid-cell, but a dense head is 24px, the button's own height, and the ring's foot would land on the first body row. It is a 24th kind of inset ring in CLAUDE.md's recipe.</li>
+    <li><b>The column menu (3-4 A)</b> lists the column by its label alone, as today. The menu shows or hides columns; the hint belongs to the head.</li>
+    <li><b>A narrow column (3-5 A).</b> A head never cuts its label today: the <code>th</code> is <code>whitespace-nowrap</code> and the table grows a column to its head. The glyph widens the head's least width by 28px (24 and the 4px gap), and a column's <code>width</code> is a least width in the table's layout, so the label is never cut and nothing is drawn with an ellipsis.</li>
+    <li><b>Pinned, sticky and resized columns.</b> <code>DataTable</code> pins only the actions column, which has no label and no hint. A windowed table's head sticks: on <code>--background</code> or <code>--card</code>, or under <code>flush</code> on <code>PINNED_CELL_WASH</code> (an oklab mix of 50% <code>--muted</code> over <code>--card</code>), and the glyph is drawn there in the head's ink. The open hint is portalled, so neither the box nor a sticky head clips it. There are no resizable columns; a windowed table's held widths (<code>frozenColumn</code>) are measured with the glyph in the head.</li>
+  </ul>
+</section>
+
+<!-- ======================= 4 ======================= -->
+<section class="sec" id="s4">
+  <header>
+    <p class="n">DataTable · 4, the card layout (<code>cardsBelow</code>)</p>
+    <h2>A card has room for the sentence itself</h2>
+    <p>Below <code>cardsBelow</code> a row is a card, and each named column is a field: the label at the start in <code>--muted-foreground</code> (<code>CARD_FIELD_LABEL</code>, at most 45% of the line), the value at the end. A card is what a phone draws, where a tooltip does not open on a tap, and the Tooltip's own rule is that it "is never the only way to reach a fact". <b>4-1 A</b> prints the hint as a second line of the term, under the label; <b>4-1 B</b> as a line across the whole field, under the label and the value; <b>4-1 C</b> as the table's glyph and tooltip; <b>4-1 D</b> leaves it out. Drawn at 343px, a 375px phone's card list.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts four" data-s4></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <ul class="kb">
+    <li><b>4-1 A's markup.</b> The hint is a <code>span</code> inside the field's <code>dt</code>, after the label, so the term reads "Amount Net charges transferred this month, before VAT"; it is the field's own words, read once with the field. It wraps inside the term's 45%. A title or status column's hint is not drawn: those are the card's head, not fields.</li>
+    <li><b>Density.</b> The line follows the field: the card density rules change the gaps between fields and leave the line's 11.5px and 1px offset as drawn.</li>
+  </ul>
+</section>
+
+<!-- ======================= 5 ======================= -->
+<section class="sec" id="s5">
+  <header>
+    <p class="n">DataTable · 5, touch, the phone and the density steps</p>
+    <h2>A tooltip opens on hover and on keyboard focus, never on a tap</h2>
+    <p>The Tooltip says so in its docblock: a press that takes focus with the pointer does not open it. So a table on a touch screen, a tablet in the table layout or a phone whose table sets no <code>cardsBelow</code>, cannot reach a hint that only a tooltip shows. <b>5-1 A</b> lets a press on the glyph open the hint and a second press, Escape, a press elsewhere or focus leaving close it. The Tooltip's open model alone cannot do it: both engines close a tooltip when its trigger is pressed (reka's <code>TooltipTrigger</code> on <code>pointerdown</code> and on <code>click</code>, and Radix's the same), and that close runs after a consumer's handler. So 5-1 A is a press mode in the Tooltip family of both packages, with a polite live region that says the hint when a press opens it, because a description that appears after a press is not announced by itself. <b>5-2</b> is the glyph at the touch size, <b>5-3</b> at the four table densities.</p>
+  </header>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts" data-s5></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+  <h3 class="dh">The four table densities (5-3 A)</h3>
+  <p class="ns">Each pane below carries its own <code>data-brix-table-density</code> (normal writes none), so the linked <code>density.css</code> sets the head's height: 36, 32, 28 and 24px. A sortable head's button is <code>h-8</code>, so a header that has a sortable column is 32px at the two denser steps today, and the glyph changes nothing about that. The glyph button is 24px at every step, the 24 by 24 target WCAG 2.5.8 asks for beside the sort button, and at the dense step it is the head's own height.</p>
+  <div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts four" data-s5d></div></div>
+  <div class="pane dark" data-pane="dark" data-brix-theme="kingfisher"></div>
+</section>
+
+<!-- ======================= decisions ======================= -->
+<section class="sec" id="decisions">
+  <header>
+    <p class="n">DataTable · open choices (#267)</p>
+    <h2>What the owner decides</h2>
+    <p>Each with the recommendation first, and what it costs.</p>
+  </header>
+  <h3 class="dh">1, the cue and the trigger</h3>
+  <ol class="dec">
+    <li><b>1-1, the cue.</b> <span class="prop rec">recommended</span> A, a 14px info glyph (the package's <code>InfoIcon</code>, the aside mark stage 19 gave the dialog's note) after the label, in the head's <code>--muted-foreground</code>, in every head with a hint. <i>Costs:</i> 28px more of the head's least width. The other way is <b>B</b>, a dotted underline on the label, the abbreviation's cue: no width, but at 10px bold capitals in muted ink it is a hairline that few readers take for "there is more", and a sorted head's label turns <code>--foreground</code> and takes its underline with it.</li>
+    <li><b>1-2, the trigger.</b> <span class="prop rec">recommended</span> A, the glyph is its own 24px button in every hinted head, sortable or not: one trigger, one look and one place for the hint in every column. <i>Costs:</i> a second tab stop in a sortable hinted head, and the sort target loses the glyph's 24px (3-1). The other ways are <b>B</b>, the sort button opens the hint and the glyph is its <code>aria-hidden</code> decoration, with a glyph button only in plain heads: one stop per head and the whole cell still sorts, but a hover anywhere over a sortable head opens the hint after the delay while the reader aims to sort, two triggers in one table, and a sortable head's hint cannot open on a press (5-1), because a press sorts; and <b>C</b>, the sort button and, in a plain head, the label itself as a tab stop (<code>truncate</code>'s pattern for a cut cell), with the dotted underline: no glyph, but a text that is a stop, and the same press problem.</li>
+  </ol>
+  <h3 class="dh">2, the name</h3>
+  <ol class="dec">
+    <li><b>2-1, how the glyph is named and the hint is said.</b> <span class="prop rec">recommended</span> A, the glyph is named "About {label}" (a new key, <code>tableColumnHint</code>) and described by the hint through the Tooltip, which opens at once on keyboard focus, where it is read as the description; a press opens it and says it under 5-1 A. <i>Costs:</i> one label key in six catalogues; the header says "Amount About Amount" on moving into the column; the virtual cursor hears the hint only through 5-1 A's press. The other ways are <b>B</b>, the glyph named by the hint (the Tooltip's <code>as="label"</code>, its pattern for an icon-only trigger, no new key): the hint is always in the document for the virtual cursor, but it becomes part of the header's name and is repeated on every move into the column; and <b>C</b>, the hint only as the sort button's description: the header stays "Amount", but the description exists only while the tooltip is open, so the virtual cursor never meets it, and a plain head has nothing to describe.</li>
+    <li><b>2-2, the sort button.</b> <span class="prop rec">recommended</span> A, unchanged: named by its label, not described by the hint; a keyboard reader meets the glyph at the next stop. The other way is <b>B</b>, the sort button described by the hint too, which says it twice to a reader who tabs through the head.</li>
+  </ol>
+  <h3 class="dh">3, the sort button and the column</h3>
+  <ol class="dec">
+    <li><b>3-1, where the glyph stands in a sortable head.</b> <span class="prop rec">recommended</span> A, over the sort button, in a 24px gap between the label and the mark, through a second layer that repeats the label and the mark invisibly; the sort button still fills the cell, less the glyph. <i>Costs:</i> the label written twice in the head (once <code>invisible</code>), a grid of two layers and the gap span, in both packages, with a test that a press on the glyph does not sort and that the copy is out of the accessibility tree. The other ways are <b>B</b>, the glyph after the sort button at the cell's end, the sort button filling the rest: simpler, and right beside the mark in an end-aligned column, but a wide start-aligned column parts the glyph from its label by the column's width; and <b>C</b>, the sort button shrunk to its content with the glyph after it: the glyph always beside its label, but the rest of the cell stops sorting, which breaks what <code>SortableHead</code> promises.</li>
+    <li><b>3-2, the order in an end-aligned column.</b> <span class="prop rec">recommended</span> A, the same order as a start-aligned one, label, glyph, mark, so the mark stays at the cell's edge where it is today. The other ways are <b>B</b>, the glyph before the label (glyph, label, mark), which leaves the label where it is today; and <b>C</b>, the glyph after the mark, at the edge.</li>
+    <li><b>3-3, the glyph's ring.</b> <span class="prop rec">recommended</span> A, inset (<code>focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring</code>), as the sort button beside it, on the head's ground. <i>Costs:</i> a 24th kind of <code>ring-inset</code> site, and CLAUDE.md's counts. The other way is <b>B</b>, the recipe's outset ring with its gap, which needs 4px on every side and, at the dense step's 24px head, lands its foot on the first body row.</li>
+    <li><b>3-4, the column menu.</b> <span class="prop rec">recommended</span> A, the label alone, as today. The other way is <b>B</b>, the hint as a second line of each row, which makes a menu for showing columns into a glossary.</li>
+    <li><b>3-5, a narrow column.</b> <span class="prop rec">recommended</span> A, the head is never cut, as today: the column grows by the glyph's 28px. The other way is <b>B</b>, the label cut with an ellipsis where <code>width</code> is narrower, the label and the hint in the tooltip: a head that cuts would be new to every column, and a cut label is a second thing to explain.</li>
+  </ol>
+  <h3 class="dh">4, the cards</h3>
+  <ol class="dec">
+    <li><b>4-1, the hint on a card.</b> <span class="prop rec">recommended</span> A, a second line of the field's term, under the label, 11.5px in <code>--muted-foreground</code> on <code>--card</code>, read with the field. <i>Costs:</i> one class string, the term's markup, a test in each package; a long hint wraps to two or three lines in the term's 45%. The other ways are <b>B</b>, a line across the whole field under the label and the value: reads as one line, but parts the value from the next field and is less plainly the label's; <b>C</b>, the table's glyph and tooltip: unreachable by a tap unless 5-1 A, and the card has the room for the words; and <b>D</b>, nothing, which drops the hint where a tooltip cannot help.</li>
+  </ol>
+  <h3 class="dh">5, touch, the phone and the density steps</h3>
+  <ol class="dec">
+    <li><b>5-1, a press on the glyph.</b> <span class="prop rec">recommended</span> A, a press opens the hint and keeps it open until a second press, Escape, a press elsewhere or focus leaving; the glyph is drawn in its hover look while held open. <i>Costs:</i> a press mode in the Tooltip family of both packages, because both engines close a tooltip when its trigger is pressed: the mode keeps the engine from closing on the press, opens on it, closes on a press outside, and says the hint through a polite live region, with its docblock, its tests and the Tooltip's own page; hover, keyboard focus and Escape stay the engine's. The other ways are <b>B</b>, no press: a touch screen in the table layout cannot reach a hint, recorded in <code>docs/residuals.md</code>, and only the cards carry it; and <b>C</b>, a <code>PopoverPanel</code> for the hint: it opens on a press everywhere, but a panel is a second look for one sentence, with its own focus rules.</li>
+    <li><b>5-2, the touch size.</b> <span class="prop rec">recommended</span> A, the glyph button grows to 48 by 48 under <code>data-brix-control-size='touch'</code>, and the gap 3-1 A keeps for it in the sort button grows with it, so the button never covers the label's end or the mark and a tap on the mark still sorts; the glyph stays 14px, centred in the 48px head the sort button already makes. <i>Costs:</i> two rules in <code>control-size.css</code> beside the sort head's (the button and the gap), and the label and the mark 24px further apart at the touch size. The other ways are <b>B</b>, a 48px hit area round the 24px button with the gap unchanged, which covers 8px of the label's end and of the mark, so a tap there opens the hint instead of sorting; and <b>C</b>, the 24px button as it is, under the touch size's own 48px.</li>
+    <li><b>5-3, the density steps.</b> <span class="prop rec">recommended</span> A, the glyph and its 24px button the same at every step. The other way is <b>B</b>, a 20px button and a 12px glyph at the dense step, which is under WCAG 2.5.8's 24px beside the sort button.</li>
+  </ol>
+  <p class="ns"><b>What it costs, in sum.</b> Core: <code>hint?: string</code> on <code>DataTableColumn</code> with its docblock. Both packages: the head's two layers and the glyph button in <code>SortableHead</code> (and the plain head), the card term's line, the open state for 5-1 A; in the Tooltip family of both packages, a press mode with a polite live region (5-1 A); three class strings (the glyph button, the layer, the card line) and two <code>control-size.css</code> rules; one label key in six catalogues (<code>pnpm labels</code>); tests for the stops, the names, the press, Escape, the press outside and the card; <code>pnpm api</code>; the playground's data table page; the server and hydration suites (the hint draws nothing that reads the document while rendering); CLAUDE.md's count of inset rings.</p>
+</section>
+
+<!-- ======================= contrast ======================= -->
+<section class="sec" id="contrast">
+  <header>
+    <p class="n">DataTable · contrast</p>
+    <h2>Every new ink and mark, on its own ground</h2>
+    <p>The theme gate's figures over the shipped themes, in house order; ordinals are places in <code>contract.json</code> today. The glyph takes the head's ink and the sort button's hover, and the card line the field label's ink, so <b>no recommended option needs a new entry</b>. The rows marked <i>not recommended</i> say where an option would draw.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>Where</th><th>Spelling</th><th>Entry</th><th>Figures</th></tr></thead>
+    <tbody>
+      <tr><td>1-1 A: the glyph at rest, on the page and on a card</td><td><code>--muted-foreground</code> against <code>--background</code>, against <code>--card</code></td><td>40th, 39th indicators</td><td class="fig">5.49 7.66 5.60 7.80 5.54 8.32<br>5.49 6.93 5.60 7.20 5.54 7.61</td></tr>
+      <tr><td>1-1 A: the glyph in a <code>flush</code> header, and on a flush windowed table's sticky head</td><td><code>--muted-foreground</code> on 50% <code>--muted</code> over <code>--card</code></td><td>47th pair, the head's own label there, read at the text floor (the message list's precedent); the sticky head's <code>PINNED_CELL_WASH</code> is an oklab mix the gate cannot read, which this sRGB entry stands in for, as for the cards' hover wash</td><td class="fig">5.28 6.36 5.37 6.70 5.33 7.07</td></tr>
+      <tr><td>1-1 A: the glyph at rest while the pointer is over the sort button around it</td><td><code>--muted-foreground</code> on 50% <code>--muted</code> over <code>--background</code>, over <code>--card</code></td><td>46th, 47th pairs, read at the text floor</td><td class="fig">5.28 6.85 5.37 7.03 5.33 7.52<br>5.28 6.36 5.37 6.70 5.33 7.07</td></tr>
+      <tr><td>1-1 A, 5-1 A: the glyph under the pointer or held open</td><td><code>--foreground</code> on 50% <code>--muted</code> over <code>--background</code>, over <code>--card</code></td><td>62nd, 74th pairs, the sort button's hover beside it</td><td class="fig">18.96 17.01 17.07 13.79 16.72 14.42<br>18.96 15.79 17.07 13.13 16.72 13.55</td></tr>
+      <tr><td>The same, in a <code>flush</code> header</td><td>the hover wash over the header's wash</td><td><b>none</b>: a wash over a wash, which the gate has no shape for; the shipped sort button draws it there today, unmeasured too</td><td class="fig">—</td></tr>
+      <tr><td>3-3 A: the glyph's inset ring at rest</td><td><code>--ring</code> against <code>--background</code>, against <code>--card</code></td><td>86th, 83rd indicators</td><td class="fig">9.34 13.38 9.65 7.00 4.09 8.21<br>9.34 12.11 9.65 6.46 4.09 7.51</td></tr>
+      <tr><td>3-3 A: the ring on the hover wash, and in a <code>flush</code> header at rest</td><td>50% <code>--muted</code> over <code>--background</code>, over <code>--card</code>, against <code>--ring</code></td><td>90th, 87th indicators</td><td class="fig">8.95 12.00 9.25 6.32 3.94 7.42<br>8.95 11.14 9.25 6.02 3.94 6.97</td></tr>
+      <tr><td>2-1 A: the hint</td><td><code>--background</code> on <code>--foreground</code></td><td>27th pair, the Tooltip's</td><td class="fig">19.80 18.96 17.80 15.29 17.39 15.95</td></tr>
+      <tr><td>4-1 A: the card's hint line</td><td><code>--muted-foreground</code> on <code>--card</code></td><td>26th pair, the field label's</td><td class="fig">5.51 6.91 5.60 7.20 5.54 7.61</td></tr>
+      <tr><td>4-1 A: the line on a hovered, chosen or menu-open card</td><td><code>--muted-foreground</code> on 50% <code>--muted</code> over <code>--card</code></td><td>47th pair, standing in for the card's oklab mix, as it does for the field label there</td><td class="fig">5.28 6.36 5.37 6.70 5.33 7.07</td></tr>
+      <tr><td>1-1 B (not recommended): the dotted underline</td><td><code>--muted-foreground</code>, a sorted head's <code>--foreground</code>, against the page and a card</td><td>40th, 39th, 100th, 101st indicators</td><td class="fig">5.49 at worst; 14.11 at worst</td></tr>
+      <tr><td>1-2 C (not recommended): a plain head's label as a stop, its ring</td><td><code>--ring</code> against the page and a card</td><td>86th, 83rd indicators</td><td class="fig">4.09 at worst</td></tr>
+      <tr><td>4-1 C (not recommended): the glyph on a card, its outset ring against its gap</td><td><code>--muted-foreground</code> against <code>--card</code>; <code>--ring</code> against <code>--background</code></td><td>39th, 86th indicators</td><td class="fig">5.49 at worst; 4.09 at worst</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>The lowest readings</b> the recommendations draw are the glyph's inset ring on the hover wash in noix light, 3.94 (the 90th and 87th indicators, against a 3:1 floor), and the glyph in a flush header in kingfisher light, 5.28 (the 47th pair), the head label's own figure there.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher'};
+  var q=new URLSearchParams(location.search);
+  if(q.get('theme'))state.theme=q.get('theme');
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+  // InfoIcon.vue, at 14px.
+  var INFO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
+
+  // ---- the statement ---------------------------------------------------------------------
+  var COLS=[
+    {k:'job',l:'Job',sort:true},
+    {k:'cust',l:'Customer',sort:true},
+    {k:'bench',l:'Bench'},
+    {k:'hours',l:'Hours',sort:true,end:true,hint:'Bench time booked, in quarter hours'},
+    {k:'parts',l:'Parts',end:true,hint:'Parts fitted, at cost price'},
+    {k:'amount',l:'Amount',sort:true,end:true,hint:'Net charges transferred this month, before VAT'}
+  ];
+  var ROWS=[
+    {job:'#1048 Wheel build',cust:'Jonas Weber',bench:'Bench 2',hours:'3.25',parts:'€142.10',amount:'€312.50'},
+    {job:'#1063 E-bike service',cust:'Ruth Okafor',bench:'Bench 1',hours:'2.00',parts:'€0.00',amount:'€118.00'},
+    {job:'#1053 Brake bleed',cust:'Mara Linden',bench:'Bench 1',hours:'1.50',parts:'€18.40',amount:'€96.00'},
+    {job:'#1061 Chain swap',cust:'Ayla Demir',bench:'Bench 1',hours:'0.75',parts:'€34.90',amount:'€71.20'},
+    {job:'#1066 Spoke check',cust:'Tomas Varga',bench:'Bench 2',hours:'0.50',parts:'€4.20',amount:'€32.70'}
+  ];
+
+  // One glyph button. o.fv: keyboard focus; o.hov: pointer; o.open: the tooltip drawn; o.out: outset ring.
+  function glyph(c,o){
+    o=o||{};
+    var cls='hb'+(o.fv?' fv':'')+(o.hov?' hov':'')+(o.held?' open':'')+(o.out?' out':'');
+    var b='<button type="button" class="'+cls+'" aria-label="About '+esc(c.l)+'" data-new>'+INFO+(o.touch?'<span class="hitbox" style="width:48px;height:48px;left:-12px;top:-12px;margin:0"></span>':'')+'</button>';
+    if(!o.open)return b;
+    return '<span class="tipw">'+b+'<span class="tip'+(c.end?'':' start')+'" role="tooltip">'+esc(c.hint)+'</span></span>';
+  }
+  function mark(dir){return '<span class="ind'+(dir==='none'?' none':'')+'" aria-hidden="true">'+(dir==='asc'?'▲':dir==='desc'?'▼':'↕')+'</span>'}
+
+  // One head. mode: 'today' | 'A' (3-1 A over-layer) | 'B' (3-1 B, glyph after) | 'C' (3-1 C, shrunk)
+  //   | 'deco' (1-2 B, glyph inside the sort button) | 'under' (1-1 B, dotted underline)
+  //   | 'before' (3-2 B) | 'after' (3-2 C)
+  function head(c,o){
+    o=o||{};var mode=o.mode||'A';var sorted=o.sort===c.k;var dir=sorted?'desc':'none';
+    var hasHint=c.hint&&mode!=='today';
+    var thc='th'+(c.end?' end':'')+(c.sort?' px0':'')+(o.stuck?' stuck':'');
+    var g=o.g&&o.g[c.k]||{};
+    var sbc='sb'+(c.end?' end':'')+(sorted?' on':'')+(g.sfv?' fv':'')+(g.shov?' hov':'');
+    var inner;
+    if(!c.sort){
+      if(!hasHint)inner=esc(c.l);
+      else if(mode==='under'||mode==='deco-plain-under'){
+        inner='<span class="lbt du'+(g.lfv?' fv':'')+'" tabindex="0" data-new>'+esc(c.l)+'</span>';
+        if(g.open)inner='<span class="tipw" style="display:inline-block">'+inner+'<span class="tip'+(c.end?'':' start')+'" role="tooltip">'+esc(c.hint)+'</span></span>';
+      }
+      else inner='<span class="ph">'+(mode==='before'?glyph(c,g):'')+esc(c.l)+(mode!=='before'?glyph(c,g):'')+'</span>';
+      return '<th data-slot="table-head" class="'+thc+'" scope="col">'+inner+'</th>';
+    }
+    var lab=esc(c.l);
+    if(!hasHint){
+      inner='<button type="button" class="'+sbc+'" data-slot="data-table-sort"><span>'+lab+'</span>'+mark(dir)+'</button>';
+    }else if(mode==='A'){
+      inner='<div class="hd"><button type="button" class="'+sbc+'" data-slot="data-table-sort"><span>'+lab+'</span><span class="sp" aria-hidden="true"></span>'+mark(dir)+'</button>'+
+        '<span class="ov'+(c.end?' end':'')+'" data-new><span class="cp" aria-hidden="true">'+lab+'</span>'+glyph(c,g)+'<span class="cp ind" aria-hidden="true">'+(dir==='desc'?'▼':'↕')+'</span></span></div>';
+    }else if(mode==='before'){
+      inner='<div class="hd"><button type="button" class="'+sbc+'" data-slot="data-table-sort"><span class="sp" aria-hidden="true"></span><span>'+lab+'</span>'+mark(dir)+'</button>'+
+        '<span class="ov'+(c.end?' end':'')+'" data-new>'+glyph(c,g)+'<span class="cp" aria-hidden="true">'+lab+'</span><span class="cp ind" aria-hidden="true">'+(dir==='desc'?'▼':'↕')+'</span></span></div>';
+    }else if(mode==='after'||mode==='B'){
+      inner='<div class="hrow">'+'<button type="button" class="'+sbc+'" data-slot="data-table-sort"><span>'+lab+'</span>'+mark(dir)+'</button>'+glyph(c,g)+'</div>';
+    }else if(mode==='C'){
+      inner='<div class="hrow shrink">'+'<button type="button" class="'+sbc+'" data-slot="data-table-sort"><span>'+lab+'</span>'+mark(dir)+'</button>'+glyph(c,g)+'</div>';
+    }else if(mode==='deco'){
+      inner='<button type="button" class="'+sbc+'" data-slot="data-table-sort"><span>'+lab+'</span><span class="hg" aria-hidden="true" data-new>'+INFO+'</span>'+mark(dir)+'</button>';
+      if(g.open)inner='<span class="tipw" style="display:grid">'+inner+'<span class="tip'+(c.end?'':' start')+'" role="tooltip" style="inset-inline-end:4px">'+esc(c.hint)+'</span></span>';
+    }else if(mode==='under'){
+      inner='<button type="button" class="'+sbc+'" data-slot="data-table-sort"><span class="du" data-new>'+lab+'</span>'+mark(dir)+'</button>';
+      if(g.open)inner='<span class="tipw" style="display:grid">'+inner+'<span class="tip'+(c.end?'':' start')+'" role="tooltip" style="inset-inline-end:4px">'+esc(c.hint)+'</span></span>';
+    }
+    return '<th data-slot="table-head" class="'+thc+'" scope="col" aria-sort="'+(sorted?'descending':'none')+'">'+inner+'</th>';
+  }
+
+  // A table. o.cols: keys; o.rows: count; o.card: on a card; o.flush; o.open: let the tooltip out.
+  function table(o){
+    o=o||{};
+    var cols=COLS.filter(function(c){return !o.cols||o.cols.indexOf(c.k)>=0});
+    var rows=ROWS.slice(0,o.rows==null?5:o.rows);
+    var h='<div class="tc'+(o.open?' open':'')+'"><table class="tb"><thead><tr>'+cols.map(function(c){return head(c,o)}).join('')+'</tr></thead><tbody>'+
+      rows.map(function(r){return '<tr>'+cols.map(function(c){return '<td data-slot="table-cell" class="td'+(c.end?' end':'')+(c.k==='bench'?' sub':'')+'">'+esc(r[c.k])+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>';
+    if(o.card||o.flush)h='<div class="on-card'+(o.flush?' flush':'')+'">'+h+'</div>';
+    return h;
+  }
+  function opt(id,title,rec,text,cost,body,say){
+    return '<div class="opt"><h3><span class="id">'+id+'</span>'+title+(rec?'<span class="prop rec">recommended</span>':'')+'</h3><p>'+text+'</p>'+(cost?'<p class="cost">'+cost+'</p>':'')+(say?'<div class="say">'+say+'</div>':'')+body+'</div>';
+  }
+
+  // ---- the recommended set ------------------------------------------------------------------
+  document.querySelector('[data-t=today]').innerHTML=table({mode:'today',sort:'amount',card:true});
+  document.querySelector('[data-t=rec]').innerHTML=table({mode:'A',sort:'amount',card:true,open:true,g:{amount:{fv:true,open:true}}});
+
+  // ---- 1 --------------------------------------------------------------------------------------
+  var C3=['cust','parts','amount'];
+  document.querySelector('[data-s1]').innerHTML=[
+    opt('1-1 A, 1-2 A','A glyph button in every hinted head',true,'Parts is a plain head: its label and the glyph in one run. Amount sorts: the glyph stands over the sort button (3-1 A). The pointer rests on Parts\' glyph; its hint opens after the Tooltip\'s 500ms. <b>Tab stops in this head row:</b> Customer\'s sort button, Parts\' glyph, Amount\'s sort button, Amount\'s glyph.','a second stop in a sortable hinted head; 28px more least width per hinted head.',
+      '<div class="room">'+table({mode:'A',cols:C3,rows:3,card:true,open:true,g:{parts:{hov:true,open:true}}})+'</div>'),
+    opt('1-2 B','The sort button opens the hint; the glyph is its decoration',false,'Amount\'s glyph is part of the sort button (<code>aria-hidden</code>), and the button has the keyboard, so the hint is open. Parts, a plain head, still needs a glyph button. One stop per head, and the whole cell sorts.','two triggers in one table; a hover over any part of a sortable head opens the hint while the reader aims to sort; a press sorts, so the hint cannot open on a tap (5-1).',
+      '<div class="room">'+table({mode:'deco',cols:C3,rows:3,card:true,open:true,g:{amount:{sfv:true,open:true}}})+'</div>'),
+    opt('1-1 B, 1-2 C','A dotted underline, and the label as a stop',false,'No glyph. Amount\'s sort button opens the hint; Parts\' label is a tab stop with the inset ring, as a cut cell\'s text is under <code>truncate</code>. The keyboard is on Parts.','a text that is a stop in every plain hinted head; a hairline cue at 10px bold capitals; no reach by a tap.',
+      '<div class="room">'+table({mode:'under',cols:C3,rows:3,card:true,open:true,g:{parts:{lfv:true,open:true}}})+'</div>')
+  ].join('');
+
+  // ---- 2 --------------------------------------------------------------------------------------
+  document.querySelector('[data-s2]').innerHTML=[
+    opt('2-1 A','Named "About Amount", described by the hint',true,'The keyboard is on Amount\'s glyph; its hint opens at once and is announced.','one label key, <code>tableColumnHint</code>, in six catalogues.',
+      '<div class="room">'+table({mode:'A',cols:['cust','amount'],rows:2,card:true,open:true,g:{amount:{fv:true,open:true}}})+'</div>',
+      '<span><i>Tab to the glyph:</i> "About Amount, button. Net charges transferred this month, before VAT."</span><span><i>Into the column:</i> "Amount About Amount, column 2, €312.50."</span><span><i>Virtual cursor on the glyph:</i> "About Amount, button"; a press opens the hint (5-1 A).</span>'),
+    opt('2-1 B','Named by the hint itself',false,'The Tooltip\'s <code>as="label"</code>: a hidden copy of the hint names the glyph, always in the document.','no new key; but the hint is part of the header\'s name.',
+      '<div class="room">'+table({mode:'A',cols:['cust','amount'],rows:2,card:true,open:true,g:{amount:{fv:true,open:true}}})+'</div>',
+      '<span><i>Tab to the glyph:</i> "Net charges transferred this month, before VAT, button."</span><span><i>Into the column:</i> "Amount Net charges transferred this month, before VAT, column 2, €312.50", on every move into the column.</span>'),
+    opt('2-1 C','Only the sort button\'s description',false,'No glyph button; the hint describes the sort button while its tooltip is open.','the virtual cursor never meets the hint; a plain head has nothing to describe.',
+      '<div class="room">'+table({mode:'deco',cols:['cust','amount'],rows:2,card:true,open:true,g:{amount:{sfv:true,open:true}}})+'</div>',
+      '<span><i>Tab to the sort button:</i> "Amount, button. Net charges transferred this month, before VAT."</span><span><i>Into the column:</i> "Amount, column 2, €312.50."</span><span><i>Virtual cursor:</i> "Amount, button", no hint.</span>')
+  ].join('');
+
+  // ---- 3 --------------------------------------------------------------------------------------
+  var C4=['job','cust','hours','amount'];
+  document.querySelector('[data-s3]').innerHTML=[
+    opt('3-1 A, 3-2 A','Over the sort button, between the label and the mark',true,'Customer sorts and has no hint, as today. Hours and Amount (end-aligned) read label, glyph, mark. The pointer is over Hours\' sort button: the hover wash takes the whole cell, the glyph included, and a press there sorts; a press on the glyph opens the hint. The keyboard is on Amount\'s sort button (its inset ring, no hint: 2-2 A).','the label written twice in the head; two layers.',
+      table({mode:'A',cols:C4,rows:3,card:true,sort:'amount',g:{hours:{shov:true},amount:{sfv:true}}})),
+    opt('3-1 B','After the sort button, at the cell\'s end',false,'Hours and Amount: label, mark, glyph. Drawn with a wide start-aligned Customer column given a hint, to show the gap.','in a wide start-aligned column the glyph stands far from its label.',
+      (function(){var save=COLS[1].hint;COLS[1].hint='The account the job is billed to';var t=table({mode:'B',cols:C4,rows:3,card:true,sort:'amount',g:{amount:{fv:true}}});COLS[1].hint=save;return t.replace('<table class="tb">','<table class="tb" style="min-width:640px">')})()),
+    opt('3-1 C','The sort button shrunk to its content',false,'The glyph always beside its label; the rest of the cell no longer sorts. The pointer is over the cell\'s empty end: nothing lights.','breaks the sort head\'s whole-cell target.',
+      table({mode:'C',cols:C4,rows:3,card:true,sort:'amount'})),
+    opt('3-2 B, 3-2 C','In an end-aligned column: glyph first, or glyph last',false,'Above, Amount reads glyph, label, mark (B); below, label, mark, glyph (C). A keeps the order of a start-aligned head.','B moves the glyph away from the mark\'s edge; C puts the glyph at the edge and parts it from the label.',
+      table({mode:'before',cols:['amount'],rows:2,card:true,sort:'amount'})+'<div style="height:10px"></div>'+table({mode:'after',cols:['amount'],rows:2,card:true,sort:'amount'})),
+    opt('3-3 A, flush','In a flush table, and on a windowed table\'s sticky head',true,'A <code>flush</code> table inside a card: the header row on its 50% <code>--muted</code> wash, the glyph in the head\'s ink, its inset ring on that wash (the keyboard is on Amount\'s glyph). Below, the head stuck on <code>PINNED_CELL_WASH</code> while the box is scrolled.','nothing beyond 3-3 A.',
+      table({mode:'A',cols:['cust','parts','amount'],rows:2,flush:true,sort:'amount',g:{amount:{fv:true}}})+'<div style="height:10px"></div>'+table({mode:'A',cols:['cust','parts','amount'],rows:1,flush:true,stuck:true,sort:'amount'})),
+    opt('3-3 B','The recipe\'s outset ring',false,'Parts\' glyph with an outset ring and its 2px gap, at the normal step (above) and in a dense 24px head (below), where its foot lands on the first body row.','4px of room on every side.',
+      table({mode:'A',cols:['cust','parts'],rows:2,card:true,g:{parts:{fv:true,out:true}}})+'<div style="height:10px" ></div><div data-brix-table-density="dense">'+table({mode:'A',cols:['cust','parts'],rows:2,card:true,g:{parts:{fv:true,out:true}}})+'</div>')
+  ].join('');
+
+  // ---- 4 --------------------------------------------------------------------------------------
+  function card(r,variant,o){
+    o=o||{};
+    var f=['cust','bench','hours','parts','amount'].map(function(k){
+      var c=COLS.filter(function(x){return x.k===k})[0];
+      var term=esc(c.l),hint='';
+      if(c.hint&&variant==='A')term+='<span class="fhint" data-new>'+esc(c.hint)+'</span>';
+      if(c.hint&&variant==='B')hint='<dd class="fhint full" data-new>'+esc(c.hint)+'</dd>';
+      if(c.hint&&variant==='C')term+=glyph(c,k==='amount'&&o.open?{fv:true,open:true,out:true}:{out:true});
+      return '<div class="field'+(variant==='B'?' wrap':'')+'"><dt class="flabel">'+term+'</dt><dd class="fvalue">'+esc(r[k])+'</dd>'+hint+'</div>';
+    }).join('');
+    return '<li class="card"><div class="card-head"><span class="card-title">'+esc(r.job)+'</span><span class="card-st">Paid</span></div><dl class="fields">'+f+'</dl></li>';
+  }
+  function phoneCards(variant,o){
+    return '<div class="phone'+(o&&o.open?' room':'')+'"><p class="cap">375px, the list 343px wide; <code>cards-below="md"</code></p><div class="ptitle"><b>December 2026</b><span>5 jobs</span></div><ul class="cards">'+card(ROWS[0],variant,o)+card(ROWS[2],variant)+'</ul></div>';
+  }
+  document.querySelector('[data-s4]').innerHTML=[
+    opt('4-1 A','A second line of the term',true,'The hint under each hinted label, wrapping in the term\'s 45%.','one class string and the term\'s markup.',phoneCards('A')),
+    opt('4-1 B','A line across the field',false,'The hint under the label and the value, across the card.','parts the value from the next field.',phoneCards('B')),
+    opt('4-1 C','The table\'s glyph and tooltip',false,'Amount\'s glyph has the keyboard. A tap opens it only under 5-1 A.','a stop per hinted field on every card.',phoneCards('C',{open:true})),
+    opt('4-1 D','Nothing',false,'The cards as shipped.','the hint is lost on a phone.',phoneCards('D'))
+  ].join('');
+
+  // ---- 5 --------------------------------------------------------------------------------------
+  function phoneTable(){
+    return '<div class="phone room"><p class="cap">375px, no <code>cardsBelow</code>: the table scrolls in its box. Amount\'s glyph was tapped and holds its hint.</p><div class="ptitle"><b>December 2026</b><span>5 jobs</span></div>'+
+      table({mode:'A',cols:['job','hours','amount'],rows:4,card:true,open:true,sort:'amount',g:{amount:{held:true,open:true}}})+'</div>';
+  }
+  document.querySelector('[data-s5]').innerHTML=[
+    opt('5-1 A','A press opens the hint',true,'On a phone without cards, Amount\'s glyph was tapped: the hint is held open, the glyph in its hover look, until a second tap, a tap elsewhere, Escape or focus leaving.','a press mode with a polite live region in the Tooltip family of both packages, because both engines close a tooltip when its trigger is pressed.',phoneTable()),
+    opt('5-2 A','The touch size: a 48px glyph button and gap',true,'Under <code>data-brix-control-size="touch"</code> the sort button is at least 48px high, so the head is too. The glyph button grows to 48 by 48 and the gap the sort button keeps for it grows with it, so it covers neither the label nor the mark; the glyph stays 14px.','two <code>control-size.css</code> rules; the label and the mark 24px further apart.',
+      '<div class="touch">'+table({mode:'A',cols:['cust','parts','amount'],rows:2,card:true,sort:'amount',g:{parts:{},amount:{}}})+'</div>')
+  ].join('');
+  document.querySelector('[data-s5d]').innerHTML=[['comfortable','Comfortable, 36px'],['','Normal, 32px'],['compact','Compact, 28px'],['dense','Dense, 24px']].map(function(d){
+    var inner=table({mode:'A',cols:['bench','parts','amount'],rows:2,card:true,sort:'amount',g:{parts:{fv:true}}});
+    var plain=table({mode:'A',cols:['bench','parts'],rows:1,card:true});
+    return '<div class="opt"><p class="st">'+d[1]+'</p><div'+(d[0]?' data-brix-table-density="'+d[0]+'"':'')+'>'+inner+'<p class="st" style="margin-top:8px">Without a sortable column</p>'+plain+'</div><p class="st" data-headh></p></div>';
+  }).join('');
+
+  // Each dark pane is the light pane before it, drawn again under the dark class.
+  document.querySelectorAll('[data-pane=dark]').forEach(function(d){
+    var l=d.previousElementSibling;
+    d.innerHTML=l.innerHTML;
+    var pl=d.querySelector('.pl');if(pl)pl.textContent='Dark';
+  });
+
+  // Measure the head rows of the density panes, so the page says what this browser drew.
+  function measure(){
+    document.querySelectorAll('[data-pane=light] [data-headh]').forEach(function(p){
+      var trs=p.closest('.opt').querySelectorAll('thead tr');
+      p.textContent='Measured in this browser: header rows '+Array.prototype.map.call(trs,function(t){return t.getBoundingClientRect().height.toFixed(1)+'px'}).join(' and ')+'.';
+    });
+  }
+
+  document.querySelector('[data-bar=theme]').innerHTML=THEMES.map(function(it){
+    return '<button type="button" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+  }).join('');
+  document.addEventListener('click',function(e){
+    var m=e.target.closest('[data-mark]');
+    if(m){
+      var on=m.dataset.mark==='on';
+      document.body.classList.toggle('mark',on);
+      document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String((x.dataset.mark==='on')===on))});
+      return;
+    }
+    var v=e.target.closest('[data-bar-v]');if(!v)return;
+    state.theme=v.dataset.barV;apply();
+  });
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    document.querySelectorAll('[data-pane]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme)});
+    document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(state.theme===x.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'" · every pane in light and dark';
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+    measure();
+  }
+  window.addEventListener('resize',apply);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(measure);
+  apply();
+})();
+</script>
+</body>
+</html>
