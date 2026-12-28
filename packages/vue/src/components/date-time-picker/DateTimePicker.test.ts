@@ -278,6 +278,40 @@ describe('DateTimePicker typing', () => {
     });
 });
 
+// #261: the shared typing mask steps aside at the hyphen after an ISO year.
+describe('DateTimePicker typing ISO key by key', () => {
+    async function pressAll(wrapper: VueWrapper, text: string): Promise<void> {
+        const el = input(wrapper).element;
+        for (const char of text) {
+            el.value += char;
+            el.setSelectionRange(el.value.length, el.value.length);
+            el.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: char }));
+            await flushPromises();
+        }
+    }
+
+    it.each([[{ format: 'DD.MM.YYYY' }], [{ format: 'locale', locale: 'de-DE' }]])(
+        'reads a date and a time with %j',
+        async (props) => {
+            const wrapper = mountPicker(props);
+
+            await pressAll(wrapper, '2026-12-01 14:07');
+            expect(input(wrapper).element.value).toBe('2026-12-01 14:07');
+            await input(wrapper).trigger('blur');
+
+            expect(emitted(wrapper)).toEqual([isoOf('2026-12-01T14:07')]);
+            expect(input(wrapper).element.value).toBe('01.12.2026 14:07');
+        },
+    );
+
+    it('still masks the date typed in the format order', async () => {
+        const wrapper = mountPicker({ format: 'DD.MM.YYYY' });
+
+        await pressAll(wrapper, '01122026');
+        expect(input(wrapper).element.value).toBe('01.12.2026');
+    });
+});
+
 describe('DateTimePicker calendar and time list', () => {
     it('picking a day with no time set sets 09:00 and keeps the panel open', async () => {
         const wrapper = mountPicker();

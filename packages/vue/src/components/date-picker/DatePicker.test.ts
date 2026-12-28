@@ -343,6 +343,48 @@ describe('DatePicker typing mask', () => {
         expect(input(wrapper).element.value).toBe('9.');
     });
 
+    // #261: the mask steps aside at the hyphen after an ISO year.
+    it.each([
+        [{ format: 'DD.MM.YYYY' }, '01.12.2026'],
+        [{ format: 'locale', locale: 'de-DE' }, '01.12.2026'],
+        [{ format: 'MM/DD/YYYY' }, '12/01/2026'],
+        [{ format: 'DD-MM-YYYY' }, '01-12-2026'],
+    ])('reads ISO typed key by key with %j', async (props, shown) => {
+        const wrapper = mountPicker(props);
+
+        await pressAll(wrapper, '2026');
+        await press(wrapper, '-');
+        expect(input(wrapper).element.value).toBe('2026-');
+        await pressAll(wrapper, '12-01');
+        expect(input(wrapper).element.value).toBe('2026-12-01');
+
+        await input(wrapper).trigger('blur');
+        expect(emitted(wrapper)).toEqual(['2026-12-01']);
+        expect(input(wrapper).element.value).toBe(shown);
+        expect(errorText(wrapper).exists()).toBe(false);
+    });
+
+    it('commits ISO typed key by key on Enter', async () => {
+        const wrapper = mountPicker({ format: 'DD.MM.YYYY' });
+
+        await pressAll(wrapper, '2026-12-01');
+        await input(wrapper).trigger('keydown', { key: 'Enter' });
+
+        expect(emitted(wrapper)).toEqual(['2026-12-01']);
+    });
+
+    it('still masks four digits typed in the format order', async () => {
+        const wrapper = mountPicker({ format: 'DD.MM.YYYY' });
+
+        await pressAll(wrapper, '0112');
+        expect(input(wrapper).element.value).toBe('01.12.');
+        await pressAll(wrapper, '2026');
+        expect(input(wrapper).element.value).toBe('01.12.2026');
+
+        await input(wrapper).trigger('blur');
+        expect(emitted(wrapper)).toEqual(['2026-12-01']);
+    });
+
     it('reads pasted digits the way typed ones would have been masked', async () => {
         const wrapper = mountPicker();
 

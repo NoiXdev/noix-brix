@@ -23,6 +23,7 @@ import {
     parseDateTimeInput,
     parseRangeInput,
     rangePreset,
+    type DateFormatPattern,
 } from './dateInput';
 
 /** Tuesday 03.11.2026. */
@@ -453,6 +454,59 @@ describe('typed formats', () => {
             kind: 'date',
             iso: '2026-03-05',
         });
+    });
+
+    it('lets ISO typed key by key step out of the mask at its first hyphen', () => {
+        const typed = (keys: string, f: DateFormatPattern) =>
+            [...keys].reduce((text, key) => maskDateTyping(text + key, f), '');
+        const formats = [
+            'DD.MM.YYYY',
+            'DD/MM/YYYY',
+            'DD-MM-YYYY',
+            'MM/DD/YYYY',
+            'MM.DD.YYYY',
+            'MM-DD-YYYY',
+            'YYYY/MM/DD',
+            'YYYY.MM.DD',
+            'YYYY-MM-DD',
+        ] as const;
+        for (const f of formats) {
+            for (const iso of ['2026-12-01', '1995-03-05', '2026-3-5']) {
+                const text = typed(iso, f);
+                expect(text, `${f} ${iso}`).toBe(iso);
+                expect(parseDateInput(text, TODAY, f).kind, `${f} ${iso}`).toBe('date');
+            }
+            // Every prefix after the hyphen stays as typed (YYYY-MM-DD masks its own order).
+            for (const prefix of f === 'YYYY-MM-DD'
+                ? []
+                : ['2026-', '2026-1', '2026-12', '2026-12-', '2026-12-0']) {
+                expect(typed(prefix, f), `${f} ${prefix}`).toBe(prefix);
+            }
+        }
+        // Before the hyphen the four digits are masked as the format's own.
+        expect(typed('2026', 'DD.MM.YYYY')).toBe('20.2.6');
+        expect(typed('2026', 'MM/DD/YYYY')).toBe('2/02/6');
+        expect(typed('2012', 'DD.MM.YYYY')).toBe('20.12.');
+        expect(typed('2012-', 'DD.MM.YYYY')).toBe('2012-');
+        expect(typed('2026-12-01T09:00', 'DD.MM.YYYY')).toBe('2026-12-01T09:00');
+    });
+
+    it('keeps masking the format when no ISO year comes before the hyphen', () => {
+        const typed = (keys: string, f: DateFormatPattern = 'DD.MM.YYYY') =>
+            [...keys].reduce((text, key) => maskDateTyping(text + key, f), '');
+        expect(typed('0112')).toBe('01.12.');
+        expect(typed('01122026')).toBe('01.12.2026');
+        expect(typed('9999')).toBe('9.9.99');
+        // A year that starts with a zero is no ISO year: left as typed, as before.
+        expect(typed('0112-')).toBe('01.12.-');
+        // Fewer than four digits before the hyphen stay as typed.
+        expect(typed('5-')).toBe('5.-');
+        // In a hyphen format the hyphen typed after an automatic one is still absorbed.
+        expect(typed('20-12-2026', 'DD-MM-YYYY')).toBe('20-12-2026');
+        expect(typed('5-3-2026', 'DD-MM-YYYY')).toBe('5-3-2026');
+        expect(typed('12-31-2026', 'MM-DD-YYYY')).toBe('12-31-2026');
+        expect(typed('2026-12-01', 'YYYY-MM-DD')).toBe('2026-12-01');
+        expect(typed('20261201', 'YYYY-MM-DD')).toBe('2026-12-01');
     });
 
     // Pins a known cost of leaving pasted ISO alone: text that starts with four digits and a

@@ -540,6 +540,50 @@ describe('DateRangePicker typing', () => {
     });
 });
 
+// #261: the range field carries no typing mask, so ISO typed key by key is read at both ends,
+// as a paste is. Pinned so that a mask given to it later keeps this.
+describe('DateRangePicker typing ISO key by key', () => {
+    const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+
+    function pressAll(el: HTMLInputElement, text: string): void {
+        for (const char of text) {
+            act(() => {
+                valueSetter.call(el, el.value + char);
+                el.setSelectionRange(el.value.length, el.value.length);
+                el.dispatchEvent(
+                    new InputEvent('input', { inputType: 'insertText', data: char, bubbles: true }),
+                );
+            });
+        }
+    }
+
+    it.each([
+        [{ format: 'DD.MM.YYYY' }, '01.12.2026 – 31.12.2026'],
+        [{ format: 'locale', locale: 'de-DE' }, '01.12.2026 – 31.12.2026'],
+        [{ format: 'MM/DD/YYYY' }, '12/01/2026 – 12/31/2026'],
+    ] as [Props, string][])('reads both ends with %j', (props, shown) => {
+        const { container, froms, tos } = renderPicker(props);
+
+        pressAll(input(container), '2026-12-01 - 2026-12-31');
+        expect(input(container).value).toBe('2026-12-01 - 2026-12-31');
+        fireEvent.blur(input(container));
+
+        expect(froms).toEqual(['2026-12-01']);
+        expect(tos).toEqual(['2026-12-31']);
+        expect(input(container).value).toBe(shown);
+    });
+
+    it('reads an ISO end mixed with one in the format, on Enter', () => {
+        const { container, froms, tos } = renderPicker({ format: 'DD.MM.YYYY' });
+
+        pressAll(input(container), '01.12.2026 – 2026-12-31');
+        fireEvent.keyDown(input(container), { key: 'Enter' });
+
+        expect(froms).toEqual(['2026-12-01']);
+        expect(tos).toEqual(['2026-12-31']);
+    });
+});
+
 describe('DateRangePicker clearing', () => {
     it('clears both ends from the × button', () => {
         const { container, froms, tos } = renderPicker({ from: '2026-10-01', to: '2026-10-31' });

@@ -295,6 +295,44 @@ describe('DateTimePicker typing', () => {
     });
 });
 
+// #261: the shared typing mask steps aside at the hyphen after an ISO year.
+describe('DateTimePicker typing ISO key by key', () => {
+    const valueSetter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+
+    function pressAll(el: HTMLInputElement, text: string): void {
+        for (const char of text) {
+            act(() => {
+                valueSetter.call(el, el.value + char);
+                el.setSelectionRange(el.value.length, el.value.length);
+                el.dispatchEvent(
+                    new InputEvent('input', { inputType: 'insertText', data: char, bubbles: true }),
+                );
+            });
+        }
+    }
+
+    it.each([[{ format: 'DD.MM.YYYY' }], [{ format: 'locale', locale: 'de-DE' }]] as [Props][])(
+        'reads a date and a time with %j',
+        (props) => {
+            const { container, emitted } = renderPicker(props);
+
+            pressAll(input(container), '2026-12-01 14:07');
+            expect(input(container).value).toBe('2026-12-01 14:07');
+            fireEvent.blur(input(container));
+
+            expect(emitted).toEqual([isoOf('2026-12-01T14:07')]);
+            expect(input(container).value).toBe('01.12.2026 14:07');
+        },
+    );
+
+    it('still masks the date typed in the format order', () => {
+        const { container } = renderPicker({ format: 'DD.MM.YYYY' });
+
+        pressAll(input(container), '01122026');
+        expect(input(container).value).toBe('01.12.2026');
+    });
+});
+
 describe('DateTimePicker calendar and time list', () => {
     it('picking a day with no time set sets 09:00 and keeps the panel open', async () => {
         const { container, emitted } = renderPicker();

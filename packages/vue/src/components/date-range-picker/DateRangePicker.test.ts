@@ -482,6 +482,46 @@ describe('DateRangePicker typing', () => {
     });
 });
 
+// #261: the range field carries no typing mask, so ISO typed key by key is read at both ends,
+// as a paste is. Pinned so that a mask given to it later keeps this.
+describe('DateRangePicker typing ISO key by key', () => {
+    async function pressAll(wrapper: VueWrapper, text: string): Promise<void> {
+        const el = input(wrapper).element;
+        for (const char of text) {
+            el.value += char;
+            el.setSelectionRange(el.value.length, el.value.length);
+            el.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: char }));
+            await flushPromises();
+        }
+    }
+
+    it.each([
+        [{ format: 'DD.MM.YYYY' }, '01.12.2026 – 31.12.2026'],
+        [{ format: 'locale', locale: 'de-DE' }, '01.12.2026 – 31.12.2026'],
+        [{ format: 'MM/DD/YYYY' }, '12/01/2026 – 12/31/2026'],
+    ])('reads both ends with %j', async (props, shown) => {
+        const wrapper = mountPicker(props);
+
+        await pressAll(wrapper, '2026-12-01 - 2026-12-31');
+        expect(input(wrapper).element.value).toBe('2026-12-01 - 2026-12-31');
+        await input(wrapper).trigger('blur');
+
+        expect(emitted(wrapper, 'update:from')).toEqual(['2026-12-01']);
+        expect(emitted(wrapper, 'update:to')).toEqual(['2026-12-31']);
+        expect(input(wrapper).element.value).toBe(shown);
+    });
+
+    it('reads an ISO end mixed with one in the format, on Enter', async () => {
+        const wrapper = mountPicker({ format: 'DD.MM.YYYY' });
+
+        await pressAll(wrapper, '01.12.2026 – 2026-12-31');
+        await input(wrapper).trigger('keydown', { key: 'Enter' });
+
+        expect(emitted(wrapper, 'update:from')).toEqual(['2026-12-01']);
+        expect(emitted(wrapper, 'update:to')).toEqual(['2026-12-31']);
+    });
+});
+
 describe('DateRangePicker clearing', () => {
     it('clears both ends from the × button', async () => {
         const wrapper = mountPicker({ from: '2026-10-01', to: '2026-10-31' });

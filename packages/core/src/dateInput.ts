@@ -250,7 +250,14 @@ export function parseDateInput(
  * not start with the year (`DD-MM-YYYY`): the mask never grows a first part past two digits, so
  * that text was pasted, and pasted ISO text reaches the parser intact in every format. The cost:
  * a day and a month typed together and then a hyphen (`0503-2026`) are left as typed too, and
- * `parseDateInput` refuses them.
+ * `parseDateInput` refuses them. ISO typed key by key steps out of the mask the same way: the
+ * first four digits are masked as the format's own (`2026` shows `20.2.6`, since `0112` has to
+ * become `01.12.`), and a hyphen typed after exactly the mask of four digits that do not start
+ * with a zero turns the text back into those digits (`20.2.6-` → `2026-`), which is then left as
+ * typed like a paste. In a hyphen format a hyphen typed right after an automatic one is still the
+ * format's own and is absorbed, so there a year whose last two digits close a month (`2012`,
+ * shown `20-12-`) is read as ISO only when it is pasted. `YYYY-MM-DD` is ISO already and is
+ * masked as it always was.
  */
 export function maskDateTyping(
     text: string,
@@ -258,6 +265,10 @@ export function maskDateTyping(
 ): string {
     const { order, separator } = formatParts(format);
 
+    const typedIso = unmaskTypedIso(text, format, separator);
+    if (typedIso !== null) {
+        return typedIso;
+    }
     if (order[0] !== 'Y' && /^\d{4}-/.test(text)) {
         return text;
     }
@@ -307,6 +318,32 @@ export function maskDateTyping(
     }
 
     return parts.join(separator);
+}
+
+/**
+ * The text with its masked year put back into the digits that were typed (`20.2.6-12` →
+ * `2026-12`), when a hyphen follows exactly the mask of a four-digit year; `null` otherwise.
+ */
+function unmaskTypedIso(text: string, format: DateFormatPattern, separator: string): string | null {
+    if (format === 'YYYY-MM-DD') {
+        return null;
+    }
+    for (let at = text.indexOf('-'); at !== -1; at = text.indexOf('-', at + 1)) {
+        const before = text.slice(0, at);
+        const digits = before.split(separator).join('');
+        if (!/^[1-9]\d{3}$/.test(digits) || before === digits) {
+            continue;
+        }
+        // In a hyphen format a hyphen right after an automatic one is the format's own.
+        if (separator === '-' && before.endsWith('-')) {
+            continue;
+        }
+        if (maskDateTyping(digits, format) === before) {
+            return digits + text.slice(at);
+        }
+    }
+
+    return null;
 }
 
 /**
