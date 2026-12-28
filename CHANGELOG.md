@@ -1,3 +1,21 @@
+# [1.10.0](https://github.com/NoiXdev/noix-brix/compare/v1.9.0...v1.10.0) (2026-12-28)
+
+
+### Bug Fixes
+
+* **build:** pass a consumer's check for unused names in the shipped source ([77cafae](https://github.com/NoiXdev/noix-brix/commit/77cafaeb2696fb7340e829d14dc189d5673369f8)), closes [#254](https://github.com/NoiXdev/noix-brix/issues/254)
+
+
+### Features
+
+* **availability-grid:** print a short block's title, and take an hour width ([f7d2129](https://github.com/NoiXdev/noix-brix/commit/f7d21290921d26a5f28dc19ce95c51e34cd7413b)), closes [#256](https://github.com/NoiXdev/noix-brix/issues/256)
+* **availability-grid:** read a long row name in full on a phone ([dc18175](https://github.com/NoiXdev/noix-brix/commit/dc18175f935959b4f653c566de43c8968b49ca43)), closes [#257](https://github.com/NoiXdev/noix-brix/issues/257)
+* **checkbox:** add CheckboxField, a box with its label beside it ([276ef87](https://github.com/NoiXdev/noix-brix/commit/276ef87c5061a887927a3d94aa1beedf5ee13e30)), closes [#259](https://github.com/NoiXdev/noix-brix/issues/259)
+* **timeline-rows:** show a long label whole, and above its row on a phone ([900422b](https://github.com/NoiXdev/noix-brix/commit/900422b79cd03919cd6f7385da5e27740b62686d)), closes [#258](https://github.com/NoiXdev/noix-brix/issues/258)
+* **tokens:** give the sequential scale an optional role of its own ([cc5926d](https://github.com/NoiXdev/noix-brix/commit/cc5926d4a00540c48ff2baab8b7b5665e9bc7db6)), closes [#255](https://github.com/NoiXdev/noix-brix/issues/255)
+
+
+
 # [1.9.0](https://github.com/NoiXdev/noix-brix/compare/v1.8.0...v1.9.0) (2026-12-27)
 
 
@@ -208,24 +226,6 @@
 * **timeline-rows:** add timeline rows to the React package ([6e2ce71](https://github.com/NoiXdev/noix-brix/commit/6e2ce712fcc5390090221c57dc4afa95ac9b65f5))
 * **timeline-rows:** add timeline rows to the Vue package ([cc7b9a9](https://github.com/NoiXdev/noix-brix/commit/cc7b9a9ecca781ab34492294abd0a4b232c1edaa))
 * **tree-nav:** answer a move, and draw the caller's content at a row's end ([23e3b89](https://github.com/NoiXdev/noix-brix/commit/23e3b893bbc014529bb8e8bff4431979c276083d))
-
-
-
-# [1.5.0](https://github.com/NoiXdev/noix-brix/compare/v1.4.0...v1.5.0) (2026-12-20)
-
-
-### Bug Fixes
-
-* **location-map:** declare the map stylesheet for a consumer's check ([a021571](https://github.com/NoiXdev/noix-brix/commit/a021571eefff28692c339d008f6c6d656cb353c5))
-* **save-bar:** never move the focus onto a root that draws no box ([f6438e2](https://github.com/NoiXdev/noix-brix/commit/f6438e21ddcf866955b8803848b9036e53d395b6)), closes [#156](https://github.com/NoiXdev/noix-brix/issues/156)
-* **settings:** draw a group row's label without for ([011fc66](https://github.com/NoiXdev/noix-brix/commit/011fc662b077616575daf276da7a63a32709302a))
-
-
-### Features
-
-* admit TypeScript 6, and 7 for the React package ([2f04294](https://github.com/NoiXdev/noix-brix/commit/2f04294ed226f751f438dc5f0d31511b63c75138))
-* **core:** add a French label catalogue ([bc024a8](https://github.com/NoiXdev/noix-brix/commit/bc024a85040cc2172502ef6745daaef167e2a0f9))
-* **segmented-bar:** give a part a state tone that matches the status dot ([60af896](https://github.com/NoiXdev/noix-brix/commit/60af8961dce48ca0ca69f06c0604b15cbbc8850b)), closes [#158](https://github.com/NoiXdev/noix-brix/issues/158)
 
 
 
