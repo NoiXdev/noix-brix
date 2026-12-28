@@ -5,6 +5,9 @@ import { createSSRApp, defineComponent, h, nextTick, ref, type Component, type P
 import { renderToString } from 'vue/server-renderer';
 import {
     Breadcrumbs,
+    Card,
+    CardHeader,
+    CardTitle,
     NavItem,
     NavSidebar,
     PageHeader,
@@ -227,6 +230,172 @@ describe('a link door with a component', () => {
     });
 });
 
+/**
+ * Stands in for a router link that takes a route object spread over its props (`to` and
+ * `search`): it writes what it was handed on its anchor, so a test can read it back.
+ */
+const SpreadLink = defineComponent({
+    name: 'SpreadLink',
+    inheritAttrs: true,
+    props: { to: { type: String, required: true }, search: { type: Object, default: undefined } },
+    setup(props, { slots }) {
+        return () =>
+            h(
+                'a',
+                {
+                    href: props.to,
+                    'data-spread-link': JSON.stringify({ to: props.to, search: props.search }),
+                },
+                slots.default?.(),
+            );
+    },
+});
+
+/** The owner's mapping: a string is `to`, a route object is spread as it is. */
+const spreadDoor: LinkDoor = {
+    component: SpreadLink,
+    props: (target) => (typeof target === 'string' ? { to: target } : target),
+};
+
+function spreadLinks(wrapper: VueWrapper): unknown[] {
+    const root = wrapper.element as Element;
+    const found = [...root.querySelectorAll('[data-spread-link]')];
+    if (root.matches?.('[data-spread-link]')) found.unshift(root);
+    return found.map((a) => JSON.parse(a.getAttribute('data-spread-link')!));
+}
+
+const filtered = { to: '/jobs', search: { status: ['open'] } } satisfies LinkTarget;
+
+describe('a link door with props', () => {
+    // Fails if: the door hands the whole target in one prop instead of what `props` returns.
+    it('spreads a route object over the component’s props, and maps a string', () => {
+        const object = draw(
+            NavItem,
+            { to: filtered },
+            { door: spreadDoor, slots: { default: () => 'Open jobs' } },
+        );
+        expect(spreadLinks(object)).toEqual([{ to: '/jobs', search: { status: ['open'] } }]);
+        expect(object.element.getAttribute('href')).toBe('/jobs');
+        const string = draw(
+            NavItem,
+            { to: '/parts' },
+            { door: spreadDoor, slots: { default: () => 'Parts' } },
+        );
+        expect(spreadLinks(string)).toEqual([{ to: '/parts' }]);
+        expect(string.findComponent(SpreadLink).attributes('brixrouteprops')).toBeUndefined();
+    });
+
+    // Fails if: a family draws its link past the door's `props`.
+    it('reaches the stat tile, the navigation row, a crumb and a card', () => {
+        const want = [{ to: '/jobs', search: { status: ['open'] } }];
+        const tile = draw(
+            StatTile,
+            { label: 'Open jobs', value: 23, to: filtered },
+            { door: spreadDoor },
+        );
+        expect(spreadLinks(tile)).toEqual(want);
+        const row = draw(
+            NavSidebar,
+            { items: [{ label: 'Open jobs', to: filtered }] },
+            { door: spreadDoor },
+        );
+        expect(spreadLinks(row)).toEqual(want);
+        const crumbs = draw(
+            Breadcrumbs,
+            { items: [{ label: 'Open jobs', to: filtered }, { label: 'Brake service' }] },
+            { door: spreadDoor },
+        );
+        expect(spreadLinks(crumbs)).toEqual(want);
+        const card = draw(
+            Card,
+            { to: filtered },
+            {
+                door: spreadDoor,
+                slots: {
+                    default: () => h(CardHeader, () => h(CardTitle, () => 'Open jobs')),
+                },
+            },
+        );
+        expect(spreadLinks(card)).toEqual(want);
+    });
+
+    // Fails if: what `props` returns overrides the part's class, slot, current state or listener.
+    it('lays what props returns under the part’s own class, attributes and listeners', () => {
+        const routed = vi.fn();
+        const onClick = vi.fn((event: Event) => event.preventDefault());
+        const door: LinkDoor = {
+            component: SpreadLink,
+            props: () => ({
+                to: '/jobs',
+                class: 'route-class',
+                'data-slot': 'route-slot',
+                'aria-current': 'step',
+                'data-route': 'open',
+                onClick: routed,
+            }),
+        };
+        const plain = draw(NavItem, { to: '/jobs' }, { door, slots: { default: () => 'Jobs' } });
+        const anchor = plain.element as HTMLElement;
+        expect(anchor.getAttribute('data-slot')).toBe('nav-item');
+        expect(anchor.className).toContain('cursor-pointer');
+        expect(anchor.className).not.toContain('route-class');
+        // The part gave no current, so the router's own is taken away.
+        expect(anchor.getAttribute('aria-current')).toBeNull();
+        // A key the part does not give is the door's.
+        expect(anchor.getAttribute('data-route')).toBe('open');
+        const own = draw(
+            NavItem,
+            { to: '/jobs', current: true, 'data-route': 'bench', onClick },
+            { door, slots: { default: () => 'Jobs' } },
+        );
+        const ownAnchor = own.element as HTMLElement;
+        expect(ownAnchor.getAttribute('aria-current')).toBe('page');
+        expect(ownAnchor.getAttribute('data-route')).toBe('bench');
+        press(ownAnchor);
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(routed).not.toHaveBeenCalled();
+    });
+
+    // A guard: it passed before `props` existed. Fails if: `props` is asked about a destination
+    // that is a plain anchor.
+    it('is never called for an outside address, a new tab, a download or a navigate door', () => {
+        const props = vi.fn((target: LinkTarget) => ({ to: String(target) }));
+        const door: LinkDoor = { component: SpreadLink, props };
+        const outside = draw(
+            NavItem,
+            { to: 'https://parts.example/7' },
+            { door, slots: { default: () => 'Supplier' } },
+        );
+        expect(outside.element.getAttribute('href')).toBe('https://parts.example/7');
+        draw(
+            NavItem,
+            { to: '/jobs', target: '_blank' },
+            { door, slots: { default: () => 'Jobs' } },
+        );
+        draw(NavItem, { to: '/jobs', download: '' }, { door, slots: { default: () => 'Jobs' } });
+        const navigate = vi.fn();
+        const routed = draw(
+            NavItem,
+            { to: '/jobs' },
+            { door: { navigate, props }, slots: { default: () => 'Jobs' } },
+        );
+        expect(routed.element.getAttribute('href')).toBe('/jobs');
+        expect(routed.findComponent(SpreadLink).exists()).toBe(false);
+        expect(props).not.toHaveBeenCalled();
+    });
+
+    // A guard: it passed before `props` existed. Fails if: a door without `props` no longer hands
+    // the target in its prop, alone.
+    it('leaves a door without props exactly as it was', () => {
+        const wrapper = draw(NavItem, { to: filtered }, { slots: { default: () => 'Jobs' } });
+        const link = wrapper.findComponent(BenchLink);
+        expect(link.props()).toEqual({ href: filtered });
+        expect(Object.keys(link.attributes()).sort()).toEqual(
+            ['class', 'data-bench-link', 'data-slot', 'href'].sort(),
+        );
+    });
+});
+
 describe('a link door with navigate', () => {
     function navigateDoor() {
         const navigate = vi.fn<(to: LinkTarget, event: MouseEvent) => void>();
@@ -317,6 +486,28 @@ describe('createLinkDoor during a server render', () => {
         const html = await renderToString(app);
         expect(html).toContain('href="/bench/jobs"');
         expect(html).toContain('data-bench-link');
+    });
+
+    // Fails if: an `aria-current` that `props` returns is in the server's markup, where no mount
+    // takes it away again, or takes the place of the part's own.
+    it('drops an aria-current props returns from the server’s markup', async () => {
+        const app = createSSRApp({
+            render: () => [
+                // A stat tile binds no `aria-current` of its own, so nothing would outrank it.
+                h(StatTile, { label: 'Open jobs', value: 23, to: '/jobs' }),
+                h(NavItem, { to: '/parts', current: true }, () => 'Parts'),
+            ],
+        });
+        app.use(
+            createLinkDoor({
+                component: SpreadLink,
+                props: (target) => ({ to: String(target), 'aria-current': 'step' }),
+            }),
+        );
+        const html = await renderToString(app);
+        expect(html).toContain('href="/jobs"');
+        expect(html).not.toContain('aria-current="step"');
+        expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     });
 });
 

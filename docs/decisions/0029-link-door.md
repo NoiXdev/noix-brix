@@ -79,3 +79,26 @@ above: sixteen families now draw through the door, the twelve this record names,
 frame's back control, the tree navigation, the linked card and the calendar view (`grep -rlE
 "useLinkDoor|useAnchorDoor" packages/vue/src/components` names fifteen directories, the context
 menu drawing its link rows through the row actions' menu).
+
+## Amendment (2026-12-28): the door maps a destination to the component's props
+
+`LinkDoor` is `{ component?, prop?, props?, navigate?, href? }`. `props(target)` returns the props
+`component` takes the destination as, in place of `{ [prop]: target }`; `prop` is not read when it is
+set. It exists for a router whose link takes a route object spread over its props (issue #270): handed
+the object in one prop, such a link reads it as its path. A door without `props` hands its component
+what it did before.
+
+- **The part's key wins.** What `props` returns lies under what the part hands the link, key by key,
+  as a plain spread: no class is joined and no listener is chained, and a key the part gives as
+  `undefined` is still the part's. Every part gives a class, so one that `props` returns never reaches
+  the link. An application that wants its own class or listener on every link hands the door a
+  component that wraps its router's link.
+- **`aria-current` stays the part's.** One that `props` returns is dropped before the component is
+  drawn, in both packages and in a server's markup.
+- **One place merges.** The mapped props travel to the wrapper `guardCurrent` draws, under a private
+  key, and are merged there. Families spread the drawn link before or after their own attributes, so a
+  merge in each family would have had no one order. No family changed.
+- **When it is called.** Only where `planLink` answers with the door's component: never for a plain
+  anchor (an outside address, `mailto:`, `tel:`, a `target` other than `_self`, a download), a door with
+  no `component`, a string a React family's `onNavigate` takes, or Vue's registered `RouterLink`.
+  `planLink` itself is unchanged.

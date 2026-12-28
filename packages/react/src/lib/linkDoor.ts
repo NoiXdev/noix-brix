@@ -54,6 +54,12 @@ function holdAriaCurrent(element: Element, wanted: string | null): void {
     else element.setAttribute('aria-current', wanted);
 }
 
+/**
+ * The key a door's `props` result travels under from `useLinkDoor` to `guardCurrent`'s wrapper,
+ * which lays it under everything else the part hands the link and never passes the key itself on.
+ */
+export const ROUTE_PROPS = 'brixRouteProps';
+
 const guarded = new WeakMap<object, ElementType>();
 const guardedTags = new Map<string, ElementType>();
 
@@ -67,7 +73,8 @@ const guardedTags = new Map<string, ElementType>();
  * none), and keeps doing so with a `MutationObserver` on that one attribute, because the router's
  * link renders again on a route change of its own without the part rendering. It needs the
  * component to pass the ref on to its anchor, as the door asks. Any other attribute the component
- * writes (a `data-status`, an active class) stays its own.
+ * writes (a `data-status`, an active class) stays its own. A door's `props` result arrives under
+ * `ROUTE_PROPS` and is handed on beneath the part's own props.
  */
 function guardCurrent(component: ElementType): ElementType {
     const cached =
@@ -76,8 +83,13 @@ function guardCurrent(component: ElementType): ElementType {
     function DoorLink({
         ref: forwarded,
         'aria-current': ariaCurrent,
-        ...props
+        [ROUTE_PROPS]: routed,
+        ...given
     }: Record<string, unknown> & { ref?: Ref<HTMLElement> }) {
+        // A door's `props` result goes under the part's props, key by key: a key both give (a
+        // `className`, a `data-slot`, a handler) is the part's.
+        const props =
+            routed === undefined ? given : { ...(routed as Record<string, unknown>), ...given };
         const wanted = ariaCurrentOf(ariaCurrent);
         const hold = useCallback(
             (node: HTMLElement | null) => {
@@ -154,7 +166,10 @@ export function useLinkDoor(): (
         if (plan.kind === 'component') {
             return {
                 as: guardCurrent(door!.component!),
-                props: { [door!.prop ?? 'to']: to },
+                props:
+                    door!.props === undefined
+                        ? { [door!.prop ?? 'to']: to }
+                        : { [ROUTE_PROPS]: door!.props(to!) },
                 follow: none,
             };
         }

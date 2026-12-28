@@ -6,6 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from './test/dom';
 import {
     Breadcrumbs,
+    Card,
+    CardHeader,
+    CardTitle,
     LinkDoorProvider,
     NavItem,
     NavSidebar,
@@ -145,6 +148,162 @@ describe('a link door with a component', () => {
         expect(benchLinks()).toEqual(['/bench/jobs']);
         fireEvent.click(document.querySelector('a')!);
         expect(onNavigate).not.toHaveBeenCalled();
+    });
+});
+
+/**
+ * Stands in for a router link that takes a route object spread over its props (`to` and
+ * `search`): it writes what it was handed on its anchor, so a test can read it back.
+ */
+function SpreadLink({
+    to,
+    search,
+    ...rest
+}: Omit<ComponentPropsWithRef<'a'>, 'href'> & { to: string; search?: unknown }) {
+    return <a {...rest} href={to} data-spread-link={JSON.stringify({ to, search })} />;
+}
+
+/** The owner's mapping: a string is `to`, a route object is spread as it is. */
+const spreadDoor: LinkDoor = {
+    component: SpreadLink,
+    props: (target) => (typeof target === 'string' ? { to: target } : target),
+};
+
+const spreadLinks = () =>
+    [...document.querySelectorAll('[data-spread-link]')].map((a) =>
+        JSON.parse(a.getAttribute('data-spread-link')!),
+    );
+
+const filtered = { to: '/jobs', search: { status: ['open'] } } satisfies LinkTarget;
+
+describe('a link door with props', () => {
+    // Fails if: the door hands the whole target in one prop instead of what `props` returns.
+    it('spreads a route object over the component’s props, and maps a string', () => {
+        withDoor(
+            <>
+                <NavItem to={filtered}>Open jobs</NavItem>
+                <NavItem to="/parts">Parts</NavItem>
+            </>,
+            spreadDoor,
+        );
+        expect(spreadLinks()).toEqual([
+            { to: '/jobs', search: { status: ['open'] } },
+            { to: '/parts' },
+        ]);
+        const anchors = [...document.querySelectorAll('a')];
+        expect(anchors.map((a) => a.getAttribute('href'))).toEqual(['/jobs', '/parts']);
+        expect(anchors.some((a) => a.hasAttribute('brixrouteprops'))).toBe(false);
+    });
+
+    // Fails if: a family draws its link past the door's `props`.
+    it('reaches the stat tile, the navigation row, a crumb and a card', () => {
+        withDoor(
+            <>
+                <StatTile label="Open jobs" value={23} to={filtered} />
+                <NavSidebar items={[{ label: 'Open jobs', to: filtered }]} />
+                <Breadcrumbs
+                    items={[{ label: 'Open jobs', to: filtered }, { label: 'Brake service' }]}
+                />
+                <Card to={filtered}>
+                    <CardHeader>
+                        <CardTitle>Open jobs</CardTitle>
+                    </CardHeader>
+                </Card>
+            </>,
+            spreadDoor,
+        );
+        const want = { to: '/jobs', search: { status: ['open'] } };
+        expect(spreadLinks()).toEqual([want, want, want, want]);
+    });
+
+    // Fails if: what `props` returns overrides the part's class, slot, current state or handler.
+    it('lays what props returns under the part’s own className, props and handlers', () => {
+        const routed = vi.fn();
+        const onClick = vi.fn((event: MouseEvent) => event.preventDefault());
+        const door: LinkDoor = {
+            component: SpreadLink,
+            props: () => ({
+                to: '/jobs',
+                className: 'route-class',
+                'data-slot': 'route-slot',
+                'aria-current': 'step',
+                'data-route': 'open',
+                onClick: routed,
+            }),
+        };
+        withDoor(
+            <>
+                <NavItem to="/jobs">Jobs</NavItem>
+                <NavItem to="/jobs" current data-route="bench" onClick={onClick}>
+                    Jobs
+                </NavItem>
+            </>,
+            door,
+        );
+        const [plain, own] = [...document.querySelectorAll('a')];
+        expect(plain!.getAttribute('data-slot')).toBe('nav-item');
+        expect(plain!.className).toContain('cursor-pointer');
+        expect(plain!.className).not.toContain('route-class');
+        // The part gave no current, so the router's own is taken away.
+        expect(plain!.getAttribute('aria-current')).toBeNull();
+        // A key the part does not give is the door's.
+        expect(plain!.getAttribute('data-route')).toBe('open');
+        expect(own!.getAttribute('aria-current')).toBe('page');
+        expect(own!.getAttribute('data-route')).toBe('bench');
+        fireEvent.click(own!);
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(routed).not.toHaveBeenCalled();
+    });
+
+    // A guard: it passed before `props` existed. Fails if: `props` is asked about a destination
+    // that is a plain anchor.
+    it('is never called for an outside address, a new tab, a navigate door or onNavigate', () => {
+        const props = vi.fn((target: LinkTarget) => ({ to: String(target) }));
+        const onNavigate = vi.fn();
+        withDoor(
+            <>
+                <NavItem to="https://parts.example/7">Supplier</NavItem>
+                <NavItem to="/jobs" target="_blank">
+                    Jobs
+                </NavItem>
+                <NavItem to="/jobs" download="">
+                    Jobs
+                </NavItem>
+                <NavItem to="/jobs" onNavigate={onNavigate}>
+                    Jobs
+                </NavItem>
+            </>,
+            { component: SpreadLink, props },
+        );
+        withDoor(<NavItem to="/jobs">Jobs</NavItem>, { navigate: vi.fn(), props });
+        expect(spreadLinks()).toEqual([]);
+        expect(props).not.toHaveBeenCalled();
+    });
+
+    // A guard: it passed before `props` existed. Fails if: a door without `props` no longer hands
+    // the target in its prop, alone.
+    it('leaves a door without props exactly as it was', () => {
+        const seen: Record<string, unknown>[] = [];
+        function Recorder(props: Record<string, unknown>) {
+            seen.push(props);
+            return <a data-recorded="" />;
+        }
+        withDoor(<NavItem to={filtered}>Jobs</NavItem>, { component: Recorder });
+        expect(seen.length).toBeGreaterThan(0);
+        expect(Object.keys(seen.at(-1)!).sort()).toEqual(
+            [
+                'aria-current',
+                'aria-label',
+                'children',
+                'className',
+                'data-slot',
+                'onClick',
+                'ref',
+                'title',
+                'to',
+            ].sort(),
+        );
+        expect(seen.at(-1)!.to).toBe(filtered);
     });
 });
 

@@ -784,6 +784,26 @@ describe('Dropdown: a link row', () => {
         expect(at('supplier')?.getAttribute('href')).toBe('https://parts.example/1042');
     });
 
+    // Fails if: a link row hands a door with `props` its target in one prop, or the mapped props
+    // override the row's menu role or slot.
+    it('draws an in-app row with the props a door’s props gives, still a menu row', async () => {
+        const SpreadLink = defineComponent({
+            props: { to: { type: String, required: true }, from: { type: String, default: '' } },
+            setup(props, { slots }) {
+                return () => h('a', { href: props.to, 'data-from': props.from }, slots.default?.());
+            },
+        });
+        await mountLinks(true, {
+            component: SpreadLink,
+            props: (to) => ({ to, from: 'menu', role: 'link', 'data-slot': 'route' }),
+        });
+        expect(at('open')?.getAttribute('href')).toBe('/jobs/1042');
+        expect(at('open')?.getAttribute('data-from')).toBe('menu');
+        expect(at('open')?.getAttribute('role')).toBe('menuitem');
+        expect(at('open')?.getAttribute('data-slot')).toBe('menu-item');
+        expect(at('supplier')?.hasAttribute('data-from')).toBe(false);
+    });
+
     // Fails if: a link row stops being a real anchor that is still a menu row.
     it('draws a link row as an anchor menu row', async () => {
         await mountLinks();

@@ -1107,6 +1107,35 @@ describe('Dropdown: a link row', () => {
         expect(at('supplier')?.hasAttribute('data-bench-link')).toBe(false);
     });
 
+    // Fails if: a link row hands a door with `props` its target in one prop, or the mapped props
+    // override the row's menu role or slot.
+    it('draws a link row with the props a door’s props gives, still a menu row', async () => {
+        function SpreadLink({
+            to,
+            from,
+            ...rest
+        }: { to: string; from: string } & Record<string, unknown>) {
+            return <a {...rest} href={to} data-from={from} />;
+        }
+        render(
+            <barrel.LinkDoorProvider
+                door={{
+                    component: SpreadLink,
+                    props: (to) => ({ to, from: 'menu', role: 'link', 'data-slot': 'route' }),
+                }}
+            >
+                <Dropdown items={linkItems} label="Job" />
+            </barrel.LinkDoorProvider>,
+        );
+        await settle();
+        await pointerOpen(triggerOf());
+        expect(at('open')?.getAttribute('href')).toBe('/jobs/1042');
+        expect(at('open')?.getAttribute('data-from')).toBe('menu');
+        expect(at('open')?.getAttribute('role')).toBe('menuitem');
+        expect(at('open')?.getAttribute('data-slot')).toBe('menu-item');
+        expect(at('supplier')?.hasAttribute('data-from')).toBe(false);
+    });
+
     // Fails if: a disabled row, or one whose address can run script, keeps an href.
     it('draws a disabled link and a refused address without an href', async () => {
         await mountLinks();

@@ -42,6 +42,21 @@ export interface LinkDoor {
     component?: ElementType;
     /** The prop `component` takes the destination in. `'to'` when left out. */
     prop?: LinkAddressProp;
+    /**
+     * The props `component` takes a destination as, in place of `{ [prop]: target }` (`prop` is
+     * then not read). For a router link that takes a route object spread over its props, `props:
+     * (t) => (typeof t === 'string' ? { to: t } : t)` hands `{ to: '/jobs', search: { … } }` to
+     * it as `to` and `search`. It is called only for a destination drawn with `component`, so
+     * never for a plain anchor (an outside address, a `target` other than `_self`, a download, a
+     * door with no `component`, a string a family's `onNavigate` takes). What it returns lies
+     * under what the part hands the link, key by key, with nothing concatenated or chained: of a
+     * key both give, the part's wins. The part always gives `className`, its handlers and its
+     * `data-slot`, so a `className` or a handler `props` returns never reaches the link, and the
+     * part's `aria-current` is the only one the anchor keeps (one `props` returns is dropped). To
+     * give the link a class or a handler of its own, hand the door a component that wraps the
+     * router's link and adds it.
+     */
+    props?: (target: LinkTarget) => Record<string, unknown>;
     /** Routes a plain press on a plain anchor, where there is no `component`. */
     navigate?: (to: LinkTarget, event: MouseEvent<HTMLAnchorElement>) => void;
     /** The address a plain anchor is given for a destination; a route object needs one. */

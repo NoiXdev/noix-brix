@@ -63,6 +63,13 @@ function holdAriaCurrent(element: Element, wanted: string | null): void {
 const guarded = new WeakMap<object, Component>();
 
 /**
+ * The key a door's `props` result travels under from `useLinkDoor` to `guardCurrent`'s wrapper,
+ * which lays it under everything else the part hands the link. Not a listener name (`on…`), so no
+ * part treats it as one.
+ */
+export const ROUTE_PROPS = 'brixRouteProps';
+
+/**
  * The door's link component, drawn so that the part's `aria-current` is the only one on the
  * anchor. A router whose link marks the active route itself writes `aria-current="page"` after
  * the attributes it is handed, by a match of its own (a prefix of the path, often), so the root
@@ -73,7 +80,8 @@ const guarded = new WeakMap<object, Component>();
  * renders again on a route change of its own without the part rendering. Nothing runs while
  * rendering, so a server's markup carries the router's attribute until the page is mounted. Any
  * other attribute the component writes (a `data-status`, an active class) stays its own. One
- * wrapper per component, so the same component is always drawn as the same one.
+ * wrapper per component, so the same component is always drawn as the same one. A door's `props`
+ * result arrives under `ROUTE_PROPS` and is handed on beneath the part's own attributes.
  */
 export function guardCurrent(component: Component): Component {
     let wrapped = guarded.get(component);
@@ -82,7 +90,8 @@ export function guardCurrent(component: Component): Component {
         defineComponent({
             name: 'DoorLink',
             inheritAttrs: false,
-            setup(_props, { attrs, slots }) {
+            props: { [ROUTE_PROPS]: { type: Object, default: undefined } },
+            setup(props, { attrs, slots }) {
                 let element: Element | null = null;
                 let observer: MutationObserver | null = null;
                 const wanted = () => ariaCurrentOf(attrs['aria-current']);
@@ -109,12 +118,23 @@ export function guardCurrent(component: Component): Component {
                     observer = null;
                     element = null;
                 });
-                return () =>
-                    h(
+                // A door's `props` result goes under the part's attributes, key by key: a key both
+                // give (a class, a `data-slot`, a listener) is the part's. Its `aria-current` is
+                // dropped, so the part's is the only one, in a server's markup too.
+                return () => {
+                    const routed = props[ROUTE_PROPS] as Record<string, unknown> | undefined;
+                    let given: Record<string, unknown> = attrs;
+                    if (routed !== undefined) {
+                        const rest = { ...routed };
+                        delete rest['aria-current'];
+                        given = { ...rest, ...attrs };
+                    }
+                    return h(
                         component,
-                        mergeProps(attrs, { onVnodeMounted: seat, onVnodeUpdated: seat }),
+                        mergeProps(given, { onVnodeMounted: seat, onVnodeUpdated: seat }),
                         slots,
                     );
+                };
             },
         }),
     );
@@ -171,7 +191,10 @@ export function useLinkDoor(): (
             const door = resolved!.door;
             return {
                 is: guardCurrent(door.component!),
-                bind: { [door.prop ?? 'to']: to },
+                bind:
+                    door.props === undefined
+                        ? { [door.prop ?? 'to']: to }
+                        : { [ROUTE_PROPS]: door.props(to!) },
                 on: {},
                 router: true,
             };

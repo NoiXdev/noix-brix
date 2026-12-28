@@ -413,6 +413,35 @@ goes to the document: add `@import 'leaflet/dist/leaflet.css';` to the file the 
 `LocationField`'s `map` render prop, pass `value`, `update` as `onValueChange`, and `disabled`,
 `readOnly`, `layout` and `label` on.
 
+## Hand a route object to the router's link
+
+A link door hands its component the destination in one prop, `prop` (`to` when left out). A
+router whose link takes a route object spread over its props (`to`, `search`, `params`) needs the
+object taken apart instead, and the door's `props` does that: what it returns for a destination is
+what the component receives, in place of `{ [prop]: target }`.
+
+```ts
+// Vue: app.use(createLinkDoor({ … })). React: <LinkDoorProvider door={{ … }}>.
+const door = {
+  component: Link,
+  props: (target) => (typeof target === 'string' ? { to: target } : target),
+};
+// <StatTile label="Open jobs" :value="23" :to="{ to: '/jobs', search: { status: ['open'] } }" />
+// draws <Link to="/jobs" search={{ status: ['open'] }}>.
+```
+
+`props` is called only for a destination drawn with the door's component, so never for an address
+outside the application, a link with a `target` other than `_self`, a download, a door with
+`navigate` and no component (which draws a plain anchor at `href(to)`), a string a React family's
+own `onNavigate` takes, or the `RouterLink` that a Vue application registered, where it gives no
+door. What it returns lies under what the part hands the link, key by key, with nothing joined: of
+a key both give, the part's wins, and an `aria-current` it returns is dropped, because the part's is
+the only one the anchor keeps (below). A door without `props` hands `{ [prop]: target }`, as before.
+
+Every part gives its link a class, so a class `props` returns never reaches the link, and neither
+does a listener the part has one of its own for. To give every link a class or a listener, hand the
+door a component of your own that draws the router's link and adds it there.
+
 ## The current page under a link door
 
 Which link is the current page is brix's, never the router's. `NavSidebar`'s and `NavItem`'s
