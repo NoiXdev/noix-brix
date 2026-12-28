@@ -14,6 +14,7 @@ describe('the checkbox page', () => {
         expect(text).toContain('A group and its parent');
         expect(text).toContain('Focus, disabled, and disabled and checked');
         expect(text).toContain('A box inside its label, among fields');
+        expect(text).toContain('A box with its label and a line under it');
 
         const group = container.querySelectorAll<HTMLElement>('label [role="checkbox"]')[0]!;
         expect(group.getAttribute('aria-checked')).toBe('mixed');

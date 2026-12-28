@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Checkbox, FormField, Input, Label } from '@noix-dev/brix-vue';
+import { Button, Checkbox, CheckboxField, FormField, Input, Label } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -26,6 +26,10 @@ const setAll = (value: boolean) => {
 const tell = ref(true);
 const wash = ref(false);
 const note = ref('');
+
+const notify = ref(true);
+const invoice = ref(false);
+const terms = ref(false);
 </script>
 
 <template>
@@ -138,6 +142,33 @@ const note = ref('');
                         <Button>Save</Button>
                         <Button variant="outline">Cancel</Button>
                     </div>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A box with its label and a line under it"
+                note="`CheckboxField` is the switch field's leading row with a box in it, for an option
+                      that is saved with its form. A press on the label or on the line under it ticks
+                      the box. An error is drawn under the row in `--destructive` and gives the box a
+                      full-strength destructive edge; a reason keeps the box focusable and says why
+                      it cannot change."
+            >
+                <div class="grid max-w-md gap-4">
+                    <CheckboxField
+                        v-model="notify"
+                        label="Notify the customer"
+                        description="Sends an email when the job is marked done."
+                    />
+                    <CheckboxField
+                        v-model="terms"
+                        label="The customer agreed to the repair quote"
+                        error="Confirm the quote before the bike goes on the stand."
+                    />
+                    <CheckboxField
+                        v-model="invoice"
+                        label="Send the invoice by post"
+                        description="A printed copy goes out with the next delivery."
+                        disabled-reason="The customer has no postal address on file."
+                    />
                 </div>
             </DemoBlock>
         </template>

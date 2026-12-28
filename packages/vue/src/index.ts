@@ -75,7 +75,12 @@ export {
     type CardTitleProps,
 } from './components/card';
 export { Callout, type CalloutProps } from './components/callout';
-export { Checkbox, type CheckboxProps } from './components/checkbox';
+export {
+    Checkbox,
+    CheckboxField,
+    type CheckboxProps,
+    type CheckboxFieldProps,
+} from './components/checkbox';
 export { Chip, ChipGroup, type ChipProps, type ChipGroupProps } from './components/chip';
 export { ColourPicker, type ColourPickerProps } from './components/colour-picker';
 export { Combobox, type ComboboxProps } from './components/combobox';

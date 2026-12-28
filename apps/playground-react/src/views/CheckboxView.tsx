@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Checkbox, FormField, Input, Label } from '@noix-dev/brix-react';
+import { Button, Checkbox, CheckboxField, FormField, Input, Label } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
@@ -32,6 +32,10 @@ export function CheckboxView() {
     const [tell, setTell] = useState(true);
     const [wash, setWash] = useState(false);
     const [note, setNote] = useState('');
+
+    const [notify, setNotify] = useState(true);
+    const [invoice, setInvoice] = useState(false);
+    const [terms, setTerms] = useState(false);
 
     return (
         <FamilyPage
@@ -141,37 +145,69 @@ export function CheckboxView() {
                 </>
             }
             form={
-                <DemoBlock
-                    title="A box inside its label, among fields"
-                    note="A box is more often wrapped by its label than placed beside one: the whole
+                <>
+                    <DemoBlock
+                        title="A box inside its label, among fields"
+                        note="A box is more often wrapped by its label than placed beside one: the whole
                       line is the click target, with no `for` and no `id` to keep in step. The
                       first field is a real form field."
-                >
-                    <div className="grid max-w-xl gap-3">
-                        <FormField label="Pick-up note">
-                            {({ id }) => (
-                                <Input
-                                    id={id}
-                                    value={note}
-                                    onValueChange={setNote}
-                                    placeholder="Call before noon"
-                                />
-                            )}
-                        </FormField>
-                        <Label>
-                            <Checkbox value={tell} onValueChange={setTell} />
-                            Tell the customer when it is done
-                        </Label>
-                        <Label>
-                            <Checkbox value={wash} onValueChange={setWash} />
-                            Wash the bike before it goes back
-                        </Label>
-                        <div className="flex items-center gap-2">
-                            <Button>Save</Button>
-                            <Button variant="outline">Cancel</Button>
+                    >
+                        <div className="grid max-w-xl gap-3">
+                            <FormField label="Pick-up note">
+                                {({ id }) => (
+                                    <Input
+                                        id={id}
+                                        value={note}
+                                        onValueChange={setNote}
+                                        placeholder="Call before noon"
+                                    />
+                                )}
+                            </FormField>
+                            <Label>
+                                <Checkbox value={tell} onValueChange={setTell} />
+                                Tell the customer when it is done
+                            </Label>
+                            <Label>
+                                <Checkbox value={wash} onValueChange={setWash} />
+                                Wash the bike before it goes back
+                            </Label>
+                            <div className="flex items-center gap-2">
+                                <Button>Save</Button>
+                                <Button variant="outline">Cancel</Button>
+                            </div>
                         </div>
-                    </div>
-                </DemoBlock>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A box with its label and a line under it"
+                        note="`CheckboxField` is the switch field's leading row with a box in it, for an option
+                      that is saved with its form. A press on the label or on the line under it ticks
+                      the box. An error is drawn under the row in `--destructive` and gives the box a
+                      full-strength destructive edge; a reason keeps the box focusable and says why
+                      it cannot change."
+                    >
+                        <div className="grid max-w-md gap-4">
+                            <CheckboxField
+                                value={notify}
+                                onValueChange={setNotify}
+                                label="Notify the customer"
+                                description="Sends an email when the job is marked done."
+                            />
+                            <CheckboxField
+                                value={terms}
+                                onValueChange={setTerms}
+                                label="The customer agreed to the repair quote"
+                                error="Confirm the quote before the bike goes on the stand."
+                            />
+                            <CheckboxField
+                                value={invoice}
+                                onValueChange={setInvoice}
+                                label="Send the invoice by post"
+                                description="A printed copy goes out with the next delivery."
+                                disabledReason="The customer has no postal address on file."
+                            />
+                        </div>
+                    </DemoBlock>
+                </>
             }
             usage={
                 <DemoBlock title="Usage">

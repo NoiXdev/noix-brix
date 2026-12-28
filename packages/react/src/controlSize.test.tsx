@@ -18,6 +18,7 @@ import { Slider } from './components/slider';
 import {
     Button,
     Checkbox,
+    CheckboxField,
     Chip,
     ChoiceCards,
     ColourPicker,
@@ -1123,6 +1124,30 @@ describe('the touch size reaches', () => {
             expect(declared(one(row, 'label')).has('line-height')).toBe(true);
         }
         expect(one(rows[1]!, '[role="switch"]').getAttribute('data-state')).toBe('checked');
+    });
+
+    it("a CheckboxField's row, its box and its lines", () => {
+        const host = touch(
+            <CheckboxField
+                label="Notify the customer"
+                description="Sends an email"
+                disabledReason="No email on file"
+                value
+                onValueChange={noop}
+            />,
+        );
+        const row = one(host, '[data-slot="checkbox-field"]');
+        expect(declared(row)).toEqual(
+            new Set(['min-height', 'align-content', 'column-gap', 'font-size']),
+        );
+        expect(declared(one(row, '[data-slot="checkbox"]'))).toEqual(
+            new Set(['min-width', 'min-height', 'border-radius']),
+        );
+        expect(declared(one(row, 'label'))).toEqual(new Set(['line-height']));
+        for (const slot of ['checkbox-field-description', 'checkbox-field-reason'])
+            expect(declared(one(row, `[data-slot="${slot}"]`)), slot).toEqual(
+                new Set(['font-size']),
+            );
     });
 
     it("a radio option's row and its circle", () => {

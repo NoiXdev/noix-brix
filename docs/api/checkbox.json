@@ -70,10 +70,102 @@
           }
         ],
         "exposed": []
+      },
+      {
+        "name": "CheckboxField",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A checkbox in a row with its label beside it and an optional description under the label: `SwitchField`'s leading row (`side=\"start\"`) with the family's `Checkbox` in the first column, for an option that takes effect when its form is saved rather than at once. The row draws no horizontal padding and no hover fill. The label is a `<label for>` the box, so a press on it toggles, and the box names it by `aria-labelledby` (`getByRole('checkbox', { name: label })`), so a label that changes while the row is drawn renames the box: the box library copies the text of a `<label for>` into `aria-label` once, as it mounts, and `aria-labelledby` outranks that copy. A consumer's `aria-label` or non-empty `aria-labelledby` names the box; otherwise the label does, by reference. The description is named by the box's `aria-describedby`, joined after one a consumer passes, and a press on it toggles too. Disabled, nothing toggles and the label fades. The keyboard is the box's (Space).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Whether the box is ticked. Leave it out and the row keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The visible name of the box. Leave it out only for a box named by `aria-label`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A line under the label, read as the box's description.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys the row out and ignores presses.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabledReason",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Disables the row and says why: the box stays focusable (`aria-disabled`), ignores presses, and the reason is read as part of its description.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A validation message under the row, announced as an alert and read as part of the box's description; the box draws the invalid edge and is `aria-invalid` while it shows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Requires the box to be ticked before its form submits: the browser's own check.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The id of the box; generated when left out.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: boolean",
+            "description": "Called with the new state after a press on the box, its label or its description.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
       }
     ],
-    "types": ["CheckboxProps"],
-    "example": "<script setup lang=\"ts\">\nimport { Checkbox, Label } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst testRide = ref(false);\n</script>\n\n<template>\n    <Checkbox id=\"test-ride\" v-model=\"testRide\" />\n    <Label for=\"test-ride\">Test ride after repair</Label>\n</template>\n"
+    "types": ["CheckboxProps", "CheckboxFieldProps"],
+    "example": "<script setup lang=\"ts\">\nimport { Checkbox, CheckboxField, Label } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst testRide = ref(false);\nconst notify = ref(true);\n</script>\n\n<template>\n    <Checkbox id=\"test-ride\" v-model=\"testRide\" />\n    <Label for=\"test-ride\">Test ride after repair</Label>\n    <CheckboxField\n        v-model=\"notify\"\n        label=\"Notify the customer\"\n        description=\"Sends an email when the job is done.\"\n    />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -137,9 +229,112 @@
         "events": [],
         "slots": [],
         "exposed": []
+      },
+      {
+        "name": "CheckboxField",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A checkbox in a row with its label beside it and an optional description under the label: `SwitchField`'s leading row (`side=\"start\"`) with the family's `Checkbox` in the first column, for an option that takes effect when its form is saved rather than at once. The row draws no horizontal padding and no hover fill. The label is a `<label htmlFor>` the box, so a press on it toggles, and the box names it by `aria-labelledby` as well (`getByRole('checkbox', { name: label })`), as the Vue family does. A consumer's `aria-label` or non-empty `aria-labelledby` names the box; otherwise the label does, by reference. The description is named by the box's `aria-describedby`, joined after one a consumer passes, and a press on it toggles too. Disabled, nothing toggles and the label fades. The keyboard is the box's (Space).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "onValueChange",
+            "type": "(value: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "A press: the new state, always a plain boolean (a press on a half-ticked box is `true`).",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "value",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the box is ticked. Leave it out and the row keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "The state the row starts in while it keeps its own; unticked when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The visible name of the box. Leave it out only for a box named by `aria-label`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A line under the label, read as the box's description.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabledReason",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Disables the row and says why: the box stays focusable (`aria-disabled`), ignores presses, and the reason is read as part of its description.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A validation message under the row, announced as an alert and read as part of the box's description; the box draws the invalid edge and is `aria-invalid` while it shows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Requires the box to be ticked before its form submits: the browser's own check.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "On the row.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties",
+            "required": false,
+            "default": null,
+            "description": "On the row.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
       }
     ],
-    "types": ["CheckboxProps"],
-    "example": "import { Checkbox, Label } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [testRide, setTestRide] = useState<boolean | 'indeterminate'>(false);\n\n    return (\n        <>\n            <Checkbox id=\"test-ride\" value={testRide} onValueChange={setTestRide} />\n            <Label htmlFor=\"test-ride\">Test ride after repair</Label>\n        </>\n    );\n}\n"
+    "types": ["CheckboxProps", "CheckboxFieldProps"],
+    "example": "import { Checkbox, CheckboxField, Label } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [testRide, setTestRide] = useState<boolean | 'indeterminate'>(false);\n    const [notify, setNotify] = useState(true);\n\n    return (\n        <>\n            <Checkbox id=\"test-ride\" value={testRide} onValueChange={setTestRide} />\n            <Label htmlFor=\"test-ride\">Test ride after repair</Label>\n            <CheckboxField\n                value={notify}\n                onValueChange={setNotify}\n                label=\"Notify the customer\"\n                description=\"Sends an email when the job is done.\"\n            />\n        </>\n    );\n}\n"
   }
 }

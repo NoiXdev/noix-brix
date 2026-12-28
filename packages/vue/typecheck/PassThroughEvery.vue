@@ -36,6 +36,7 @@ import {
     ChatMessage,
     ChatStream,
     Checkbox,
+    CheckboxField,
     Chip,
     ChipGroup,
     ChoiceCards,
@@ -459,6 +460,10 @@ function noop(): void {}
     <Checkbox v-bind="need(Checkbox)" title="x" />
     <Checkbox v-bind="need(Checkbox)" @click="noop" />
     <Checkbox v-bind="need(Checkbox)" @focus="noop" />
+    <CheckboxField v-bind="need(CheckboxField)" id="x" />
+    <CheckboxField v-bind="need(CheckboxField)" title="x" />
+    <CheckboxField v-bind="need(CheckboxField)" @click="noop" />
+    <CheckboxField v-bind="need(CheckboxField)" @focus="noop" />
     <Chip v-bind="need(Chip)" id="x" />
     <Chip v-bind="need(Chip)" title="x" />
     <Chip v-bind="need(Chip)" @click="noop" />

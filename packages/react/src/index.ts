@@ -132,7 +132,12 @@ export {
     type SkeletonGroupProps,
 } from './components/empty-state';
 export { Disclosure, type DisclosureProps } from './components/disclosure';
-export { Checkbox, type CheckboxProps } from './components/checkbox';
+export {
+    Checkbox,
+    CheckboxField,
+    type CheckboxProps,
+    type CheckboxFieldProps,
+} from './components/checkbox';
 export { Chip, ChipGroup, type ChipProps, type ChipGroupProps } from './components/chip';
 export { ChangeDiff, type ChangeDiffProps } from './components/change-diff';
 export type { ChangeEntry, ChangeList } from './components/change-diff';

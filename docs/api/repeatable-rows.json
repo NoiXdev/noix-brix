@@ -624,6 +624,15 @@
             "source": "brix"
           },
           {
+            "name": "onValueChange",
+            "type": "(rows: T[]) => void",
+            "required": false,
+            "default": null,
+            "description": "The rows after every change, without the empty ones unless `keepEmpty`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
             "name": "max",
             "type": "number",
             "required": false,
@@ -639,15 +648,6 @@
             "default": null,
             "description": "The fewest rows: at this many every remove button is disabled.",
             "kind": "prop",
-            "source": "brix"
-          },
-          {
-            "name": "onValueChange",
-            "type": "(rows: T[]) => void",
-            "required": false,
-            "default": null,
-            "description": "The rows after every change, without the empty ones unless `keepEmpty`.",
-            "kind": "callback",
             "source": "brix"
           },
           {

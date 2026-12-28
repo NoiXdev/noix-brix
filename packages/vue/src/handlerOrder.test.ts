@@ -21,6 +21,7 @@ import { provideLinkDoor } from './linkDoor';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, ref, type Component, type VNode } from 'vue';
 import Checkbox from './components/checkbox/Checkbox.vue';
+import CheckboxField from './components/checkbox/CheckboxField.vue';
 import Switch from './components/switch/Switch.vue';
 import SwitchField from './components/switch/SwitchField.vue';
 import PinField from './components/pin-field/PinField.vue';
@@ -1060,6 +1061,22 @@ const ROWS: Row[] = [
         part: 'the box',
         mount: () =>
             h(Checkbox, {
+                modelValue: false,
+                'onUpdate:modelValue': note('model'),
+                ...on('click'),
+            }),
+        target: (root) => $(root, '[role="checkbox"]'),
+        event: 'click',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'checkbox',
+        part: "the field's box",
+        mount: () =>
+            h(CheckboxField, {
+                label: 'Notify the customer',
                 modelValue: false,
                 'onUpdate:modelValue': note('model'),
                 ...on('click'),
@@ -3642,6 +3659,7 @@ describe('the families', () => {
     it('the list of parts that run the consumer first is exactly this', () => {
         expect(ROWS.map((row) => `${row.family}: ${row.part}, ${row.event}`)).toEqual([
             'checkbox: the box, click',
+            "checkbox: the field's box, click",
             'duration-field: the input, blur',
             'cron-field: the input, input',
             'money-field: the input, blur',

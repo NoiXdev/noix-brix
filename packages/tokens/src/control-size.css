@@ -603,6 +603,21 @@
     margin-top: 0;
 }
 
+/* ---- Checkbox in a CheckboxField: the 28px box in a 48px row ---------------- */
+[data-brix-control-size='touch'] [data-slot='checkbox-field'] {
+    min-height: 3rem;
+    align-content: center;
+    column-gap: 0.875rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='checkbox-field'] > label {
+    line-height: 1.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='checkbox-field-description'],
+[data-brix-control-size='touch'] [data-slot='checkbox-field-reason'] {
+    font-size: 0.9375rem;
+}
+
 /* ---- Radio options: a 28px circle in a 48px row ----------------------------- */
 [data-brix-control-size='touch'] [data-slot='radio-option'] {
     min-height: 3rem;

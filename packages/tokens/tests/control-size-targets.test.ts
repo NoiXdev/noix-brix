@@ -132,6 +132,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='split-button'] > [data-slot='split-button-trigger']": { width: true },
     // The switch and the radio circle are smaller than a target; their row is the target.
     "[data-slot='switch-field']": {},
+    // The checkbox is 28px; its row is the target, as the radio option's is.
+    "[data-slot='checkbox-field']": {},
     // A press anywhere on the slider's row moves the nearest thumb there.
     "[data-slot='slider-control']": {},
     // An editable slider's number field: a field box, 48px high and wider than that.
@@ -525,6 +527,9 @@ const NOT_A_TARGET = new Set([
     "[data-slot='recipient-field'] [data-slot='recipient-field-suggestion'] > :is([data-slot='record-avatar'], [data-slot='recipient-field-row-group'])",
     "[data-slot='switch-field'] > label",
     "[data-slot='switch-field-description']",
+    "[data-slot='checkbox-field'] > label",
+    "[data-slot='checkbox-field-description']",
+    "[data-slot='checkbox-field-reason']",
     "[data-slot='radio-label']",
     "[data-slot='radio-description']",
     "[data-slot='radio-reason']",
@@ -738,6 +743,7 @@ describe('touch hit targets', () => {
         // The switch and the radio circle sit in rows the table above holds at 48.
         expect(px(declared.get("[data-slot='switch-field']")!.get('min-height'))).toBe(MIN);
         expect(px(declared.get("[data-slot='radio-option']")!.get('min-height'))).toBe(MIN);
+        expect(px(declared.get("[data-slot='checkbox-field']")!.get('min-height'))).toBe(MIN);
         // The approved figures for what is drawn inside them: a 56 x 32 switch, a 28px circle.
         const control = declared.get("[data-slot='switch']")!;
         expect([px(control.get('width')), px(control.get('height'))]).toEqual([56, 32]);

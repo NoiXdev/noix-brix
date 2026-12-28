@@ -37,6 +37,7 @@ describe('the root barrel', () => {
             'ChatMessage',
             'ChatStream',
             'Checkbox',
+            'CheckboxField',
             'Chip',
             'ChipGroup',
             'ChoiceCards',
