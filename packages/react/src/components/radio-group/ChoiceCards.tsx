@@ -49,9 +49,10 @@ export type ChoiceCardsProps = Omit<
     /** Sets `aria-required` on the group; an explicit `aria-required` attribute wins over it. */
     required?: boolean;
     /**
-     * When given, a hidden input of this name carries the value for a native form, while an option
-     * that is still among the options is chosen and the group is enabled; otherwise nothing is
-     * submitted, as with native radios. `required` blocks no submit.
+     * When given, a hidden input of this name carries the value for a native form while the
+     * chosen option is still among the options and neither it nor the group is disabled;
+     * otherwise nothing is submitted, as a disabled native radio submits nothing. `required`
+     * blocks no submit.
      */
     name?: string;
     /** A glyph in the card's tile, given the option. No tile is drawn without it. */
@@ -102,8 +103,11 @@ export function ChoiceCards({
         // Once given a value, the caller keeps it: a later `undefined` is nothing chosen.
         latch: true,
     });
-    // What the hidden input submits: a chosen option still among the options, in an enabled group.
-    const submitted = !disabled && options.some((o) => o.value === current) ? current : undefined;
+    // What the hidden input submits: a chosen option still among the options, enabled itself and in
+    // an enabled group, as a disabled native radio submits nothing.
+    const submitted = options.some((o) => o.value === current && !isOff(o, disabled))
+        ? current
+        : undefined;
     const uid = useId();
     const buttons = useRef<Array<HTMLButtonElement | null>>([]);
     const tabStop = tabStopValue(options, current, disabled);

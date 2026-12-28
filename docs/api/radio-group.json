@@ -208,7 +208,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "When given, a hidden input of this name carries the value for a native form, while an option that is still among the options is chosen and the group is enabled; otherwise nothing is submitted, as with native radios. `required` blocks no submit.",
+            "description": "When given, a hidden input of this name carries the value for a native form while the chosen option is still among the options and neither it nor the group is disabled; otherwise nothing is submitted, as a disabled native radio submits nothing. `required` blocks no submit.",
             "kind": "prop",
             "source": "brix"
           },
@@ -467,7 +467,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "When given, a hidden input of this name carries the value for a native form, while an option that is still among the options is chosen and the group is enabled; otherwise nothing is submitted, as with native radios. `required` blocks no submit.",
+            "description": "When given, a hidden input of this name carries the value for a native form while the chosen option is still among the options and neither it nor the group is disabled; otherwise nothing is submitted, as a disabled native radio submits nothing. `required` blocks no submit.",
             "kind": "prop",
             "source": "brix"
           },
