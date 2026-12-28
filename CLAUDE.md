@@ -1500,6 +1500,23 @@ a total's value and the legend's words `--foreground` on it, the grid the record
 against the card, the dashed link `--muted-foreground` against it, the readout the panel's inks on
 `--popover`, and the ring `--ring` against the card (4.09 at worst, noix light).
 
+**No new entry arrived with the column head's hint** (#267, `hint` on a `DataTableColumn`). Its
+glyph at rest is `--muted-foreground` against the page and a card, the fortieth and thirty-ninth of
+`indicators` (5.49 at worst, kingfisher light), and on the sort button's 50% `--muted` hover wash,
+and at rest in a `flush` header, the forty-sixth and forty-seventh of `pairs`, read at the text
+floor (5.28 at worst, kingfisher light); under the pointer or while its hint is open it is
+`--foreground` on that wash, the sixty-second and seventy-fourth (13.13 at worst, graphite dark).
+Its inset ring is `--ring` against the page and a card, the eighty-sixth and eighty-third of
+`indicators` (4.09 at worst, noix light), and on the hover wash, the ninetieth and eighty-seventh
+(3.94 at worst, noix light). The hint is the tooltip's `--background` on `--foreground`, the
+twenty-seventh of `pairs`, and on a card its second line is `--muted-foreground` on the card, the
+twenty-sixth (5.51 at worst, kingfisher light), and on a hovered, chosen or menu-open card the
+forty-seventh, standing in for the card's oklab mix. Not measured, each a wash over a wash: the
+glyph's hover in a `flush` header, as the sort button's hover there is, and the glyph held open
+while the pointer rests on the rest of the sort button, its 50% `--muted` wash over the button's
+own, where the ring reads about 3.8 at worst by interpolation (noix light). None of those entries
+names the sort head or the hint as a site.
+
 #### Five pairings this system drew that nothing measured
 
 The rung half of the rule was broken in exactly one place. Its **purpose** — never draw text
@@ -2509,9 +2526,9 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twenty-three kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-seven declarations**, out of
-the **one hundred and fifty** lines that grep prints. Four more are declarations but not of a
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twenty-four kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-eight declarations**, out of
+the **one hundred and fifty-two** lines that grep prints. Four more are declarations but not of a
 focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
 `BOARD_COLUMN_OVER`), an edge, the calendar view's tentative dot
 (`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
@@ -2519,8 +2536,8 @@ hollow, a muted conversation's outlined count (`chat/chatClasses.ts`,
 `CONVERSATION_LIST_COUNT_MUTED`), the message list's thread count's 1px `--border` ring, and the
 workflow canvas's "+" on a connector (`workflow-builder/workflowBuilderClasses.ts`,
 `WORKFLOW_PLUS`), a 1px `--muted-foreground` edge round a 20px circle; none of them is this
-exception. The other seventy-nine are not declarations:
-seventy-seven assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+exception. The other eighty are not declarations:
+seventy-eight assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in its field suite's, `TimePicker.field.test.ts`, inline snapshot lines of
@@ -2539,7 +2556,7 @@ and five in `DateTimePicker.base.test.ts`, two snapshot lines in the link door's
 one on the collapsible tree heading's ring in `TreeNavSection.test.ts`, two in
 `messageListCascade.test.ts`, on the message list's active row ring and on its listbox's own, two
 snapshot lines in `TimelineRows.test.ts`, the pinned rows over several days, one in
-`TreeDiagram.test.ts`, on the outline row's ring, one in `WorkflowBuilder.test.ts`, on the add menu's search field's ring, and one inline snapshot each in `SelectField.test.ts` and `UserMenu.slots.test.ts`, the pinned panels)
+`TreeDiagram.test.ts`, on the outline row's ring, one in `WorkflowBuilder.test.ts`, on the add menu's search field's ring, one in `DataTable.hint.test.ts`, on a column head's hint button's ring, and one inline snapshot each in `SelectField.test.ts` and `UserMenu.slots.test.ts`, the pinned panels)
 and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
@@ -2817,21 +2834,30 @@ page or a card at rest (4.09 at worst, noix light), on a hovered row's 50% `--mu
 and on a row under the "into" mark, the data table's drop-mark entry (3.55 in noix light). The
 canvas's blocks keep the recipe's outset ring: they stand apart, as the tree diagram's cards do.
 
+**The twenty-fourth kind is one declaration in one family**: a column head's hint button
+(`HINT_BUTTON`, `data-table/hintClasses.ts`, issue #267), the 24px info button a column with `hint`
+draws beside its label, in a plain head and over a sortable one. It stays inset for the sort head's
+reason: the table's box scrolls sideways and clips an outset ring at the first and the last column,
+and at the dense step's 24px head an outset ring's foot would land on the first body row. Its ink is
+`--ring` against the page and a card at rest (4.09 at worst, noix light), and on the sort button's
+50% `--muted` hover wash, which it draws under the pointer and while its tooltip is open (3.94 at
+worst, noix light).
+
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and forty-eight** lines: **sixty-seven**
+`grep -rn ring-inset packages/react/src` prints **one hundred and fifty** lines: **sixty-eight**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's twenty-one, one each of the fourth to the eighth, the ninth's
-two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one, the nineteenth's one, the twentieth's one, the twenty-first's one, the twenty-second's one and the twenty-third's one), the board tray's over-limit edge, the calendar view's tentative dot, a muted conversation's outlined count and the workflow canvas's "+", which are not focus rings, **three**
+two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one, the nineteenth's one, the twentieth's one, the twenty-first's one, the twenty-second's one, the twenty-third's one and the twenty-fourth's one), the board tray's over-limit edge, the calendar view's tentative dot, a muted conversation's outlined count and the workflow canvas's "+", which are not focus rings, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **seventy-four** lines in the suites, four of them in
+docblock in `AutoFillDialog.tsx`) and **seventy-five** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
 `DataTable.test.tsx`, four in `DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two
 in `ColumnMenuOrder.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in
 `TimePicker.field.test.tsx`, three in `JsonViewer.test.tsx` (the third the inline snapshot of its markup
 with the toolbar off), one in `NotificationList.panel.test.tsx` and eleven in
-the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `MenuItem.tone.test.tsx`, one in `TreeNavSection.test.tsx`, two in `messageListCascade.test.tsx`, one in `TimelineRows.test.tsx`, one in `TreeDiagram.test.tsx`, one in `WorkflowBuilder.test.tsx` and one inline snapshot each in `SelectField.test.tsx` and `UserMenu.slots.test.tsx`. The counts above are the
+the base suites of the colour picker, the search select and the date-time picker (three, three and five), one in `lib/linkDoor.pin.test.tsx`, one in `SearchSelect.actions.test.tsx`, one in `DataTable.cards.test.tsx`, one in `MenuItem.tone.test.tsx`, one in `TreeNavSection.test.tsx`, two in `messageListCascade.test.tsx`, one in `TimelineRows.test.tsx`, one in `TreeDiagram.test.tsx`, one in `WorkflowBuilder.test.tsx`, one in `DataTable.hint.test.tsx` and one inline snapshot each in `SelectField.test.tsx` and `UserMenu.slots.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot
