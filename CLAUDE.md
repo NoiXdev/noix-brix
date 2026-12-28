@@ -2402,7 +2402,7 @@ no DOM).
 A label whose words change later (a prop, a language switch, a date worded again) leaves the switch
 or the box announcing its first words, with no error and nothing on screen to show it. jsdom has no
 `innerText`, so the copy never happens in a suite and a test of the name passes either way. Give the
-label an id and the control `aria-labelledby`, which outranks the copy: `SwitchField`, the network
+label an id and the control `aria-labelledby`, which outranks the copy: `SwitchField`, `CheckboxField`, the network
 graph's neighbours box and the recurrence field's dates do, and `SwitchField` writes no reference
 beside a consumer's `aria-label` or non-empty `aria-labelledby`, which name it as the browser
 ranks them. A suite that proves it defines `innerText` as `textContent` for its run ("SwitchField
@@ -2914,7 +2914,7 @@ rather than natively disabled, so a keyboard user reaches the switch and hears t
 half is the same 50%, put on the track's colour and the thumb (`SWITCH_FIELD_FADED`), not on the
 button as `opacity-50`, because element opacity fades the ring the button draws, and a halved ring
 is not an indicator (above). The split button's arrow while loading has the same shape and still
-fades the button whole; it is left for the owner (`docs/residuals.md`).
+fades the button whole; it is left for the owner (`docs/residuals.md`). `CheckboxField` with `disabledReason` is the same rule on a box: `aria-disabled`, focusable, its half put on the edge, the fill and the tick (`CHECKBOX_FIELD_FADED`); the Vue box library writes its own `aria-disabled` after every attribute it is handed, so the field draws the box through the library's `as` in every state (`checkbox/fieldBox.ts`), which writes it last and keeps the box mounted while a reason arrives or leaves.
 
 A disabled `Tabs` item, with or without `disabledReason` (which wins over `disabled` beside it),
 is the same rule on every tab. It is `aria-disabled`, stays focusable and in the arrow sequence,
@@ -2993,7 +2993,7 @@ drawn under focus there, and the full-strength border still carries the state.
 `radio-group/radioCascade.test.ts` (and its React twin) compiles the class strings and resolves
 every state in both rule orders. A slider's thumb is the same shape: its invalid string restates the
 recipe's ring and its gap under `aria-invalid:focus-visible:`, with a `dark:` twin, and
-`slider/sliderCascade.test.ts` (and its React twin) resolves it the same way.
+`slider/sliderCascade.test.ts` (and its React twin) resolves it the same way. `CheckboxField`'s box restates a ticked box's edge under `aria-invalid:data-[state=checked]:` and the ring and its gap under `aria-invalid:focus-visible:`, with a `dark:` twin (`CHECKBOX_FIELD_INVALID`), and `checkbox/checkboxCascade.test.ts` (and its React twin) resolves it.
 
 `aria-invalid` has to reach the element the border is on. In a component that routes its
 attributes to an inner control, it goes on **both** — the inner control, because that is where
