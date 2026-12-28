@@ -1482,6 +1482,8 @@ a name and a value `--foreground` on the card, the share `--muted-foreground` on
 the panel's inks on `--popover`, and the recipe's outset focus ring `--ring` against its
 `--background` gap (4.09 at worst, noix light). Each of those entries names the family as a site.
 
+**No new entry arrived with the combo chart** (#260, `ComboChart` in the `chart` door). A bar and a line are each a series role against `--card`, the `series` entry, every line in a 5px casing of the card and every point ringed 2px in it, so no line is read on a bar; an incomplete bar is its role's 10% tint over the card, the area washes (the hundred-and-twelfth to the hundred-and-sixteenth of `indicators`, recorded), inside a 1.5px edge in the role, the tint indicators (the hundred-and-forty-eighth to the hundred-and-fifty-second, the first four enforced at 3:1 and `--series-5`'s recorded at 2.74 at worst); the grid and the zero line are the recorded `--border` against `--card`; the ticks, a hidden series' name and the incomplete key are `--muted-foreground` on the card (the twenty-sixth of `pairs`), a shown name `--foreground` on it (the twenty-ninth); the readout is the panel's inks on `--popover` (the sixty-eighth and forty-first, the note under an incomplete heading among them); and the plot's outset ring is `--ring` against `--card` (the eighty-third, 4.09 at worst, noix light). Each of those entries names the combo chart as a site. A hidden series' legend toggle under the pointer is the badge hue `neutral`'s pairing, as on the line chart's legend, and no entry.
+
 **One set arrived with the waterfall** (25c), the second of `sets`: `rise-fall-total`, a rise's
 `--success`, a fall's `--destructive` and a total's `--foreground` against `--card`, each enforced
 at 3:1 (5.48, 4.90 and 14.11 at worst), and 0.09 ΔEok apart in every vision, recorded at
@@ -3106,6 +3108,13 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   (core's `chartMarkKey`). It has no press: Enter and Space are the page's. Escape lets the held
   axis go under `carryEscapeGuard`, as the pie's does. While an axis holds the focus the pointer
   holds no axis. An arrow, Home or End with Alt, Ctrl or Meta is the browser's.
+  `ComboChart` clamps too, in both packages: the plot is one tab stop, `role="img"`, whose
+  ArrowRight and ArrowLeft go to the next and the previous category (not by the reading direction,
+  as the stacked chart's), whose Home and End go to the first and the last, and which from nothing
+  read goes to the first on ArrowRight and Home and to the last on ArrowLeft and End. It has no
+  press. Escape hides the readout under `carryEscapeGuard` while the plot holds the focus and reads
+  a category, so a dialog round the chart stays open; with nothing read the Escape is the page's. An
+  arrow, Home or End with Alt, Ctrl or Meta is the browser's.
   `ScatterChart` clamps on both axes, in both packages: the plot is one tab stop and its points
   are not, the held point being said by a status line (core's `scatterKeyAction`). ArrowLeft and
   ArrowRight go to the point before or after in x within the held point's series, Home and End to
