@@ -1076,8 +1076,8 @@ hundred-and-ninth of `pairs` and the hundred-and-twenty-ninth and hundred-and-th
 `--card` on the neutral fill, `--muted-foreground`, enforced at 4.5:1 (5.49 6.93 5.60 7.20 5.54
 7.61 in house order, kingfisher light the thinnest), the first entry whose ink is `--card`. A
 tentative block's title is `--foreground` on the darker stripe of its 35% `--muted-foreground`
-hatch, over a card (12.58 8.90 10.89 6.95 10.62 7.09) and over `--muted` where the translucent
-hatch lies outside working hours (11.83 7.60 10.14 6.15 9.92 6.21), both enforced, graphite dark the
+hatch, over a card (12.08 8.90 10.89 6.95 10.62 7.09) and over `--muted` where the translucent
+hatch lies outside working hours (11.35 7.60 10.14 6.15 9.92 6.21), both enforced, graphite dark the
 thinnest. The indicators are the suggestion's 1.5px dashed `--success` outline at the head band, on
 its own 10% `--success` wash over a card, spelled the wash as the ink and the outline as the ground,
 as the calendar's ring entries are, enforced at 3:1 (4.78 7.80 4.78 7.21 4.78 7.40), and the hatch's
@@ -1237,6 +1237,8 @@ card (5.79) and against `--muted` (5.32) across its 1px `--card` gap. A titled c
 block in the hours sits on an opaque plate of its 10% wash over the card under the derived ink or
 the pair's ink, outlined in the mark or the wash: the calendar view's pairing, held by the
 derivation or by the pair's owner, and no entry.
+
+**No new entry arrived with the availability grid's day labels and marks** (#264). An entry that prints its label (`dayLabel`) takes the hours' titled look, so its ink is the busy, tentative and out-of-office titles' entries and a toned block's plate ink, the hundred-and-seventh to the hundred-and-ninth of `pairs` among them, whose sites name the grid. A day mark's 6px dot sits in a 1.5px `--card` casing and is read against the card, the status dot's tone entries, and a phone row's mark beside its name the same; in a crowded day's list a mark's dot is read against `--popover` and its label is `--muted-foreground` on it, the forty-first of `pairs`. Each of those entries names the grid as a site.
 
 **One more family, and no new entry, arrived with the timeline rows.** Its box is a card, and
 everything it draws there was an entry already and names it as a site. A block takes the badge's
@@ -3044,7 +3046,7 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   an entry move nothing, and the stop follows the focus, so a day whose entry or "+n" takes
   it becomes the stop. The "+n" list's rows wrap under ArrowUp and ArrowDown (core's
   `movePanelFocus`), a press on one closes the list, and Escape in it closes the list and
-  returns to "+n", also where a portal target of `null` draws it inside the day.
+  returns to "+n", also where a portal target of `null` draws it inside the day. Entries a label draws without `onBlockPress` are hidden lines and no stops: the day says their words, "+n" is still its inner stop, and its list's rows are lines that take no focus, so Escape on "+n" with its list open closes the list and keeps the focus there. A day mark's dot is no stop either.
   A windowed `DataTable`'s rows (`virtual`) clamp under `PageUp` and `PageDown` as under the
   arrows, moving by the rows that fit under the header, and every one of those keys reaches a row
   that is not drawn, which is scrolled into view, drawn and focused, in both packages. The page
