@@ -93,5 +93,16 @@ describe('rowStopKey', () => {
     it('is null when there is no stop', () => {
         expect(rowStopKey([], 2)).toBeNull();
         expect(rowStopKey([], null)).toBeNull();
+        expect(rowStopKey([], null, 2)).toBeNull();
+    });
+
+    // Fails if: the current row (`currentKey`, #269) is not the stop until a row has taken focus,
+    // or outranks the row that held focus last, or is the stop while it is not among the stops.
+    it('starts on the current row until a row has taken focus', () => {
+        expect(rowStopKey([1, 2, 3], null, 3)).toBe(3);
+        expect(rowStopKey([1, 2, 3], 2, 3)).toBe(2);
+        expect(rowStopKey([1, 2, 3], 4, 3)).toBe(3);
+        expect(rowStopKey([1, 2, 3], null, 4)).toBe(1);
+        expect(rowStopKey([1, 2, 3], null, null)).toBe(1);
     });
 });

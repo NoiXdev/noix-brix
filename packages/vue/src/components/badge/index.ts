@@ -74,12 +74,12 @@ export type { BadgeProps } from './props';
  *
  * `neutral` — the tone a badge gets when the caller names none — is the same exposure one
  * step further in, and it took a reviewer rather than a gate to find it. `bg-muted` with
- * `text-muted-foreground` is role on role, so nothing in this repository objects to it, and
- * nothing measures it either: both tokens are names every theme binds, and only `pairs` is
- * a promise about reading one on the other. Measured over `--muted`, same method as above:
+ * `text-muted-foreground` is role on role: both tokens are names every theme binds, and only
+ * `pairs` is a promise about reading one on the other. Since the data table's current row (#269)
+ * the pairing is an entry there, enforced at 4.5:1, whose site names this file:
  *
  *   light:  kingfisher 5.05  graphite 5.13  noix 5.09
- *   dark:   kingfisher 5.83  graphite 6.21  noix 6.56
+ *   dark:   kingfisher 5.84  graphite 6.21  noix 6.56
  *
  * kingfisher's light default read 4.34, below AA, until the same palette decision moved that
  * theme's light `--muted-foreground` to oklch(0.52 0 0): a token change, not a change here,
@@ -91,7 +91,7 @@ export type { BadgeProps } from './props';
  * alternate ramp. Do not read it as licence for the next rung pairing.
  */
 export const toneClasses = {
-    // The default tone, and role on role: 5.05:1 at worst (kingfisher light), ungated. The
+    // The default tone, and role on role: 5.05:1 at worst (kingfisher light), gated. The
     // note above has the figures for all three themes.
     neutral: 'bg-muted text-muted-foreground',
     gray: 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-white/70',

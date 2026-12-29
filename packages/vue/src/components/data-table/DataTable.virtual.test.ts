@@ -72,7 +72,7 @@ function stubLayout(): void {
             ({ top, left: 0, width, height, bottom: top + height, right: width }) as DOMRect;
         const key = this.getAttribute('data-row-key');
         if (this.tagName === 'TR' && key !== null) {
-            const index = Number(key.slice('part-'.length)) - 1;
+            const index = Number(key.replace(/^part-/, '')) - 1;
             const scrolled = (this.closest('[data-slot="table-container"]') as HTMLElement)
                 .scrollTop;
             return rect(
@@ -111,6 +111,7 @@ const mounted: VueWrapper[] = [];
 
 beforeEach(() => {
     geometry.rowHeight = 32;
+    geometry.viewport = 640;
     geometry.widths = [];
     observers.length = 0;
 });
@@ -512,6 +513,66 @@ describe('DataTable with virtual', () => {
                     stickyHeight: 0,
                 }),
             );
+        });
+
+        // Fails if: a windowed table does not draw the current row and bring it into view on
+        // mount, once its window is measured, or when the key changes, or moves focus doing so.
+        it('draws the current row and brings it into view, on mount and on a key change', async () => {
+            const wrapper = mountWindowed({ rowActivatable: true, currentKey: 'part-05000' });
+            await settle();
+            expect(box(wrapper).scrollTop).toBe(
+                scrollTopFor({
+                    index: 4999,
+                    rowHeight: 32,
+                    scrollTop: 0,
+                    viewportHeight: 640,
+                    offset: 40,
+                    stickyHeight: 0,
+                }),
+            );
+            expect(rowEl(wrapper, 5000)?.getAttribute('aria-current')).toBe('true');
+            expect(document.activeElement).toBe(document.body);
+            await wrapper.setProps({ currentKey: 'part-12000' });
+            await settle();
+            expect(rowEl(wrapper, 12000)?.getAttribute('aria-current')).toBe('true');
+            expect(rowEl(wrapper, 12000)?.getAttribute('tabindex')).toBe('0');
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        // Fails if: a table mounted before its box has a height forgets the current row once the
+        // box is measured.
+        it('waits for the first measurement, then brings the current row into view', async () => {
+            geometry.viewport = 0;
+            const wrapper = mountWindowed({ currentKey: 'part-05000' });
+            await settle();
+            expect(box(wrapper).scrollTop).toBe(0);
+            geometry.viewport = 640;
+            observers.forEach((observer) => observer.callback());
+            await settle();
+            expect(box(wrapper).scrollTop).toBe(
+                scrollTopFor({
+                    index: 4999,
+                    rowHeight: 32,
+                    scrollTop: 0,
+                    viewportHeight: 640,
+                    offset: 40,
+                    stickyHeight: 0,
+                }),
+            );
+            expect(rowEl(wrapper, 5000)?.getAttribute('aria-current')).toBe('true');
+        });
+
+        // Fails if: a windowed table scrolls to a row it does not mark, because the key names the
+        // row by another type (a route parameter is a string), on mount or once it is measured.
+        it('scrolls nothing for a key of another type than the row key', async () => {
+            const byNumber = (row: Part) => Number(row.id.slice(5));
+            const wrapper = mountWindowed({ rowKey: byNumber, currentKey: '5000' });
+            await settle();
+            expect(wrapper.element.querySelector('[aria-current]')).toBeNull();
+            expect(box(wrapper).scrollTop).toBe(0);
+            await wrapper.setProps({ currentKey: 5000 });
+            await settle();
+            expect(box(wrapper).scrollTop).toBeGreaterThan(0);
         });
 
         it('ArrowDown from the last drawn row focuses the next one', async () => {

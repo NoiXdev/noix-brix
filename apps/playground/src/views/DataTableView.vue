@@ -229,6 +229,16 @@ const noteRows = repairJobs.slice(0, 5).map((job, at) =>
 );
 const noteChosen = ref<(string | number)[]>([]);
 
+// "The open job": a job list beside the job open in it, the list marking it with `currentKey`.
+const openColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag' },
+    { key: 'bike', label: 'Bike' },
+    { key: 'hours', label: 'Hours', align: 'right', class: 'tabular-nums' },
+];
+const openRows = repairJobs.slice(0, 8);
+const openId = ref<string>(openRows[2]!.id);
+const openJob = computed(() => openRows.find((job) => job.id === openId.value) ?? null);
+
 // "Right-click a row": a row menu with a command, a link and a danger action behind a dialog.
 const menuRows = repairJobs.slice(0, 4);
 const menuDone = ref('nothing yet');
@@ -1082,6 +1092,42 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                             <template #cell:note="{ row }">{{ row.note }}</template>
                             <template #cell:hours="{ row }">{{ formatHours(row.hours) }}</template>
                         </DataTable>
+                    </Card>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="The open job"
+                note="`currentKey` marks the row whose job is open beside the list: an opaque
+                      fill and a bar at its start, with `aria-current` and no other words. It is
+                      the table's tab stop until a row has taken focus, and the list brings it into
+                      view when the key changes, without moving focus. Open another job from the
+                      list; the mark holds under the pointer and on a chosen row."
+            >
+                <div class="grid max-w-3xl gap-4 sm:grid-cols-[1fr_16rem]" data-demo="current-row">
+                    <Card class="gap-0 py-3">
+                        <DataTable
+                            flush
+                            row-activatable
+                            aria-label="Jobs on the bench"
+                            :sort="null"
+                            :column-menu="false"
+                            :columns="openColumns"
+                            :rows="openRows"
+                            :row-key="(job: RepairJob) => job.id"
+                            :current-key="openId"
+                            @row-activate="(job: RepairJob) => (openId = job.id)"
+                        >
+                            <template #cell:id="{ row }">{{ row.id }}</template>
+                            <template #cell:bike="{ row }">{{ row.bike }}</template>
+                            <template #cell:hours="{ row }">{{ formatHours(row.hours) }}</template>
+                        </DataTable>
+                    </Card>
+                    <Card class="gap-1 p-4 text-sm" data-testid="current-row-detail">
+                        <h3 class="font-heading font-bold">
+                            {{ openJob?.id }} · {{ openJob?.service }}
+                        </h3>
+                        <p class="text-muted-foreground">{{ openJob?.bike }}</p>
+                        <p>{{ openJob?.note }}</p>
                     </Card>
                 </div>
             </DemoBlock>

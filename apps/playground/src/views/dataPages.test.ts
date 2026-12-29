@@ -298,6 +298,7 @@ describe('the data table page, stage 3 sections', () => {
             'Totals under the columns',
             'A hint on a column head',
             'Notes that wrap',
+            'The open job',
             'Right-click a row',
             'Your own row menu',
             'Rows that open per row',
@@ -308,7 +309,10 @@ describe('the data table page, stage 3 sections', () => {
         ]) {
             expect(text).toContain(title);
         }
-        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(23);
+        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(24);
+        expect(
+            document.querySelectorAll('[data-demo="current-row"] tr[aria-current="true"]'),
+        ).toHaveLength(1);
         expect(document.querySelectorAll('[data-testid="data-table-totals"]')).toHaveLength(1);
         expect(document.querySelector('a[data-slot="data-table-row-link"]')).not.toBeNull();
         expect(document.querySelector('tfoot [data-slot="pagination"]')).not.toBeNull();

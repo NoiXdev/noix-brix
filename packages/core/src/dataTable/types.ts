@@ -68,3 +68,11 @@ export interface DataTableSortChoice {
 }
 
 export type TableSort = { column: string; direction: 'asc' | 'desc' } | null;
+
+/**
+ * The key of a data table's current row (`currentKey`): the row whose record is open beside the
+ * list, compared with `rowKey`, or `null` for none. The comparison is strict: a route parameter is
+ * a string, so `'5'` never names the row whose key is `5`. Set by the caller, never by the table. At
+ * most one row is current; a key that matches no drawn row marks nothing.
+ */
+export type DataTableCurrentKey = string | number | null;

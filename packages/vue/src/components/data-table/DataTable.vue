@@ -151,6 +151,13 @@ import {
     ROW_DROP_MARK,
 } from './dataTableDragClasses';
 import {
+    CARD_CURRENT,
+    CARD_CURRENT_FLUSH,
+    PINNED_CELL_CURRENT_WASH,
+    ROW_CURRENT,
+    ROW_CURRENT_BAR,
+} from './currentRowClasses';
+import {
     CARD,
     CARD_ACTIONS,
     CARD_EMPTY,
@@ -226,6 +233,18 @@ defineOptions({ inheritAttrs: false });
  * stays a link of its own, followed from no plain cell, and its menu opens from the kebab and a
  * right-click and gives focus back to the kebab. A row that stops opening while it holds focus is
  * treated as a row that left (below), and no attribute marks a refused row.
+ *
+ * THE CURRENT ROW. `currentKey` names the row whose record is open beside the list (the caller's,
+ * never set by the table, one row at most). That row, wherever it is drawn, takes an opaque
+ * `--muted` fill under every state (the pointer, chosen, an open menu; the drop mark wins the
+ * fill) and a 3px `--primary` bar at its start, the first cell's `::after`, which steps 2px in
+ * under the focus ring and prints; a card takes the same look with its text in `--foreground`.
+ * The row and the card carry `aria-current="true"` and no other words. Until a row has taken
+ * focus, it is the table's tab stop. On mount and when the key changes it is brought into view
+ * (`block: 'nearest'`), a windowed table drawing it first, without moving focus; a sort, a filter
+ * or a layout change scrolls nothing, and neither do new rows: a row that arrives after its key
+ * was set is marked but not scrolled to. A key that matches no drawn row, or names one by another
+ * type, marks nothing and unfolds nothing, and the totals row is never current.
  *
  * WHERE FOCUS GOES. If the row that holds focus, an element in it, or a menu opened from it
  * leaves the drawn rows (removed, filtered out, paged away, in a folded group), focus moves to
@@ -885,6 +904,11 @@ function activates(row: T): boolean {
 // Whether a keyboard reaches a row: every row of a tree, and an activatable row of a flat table.
 function isStop(row: T): boolean {
     return isTree.value || activates(row);
+}
+// Whether a row is the current row (`currentKey`): the caller's key, compared with `rowKey`.
+function isCurrent(row: T): boolean {
+    const key = props.currentKey;
+    return key !== undefined && key !== null && props.rowKey(row) === key;
 }
 
 // The open rows the table holds itself while `openKeys` is unbound.
@@ -1770,7 +1794,9 @@ const stopKeys = computed<(string | number)[]>(() =>
     drawnRows.value.filter((row) => isStop(row)).map((row) => props.rowKey(row)),
 );
 
-const stopKey = computed(() => rowStopKey(stopKeys.value, lastFocusedKey.value));
+const stopKey = computed(() =>
+    rowStopKey(stopKeys.value, lastFocusedKey.value, props.currentKey ?? null),
+);
 
 // The body rows of one `tbody`, in the order they are drawn. A group heading, a panel and a
 // progress row are other kinds of row and are not among them, and a row of a folded group is not in the
@@ -1791,6 +1817,8 @@ function bodyRowsOf(tbody: Element): HTMLElement[] {
 // The card list's root, and the box a drawn row or card is walked in: the card list, else the
 // row's own `tbody`. A group's nested list folds away with its group; the root stays.
 const CARD_LIST = '[data-slot="data-table-cards"]';
+// The box a table draws its rows in, a child of the table's root, whichever of the two it is.
+const ROWS_BOX = `[data-slot="table-container"], ${CARD_LIST}`;
 function rowsBox(row: Element): Element | null {
     return row.closest(CARD_LIST) ?? row.parentElement;
 }
@@ -2358,6 +2386,8 @@ const keepIndices = computed<number[]>(() => {
 // reads the window they produce.
 const sizes = { rowHeight: 0, offset: 0, stickyHeight: 0, viewport: 0, scrollTop: 0, width: 0 };
 const measured = (): boolean => sizes.rowHeight > 0 && sizes.viewport > 0;
+// Whether a windowed table was asked to show the current row before its window was measured.
+let currentWaits = false;
 
 // Before anything is measured (the server, the first client render, jsdom) the first rows are drawn
 // at the estimated height, so the server's markup and the hydrating render agree.
@@ -2657,6 +2687,9 @@ function measureWindow(): void {
             'Warning: `DataTable` with `virtual` needs a bounded height.\n\nLeave `virtualHeight` to the table, or bound its box.',
         );
     }
+    if (currentWaits && measured()) {
+        showCurrent();
+    }
 }
 
 // Whether the head is stuck and the pill is far enough down, read from the box: on every scroll,
@@ -2878,6 +2911,56 @@ function revealRow(key: string | number): void {
         pendingFocusKey.value = null;
     });
 }
+
+// THE CURRENT ROW INTO VIEW. On mount and when `currentKey` changes, never on a sort, a filter or
+// a layout change. A windowed table scrolls its box to the row's place first, clear of the sticky
+// head, so the row is drawn; any other brings the drawn row into view by the nearest way. Focus is
+// never moved, and a key that matches no drawn row, by type too, scrolls nothing.
+function showCurrent(): void {
+    currentWaits = false;
+    const key = props.currentKey;
+    if (key === undefined || key === null) {
+        return;
+    }
+    if (windowed.value) {
+        // Looked up by text, and held to the comparison that marks a row: a key of another type
+        // marks none, so it scrolls to none.
+        const found = keyIndex.value.get(String(key));
+        const index = found !== undefined && isCurrent(props.rows[found]!) ? found : undefined;
+        const box = boxEl;
+        // Asked before the window is measured (on mount, as a rule), it waits for the measurement.
+        currentWaits = index !== undefined && !measured();
+        if (box !== null && index !== undefined && measured()) {
+            const top = scrollTopFor({
+                index,
+                rowHeight: sizes.rowHeight,
+                scrollTop: sizes.scrollTop,
+                viewportHeight: sizes.viewport,
+                offset: sizes.offset,
+                stickyHeight: sizes.stickyHeight,
+            });
+            if (top !== sizes.scrollTop) {
+                box.scrollTop = top;
+                sizes.scrollTop = top;
+            }
+            refreshWindow();
+        }
+        return;
+    }
+    // The rows of this table only: a table nested in a panel may have a current row of its own.
+    const root = rootEl.value;
+    const target = Array.from(
+        root?.querySelectorAll('[data-testid="data-table-row"][aria-current="true"]') ?? [],
+    ).find((el) => el.closest(ROWS_BOX)?.parentElement === root);
+    if (target instanceof HTMLElement && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ block: 'nearest' });
+    }
+}
+watch(
+    () => props.currentKey,
+    () => void nextTick(showCurrent),
+);
+onMounted(() => void nextTick(showCurrent));
 
 function onWindowedRowKeydown(event: KeyboardEvent, row: T, element: HTMLElement): void {
     const keys = stopKeys.value;
@@ -3363,6 +3446,7 @@ function cardItem(row: T, items: RowMenuAction[]): VNode {
             tabindex: rowTabindex(row),
             'data-menu-open': menuOpen(row) ? '' : undefined,
             'aria-haspopup': stop && items.length > 0 ? 'menu' : undefined,
+            'aria-current': isCurrent(row) ? 'true' : undefined,
             class: cn(
                 props.flush ? CARD_FLUSH : CARD,
                 activates(row) && 'cursor-pointer',
@@ -3370,6 +3454,7 @@ function cardItem(row: T, items: RowMenuAction[]): VNode {
                 stop && (props.flush ? ROW_FOCUS_RING : CARD_FOCUS_RING),
                 hasSelection.value && CARD_SELECTED_WASH,
                 menuOpen(row) && CARD_MENU_OPEN_WASH,
+                isCurrent(row) && (props.flush ? CARD_CURRENT_FLUSH : CARD_CURRENT),
             ),
             onClick: (event: MouseEvent) => onCardClick(event, row),
             onContextmenu: (event: MouseEvent) => onCardContextmenu(event, row),
@@ -3888,6 +3973,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     :aria-haspopup="
                                         isStop(row) && items.length > 0 ? 'menu' : undefined
                                     "
+                                    :aria-current="isCurrent(row) ? 'true' : undefined"
                                     :class="
                                         cn(
                                             activates(row) && 'cursor-pointer',
@@ -3895,6 +3981,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                             hasExpansion && isExpanded(row) && 'border-b-0',
                                             hasSelection && SELECTED_ROW_WASH,
                                             menuOpen(row) && MENU_OPEN_ROW_WASH,
+                                            isCurrent(row) && !isMarked(row) && ROW_CURRENT,
+                                            isCurrent(row) && ROW_CURRENT_BAR,
                                             isFaded(row) && ROW_DRAGGED,
                                             isMarked(row) && ROW_DROP_MARK,
                                         )
@@ -4066,6 +4154,10 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                 flush &&
                                                     menuOpen(row) &&
                                                     PINNED_CELL_MENU_OPEN_WASH,
+                                                flush &&
+                                                    isCurrent(row) &&
+                                                    !isMarked(row) &&
+                                                    PINNED_CELL_CURRENT_WASH,
                                                 flush && canDrop && PINNED_CELL_DROP_WASH,
                                                 isMarked(row) &&
                                                     (flush

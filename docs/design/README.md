@@ -12999,3 +12999,38 @@ fill follows the reader's print setting (5-2 A). One contract entry arrives:
 `--muted-foreground` on an opaque `--muted`, enforced at 4.5:1, 5.05 5.84 5.13 6.21 5.09 6.56 in
 house order, kingfisher light the thinnest. Every other pairing is an entry already. In light
 the fill is only 1.04 to 1.17 from a chosen row's half wash, so the bar carries the cue.
+
+**Deviations of the shipped parts** (`DataTable` and `currentRowClasses.ts` in both packages,
+core's `rowStopKey` and `DataTableCurrentKey`):
+
+- **The bar is a class on the row, not on the cell** (`ROW_CURRENT_BAR`, every utility behind
+  `[&>td:first-child]:`), so the cells of a current row keep the class strings of every other row
+  (2-2 A), which both suites hold cell for cell. Its focus step is the row's own `focus-visible:`
+  in front of that variant, so it follows the row's ring and never a control's inside it.
+- **The fill is left off a drop-marked row rather than outranked**: `ROW_CURRENT` is drawn only
+  while the row carries no drop mark, and the bar stays (2-4 A). A `flush` table's pinned actions
+  cell takes the current fill by a doubled `aria-current` selector
+  (`PINNED_CELL_CURRENT_WASH`), one step above the pinned cell's chosen and menu-open washes,
+  and is left off under the drop mark the same way.
+- **A drop-marked row with a control in it open shows the half wash**, `TableRow`'s own
+  `has-aria-expanded:bg-muted/50`, which outranks the drop mark's fill on any row, current or
+  not. That was so before this change and is not changed by it; the cascade suites leave that one
+  pair of states out of the fill check and say why.
+- **The tab stop is the row that held focus last while it is still a stop, then the current row,
+  then the first** (core's `rowStopKey`, which takes the current key as a third argument). A
+  focused row that leaves still hands its place on as before; a stop that leaves while the table
+  does not hold focus falls back to the current row.
+- **A windowed table moves its own box** (`scrollTop`, by the table's `scrollTopFor`, clear of
+  the sticky head) and draws the window again, rather than asking a row it has not drawn to
+  scroll. Asked before the window is measured, it waits and scrolls as the measurement lands.
+- **A key names a row by a strict comparison, for the mark and for the scroll**, so a key of
+  another type (a route parameter is a string) marks nothing and scrolls nothing, windowed or not.
+- **A row that arrives after its key was set is marked but not scrolled to**, as 1-3 A says of new
+  rows; both prop docs say so, and that an unwindowed table's scroll moves the page too.
+- **The first cell's `relative` weighs nothing** (`[:where(&>td:first-child)]:relative`), so a
+  caller's own `sticky` first column stays pinned on the current row; a sticky cell is positioned,
+  so the bar is still placed in it. Under the drop mark `CELL_DROP_MARK`'s own `relative`
+  applies, as on any row.
+- **A table without `currentKey` is drawn byte for byte as before**, in the browser and on a
+  server, in seven shapes (activatable, cards, flush, flush cards, plain, tree, windowed), which
+  `DataTable.current.test.*` pins by the hashes of the output before this change.

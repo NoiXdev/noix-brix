@@ -81,13 +81,22 @@ export function rowKeyAction(
 }
 
 /**
- * The roving tab stop of a table's body rows: `last` when it is among `stops`, else the first stop,
- * else `null`. `stops` are the keys of the drawn rows that take focus, in order, and `last` is the
- * key of the row that held focus last, or `null`.
+ * The roving tab stop of a table's body rows: `last` when it is among `stops`, else `current` when
+ * it is, else the first stop, else `null`. `stops` are the keys of the drawn rows that take focus,
+ * in order, `last` is the key of the row that held focus last, or `null`, and `current` is the key
+ * of the table's current row (`currentKey`), or `null`: until a row has taken focus, Tab lands on
+ * the row whose record is open.
  */
-export function rowStopKey<K>(stops: readonly K[], last: K | null): K | null {
+export function rowStopKey<K>(
+    stops: readonly K[],
+    last: K | null,
+    current: K | null = null,
+): K | null {
     if (last !== null && stops.includes(last)) {
         return last;
+    }
+    if (current !== null && stops.includes(current)) {
+        return current;
     }
     return stops[0] ?? null;
 }

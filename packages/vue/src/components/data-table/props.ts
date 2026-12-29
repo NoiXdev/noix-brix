@@ -4,6 +4,7 @@ import type { RowMenuAction } from '../row-actions/rowActions';
 import type {
     BreakpointName,
     DataTableColumn,
+    DataTableCurrentKey,
     DraggedItem,
     RowActivatable,
     RowDraggable,
@@ -92,6 +93,20 @@ export interface DataTableProps<T> {
     // difference: binding it at all is what draws the box column, so it has no default and
     // an absent prop stays `undefined`.
     selectedKeys?: (string | number)[];
+    /**
+     * The key of the current row: the row whose record is open beside the list, compared with
+     * `rowKey`. Set by the caller, never by the table; `null` or unset marks none. The row takes
+     * an opaque `--muted` fill and a 3px `--primary` bar at its start, carries
+     * `aria-current="true"` (a card too), is the tab stop until a row has taken focus, and is
+     * brought into view, without moving focus, on mount and when the key changes. A key that
+     * matches no drawn row (a shut parent, a folded group, filtered out, another page) marks
+     * nothing, unfolds nothing and scrolls nothing. A row that arrives after its key was set (a
+     * list still loading, new rows) is marked but not scrolled to. The comparison is strict: a
+     * route parameter is a string, so `'5'` never names the row whose key is `5`. Without
+     * `virtual` the table has no scroller of its own, so bringing the row into view moves every
+     * scrolling ancestor that needs it, the page included; with it, only the table's own box.
+     */
+    currentKey?: DataTableCurrentKey;
     // Whether a row may be picked. Unset, every row may. A refused row draws a disabled box.
     selectable?: (row: T) => boolean;
     /** Draws the column menu. `false` draws none, and no toolbar row without a `toolbar` slot. */

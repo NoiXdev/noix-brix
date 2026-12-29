@@ -630,6 +630,18 @@ const noteCells: Partial<Record<string, (state: { row: RepairJob }) => ReactNode
     note: ({ row }) => row.note,
     hours: ({ row }) => formatHours(row.hours),
 };
+// "The open job": a job list beside the job open in it, the list marking it with `currentKey`.
+const openColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag' },
+    { key: 'bike', label: 'Bike' },
+    { key: 'hours', label: 'Hours', align: 'right', class: 'tabular-nums' },
+];
+const openRows = repairJobs.slice(0, 8);
+const openCells: Partial<Record<string, (state: { row: RepairJob }) => ReactNode>> = {
+    id: ({ row }) => row.id,
+    bike: ({ row }) => row.bike,
+    hours: ({ row }) => formatHours(row.hours),
+};
 function smallRowsFor(by: TableSort, page: number): RepairJob[] {
     const sign = by?.direction === 'desc' ? -1 : 1;
     const sorted = [...repairJobs].sort((a, b) => {
@@ -783,6 +795,8 @@ export function DataTableView() {
     const [monthKeys, setMonthKeys] = useState(() => monthColumns.map((column) => column.key));
     const [hintSort, setHintSort] = useState<TableSort>({ column: 'amount', direction: 'desc' });
     const [noteChosen, setNoteChosen] = useState<(string | number)[]>([]);
+    const [openId, setOpenId] = useState<string>(openRows[2]!.id);
+    const openJob = openRows.find((job) => job.id === openId) ?? null;
     const [monthChosen, setMonthChosen] = useState<(string | number)[]>([]);
     const [smallPage, setSmallPage] = useState(1);
     const [menuDone, setMenuDone] = useState('nothing yet');
@@ -1287,6 +1301,38 @@ export function DataTableView() {
                                     onSelectedKeysChange={setNoteChosen}
                                     cells={noteCells}
                                 />
+                            </Card>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="The open job"
+                        note="`currentKey` marks the row whose job is open beside the list: an opaque fill and a bar at its start, with `aria-current` and no other words. It is the table's tab stop until a row has taken focus, and the list brings it into view when the key changes, without moving focus. Open another job from the list; the mark holds under the pointer and on a chosen row."
+                    >
+                        <div
+                            className="grid max-w-3xl gap-4 sm:grid-cols-[1fr_16rem]"
+                            data-demo="current-row"
+                        >
+                            <Card className="gap-0 py-3">
+                                <DataTable<RepairJob>
+                                    aria-label="Jobs on the bench"
+                                    flush
+                                    rowActivatable
+                                    sort={null}
+                                    columnMenu={false}
+                                    columns={openColumns}
+                                    rows={openRows}
+                                    rowKey={(job) => job.id}
+                                    currentKey={openId}
+                                    onRowActivate={(job) => setOpenId(job.id)}
+                                    cells={openCells}
+                                />
+                            </Card>
+                            <Card className="gap-1 p-4 text-sm" data-testid="current-row-detail">
+                                <h3 className="font-heading font-bold">
+                                    {openJob?.id} · {openJob?.service}
+                                </h3>
+                                <p className="text-muted-foreground">{openJob?.bike}</p>
+                                <p>{openJob?.note}</p>
                             </Card>
                         </div>
                     </DemoBlock>
