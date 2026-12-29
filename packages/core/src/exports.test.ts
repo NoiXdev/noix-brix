@@ -1198,6 +1198,7 @@ describe('package exports', () => {
     it('offers the search fold from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.foldSearch).toBe('function');
+        expect(typeof barrel.splitMatches).toBe('function');
     });
 
     it('imports no framework anywhere in the shipped source', () => {

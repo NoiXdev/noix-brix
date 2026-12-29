@@ -1640,6 +1640,8 @@ as its own family in the application group. Plan:
   skipped by the selection.
 - **The match is highlighted in the label and in the secondary line**, longest term first, from text
   segments rendered as nodes: no `v-html`, so a query containing markup is drawn as typed.
+  Since 2026-12-29 accents are folded and the start of a word is preferred (core's `splitMatches`,
+  issue #274).
 - **`pending` holds Enter** and the selection is emitted once it clears; a failed answer opens
   nothing. A callback prop returning a promise was rejected as the component reaching into the
   application's transport.

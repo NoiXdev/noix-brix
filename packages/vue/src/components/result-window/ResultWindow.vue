@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RESULT_WINDOW_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { RESULT_WINDOW_LABELS, formatLabel, splitMatches } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import {
     computed,
@@ -18,7 +18,7 @@ import { Input } from '../input';
 import { Keycap } from '../keycap';
 import { RecordAvatar } from '../record-avatar';
 import { Spinner } from '../spinner';
-import { splitMatches, type ResultRow } from './results';
+import type { ResultRow } from './results';
 import type { DialogPassThrough } from '../../lib/passThrough';
 import type { ResultWindowProps } from './props';
 
@@ -85,6 +85,8 @@ import type { ResultWindowProps } from './props';
  *   on something never shown as matching. The highlight is built from text segments rendered as
  *   nodes: there is no `v-html`, so a query containing markup is drawn as the characters typed.
  *   The mark is bold and underlined and names no colour, so it holds on the selected row's wash.
+ *   Accents are folded and the start of a word is preferred, by core's `splitMatches`: `muller`
+ *   marks `Müller`, and a match inside a word is marked only where the term starts none.
  * - **The expanded state is derived**, from whether there are rows to show, not hardcoded (the
  *   model's was). The field is a combobox over a listbox with grouped options.
  * - **One polite `role="status"` element changes its text**: the result count, the headings when
@@ -115,8 +117,9 @@ import type { ResultWindowProps } from './props';
  * - **`minQuery`** (no default): while the trimmed query is longer than 0 and shorter than it,
  *   counted in characters (code points, so an emoji is one), the list area shows the hint
  *   (`resultWindowMinQuery`), which is also the status text, no rows are drawn and Enter opens
- *   nothing. An empty query with no rows shows the same hint, because nothing was searched for:
- *   "No results" is only said of a query that was long enough. An empty query with rows draws
+ *   nothing. An empty query with no rows shows the same hint, unless `pending` or `failed`
+ *   says otherwise: nothing was searched for, and "No results" is only said of a query that was
+ *   long enough. An empty query with rows draws
  *   them. A value that is not a positive integer is ignored.
  * - **The loading row** is drawn above the rows while `pending`: a 14px spinner and
  *   `resultWindowSearching`. The previous rows stay at full strength and Enter stays held. It is

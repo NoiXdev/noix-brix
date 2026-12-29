@@ -7,7 +7,7 @@ import { UiLabelsProvider } from '../../index';
 import { Dialog } from '../dialog';
 import { ResultWindow, type ResultWindowProps } from './ResultWindow';
 import { ResultWindowTrigger } from './ResultWindowTrigger';
-import { splitMatches, type ResultSection } from './results';
+import type { ResultSection } from './results';
 
 installDomShims();
 
@@ -935,17 +935,20 @@ describe('ResultWindow', () => {
             expect(qa('mark')).toHaveLength(0);
         });
 
-        it('splits text into segments without building markup', () => {
-            expect(splitMatches('abcd', 'ab abc')).toEqual([
-                { text: 'abc', match: true },
-                { text: 'd', match: false },
-            ]);
-            expect(splitMatches('a<i>b', '<i>')).toEqual([
-                { text: 'a', match: false },
-                { text: '<i>', match: true },
-                { text: 'b', match: false },
-            ]);
-            expect(splitMatches('plain', '')).toEqual([{ text: 'plain', match: false }]);
+        // Fails if: the marks go back to comparing letter by letter, accents and all.
+        it('marks a name typed without its accents, at the start of a word', async () => {
+            await mountWindow({
+                query: 'mull',
+                sections: [
+                    {
+                        key: 's',
+                        heading: 'S',
+                        rows: [{ id: 'a', label: 'Amull Müller', opens: '/a' }],
+                    },
+                ],
+            });
+            expect(marks(rowAt(0))).toEqual(['Müll']);
+            expect(rowAt(0).textContent).toContain('Amull Müller');
         });
     });
 
@@ -1363,9 +1366,11 @@ describe('ResultWindow as the command palette', () => {
         });
         expect(minHint()).toBeNull();
         expect(q('[data-testid="result-loading"]')).not.toBeNull();
+        expect(status()?.textContent?.trim()).toBe('');
         await setProps({ pending: false, failed: true });
         expect(minHint()).toBeNull();
         expect(q('[data-testid="result-failed"]')).not.toBeNull();
+        expect(status()?.textContent?.trim()).toBe('The results could not be loaded');
         await setProps({ failed: false, minQuery: undefined });
         expect(minHint()).toBeNull();
         expect(q('[data-testid="result-empty"]')).not.toBeNull();

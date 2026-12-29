@@ -8611,9 +8611,16 @@
             "signature": "(text: string) => string",
             "value": null,
             "description": "A text as a search compares it, folded in exactly three steps: lower case that does not depend on the locale; `ß` (and its capital) written as `ss`; and canonical decomposition (NFD) with every combining mark taken off. So `Müller Straße` and `muller strasse` meet, and a letter written with a combining mark meets the same letter written precomposed."
+          },
+          {
+            "name": "splitMatches",
+            "kind": "function",
+            "signature": "(text: string, query: string) => MatchSegment[]",
+            "value": null,
+            "description": "Splits `text` into the runs the query matches and the runs it does not, to draw the matches marked. The query is split on white space into terms, and both sides are compared as `foldSearch` folds them, so `muller` marks `Müller` and `strasse` marks `Straße`; the segments hold the text as it is written, and joined they are the text."
           }
         ],
-        "types": []
+        "types": ["MatchSegment"]
       },
       {
         "id": "safe-href",

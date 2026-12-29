@@ -19,8 +19,8 @@ export interface ResultWindowProps {
     failed?: boolean;
     /**
      * The shortest query the caller searches for. Under it, and with an empty query and no
-     * rows, the window shows a hint in place of rows or "No results". No default: without it
-     * nothing changes.
+     * rows, the window shows a hint in place of rows or "No results" (over an empty query,
+     * `pending` and `failed` come first). No default: without it nothing changes.
      */
     minQuery?: number;
     /** Milliseconds from the last typed change to `search`. */
