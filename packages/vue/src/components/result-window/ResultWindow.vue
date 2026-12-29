@@ -113,8 +113,11 @@ import type { ResultWindowProps } from './props';
  * it is given, so a "recent" list is the caller's section like any other; nothing is stored.
  *
  * - **`minQuery`** (no default): while the trimmed query is longer than 0 and shorter than it,
- *   counted in characters (code points, so an emoji is one), the list area shows the hint (`resultWindowMinQuery`), which is also the status text, no rows are
- *   drawn and Enter opens nothing. A value that is not a positive integer is ignored.
+ *   counted in characters (code points, so an emoji is one), the list area shows the hint
+ *   (`resultWindowMinQuery`), which is also the status text, no rows are drawn and Enter opens
+ *   nothing. An empty query with no rows shows the same hint, because nothing was searched for:
+ *   "No results" is only said of a query that was long enough. An empty query with rows draws
+ *   them. A value that is not a positive integer is ignored.
  * - **The loading row** is drawn above the rows while `pending`: a 14px spinner and
  *   `resultWindowSearching`. The previous rows stay at full strength and Enter stays held. It is
  *   `aria-hidden` and not announced, because it would repeat on every key and the list's
@@ -216,6 +219,10 @@ const tooShort = computed(() => {
     const length = [...props.query.trim()].length;
     return minimum.value !== null && length > 0 && length < minimum.value;
 });
+/** Nothing typed and nothing to show for it: no search ran, so the hint and not "No results". */
+const idle = computed(
+    () => minimum.value !== null && props.query.trim() === '' && total.value === 0,
+);
 const hint = computed(() =>
     formatLabel(labels.value.resultWindowMinQuery, { count: minimum.value ?? 0 }),
 );
@@ -373,7 +380,7 @@ let lastScope: string | null = null;
 const announcement = ref('');
 
 watch(
-    [tooShort, hint, () => props.failed, () => props.pending, total, scope],
+    [tooShort, idle, hint, () => props.failed, () => props.pending, total, scope],
     () => {
         if (tooShort.value) {
             announcement.value = hint.value;
@@ -386,7 +393,7 @@ watch(
         } else if (props.failed) {
             announcement.value = labels.value.resultWindowFailed;
         } else if (total.value === 0) {
-            announcement.value = labels.value.resultWindowEmpty;
+            announcement.value = idle.value ? hint.value : labels.value.resultWindowEmpty;
         } else {
             const count = formatLabel(labels.value.resultWindowCount, { count: total.value });
             announcement.value =
@@ -522,7 +529,7 @@ function onInput(value: string | number): void {
 
         <div class="min-h-0 flex-1 overflow-y-auto">
             <p
-                v-if="tooShort"
+                v-if="tooShort || (idle && !pending && !failed)"
                 data-testid="result-min-query"
                 aria-hidden="true"
                 class="text-muted-foreground px-4 py-6 text-center text-sm"

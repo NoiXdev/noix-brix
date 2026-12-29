@@ -1090,6 +1090,44 @@ describe('ResultWindow as the command palette', () => {
         expect(minHint()).toBeNull();
     });
 
+    // Fails if: an empty field over no rows claims that a search found nothing.
+    it('shows the hint, not "No results", for an empty query with no rows', async () => {
+        const wrapper = await mountWindow({ query: ' ', minQuery: 2, sections: [] });
+        expect(minHint()?.textContent?.trim()).toBe(HINT);
+        expect(q('[data-testid="result-empty"]')).toBeNull();
+        expect(status()?.textContent?.trim()).toBe(HINT);
+
+        await wrapper.setProps({ query: 'zz' });
+        await flushPromises();
+        expect(minHint()).toBeNull();
+        expect(q('[data-testid="result-empty"]')).not.toBeNull();
+        expect(status()?.textContent?.trim()).toBe('No results');
+
+        await wrapper.setProps({ query: '' });
+        await flushPromises();
+        expect(minHint()).not.toBeNull();
+        expect(status()?.textContent?.trim()).toBe(HINT);
+    });
+
+    it('keeps the loading row, the failure and "No results" over an empty query', async () => {
+        const wrapper = await mountWindow({
+            query: '',
+            minQuery: 2,
+            sections: [],
+            pending: true,
+        });
+        expect(minHint()).toBeNull();
+        expect(q('[data-testid="result-loading"]')).not.toBeNull();
+        await wrapper.setProps({ pending: false, failed: true });
+        await flushPromises();
+        expect(minHint()).toBeNull();
+        expect(q('[data-testid="result-failed"]')).not.toBeNull();
+        await wrapper.setProps({ failed: false, minQuery: undefined });
+        await flushPromises();
+        expect(minHint()).toBeNull();
+        expect(q('[data-testid="result-empty"]')).not.toBeNull();
+    });
+
     it('ignores a minimum that is not a positive integer', async () => {
         const wrapper = await mountWindow({ query: 'l', minQuery: 0 });
         expect(rows()).toHaveLength(3);

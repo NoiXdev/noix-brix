@@ -115,8 +115,9 @@ export type ResultWindowProps = Omit<
     /** Replaces the drawn magnifier glyph in front of the field. */
     magnifier?: ReactNode;
     /**
-     * The shortest query the caller searches for. Under it (and over nothing) the window shows a
-     * hint instead of rows. No default: without it nothing changes.
+     * The shortest query the caller searches for. Under it, and with an empty query and no
+     * rows, the window shows a hint in place of rows or "No results". No default: without it
+     * nothing changes.
      */
     minQuery?: number;
     /** Given, the failure state draws a "Try again" button that calls it. */
@@ -205,8 +206,11 @@ export type ResultWindowProps = Omit<
  * given, so a "recent" list is the caller's section; nothing is stored.
  *
  * - **`minQuery`** (no default): while the trimmed query is longer than 0 and shorter than it,
- *   counted in characters (code points, so an emoji is one), the list area shows the hint (`resultWindowMinQuery`), which is also the status text, no rows are
- *   drawn and Enter opens nothing. A value that is not a positive integer is ignored.
+ *   counted in characters (code points, so an emoji is one), the list area shows the hint
+ *   (`resultWindowMinQuery`), which is also the status text, no rows are drawn and Enter opens
+ *   nothing. An empty query with no rows shows the same hint, because nothing was searched for:
+ *   "No results" is only said of a query that was long enough. An empty query with rows draws
+ *   them. A value that is not a positive integer is ignored.
  * - **The loading row** is drawn above the rows while `pending`: a 14px spinner and
  *   `resultWindowSearching`, `aria-hidden` and not announced; the rows stay and Enter stays held.
  *   With no rows yet (the first search) it is drawn alone: no empty line, and no list, so no
@@ -309,6 +313,8 @@ export function ResultWindow({
         return place === undefined ? undefined : rowId(place.sectionIndex, place.rowIndex);
     };
     const total = flat.length;
+    /** Nothing typed and nothing to show for it: no search ran, so the hint, not "No results". */
+    const idle = minimum !== null && typed === 0 && total === 0;
     const expanded = total > 0 && !failed;
 
     // What the selection opens and the flat position it held: the position picks between rows
@@ -518,7 +524,11 @@ export function ResultWindow({
         } else if (failed) {
             setAnnouncement(words.resultWindowFailed);
         } else if (total === 0) {
-            setAnnouncement(words.resultWindowEmpty);
+            setAnnouncement(
+                idle
+                    ? formatLabel(words.resultWindowMinQuery, { count: minimum ?? 0 })
+                    : words.resultWindowEmpty,
+            );
         } else {
             const count = formatLabel(words.resultWindowCount, { count: total });
             setAnnouncement(
@@ -528,7 +538,7 @@ export function ResultWindow({
             );
             lastScope.current = scope;
         }
-    }, [tooShort, minimum, failed, pending, total, scope]);
+    }, [tooShort, idle, minimum, failed, pending, total, scope]);
 
     // A retry clears the status. A caller that answers with neither `pending` nor a change of
     // `failed` (it failed again at once, or holds `failed` while it asks) has the failure said
@@ -599,7 +609,7 @@ export function ResultWindow({
             ) : null}
 
             <div className="min-h-0 flex-1 overflow-y-auto">
-                {tooShort ? (
+                {tooShort || (idle && !pending && !failed) ? (
                     <p
                         data-testid="result-min-query"
                         aria-hidden="true"
