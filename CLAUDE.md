@@ -116,7 +116,7 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **six** kinds of entry — **125**
+theme, in light and under both dark preludes. It holds **six** kinds of entry — **127**
 `pairs`, ink on a ground at 4.5:1, **156** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
@@ -341,8 +341,8 @@ at 4.5:1. The first two are also the idle-timer chip's resting look, which was r
 only and now has its page and card grounds measured: 5.32 7.04 5.41 7.20 5.34 7.69 over the page and
 5.32 6.50 5.41 6.80 5.34 7.21 over a card, in house order, kingfisher light the thinnest. The time reads
 19.13 17.49 17.20 14.11 16.76 14.74 over the page and 19.13 16.15 17.20 13.34 16.76 13.82 over a card.
-The running chip's ink is the info tone's, already an entry over the page and a card; over a sidebar it
-is not one (`docs/residuals.md`). Figures are the gate's own, pair path, in all three themes and both
+The running chip's ink is the info tone's, already an entry over the page and a card, and over a sidebar
+since #272 (below). Figures are the gate's own, pair path, in all three themes and both
 dark preludes.
 
 **Three more pairs arrived with the chip**, all `--foreground` ink: on the page, on a card and on
@@ -1541,6 +1541,19 @@ it). The square's side is `--brix-result-window-square`, which `control-size.css
 `min-width` rule there would take the full form's 160px floor away. Its tooltip opens only while the
 drawn label is out of the flow, which is the stylesheet's own answer under `compactBelow`.
 
+**Two pairs arrived with the timer chip's pending stop** (#272, `stopping` and `stopHint`), the
+hundred-and-twenty-sixth and hundred-and-twenty-seventh of `pairs`, both over `--sidebar`, where a
+header or a navigation column draws the chip, and both enforced at 4.5:1: the running chip's
+`--info-on-wash` on its 10% `--info` wash, 7.59 9.80 7.71 5.50 4.78 6.36 in house order, noix light
+the thinnest, and the paused chip's time, `--foreground` on its 40% `--muted` wash, 18.64 16.15 16.60
+13.34 16.27 13.82, graphite dark the thinnest. Both were drawn before and not measured. Everything
+the change draws was an entry already and names the chip: the paused ink over a sidebar (the twelfth
+of `pairs`), the tooltips (the twenty-seventh), the stop spinner and the word "Stopping…" in the
+chip's own ink, and the outset ring against its gap (the eighty-sixth of `indicators`). A hovered
+control's 10% `--foreground` fill on the chip's wash is a wash over a wash and has no spelling
+(`docs/residuals.md`; 3.91 at worst by hand, noix light over a sidebar). Figures are the gate's own,
+pair path, in all three themes and both dark preludes.
+
 #### Five pairings this system drew that nothing measured
 
 The rung half of the rule was broken in exactly one place. Its **purpose** — never draw text
@@ -1745,7 +1758,7 @@ light (the approved page's blue and near-black the thinnest), 4.98 at worst else
 (`docs/residuals.md`, "Colour tones"), and a timeline row's ring on the playground's violet
 (`#7c3aed`) reads 3.52 there.
 
-This is the record, in one sentence: the gate measures 125 pairings
+This is the record, in one sentence: the gate measures 127 pairings
 over thirty-one inks (`--primary-on-wash` eleven times — on its own 10% wash over `--background`, over
 `--card`, over `--popover` and over `--sidebar`, where the current tree row is drop-marked, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
@@ -1755,13 +1768,13 @@ change diff's Show more button sit, plain on the page, where that button also si
 resting row's label and a hovered row's where the theme leaves that ink unchanged, and a drop-marked tree row's name on a 10% `--primary` wash over `--sidebar`,
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
 `--card-foreground` once, the stat tile's value on `--card`, `--primary-foreground`, `--warning-foreground`, `--success-on-wash` seven times, over the page, over a card, over a popover and over a chosen row's `--muted` and plain on the page, on a card and on a popover, `--success-foreground`,
-`--info-on-wash` five times, on a 10% wash of `--info` over the page, over a card, over a popover and over a chosen row's `--muted` and plain on a card, where an info stat tile's value sits, `--info-foreground` once, on `--info`,
+`--info-on-wash` six times, on a 10% wash of `--info` over the page, over a card, over a popover, over a chosen row's `--muted` and over a sidebar, where a running timer chip stands, and plain on a card, where an info stat tile's value sits, `--info-foreground` once, on `--info`,
 `--muted-foreground`, whose fifteen entries are the idle chip's resting ink over a sidebar,
 enforced since 2026-12-25 (it read 4.46 and was recorded before), a navigation section heading on the column itself, plain on the
 page, on a card and on a popover, the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
 card, the QR code's themed placeholder sentence on that wash over a popover, and a target or chosen table row's secondary text, or a flat tree row's path on a hovered
-row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card (the date and time field's zone and the search select trigger's text among them) and over a popover, inside a dialog (a recurrence or a cron builder's fields), and a hovered calendar row's time on a 50% wash over a popover, and the current row's secondary ink on an opaque `--muted`, `--foreground` twenty-eight times, on `--muted`, on `--background`, on a card, on `--popover`, on `--sidebar`, on `--accent`, the paused
-chip's time and the copy field's value on the same two 40% washes, the copy field's value inside a dialog on that 40% wash over a popover, the dropzone's headline on the 50% one over the page, the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, a rich editor's selected table cell on a 10% `--primary` wash over the page, a month navigator's hovered day on that wash over a card and over a sidebar, a data table's group header on a 5% `--primary` band over the page and over a card, and a hovered calendar row's title on a 50% wash over a card and over a popover, and on the field box's ground over the page and over a card, and on a numeric keypad key's ground inside a dialog: its `--background` fill in light, a 30% `--input` wash over a popover in dark, and an availability grid's tentative block's title on its 35% `--muted-foreground` hatch over a card and over `--muted`, and a chart's label on each series' 10% wash over a card,
+row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card (the date and time field's zone and the search select trigger's text among them) and over a popover, inside a dialog (a recurrence or a cron builder's fields), and a hovered calendar row's time on a 50% wash over a popover, and the current row's secondary ink on an opaque `--muted`, `--foreground` twenty-nine times, on `--muted`, on `--background`, on a card, on `--popover`, on `--sidebar`, on `--accent`, the paused
+chip's time and the copy field's value on the same two 40% washes, the paused chip's time on that wash over a sidebar, the copy field's value inside a dialog on that 40% wash over a popover, the dropzone's headline on the 50% one over the page, the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, a rich editor's selected table cell on a 10% `--primary` wash over the page, a month navigator's hovered day on that wash over a card and over a sidebar, a data table's group header on a 5% `--primary` band over the page and over a card, and a hovered calendar row's title on a 50% wash over a card and over a popover, and on the field box's ground over the page and over a card, and on a numeric keypad key's ground inside a dialog: its `--background` fill in light, a 30% `--input` wash over a popover in dark, and an availability grid's tentative block's title on its 35% `--muted-foreground` hatch over a card and over `--muted`, and a chart's label on each series' 10% wash over a card,
 `--card` once, an availability grid's busy block's title on the neutral fill, `--muted-foreground`, `--code-foreground` eight times, on
 `--code-surface`, on `--code-selection` at its own alpha over it, where the code editor marks a selection, on a 10% wash of `--destructive` and of `--success` over it, where a diff
 marks a line, on an 8% band of itself, where a diff folds a run and a log draws a heading, and on
@@ -1772,9 +1785,9 @@ latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`
 `--primary` six times, a link on the page and on a card, the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it, and a month navigator's hovered chevron on that wash over a card and over a sidebar, `--popover-foreground` once, the overlay's
 title on its `--popover` panel,
 `--destructive` seven times, over the page, a card, a popover, the column and a board's tray, and on the field box's ground over the page and over a card, and
-`--destructive-on-wash`, which carries six of the 125: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries six of the 127: the resting wash over the page, over a card and over a
 popover, the badge's wash over a chosen row's `--muted`, an 8% wash over a card, and plain on a card). Of the
-five above, four are closed and the fifth is among those 125, recorded; the second is among them
+five above, four are closed and the fifth is among those 127, recorded; the second is among them
 too since #269, enforced.
 
 **One more the navigation ground adds, and it is not a pairing**, which is why the five above
@@ -1866,7 +1879,7 @@ button actually drew at **4.38** — a pass, in the one place a reader is told t
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 125 entries and a gate that is
+Knowing this is the difference between a gate with 127 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
@@ -3002,7 +3015,7 @@ draws no tooltip of its own and does not open its menu.
 
 `loading` and busy are the named exception: a busy control is working, not unavailable, so it stays
 at full strength with `aria-disabled` and ignores its presses and the keys that would start one
-(faded, a default button's label reads 2.20-3.45 against its fill). Four sites draw it. `Button`
+(faded, a default button's label reads 2.20-3.45 against its fill). Five sites draw it. `Button`
 and the main part of `SplitButton` draw it for `loading`; `disabled` beside it still fades and
 disables natively. `ConfirmDialog`'s confirm button is that `Button` while `busy` (the owner's
 decision of 2026-12-26): it keeps the focus of the reader who pressed it, and after a refusal a
@@ -3021,6 +3034,18 @@ arrows still move between the keys), and OK carries `aria-busy` and a spinner; `
 wins. Its OK below `minLength` is a further control disabled with a reason: `aria-disabled` and
 `data-disabled-reason`, focusable and in the arrow order, described by a hidden reason with no
 tooltip, and faded by `reasonButtonClass('default')` on its fill and ink, its ring whole.
+`TimerChip` draws it while `stopping`: the stop button holds a spinner at full strength with
+`aria-busy` and `aria-disabled`, keeps its focus and refuses every press, and pause or resume is
+`aria-disabled` beside it, refuses the same presses and fades its glyph alone, so its ring stays
+whole. The chip's status region says "Stopping…" and then the state the stop ended in.
+
+**A tooltip that repeats a control's name stays out of its description.** The shipped tooltip adds
+its id to its trigger's `aria-describedby` while it is open. `TimerChip`'s controls, whose tooltips
+show their own name and stop's `stopHint`, drop that id and name the hint's hidden element instead,
+so the name and the hint are each heard once, open or shut.
+They open on hover and keyboard focus only: `trackPointer` (`timer-chip/focusHandoff.ts`, once per
+package) keeps them shut for a press on a refused control and for a focus the chip hands on after a
+pointer press, which both engines would take for the keyboard's.
 
 ### Invalid
 
