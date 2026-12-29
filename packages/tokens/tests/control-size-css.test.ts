@@ -802,6 +802,60 @@ describe('control size CSS beside a page density', () => {
         ).toEqual({ width: '1.875rem', height: '1.875rem' });
     });
 
+    it('needs no twin for the timer chip, on which density sets nothing', () => {
+        expect(
+            naming([
+                'timer-chip',
+                'timer-chip-start',
+                'timer-chip-pause',
+                'timer-chip-resume',
+                'timer-chip-stop',
+                'timer-chip-dot',
+            ]),
+        ).toEqual([]);
+    });
+
+    it("pins the timer chip's touch rules: a 48px chip, 48 x 46 controls, 18px type", () => {
+        const declared = (selector: string) =>
+            Object.fromEntries(
+                rules
+                    .filter((rule) => rule.selectors.includes(selector))
+                    .flatMap((rule) => rule.declarations.map((d) => [d.property, d.value])),
+            );
+        const T = "[data-brix-control-size='touch'] ";
+        const CONTROLS =
+            ":is([data-slot='timer-chip-pause'], [data-slot='timer-chip-resume'], [data-slot='timer-chip-stop'])";
+        const box = {
+            height: 'auto',
+            'min-height': '3rem',
+            gap: '0.625rem',
+            'padding-inline': '0.875rem',
+            'border-radius': '0.75rem',
+            'font-size': '1.125rem',
+            'line-height': '1.5rem',
+        };
+        expect(declared(`${T}[data-slot='timer-chip'] > [role='timer']`)).toEqual(box);
+        expect(declared(`${T}[data-slot='timer-chip-start']`)).toEqual(box);
+        expect(
+            declared(
+                `${T}[data-slot='timer-chip'] > [role='timer']:has(> [data-slot='timer-chip-controls'])`,
+            ),
+        ).toEqual({ 'padding-inline-end': '0' });
+        expect(declared(`${T}${CONTROLS}`)).toEqual({
+            'min-width': '3rem',
+            'min-height': '2.875rem',
+            'border-radius': '0.6875rem',
+        });
+        const glyph = { width: '1.25rem', height: '1.25rem' };
+        expect(declared(`${T}[data-slot='timer-chip'] > [role='timer'] > svg`)).toEqual(glyph);
+        expect(declared(`${T}[data-slot='timer-chip-start'] > svg`)).toEqual(glyph);
+        expect(declared(`${T}${CONTROLS} > svg`)).toEqual(glyph);
+        expect(declared(`${T}[data-slot='timer-chip-dot']`)).toEqual({
+            width: '0.625rem',
+            height: '0.625rem',
+        });
+    });
+
     it('needs no twin for the repeatable rows, on which density sets nothing', () => {
         // The rows are a field, not a table or a page: no density rule names one of their parts.
         expect(

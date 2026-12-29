@@ -2915,7 +2915,7 @@ const ANCESTOR: Record<string, string> = {
     timeline:
         "The load-more button and a group's toggle act; a consumer listener lands on the root around the lists.",
     'timer-chip':
-        "A control's button acts, a press on the stop button runs the button's own first; a consumer listener lands on the root around the chip.",
+        "A control's button acts, a press on the stop button runs the button's own first; a consumer listener lands on the root around the chip. While `stopping`, stop and pause or resume refuse the press in the capture phase, as a busy button does, and it goes no further, so the root's listener does not hear it.",
     toast: "A toast's own controls act; a consumer listener lands on the viewport around the toasts.",
     'update-notice':
         "The notice's buttons act; a consumer listener lands on the notice around them.",

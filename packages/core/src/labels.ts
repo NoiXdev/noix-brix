@@ -726,6 +726,11 @@ export interface UiLabels {
     timerChipResume: string;
     /** The name of a timer chip's stop button. */
     timerChipStop: string;
+    /**
+     * What a timer chip says while a stop is under way: in its status region, on its stop button's
+     * tooltip and, under reduced motion, in the chip.
+     */
+    timerChipStopping: string;
     /** What a timer chip announces when it starts or resumes. */
     timerChipAnnounceRunning: string;
     /** What a timer chip announces when it is paused. */

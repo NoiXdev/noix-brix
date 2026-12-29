@@ -21,5 +21,18 @@ export interface TimerChipProps {
     to?: LinkTarget;
     /** `seconds` prints `h:mm:ss`, `minutes` prints `h:mm`. */
     precision?: 'seconds' | 'minutes';
+    /**
+     * Whether a stop is under way: turned on with the request and off with its answer. The stop
+     * button draws a spinner and refuses further presses, pause and resume wait, the clock keeps
+     * running and the status region says "Stopping…". Keep it on until the new `state` is there:
+     * turned off first, the chip reads it as a stop that failed. It does nothing while idle.
+     */
+    stopping?: boolean;
+    /**
+     * What stopping does, in one short sentence: "Logs the time on the job". It is the second line
+     * of the stop button's tooltip and the button's description. A tap opens no tooltip on stop,
+     * so a consequence that has to be seen before the press belongs in a confirm dialog.
+     */
+    stopHint?: string;
     class?: HTMLAttributes['class'];
 }

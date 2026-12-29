@@ -1414,8 +1414,8 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 938,
-    "roles": 15,
+    "lines": 1657,
+    "roles": 17,
     "source": "brix",
     "tests": 1
   },
@@ -1436,7 +1436,7 @@
     "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 5,
     "fixed": 0,
-    "lines": 1875,
+    "lines": 1897,
     "roles": 3,
     "source": "brix",
     "tests": 2

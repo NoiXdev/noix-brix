@@ -8,6 +8,7 @@
   "timerChipPause": "Wstrzymaj pomiar czasu",
   "timerChipResume": "Wznów pomiar czasu",
   "timerChipStop": "Zatrzymaj pomiar czasu",
+  "timerChipStopping": "Zatrzymywanie…",
   "timerChipAnnounceRunning": "Pomiar czasu trwa",
   "timerChipAnnouncePaused": "Pomiar czasu wstrzymany",
   "timerChipAnnounceStopped": "Pomiar czasu zatrzymany"

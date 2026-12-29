@@ -464,7 +464,9 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   pause and stop. The caller owns `state` (`idle`, `running`, `paused`), `startedAt` and `elapsed`;
   the shown time is derived from the clock, never from counted ticks, and the one-second interval
   stops in a hidden tab. A control is drawn only when its callback (`onStart`, `onPause`, `onResume`,
-  `onStop`) is given; `to` makes the label a link, through the link door or `onNavigate`. `timerElapsedMs` and
+  `onStop`) is given; `to` makes the label a link, through the link door or `onNavigate`. `stopping` draws
+  a stop that takes time (a spinner that refuses a second press) and `stopHint` says what stopping does, in
+  stop's tooltip and its description. `timerElapsedMs` and
   `formatTimerElapsed` are in `@noix-dev/brix-core`.
 - `Timeline` and `TimelineEntry`: what happened to a record, from `items` of `TimelineItem`
   (`id`, `at`, `actor`, `text`, `tone`, `avatar`, `transition`, `body`), in the caller's order and

@@ -8,6 +8,7 @@
   "timerChipPause": "Zeit pausieren",
   "timerChipResume": "Zeit fortsetzen",
   "timerChipStop": "Zeit stoppen",
+  "timerChipStopping": "Wird gestoppt…",
   "timerChipAnnounceRunning": "Zeit läuft",
   "timerChipAnnouncePaused": "Zeit pausiert",
   "timerChipAnnounceStopped": "Zeit gestoppt"

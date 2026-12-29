@@ -218,8 +218,10 @@ function onPressStart(event: PointerEvent): void {
     clearTimeout(pressTimer);
     pressing = true;
     wasOpen = shownNow();
-    // A press that never clicks (dragged off the trigger) ends with its pointer.
+    // A press that never clicks (dragged off the trigger, or taken over by a scroll) ends with its
+    // pointer.
     document.addEventListener('pointerup', endPressSoon, { once: true });
+    document.addEventListener('pointercancel', endPressSoon, { once: true });
 }
 function onPress(): void {
     const was = pressing ? wasOpen : shownNow();
@@ -348,6 +350,7 @@ onBeforeUnmount(() => {
     clearTimeout(pressTimer);
     if (typeof document !== 'undefined') {
         document.removeEventListener('pointerup', endPressSoon);
+        document.removeEventListener('pointercancel', endPressSoon);
         pressModeOff();
     }
     observer?.disconnect();

@@ -8,6 +8,7 @@
   "timerChipPause": "Mettre le chronomètre en pause",
   "timerChipResume": "Reprendre le chronomètre",
   "timerChipStop": "Arrêter le chronomètre",
+  "timerChipStopping": "Arrêt en cours…",
   "timerChipAnnounceRunning": "Chronomètre en cours",
   "timerChipAnnouncePaused": "Chronomètre en pause",
   "timerChipAnnounceStopped": "Chronomètre arrêté"

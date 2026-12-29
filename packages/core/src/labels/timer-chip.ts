@@ -13,6 +13,7 @@ const timerChip = {
     timerChipPause: 'Pause the timer',
     timerChipResume: 'Resume the timer',
     timerChipStop: 'Stop the timer',
+    timerChipStopping: 'Stopping…',
     timerChipAnnounceRunning: 'Timer running',
     timerChipAnnouncePaused: 'Timer paused',
     timerChipAnnounceStopped: 'Timer stopped',

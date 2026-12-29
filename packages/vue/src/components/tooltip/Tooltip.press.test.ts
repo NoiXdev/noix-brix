@@ -221,6 +221,25 @@ describe('Tooltip, open-on-press', () => {
         expect(status()?.textContent).toBe('');
     });
 
+    // Fails if: a press the browser takes over (a touch that starts a scroll) never ends, which
+    // ignores every close that follows.
+    it('ends a press the browser cancels, so a press elsewhere and a scroll close it', async () => {
+        mountTip({ openOnPress: true });
+        for (const close of [
+            () => press(other()),
+            () => trigger().parentElement!.dispatchEvent(new Event('scroll')),
+        ]) {
+            await press(trigger());
+            trigger().dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+            trigger().dispatchEvent(new MouseEvent('pointercancel', { bubbles: true }));
+            await settle();
+            expect(tip()).not.toBeNull();
+            await close();
+            await settle();
+            expect(tip()).toBeNull();
+        }
+    });
+
     // Fails if: hovering another tooltip leaves a tooltip a press opened open beside it.
     it('closes when another tooltip opens on hover', async () => {
         const wrapper = mount(

@@ -58,12 +58,13 @@ describe('the link markup with no door', () => {
         `);
     });
 
+    // Its label has since taken a tooltip, whose trigger attributes it carries, and `dir="auto"`.
     it('TimerChip', () => {
         expect(
             links(<TimerChip state="paused" elapsed={60_000} label="Job #1042" to="/jobs/1042" />),
         ).toMatchInlineSnapshot(`
           [
-            "<a href="/jobs/1042" data-slot="timer-chip-label" class="max-w-[16ch] truncate rounded-[3px] text-inherit underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">Job #1042</a>",
+            "<a href="/jobs/1042" data-slot="timer-chip-label" dir="auto" class="max-w-[16ch] truncate rounded-[3px] text-inherit underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background" data-state="closed">Job #1042</a>",
           ]
         `);
     });

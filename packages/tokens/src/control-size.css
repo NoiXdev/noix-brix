@@ -24,7 +24,7 @@
    a segmented option and a nested navigation row (44 high), a dashboard grid's move
    and resize handles and a control in its edit strip (44 x 44), a date field's icon buttons, the
    combobox's clear button, the time picker's clock, the search select's clear button and the
-   search field's clear button (46 high), the calendar view's events (32 high) and a calendar
+   search field's clear button (46 high), a timer chip's controls (48 x 46), the calendar view's events (32 high) and a calendar
    day in the phone sheet (the sheet's seventh, 46.7 wide on a 375px screen) stay under it,
    each in `tests/control-size-targets.test.ts`'s `UNDER` with its figure. Beside a page
    density, touch wins the size: density keeps only the spacing between things (the
@@ -38,7 +38,7 @@
    PinField's boxes (from the field, and from `pin-field-repeat` for the second row),
    `> input` and `> button` inside the `input` slot (and `> input` beside a time picker's
    clock), `> label` and `> [data-slot='switch']`
-   inside a SwitchField, `[role='option']` for the search select's rows, `> span:first-child`
+   inside a SwitchField, `[role='option']` for the search select's rows, `> [role='timer']` for a timer chip's box, `> span:first-child`
    for the dot of a calendar view's row, `svg` and `> svg` for a glyph inside a slotted part,
    `> [data-slot='record-avatar']` for a recipient chip's face,
    `:has(> [data-slot='dashboard-grid-strip'])` for a dashboard grid's widget in edit mode and
@@ -476,6 +476,52 @@
     width: 2.125rem;
     height: 2.125rem;
     font-size: 0.75rem;
+}
+
+/* ---- The timer chip: 48px round two 48 x 46 controls -----------------------------
+   The chip draws a fixed height, so it is reset and the 48px made a minimum. Its controls fill it
+   inside its 1px edge, so they are 46 high, and the chip gives up its end padding to them; one
+   without controls keeps it. The start button an idle chip draws is a 48px target too. */
+[data-brix-control-size='touch'] [data-slot='timer-chip'] > [role='timer'],
+[data-brix-control-size='touch'] [data-slot='timer-chip-start'] {
+    height: auto;
+    min-height: 3rem;
+    gap: 0.625rem;
+    padding-inline: 0.875rem;
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+}
+[data-brix-control-size='touch']
+    [data-slot='timer-chip']
+    > [role='timer']:has(> [data-slot='timer-chip-controls']) {
+    padding-inline-end: 0;
+}
+[data-brix-control-size='touch']
+    :is(
+        [data-slot='timer-chip-pause'],
+        [data-slot='timer-chip-resume'],
+        [data-slot='timer-chip-stop']
+    ) {
+    min-width: 3rem;
+    min-height: 2.875rem;
+    border-radius: 0.6875rem;
+}
+[data-brix-control-size='touch'] [data-slot='timer-chip'] > [role='timer'] > svg,
+[data-brix-control-size='touch'] [data-slot='timer-chip-start'] > svg,
+[data-brix-control-size='touch']
+    :is(
+        [data-slot='timer-chip-pause'],
+        [data-slot='timer-chip-resume'],
+        [data-slot='timer-chip-stop']
+    )
+    > svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+[data-brix-control-size='touch'] [data-slot='timer-chip-dot'] {
+    width: 0.625rem;
+    height: 0.625rem;
 }
 
 /* ---- Checkbox: a 28px box, its hit target the label row the consumer draws ---- */

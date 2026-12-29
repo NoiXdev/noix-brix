@@ -63,6 +63,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `issue-269-current-row.html`                                         | the current row of a data table and its card (#269): approved 2026-12-28                                | —    |
 | `issue-275-compact-search-trigger.html`                              | a compact form for the search trigger (#275): approved 2026-12-29                                       | —    |
 | `issue-260-combo-chart.html`                                         | bars and lines over the same categories, an incomplete period (#260): approved 2026-12-28               | —    |
+| `issue-272-timer-chip.html`                                          | the timer chip's full label, a stop that takes time and a stop hint (#272): approved 2026-12-29         | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                               | —    |
@@ -13074,3 +13075,50 @@ core's `rowStopKey` and `DataTableCurrentKey`):
 - **A table without `currentKey` is drawn byte for byte as before**, in the browser and on a
   server, in seven shapes (activatable, cards, flush, flush cards, plain, tree, windowed), which
   `DataTable.current.test.*` pins by the hashes of the output before this change.
+
+## A full label, a stop that takes time and a stop hint (`issue-272-timer-chip.html`, 2026-12-29)
+
+**Status: approved on 2026-12-29.** The owner took every recommendation on the page. The timer
+chip's label is wrapped in the shipped `Tooltip` while it is cut and only then (1-1 A), and a tap
+opens it unless the label is a link, whose tap follows the link (1-2 A). `stopping` draws a stop
+that takes time: a spinner in the square's place at full strength, the busy guard on every press,
+the focus kept and the clock running on; under reduced motion the word "Stopping…" stands beside
+the still spinner (2-1 A). Pause and resume are refused meanwhile, their glyph faded and their ring
+whole (2-2 A). The status region says "Stopping…" and then "Timer stopped" (2-3 A), and `stopping`
+turned off with the timer still there brings the square back and says the state again, the reason
+being the caller's (2-4 A). `stopHint` is the second line of stop's tooltip and a hidden, always
+present description of the button (3-1 B); pause and resume show their names in tooltips too (3-2
+A), and stop's first line reads "Stopping…" while it stops (3-3 A). At the touch size the chip is
+48px high with 48 x 46 controls and 18px type (4-1 A), and the label takes `dir="auto"` (4-2 A).
+Two contract entries arrive, both over `--sidebar` and enforced at 4.5:1: `--info-on-wash` on a 10%
+`--info` wash, 7.59 9.80 7.71 5.50 4.78 6.36 in house order, noix light the thinnest, and
+`--foreground` on a 40% `--muted` wash, 18.64 16.15 16.60 13.34 16.27 13.82, graphite dark the
+thinnest. Both were drawn already and not measured.
+
+**Deviations of the shipped parts** (`TimerChip` in both packages):
+
+- **An unmounted chip does not say "Timer stopped".** A caller that takes the chip off the page as
+  the stop succeeds takes its status region with it, and the chip cannot tell that from a page left
+  meanwhile. Kept mounted with `state="idle"` it says it, and draws nothing visible without a start
+  listener; both docblocks say so.
+- **The tooltip closes on the press that stops**, as every tooltip here does, so "Stopping…" is
+  read on the next hover or focus; the page's demo keeps its tooltip open. The spinner and the
+  status region carry the press itself.
+- **The start button takes the touch size too**, 48px high with the chip's type, gap and radius.
+  The page draws the running and the paused chip only, and an idle chip would have stayed a 26px
+  target beside them.
+- **A chip without controls keeps both its 14px ends at the touch size**; the page's zero end
+  padding is for the controls that fill it.
+- **The open tooltip of a control is left out of its description**: the shipped tooltip adds its id
+  to `aria-describedby` while it is open, which would say the name, or the name and the hint, a
+  second time. The button drops that id and names the hidden hint alone. Both suites read the
+  description with the tooltip open and shut.
+- **A plain label draws the recipe's focus ring** as a link does, because it is a tab stop while it
+  is cut.
+- **A pointer's focus opens no control tooltip**: neither a press on a refused control nor the
+  focus the chip hands on after a pointer press. After a keyboard press the handed-on focus opens
+  it, as every keyboard focus does.
+- **The word "Stopping…" and "Paused" carry the page's `white-space: nowrap` themselves**, not the
+  chip, whose tooltips would inherit it when they are drawn in place.
+- **A focused label hands its focus to start** when the timer goes idle, linked or cut.
+- **A blank `stopHint` is no hint**, and `stopping` on an idle chip does nothing.

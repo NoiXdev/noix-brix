@@ -1,22 +1,34 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick } from 'vue';
 import { provideUiLabels } from '../../labels';
 import IdleTimer from '../session/IdleTimer.vue';
+import { resetSkipWindow } from '../tooltip/skipWindow';
 import TimerChip from './TimerChip.vue';
 
 const START = new Date('2026-12-09T09:00:00Z').getTime();
 const mounted: VueWrapper[] = [];
 
+class Observer {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+}
+
 beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(START);
+    // jsdom has neither observer, and an open tooltip's positioning layer asks for both.
+    vi.stubGlobal('ResizeObserver', Observer);
+    vi.stubGlobal('IntersectionObserver', Observer);
 });
 
 afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());
     document.body.innerHTML = '';
+    resetSkipWindow();
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     vi.restoreAllMocks();
 });
@@ -47,6 +59,74 @@ function visibility(value: 'visible' | 'hidden'): void {
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(value);
     document.dispatchEvent(new Event('visibilitychange'));
 }
+
+const LONG = 'Front wheel truing and spoke tension check';
+/** Reports `scroll` for a label's text width in a 100px box: 160 is cut, 80 fits. */
+function labelWidth(scroll: number): void {
+    const width = (label: number, other: number) =>
+        function (this: HTMLElement) {
+            return this.dataset.slot === 'timer-chip-label' ? label : other;
+        };
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(width(scroll, 0));
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(width(100, 0));
+}
+const tip = () => document.querySelector<HTMLElement>('[data-slot="tooltip"]');
+/** The lines of the open tooltip, without the engine's visually hidden copy. */
+const tipText = () => {
+    const copy = tip()?.cloneNode(true) as HTMLElement | undefined;
+    copy?.querySelectorAll('[role="tooltip"]').forEach((el) => el.remove());
+    return copy?.textContent?.trim() ?? null;
+};
+/** What a control's `aria-describedby` says, one entry per id, `null` for an id nothing has. */
+const described = (el: HTMLElement) =>
+    (el.getAttribute('aria-describedby') ?? '')
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((id) => document.getElementById(id)?.textContent ?? null);
+
+const settle = async (ms = 0): Promise<void> => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await flushPromises();
+};
+const hover = async (el: HTMLElement): Promise<void> => {
+    el.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+    await settle(1000);
+};
+const focus = async (el: HTMLElement): Promise<void> => {
+    el.focus();
+    await settle();
+};
+const blur = async (): Promise<void> => {
+    (document.activeElement as HTMLElement).blur();
+    await settle();
+};
+const press = async (el: HTMLElement): Promise<void> => {
+    el.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
+    // The engine listens for the release from the next task on.
+    await settle(10);
+    el.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+    el.click();
+    await settle();
+};
+
+/** A press that takes the focus: with a mouse as the button goes down, by touch after the release. */
+const tap = async (el: HTMLElement, by: 'mouse' | 'touch'): Promise<void> => {
+    const send = (name: string) =>
+        el.dispatchEvent(new MouseEvent(name, { bubbles: true, cancelable: true, detail: 1 }));
+    const release = async () => {
+        await settle(10);
+        send('pointerup');
+        await settle(10);
+    };
+    send('pointerdown');
+    if (by === 'touch') await release();
+    send('mousedown');
+    el.focus();
+    if (by === 'mouse') await release();
+    send('mouseup');
+    send('click');
+    await settle(10);
+};
 
 describe('TimerChip', () => {
     // Fails if: the clock is read once, or counted in ticks instead of read from the clock.
@@ -466,6 +546,408 @@ describe('TimerChip', () => {
             await wrapper.setProps({ state: 'running', startedAt: Date.now() });
             await nextTick();
             expect(document.activeElement).toBe(document.body);
+        });
+    });
+
+    describe('focus that follows a pointer', () => {
+        const noop = () => undefined;
+        const ALL = { onStart: noop, onPause: noop, onResume: noop, onStop: noop };
+
+        // Fails if: a handed-on focus is taken for keyboard focus after a pointer press, which
+        // leaves a tooltip open that nobody pointed at.
+        it.each(['mouse', 'touch'] as const)(
+            'opens no tooltip on the control a %s start hands it to, however late',
+            async (by) => {
+                for (const [attrs, name] of [
+                    [ALL, 'pause'],
+                    [{ onStart: noop, onStop: noop }, 'stop'],
+                ] as const) {
+                    const wrapper = chip({ state: 'idle', stopHint: 'Logs the time' }, { attrs });
+                    await tap(slot(wrapper, 'start')!, by);
+                    await settle(3000);
+                    await wrapper.setProps(running());
+                    await settle(20);
+                    const control = slot(wrapper, name)!;
+                    expect(document.activeElement).toBe(control);
+                    expect(tip()).toBeNull();
+                    // Hover still opens it, and so does focus that comes back by the keyboard.
+                    await hover(control);
+                    expect(tip()).not.toBeNull();
+                    await blur();
+                    expect(tip()).toBeNull();
+                    await focus(control);
+                    expect(tip()).not.toBeNull();
+                    await blur();
+                }
+            },
+        );
+
+        it('opens none on stop when a pressed toggle hands its focus there', async () => {
+            const wrapper = chip(running(), { attrs: { onPause: noop, onStop: noop } });
+            await tap(slot(wrapper, 'pause')!, 'mouse');
+            await wrapper.setProps({ state: 'paused', elapsed: 1000 });
+            await settle(20);
+            expect(document.activeElement).toBe(slot(wrapper, 'stop'));
+            expect(tip()).toBeNull();
+        });
+
+        // Fails if: the handoff is quiet whatever pressed start.
+        it('opens it after a start by the keyboard, a pointer having focused start or not', async () => {
+            for (const pointed of [false, true]) {
+                const wrapper = chip({ state: 'idle' }, { attrs: ALL });
+                const start = slot(wrapper, 'start')!;
+                if (pointed) await tap(start, 'mouse');
+                else await focus(start);
+                start.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+                start.click();
+                await wrapper.setProps(running());
+                await settle(20);
+                expect(document.activeElement).toBe(slot(wrapper, 'pause'));
+                expect(tipText()).toBe('Pause the timer');
+                await blur();
+            }
+        });
+
+        // Fails if: the refused press, which the tooltip never hears, is taken for keyboard focus.
+        it.each(['mouse', 'touch'] as const)(
+            'opens none on a refused control by a %s press, and still does on hover and focus',
+            async (by) => {
+                const wrapper = chip(running({ stopping: true }), { attrs: ALL });
+                for (const name of ['pause', 'stop']) {
+                    const control = slot(wrapper, name)!;
+                    await tap(control, by);
+                    expect(document.activeElement).toBe(control);
+                    expect(tip()).toBeNull();
+                    await hover(control);
+                    expect(tip()).not.toBeNull();
+                    await blur();
+                    await focus(control);
+                    expect(tip()).not.toBeNull();
+                    await blur();
+                }
+            },
+        );
+    });
+
+    describe('the label', () => {
+        // Fails if: a label's focus is not handed on, or goes anywhere but start.
+        it('hands its focus to start when the timer goes idle', async () => {
+            labelWidth(160);
+            for (const extra of [{}, { to: '/jobs/1042' }]) {
+                const wrapper = chip(running({ label: LONG, ...extra }), {
+                    attrs: { onStart: () => undefined, onStop: () => undefined },
+                });
+                await settle();
+                await focus(slot(wrapper, 'label')!);
+                await wrapper.setProps({ state: 'paused', elapsed: 1000 });
+                await settle();
+                expect(document.activeElement).toBe(slot(wrapper, 'label'));
+                await wrapper.setProps({ state: 'idle' });
+                await settle();
+                expect(document.activeElement).toBe(slot(wrapper, 'start'));
+                await blur();
+            }
+        });
+
+        // Fails if: the cut label has no tooltip, or its text stops being a tab stop while cut.
+        it('shows the whole of a cut label on hover, focus and a tap', async () => {
+            labelWidth(160);
+            const wrapper = chip(running({ label: LONG }));
+            await settle();
+            const label = slot(wrapper, 'label')!;
+            expect(label.getAttribute('tabindex')).toBe('0');
+            expect(label.classList.contains('focus-visible:ring-2')).toBe(true);
+            await hover(label);
+            expect(tipText()).toBe(LONG);
+            await press(label);
+            expect(tip()).toBeNull();
+            await press(label);
+            expect(tipText()).toBe(LONG);
+            await press(label);
+            await focus(label);
+            await blur();
+            expect(tip()).toBeNull();
+            await focus(label);
+            expect(tipText()).toBe(LONG);
+        });
+
+        it('has no tooltip and no tab stop while it fits', async () => {
+            labelWidth(80);
+            const wrapper = chip(running());
+            await settle();
+            const label = slot(wrapper, 'label')!;
+            expect(label.hasAttribute('tabindex')).toBe(false);
+            await hover(label);
+            expect(tip()).toBeNull();
+        });
+
+        // Fails if: a tap on a linked label is taken for its tooltip instead of the link.
+        it('leaves a tap on a linked label to the link', async () => {
+            labelWidth(160);
+            const wrapper = chip(running({ label: LONG, to: '/jobs/1042' }));
+            await settle();
+            const label = slot(wrapper, 'label')!;
+            const seen: boolean[] = [];
+            wrapper.element.addEventListener('click', (event: Event) => {
+                seen.push(event.defaultPrevented);
+                event.preventDefault();
+            });
+            await press(label);
+            expect(seen).toEqual([false]);
+            expect(tip()).toBeNull();
+            await hover(label);
+            expect(tipText()).toBe(LONG);
+        });
+
+        it('takes its direction from its own text', () => {
+            expect(slot(chip(running()), 'label')!.getAttribute('dir')).toBe('auto');
+            const linked = chip(running({ to: '/jobs/1042' }));
+            expect(slot(linked, 'label')!.getAttribute('dir')).toBe('auto');
+        });
+    });
+
+    describe('the control tooltips', () => {
+        const noop = () => undefined;
+        const HINT = 'Logs the time on the job';
+
+        // Fails if: the open tooltip repeats the name it shows as the button's description.
+        it('show the name of pause, resume and stop, which each keep one name', async () => {
+            const wrapper = chip(running(), {
+                attrs: { onPause: noop, onResume: noop, onStop: noop },
+            });
+            for (const [name, words] of [
+                ['pause', 'Pause the timer'],
+                ['stop', 'Stop the timer'],
+            ] as const) {
+                const control = slot(wrapper, name)!;
+                await focus(control);
+                expect(tipText()).toBe(words);
+                expect(control.getAttribute('aria-label')).toBe(words);
+                expect(control.hasAttribute('aria-labelledby')).toBe(false);
+                expect(control.hasAttribute('aria-describedby')).toBe(false);
+                await blur();
+            }
+            await wrapper.setProps({ state: 'paused', elapsed: 1000 });
+            await hover(slot(wrapper, 'resume')!);
+            expect(tipText()).toBe('Resume the timer');
+            expect(slot(wrapper, 'resume')!.hasAttribute('aria-describedby')).toBe(false);
+        });
+
+        // Fails if: the hint is heard twice while the tooltip is open, or not at all while shut.
+        it('show the stop hint below the name, and describe stop with it once', async () => {
+            const wrapper = chip(running({ stopHint: HINT }), { attrs: { onStop: noop } });
+            const stop = slot(wrapper, 'stop')!;
+            expect(described(stop)).toEqual([HINT]);
+            expect(slot(wrapper, 'stop-hint')!.hidden).toBe(true);
+            await focus(stop);
+            expect(tipText()).toBe(`Stop the timer ${HINT}`);
+            expect(tip()!.querySelector('.font-bold')!.textContent).toBe('Stop the timer');
+            expect(tip()!.querySelector('.font-normal')!.textContent).toBe(HINT);
+            expect(described(stop)).toEqual([HINT]);
+            expect(stop.getAttribute('aria-label')).toBe('Stop the timer');
+            expect(stop.hasAttribute('aria-labelledby')).toBe(false);
+            await blur();
+            expect(tip()).toBeNull();
+            expect(described(stop)).toEqual([HINT]);
+        });
+
+        it('take a blank stop hint as none', async () => {
+            const wrapper = chip(running({ stopHint: '  ' }), { attrs: { onStop: noop } });
+            expect(slot(wrapper, 'stop-hint')).toBeNull();
+            expect(slot(wrapper, 'stop')!.hasAttribute('aria-describedby')).toBe(false);
+            await focus(slot(wrapper, 'stop')!);
+            expect(tipText()).toBe('Stop the timer');
+        });
+
+        it('say "Stopping…" on stop while a stop is under way, over the same hint', async () => {
+            const wrapper = chip(running({ stopHint: HINT, stopping: true }), {
+                attrs: { onStop: noop, onPause: noop },
+            });
+            await focus(slot(wrapper, 'stop')!);
+            expect(tipText()).toBe(`Stopping… ${HINT}`);
+            expect(slot(wrapper, 'stop')!.getAttribute('aria-label')).toBe('Stop the timer');
+            expect(described(slot(wrapper, 'stop')!)).toEqual([HINT]);
+            await blur();
+            await focus(slot(wrapper, 'pause')!);
+            expect(tipText()).toBe('Pause the timer');
+        });
+    });
+
+    describe('stopping', () => {
+        function refusing(state: 'running' | 'paused' = 'running') {
+            const calls: string[] = [];
+            const wrapper = chip(
+                { ...running(), state, elapsed: 1000, stopping: true },
+                {
+                    attrs: {
+                        onPause: () => calls.push('pause'),
+                        onResume: () => calls.push('resume'),
+                        onStop: () => calls.push('stop'),
+                    },
+                },
+            );
+            return { wrapper, calls };
+        }
+
+        // Fails if: the spinner, the busy state or the full strength of the stop button goes.
+        it('draws a spinner in place of the square, busy and at full strength', () => {
+            const stop = slot(refusing().wrapper, 'stop')!;
+            const spinner = stop.querySelector('svg')!;
+            expect(stop.querySelectorAll('svg')).toHaveLength(1);
+            expect(spinner.dataset.slot).toBe('spinner');
+            expect(spinner.classList.contains('size-3')).toBe(true);
+            expect(stop.getAttribute('aria-busy')).toBe('true');
+            expect(stop.getAttribute('aria-disabled')).toBe('true');
+            expect(stop.hasAttribute('disabled')).toBe(false);
+            expect(stop.className).not.toMatch(/(^| )opacity-/);
+            expect(stop.classList.contains('hover:bg-foreground/10')).toBe(false);
+        });
+
+        // Fails if: a refused control fades whole, which halves its focus ring, or leaves the tab
+        // order.
+        it('fades the glyph of pause and resume and never the button', () => {
+            for (const [state, name] of [
+                ['running', 'pause'],
+                ['paused', 'resume'],
+            ] as const) {
+                const control = slot(refusing(state).wrapper, name)!;
+                expect(control.getAttribute('aria-disabled')).toBe('true');
+                expect(control.hasAttribute('aria-busy')).toBe(false);
+                expect(control.hasAttribute('disabled')).toBe(false);
+                expect(control.tabIndex).toBe(0);
+                expect(control.className).not.toMatch(/(^| )opacity-/);
+                expect(control.querySelector('svg')!.classList.contains('opacity-50')).toBe(true);
+            }
+        });
+
+        // Fails if: the guard goes from either control.
+        it('refuses every press on stop, pause and resume', () => {
+            for (const state of ['running', 'paused'] as const) {
+                const { wrapper, calls } = refusing(state);
+                const toggle = state === 'running' ? 'pause' : 'resume';
+                for (const control of [slot(wrapper, 'stop')!, slot(wrapper, toggle)!]) {
+                    control.click();
+                    for (const key of ['Enter', ' ']) {
+                        const event = new KeyboardEvent('keydown', {
+                            key,
+                            bubbles: true,
+                            cancelable: true,
+                        });
+                        control.dispatchEvent(event);
+                        expect(event.defaultPrevented).toBe(true);
+                    }
+                }
+                expect(calls).toEqual([]);
+            }
+        });
+
+        // Fails if: any one of the four guards goes. The middle click and the pointer going down do
+        // nothing in the chip itself, so what each refusal stops is read on the root around it.
+        it('lets no press on a refused control reach the root', async () => {
+            const heard: string[] = [];
+            const note = (event: Event) => heard.push(event.type);
+            const noop = () => undefined;
+            const wrapper = chip(running({ stopping: true }), {
+                attrs: {
+                    onPause: noop,
+                    onStop: noop,
+                    onClick: note,
+                    onAuxclick: note,
+                    onKeydown: note,
+                    onPointerdown: note,
+                },
+            });
+            const pressAll = (name: string) => {
+                heard.length = 0;
+                const control = slot(wrapper, name)!;
+                for (const type of ['pointerdown', 'click', 'auxclick'])
+                    control.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 1 }));
+                for (const key of ['Enter', ' '])
+                    control.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+                return heard;
+            };
+            // Vue ignores an event of the moment its listener was attached.
+            await settle(10);
+            expect(pressAll('pause')).toEqual([]);
+            expect(pressAll('stop')).toEqual([]);
+            // The same presses are heard once the stop has failed, so the silence is the guards'.
+            await wrapper.setProps({ stopping: false });
+            await settle(10);
+            const all = ['pointerdown', 'click', 'auxclick', 'keydown', 'keydown'];
+            expect(pressAll('pause')).toEqual(all);
+            expect(pressAll('stop')).toEqual(all);
+        });
+
+        it('keeps the clock running', async () => {
+            const { wrapper } = refusing();
+            const before = slot(wrapper, 'time')!.textContent;
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(slot(wrapper, 'time')!.textContent).not.toBe(before);
+        });
+
+        // Fails if: a control is redrawn as `stopping` turns on or off, which drops its focus.
+        it('keeps the focused button through a stop that fails, and says what it is', async () => {
+            const noop = () => undefined;
+            const wrapper = chip(running(), { attrs: { onPause: noop, onStop: noop } });
+            const status = slot(wrapper, 'status')!;
+            const stop = slot(wrapper, 'stop')!;
+            await focus(stop);
+            await wrapper.setProps({ stopping: true });
+            expect(slot(wrapper, 'stop')).toBe(stop);
+            expect(document.activeElement).toBe(stop);
+            expect(status.textContent).toBe('Stopping…');
+            await wrapper.setProps({ stopping: false });
+            expect(slot(wrapper, 'stop')).toBe(stop);
+            expect(document.activeElement).toBe(stop);
+            expect(stop.querySelector('[data-slot="spinner"]')).toBeNull();
+            expect(stop.hasAttribute('aria-disabled')).toBe(false);
+            expect(stop.hasAttribute('aria-busy')).toBe(false);
+            expect(status.textContent).toBe('Timer running');
+        });
+
+        it('says a paused chip is paused again after a stop that fails', async () => {
+            const { wrapper } = refusing('paused');
+            const status = slot(wrapper, 'status')!;
+            // Nothing is said on mount, a stop under way included.
+            expect(status.textContent).toBe('');
+            await wrapper.setProps({ stopping: false });
+            expect(status.textContent).toBe('Timer paused');
+        });
+
+        // Fails if: the end of a stop is not said, or `stopping` left on holds an idle chip.
+        it('says "Timer stopped" once the state is idle, whether or not it is still on', async () => {
+            for (const after of [{ state: 'idle', stopping: false }, { state: 'idle' }]) {
+                const start = () => undefined;
+                const wrapper = chip(running(), { attrs: { onStop: start, onStart: start } });
+                await focus(slot(wrapper, 'stop')!);
+                await wrapper.setProps({ stopping: true });
+                await wrapper.setProps(after);
+                await settle();
+                expect(slot(wrapper, 'status')!.textContent).toBe('Timer stopped');
+                expect(slot(wrapper, 'start')!.hasAttribute('aria-disabled')).toBe(false);
+                expect(document.activeElement).toBe(slot(wrapper, 'start'));
+                await blur();
+            }
+        });
+
+        // Fails if: the word that stands for the still spinner goes, or shows beside "Paused".
+        it('draws the word under reduced motion, in place of "Paused"', async () => {
+            const { wrapper } = refusing('paused');
+            const word = slot(wrapper, 'stopping')!;
+            expect(word.textContent).toBe('Stopping…');
+            expect([...word.classList]).toEqual([
+                'whitespace-nowrap',
+                'hidden',
+                'motion-reduce:inline',
+            ]);
+            const paused = word.nextElementSibling!;
+            expect(paused.textContent).toBe('Paused');
+            expect([...paused.classList]).toEqual(['whitespace-nowrap', 'motion-reduce:hidden']);
+            await wrapper.setProps({ stopping: false });
+            // Neither word wraps: the label is what gives way in a narrow box.
+            expect([...paused.classList]).toEqual(['whitespace-nowrap']);
+            expect(timerEl(wrapper)!.classList.contains('whitespace-nowrap')).toBe(false);
+            expect(slot(wrapper, 'stopping')).toBeNull();
         });
     });
 

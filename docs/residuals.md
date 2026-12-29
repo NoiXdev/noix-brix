@@ -674,7 +674,7 @@ and so the owner's. A case first: a timeline with a group open, rendered twice o
 
 ### A running timer chip's name writes its start in the process's zone
 
-`packages/vue/src/components/timer-chip/TimerChip.vue:193-206` (`startedTime`) formats the hour
+`packages/vue/src/components/timer-chip/TimerChip.vue:229-241` (`startedTime`) formats the hour
 and minute a running span began with `Intl.DateTimeFormat` and no `timeZone`, so in the zone of
 whatever runs it, and writes it into the running chip's accessible name (`timerChipRunning`). On
 a server that is the server's zone: a server and a browser in different zones write different
@@ -3488,14 +3488,30 @@ Listed only so this file is not read as the whole picture.
 
 ## Timer chip: what the work did not see
 
-- **Running over `--sidebar` is not an entry.** The info tone's ink over a 10% `--info` wash is
-  gated over the page and over a card. A chip in the navigation column sits on `--sidebar`, where
-  the mockup's figures are 7.59 9.80 7.71 5.50 4.78 6.36 (house order); they are the mockup's own
-  and were not measured by the gate here. They clear 4.5 in all six pairs, noix light thinnest.
-  Promoting them is one entry in `contract.json` and an owner's decision on where the chip may sit.
+- **The chip over `--sidebar` is measured since issue #272**: the running ink on its 10% `--info`
+  wash and the paused time on its 40% `--muted` wash are entries there, 4.78 and 13.34 at worst.
 - **The 20px controls are under the 24px a pointer target should have** (the mockup's decision 5).
   The chip's own 26px height is the spacing between two of them. The alternative, a 30px chip, no
-  longer matches the idle chip beside it.
+  longer matches the idle chip beside it. At the touch size they are 48 x 46.
+- **A cut label's target is its line of text.** The label opens its tooltip, or follows its link,
+  on a tap, and it is 16px high, 24px at the touch size, where the chip round it is 48px. The
+  approved page draws it so. A 48px label would need padding that moves the chip's text.
+- **A chip taken off the page after a stop says nothing.** Its status region goes with it, and the
+  chip cannot tell a stop from a page left meanwhile, so it does not guess. Both docblocks tell the
+  caller to keep it mounted with `state="idle"`, where it says "Timer stopped" and draws nothing
+  visible without a start listener. With no start button there is also no control left for the focus
+  that was on stop, so the caller places it.
+- **Under reduced motion a stopping chip needs about 200 to 230px**, by language, where the label
+  has given way whole: the word "Stopping…" does not wrap, and a narrower container is overflowed by
+  the chip. Measured in headless Chromium on the built component's own CSS with the fallback font.
+- **After a touch the browser cancels, the tooltip engines still count the pointer as down** until
+  the next release anywhere, so a keyboard focus on that same trigger before then opens nothing. The
+  shell ends its own press on `pointercancel`; the engines listen for `pointerup` alone (read).
+- **On touch nothing shows the stop hint**, because a tap on stop stops. The page proposes no way
+  round it; the hint is still stop's description, and the prop's docs send a consequence that has
+  to be seen first to a confirm dialog.
+- **The tooltips, the still spinner under reduced motion and the touch size are tested in jsdom and
+  on the stylesheet's text, not seen in a browser**, and no screen reader has read the hint.
 - **The time of day in the name follows `<html lang>`, not the label contract.** An application
   that changes its language without changing the attribute gets the old format in the name. When
   the attribute is empty or a tag `Intl` refuses, the time is German, the same rule as the
@@ -3514,14 +3530,16 @@ Listed only so this file is not read as the whole picture.
   infinite dot pulse does not hold the instrument's walk.
 - **A running chip rerenders every second.** The interval sets state once a second, so the chip
   and nothing above it re-render; a host that wraps it in a heavy tree pays for what it wraps.
-- **The controls' hover tint is measured, and clears 3:1.** A control is an icon, so 3:1 applies.
-  `hover:bg-foreground/10` on the paused ground (a 40% `--muted` wash) reads, ink against hovered
-  ground, in house order over the page: 3.69 5.39 4.41 5.46 4.38 5.92, and over a card 3.69 4.87
-  4.41 5.16 4.38 5.50 (the resting figures are 4.57 7.04 5.41 7.20 5.34 7.69 and 4.57 6.50 5.41
-  6.80 5.34 7.21). On the running ground (a 10% `--info` wash, `--info-on-wash` ink, which are the primary family's in
-  the shipped themes) it reads
-  6.36 8.49 6.74 4.57 4.14 5.42 over the page and 6.36 7.19 6.74 4.16 4.14 4.83 over a card. The
-  worst is 3.69, kingfisher light, paused. The hover is not a contract entry.
+- **The controls' hover tint is a wash over a wash, which the gate cannot spell.** A control is an
+  icon, so 3:1 applies. By hand, `hover:bg-foreground/10` on the running ground (a 10% `--info`
+  wash under `--info-on-wash`) reads 6.36 8.49 6.74 4.57 4.14 5.42 over the page in house order,
+  6.36 7.19 6.74 4.16 4.14 4.83 over a card and 6.15 7.19 6.30 4.16 3.91 4.83 over a sidebar; on
+  the paused ground (a 40% `--muted` wash under `--muted-foreground`) 4.29 5.39 4.41 5.46 4.38 5.92
+  over the page, 4.29 4.87 4.41 5.16 4.38 5.50 over a card and 4.17 4.87 4.27 5.16 4.24 5.50 over a
+  sidebar. The worst is 3.91, noix light, running over a sidebar. No contract entry.
+- **A faded pause or resume glyph is under every floor**, as a faded control is: at half strength
+  while a stop is under way it reads 2.46 3.84 2.44 2.57 2.09 2.81 on the running ground and 2.05
+  2.69 2.06 2.84 2.05 2.91 on the paused one. No contract entry; its focus ring stays whole.
 - **The outset focus ring of a 20px control exceeds the 26px chip.** The chip has no `overflow`,
   so nothing clips it (a box-shadow is not clipped by its own box), but the recipe's 2px ring and
   2px gap reach 4px from a control that sits 3px inside the chip: 1px past the chip's edge at top,
@@ -6238,10 +6256,10 @@ with `countTone` `info` (`Tabs.vue:291` / `Tabs.tsx:294`), a choice card's badge
 timeline's marker and compact dot (`timelineItem.ts:109`, both), the calendar view's info bar wash
 and event dots (`calendarClasses.ts:264-265`, both), the status dot's info state, "active"
 (`StatusDot.vue:99` / `StatusDot.tsx:100`) and the timer chip's running ground, ink and edge
-(`TimerChip.vue:269` / `TimerChip.tsx:254`). Sites of their own: the stat tile's info value
+(`TimerChip.vue:384` / `TimerChip.tsx:388`). Sites of their own: the stat tile's info value
 (`StatTile.vue:269` / `StatTile.tsx:76`), the calendar's `EDGE_ROLE.info`, now
 `var(--info, var(--primary))` (`calendarClasses.ts:215`, both), the timer chip's running dot
-(`TimerChip.vue:239` / `TimerChip.tsx:59`), the mention atom of `RICH_MENTION_RULES`
+(`TimerChip.vue:288` / `TimerChip.tsx:83`), the mention atom of `RICH_MENTION_RULES`
 (`prose/contentRules.ts:49`, both, drawn by the rich editor) and its restatement on a sent message
 (`CommentMessage.vue:143` / `CommentMessage.tsx:82`). The board, the search select and the empty
 state import the shared maps but draw no info tone.

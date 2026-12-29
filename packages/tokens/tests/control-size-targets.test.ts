@@ -251,6 +251,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     // 72px high, as wide as the grid's column (at least 72px, `minmax(4.5rem, 1fr)`).
     // A conversation row (stage 13): 64px high, the option a press lands on.
     "[data-slot='conversation-list-row']": {},
+    // The button an idle timer chip draws, a 48px chip of its own.
+    "[data-slot='timer-chip-start']": {},
     "[data-slot='numeric-keypad-key']": { width: true },
     "[data-slot='numeric-keypad-key'][data-key='submit']": {},
     "[data-slot='numeric-keypad'] > [data-slot='numeric-keypad-action'] > *": {},
@@ -291,6 +293,11 @@ const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; wh
         declares: { 'min-width': '2.75rem', 'min-height': '2.75rem' },
         why: "the approved page's 44px, so the strip fits a 3-column widget on a tablet (whether it should be 48 is recorded in docs/residuals.md)",
     },
+    ":is([data-slot='timer-chip-pause'], [data-slot='timer-chip-resume'], [data-slot='timer-chip-stop'])":
+        {
+            declares: { 'min-width': '3rem', 'min-height': '2.875rem' },
+            why: "48 x 46, the approved page's figure (issue #272, 4-1 A): the 48px chip's height less its 1px edges",
+        },
     "[data-slot='chip-remove']": {
         declares: { 'min-width': '2rem', 'min-height': '2rem' },
         why: "32 x 32, the approved remove button, inside the chip's 48px",
@@ -517,6 +524,14 @@ const NOT_A_TARGET = new Set([
     "[data-slot='label']",
     "[data-slot='button'] svg:not([class*='size-'])",
     "[data-slot='chip'][data-kind='toggle'][aria-pressed='false']",
+    // The timer chip's box, 48px high round its controls, its end padding, its glyphs and its dot:
+    // the controls and the start button are the targets.
+    "[data-slot='timer-chip'] > [role='timer']",
+    "[data-slot='timer-chip'] > [role='timer']:has(> [data-slot='timer-chip-controls'])",
+    "[data-slot='timer-chip'] > [role='timer'] > svg",
+    "[data-slot='timer-chip-start'] > svg",
+    ":is([data-slot='timer-chip-pause'], [data-slot='timer-chip-resume'], [data-slot='timer-chip-stop']) > svg",
+    "[data-slot='timer-chip-dot']",
     "[data-slot='chip-remove'] svg",
     "[data-slot='chip-icon'] svg",
     "[data-slot='chip-lock']",

@@ -322,6 +322,7 @@ export function Tooltip({
         () => () => {
             clearTimeout(pressTimer.current);
             document.removeEventListener('pointerup', endPressSoon);
+            document.removeEventListener('pointercancel', endPressSoon);
         },
         [endPressSoon],
     );
@@ -333,8 +334,10 @@ export function Tooltip({
                   // trigger's pointer going down is ignored for it too, and no click follows.
                   pressing.current = true;
                   if (event.button === 0) wasOpen.current = shown;
-                  // A press that never clicks (dragged off the trigger) ends with its pointer.
+                  // A press that never clicks (dragged off the trigger, or taken over by a scroll)
+                  // ends with its pointer.
                   document.addEventListener('pointerup', endPressSoon, { once: true });
+                  document.addEventListener('pointercancel', endPressSoon, { once: true });
               },
               onClick: () => {
                   const was = pressing.current ? wasOpen.current : shown;

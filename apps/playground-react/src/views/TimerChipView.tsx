@@ -1,5 +1,13 @@
-import { useRef, useState } from 'react';
-import { Button, Card, FormField, IdleTimer, Input, TimerChip } from '@noix-dev/brix-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+    Button,
+    Card,
+    FormField,
+    IdleTimer,
+    Input,
+    SwitchField,
+    TimerChip,
+} from '@noix-dev/brix-react';
 import type { TimerChipState } from '@noix-dev/brix-react';
 import { formatTimerElapsed, timerElapsedMs } from '@noix-dev/brix-core';
 import { DemoBlock } from '../components/DemoBlock';
@@ -19,6 +27,7 @@ const BASE = Date.now();
 const spanAgo = (ms: number) => BASE - ms;
 const FIXED_START = spanAgo(HOUR_AND_A_HALF);
 const FORM_START = spanAgo(2_712_000);
+const STOP_MS = 2500;
 
 export function TimerChipView() {
     // A chip the reader drives. The caller owns the state, so pausing folds the span into `elapsed`.
@@ -38,6 +47,39 @@ export function TimerChipView() {
         setElapsed(0);
         setState('idle');
     };
+
+    // A stop that takes time: 2.5 s as a slow request would, which works or fails. The page keeps
+    // `stopping` on until the new state is there, and says the reason of a failure itself.
+    const [slowState, setSlowState] = useState<TimerChipState>('running');
+    const [slowStarted, setSlowStarted] = useState(FIXED_START);
+    const [slowElapsed, setSlowElapsed] = useState(0);
+    const [stopping, setStopping] = useState(false);
+    const [stopFails, setStopFails] = useState(false);
+    const [stopError, setStopError] = useState('');
+
+    const slowBegin = () => {
+        setSlowStarted(Date.now());
+        setSlowState('running');
+    };
+    const slowPause = () => {
+        setSlowElapsed((earlier) => earlier + Date.now() - slowStarted);
+        setSlowState('paused');
+    };
+    const answer = useRef<ReturnType<typeof setTimeout>>(undefined);
+    const slowStop = () => {
+        setStopError('');
+        setStopping(true);
+        answer.current = setTimeout(() => {
+            if (stopFails) {
+                setStopError('The workshop server did not answer. The timer is still running.');
+            } else {
+                setSlowElapsed(0);
+                setSlowState('idle');
+            }
+            setStopping(false);
+        }, STOP_MS);
+    };
+    useEffect(() => () => clearTimeout(answer.current), []);
 
     // The focus state: the chip's own pause button, focused by hand for the picture.
     const focusHost = useRef<HTMLDivElement>(null);
@@ -155,6 +197,43 @@ export function TimerChipView() {
                             onStop={stop}
                         />
                     </DemoBlock>
+
+                    <DemoBlock
+                        title="A stop that takes time"
+                        note="Stop asks a server that answers after 2.5 seconds. Meanwhile the stop button
+                      holds a spinner and refuses a second press, pause waits and the clock runs on.
+                      A stop that fails brings the square back; the reason is the page's to say.
+                      The hint is the second line of stop's tooltip and its description."
+                    >
+                        <div className="grid gap-3">
+                            <TimerChip
+                                data-testid="timer-chip-stopping"
+                                state={slowState}
+                                startedAt={slowStarted}
+                                elapsed={slowElapsed}
+                                stopping={stopping}
+                                stopHint="Logs the time on the job"
+                                label="Front suspension service and seal replacement"
+                                onStart={slowBegin}
+                                onPause={slowPause}
+                                onResume={slowBegin}
+                                onStop={slowStop}
+                            />
+                            <SwitchField
+                                value={stopFails}
+                                onValueChange={setStopFails}
+                                label="Let the stop fail"
+                                data-testid="timer-chip-fails"
+                            />
+                            <p
+                                role="alert"
+                                className="text-destructive min-h-4 text-xs"
+                                data-testid="timer-chip-error"
+                            >
+                                {stopError}
+                            </p>
+                        </div>
+                    </DemoBlock>
                 </>
             }
             states={
@@ -162,8 +241,8 @@ export function TimerChipView() {
                     <DemoBlock
                         title="In a list row, and with a long label"
                         note="Without a label or controls the chip is only the time, here in hours and
-                      minutes. A label is cut at 16 characters. With stop alone the chip has one
-                      control."
+                      minutes. A label is cut at 16 characters: hover it, tab to it or tap it for
+                      the whole of it. With stop alone the chip has one control."
                     >
                         <div className="flex flex-wrap items-center gap-6">
                             <TimerChip
@@ -302,6 +381,10 @@ clock, never from counted ticks, and stops its interval in a hidden tab. A contr
 when its callback is given. With \`to\` the label is a link (a plain anchor; route it in
 \`onNavigate\`). It says "Timer running", "Timer paused" or "Timer stopped" once per change of
 state, and never on a tick.
+
+Turn \`stopping\` on with the request of a stop that takes time, and off once the new state is
+there: stop holds a spinner, and pause waits. \`stopHint\` is one sentence under stop's tooltip.
+After a stop keep the chip mounted with \`state="idle"\`, so "Timer stopped" is heard.
 
 It is on the root barrel: no subpath is needed.`}</code>
                     </pre>

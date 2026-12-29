@@ -1,8 +1,16 @@
 <script setup lang="ts">
-import { Button, Card, FormField, IdleTimer, Input, TimerChip } from '@noix-dev/brix-vue';
+import {
+    Button,
+    Card,
+    FormField,
+    IdleTimer,
+    Input,
+    SwitchField,
+    TimerChip,
+} from '@noix-dev/brix-vue';
 import type { TimerChipState } from '@noix-dev/brix-vue';
 import { formatTimerElapsed, timerElapsedMs } from '@noix-dev/brix-core';
-import { ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 
@@ -34,6 +42,40 @@ function stop(): void {
     elapsed.value = 0;
     state.value = 'idle';
 }
+
+// A stop that takes time: 2.5 s as a slow request would, which works or fails. The page keeps
+// `stopping` on until the new state is there, and says the reason of a failure itself.
+const STOP_MS = 2500;
+const slowState = ref<TimerChipState>('running');
+const slowStarted = ref(spanAgo(HOUR_AND_A_HALF));
+const slowElapsed = ref(0);
+const stopping = ref(false);
+const stopFails = ref(false);
+const stopError = ref('');
+let answer: ReturnType<typeof setTimeout> | undefined;
+
+function slowBegin(): void {
+    slowStarted.value = Date.now();
+    slowState.value = 'running';
+}
+function slowPause(): void {
+    slowElapsed.value += Date.now() - slowStarted.value;
+    slowState.value = 'paused';
+}
+function slowStop(): void {
+    stopError.value = '';
+    stopping.value = true;
+    answer = setTimeout(() => {
+        if (stopFails.value) {
+            stopError.value = 'The workshop server did not answer. The timer is still running.';
+        } else {
+            slowElapsed.value = 0;
+            slowState.value = 'idle';
+        }
+        stopping.value = false;
+    }, STOP_MS);
+}
+onBeforeUnmount(() => clearTimeout(answer));
 
 // The focus state: the chip's own pause button, focused by hand for the picture.
 const focusHost = ref<HTMLElement | null>(null);
@@ -153,14 +195,50 @@ function submit(): void {
                     @stop="stop"
                 />
             </DemoBlock>
+
+            <DemoBlock
+                title="A stop that takes time"
+                note="Stop asks a server that answers after 2.5 seconds. Meanwhile the stop button
+                      holds a spinner and refuses a second press, pause waits and the clock runs on.
+                      A stop that fails brings the square back; the reason is the page's to say.
+                      The hint is the second line of stop's tooltip and its description."
+            >
+                <div class="grid gap-3">
+                    <TimerChip
+                        data-testid="timer-chip-stopping"
+                        :state="slowState"
+                        :started-at="slowStarted"
+                        :elapsed="slowElapsed"
+                        :stopping="stopping"
+                        stop-hint="Logs the time on the job"
+                        label="Front suspension service and seal replacement"
+                        @start="slowBegin"
+                        @pause="slowPause"
+                        @resume="slowBegin"
+                        @stop="slowStop"
+                    />
+                    <SwitchField
+                        v-model="stopFails"
+                        label="Let the stop fail"
+                        data-testid="timer-chip-fails"
+                    />
+                    <p
+                        role="alert"
+                        class="text-destructive min-h-4 text-xs"
+                        data-testid="timer-chip-error"
+                    >
+                        {{ stopError }}
+                    </p>
+                </div>
+            </DemoBlock>
         </template>
 
         <template #states>
             <DemoBlock
                 title="In a list row, and with a long label"
                 note="Without a label or controls the chip is only the time, here in hours and
-                      minutes. A label is cut at 16 characters. With stop alone the chip has one
-                      control."
+                      minutes. A label is cut at 16 characters: hover it, tab to it or tap it for
+                      the whole of it. With stop alone the chip has one control."
             >
                 <div class="flex flex-wrap items-center gap-6">
                     <TimerChip state="running" :started-at="spanAgo(7_000)" precision="minutes" />
@@ -277,6 +355,10 @@ so the time survives a reload. The chip shows `elapsed` plus the time since `sta
 clock, never from counted ticks, and stops its interval in a hidden tab. A control is drawn only
 when its listener is given. It says "Timer running", "Timer paused" or "Timer stopped" once per
 change of state, and never on a tick.
+
+Turn `stopping` on with the request of a stop that takes time, and off once the new state is there:
+stop holds a spinner, and pause waits. `stop-hint` is one sentence under stop's tooltip. After a
+stop keep the chip mounted with `state="idle"`, so "Timer stopped" is heard.
 
 It is on the root barrel: no subpath is needed.</code></pre>
             </DemoBlock>

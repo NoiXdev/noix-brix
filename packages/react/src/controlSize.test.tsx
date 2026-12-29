@@ -67,6 +67,7 @@ import {
     ResultWindowTrigger,
     Textarea,
     TimePicker,
+    TimerChip,
     UserMenu,
 } from './index';
 import { installDomShims } from './test/dom';
@@ -2004,6 +2005,43 @@ describe('the touch size reaches', () => {
             expect(trigger.className).toContain(
                 `data-compact:${read}-[var(--brix-result-window-square,2rem)]`,
             );
+    });
+
+    it("a timer chip's box, its dot, its controls and their glyphs, and the start button", () => {
+        const noop = () => undefined;
+        const BOX = [
+            'height',
+            'min-height',
+            'gap',
+            'padding-inline',
+            'border-radius',
+            'font-size',
+            'line-height',
+        ];
+        const GLYPH = new Set(['width', 'height']);
+        const CONTROL = new Set(['min-width', 'min-height', 'border-radius']);
+        const root = touch(
+            <TimerChip state="running" startedAt={0} stopping onPause={noop} onStop={noop} />,
+        );
+        expect(declared(one(root, '[role="timer"]'))).toEqual(
+            new Set([...BOX, 'padding-inline-end']),
+        );
+        expect(declared(one(root, '[data-slot="timer-chip-dot"]'))).toEqual(GLYPH);
+        for (const name of ['pause', 'stop']) {
+            const control = one(root, `[data-slot="timer-chip-${name}"]`);
+            expect(declared(control)).toEqual(CONTROL);
+            expect(declared(one(control, 'svg'))).toEqual(GLYPH);
+        }
+        expect(one(root, '[data-slot="spinner"]').parentElement).toBe(
+            one(root, '[data-slot="timer-chip-stop"]'),
+        );
+        const paused = touch(<TimerChip state="paused" elapsed={1000} />);
+        expect(declared(one(paused, '[role="timer"]'))).toEqual(new Set(BOX));
+        expect(declared(one(paused, '[role="timer"] > svg'))).toEqual(GLYPH);
+        const idle = touch(<TimerChip state="idle" onStart={noop} />);
+        const start = one(idle, '[data-slot="timer-chip-start"]');
+        expect(declared(start)).toEqual(new Set(BOX));
+        expect(declared(one(start, 'svg'))).toEqual(GLYPH);
     });
 
     it("a repeatable rows' tracks, its handle, its move pair and its remove button", () => {

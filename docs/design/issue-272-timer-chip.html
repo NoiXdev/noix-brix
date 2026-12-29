@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — the timer chip: full label, pending stop, stop hint</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Drawn for the owner's approval before any code was written (issue #272),
+   and approved on 2026-12-29 with every recommendation. Nothing here is built.
+
+   Every colour is a role. The chip is restated from timer-chip/TimerChip.vue's
+   class strings (CHIP, RESTING, TIME, DOT, LABEL, LINK, CONTROLS, CONTROL,
+   ICON), the info tone from badge's stateToneClasses and stateToneEdgeClasses,
+   the arc from spinner/Spinner.vue, the tooltip from tooltip/Tooltip.vue (TIP).
+   No shipped theme binds --info or --info-on-wash, so both are written with the
+   fallback the contract gives them.
+
+   A specimen carries its theme and the `dark` class itself, so a light and a
+   dark one can stand side by side. `dark` is never on an ancestor of a light one.
+   No font is requested: a machine without Figtree draws the stack's next face.
+   --------------------------------------------------------------------------- */
+main{max-width:1400px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:96ch}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.lk:focus-visible,summary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.sec>header p{max-width:96ch}
+.sub{margin-top:var(--s7);font-size:18px}
+.sub+p{margin-top:6px;color:var(--muted-foreground);max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.kb{margin:var(--s3) 0 0;padding-left:1.2em;display:grid;gap:6px;max-width:100ch;font-size:13px}
+.tw0{overflow-x:auto;margin-top:var(--s4)}
+table.ch{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+table.ch td:first-child{min-width:150px}
+.prop{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.prop.rec{background:color-mix(in srgb,var(--success) 10%,transparent);color:var(--success-on-wash)}
+
+/* ---- option cards ------------------------------------------------------------ */
+.opts2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:28px;margin-top:var(--s5)}
+.opts2.small{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:20px}
+.opt{min-width:0;display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:14px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 10%,transparent)}
+.opt.is-rec{box-shadow:0 0 0 2px var(--primary)}
+.opt h3{font-size:16px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.opt h3 i{font-style:normal;color:var(--muted-foreground)}
+.opt>p{font-size:13px;color:var(--muted-foreground)}
+.how{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:12.5px}
+.how dt{color:var(--muted-foreground);font-weight:600}
+.how dd{margin:0}
+.pc{display:grid;gap:4px;font-size:12.5px}
+.pc b{font-weight:700}
+
+/* ---- specimens: a ground of its own theme and mode ----------------------------- */
+.mp{background:var(--background);color:var(--foreground);font-family:var(--font-sans);border-radius:10px;box-shadow:0 0 0 1px var(--border)}
+.mp.dark{color-scheme:dark}
+.big{padding:14px 18px 18px;display:grid;gap:14px;overflow-x:auto}
+.big .cap2,.cap2{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.z{zoom:1.8;width:max-content;max-width:none}
+.z.tip-room{padding-bottom:33px}
+.z.tip-room2{padding-bottom:50px}
+.opts2.small .z{zoom:1.5}
+@media(max-width:700px){.z,.opts2.small .z{zoom:1.2}}
+.strip{overflow:visible}
+.strip .hd{display:flex;align-items:center;gap:14px;height:46px;padding:0 14px;border-bottom:1px solid var(--border);font-size:13px;border-radius:10px 10px 0 0}
+.strip.side .hd{background:var(--sidebar);color:var(--sidebar-foreground);border-color:var(--sidebar-border)}
+.strip .logo{width:20px;height:20px;border-radius:6px;background:var(--primary);flex:none}
+.strip .hd b{white-space:nowrap}
+.strip .nav{color:var(--muted-foreground);white-space:nowrap;overflow:hidden;min-width:0}
+.strip .sp{flex:1}
+.strip .av{width:26px;height:26px;border-radius:99px;background:var(--muted);color:var(--foreground);display:grid;place-items:center;font-size:10px;font-weight:700;flex:none}
+.strip .bd2{padding:12px 14px;display:grid;gap:8px}
+.strip .bd2 span{height:7px;border-radius:4px;background:var(--muted);width:46%}
+.strip .bd2 span+span{width:30%}
+.strip.tips .bd2{padding-bottom:26px}
+.phone{width:375px;max-width:100%}
+
+/* ---- the six combinations ------------------------------------------------------- */
+details.mx{margin-top:var(--s5)}
+details.mx>summary{cursor:pointer;font-weight:600;font-size:14px;width:max-content;max-width:100%}
+.mx h4{margin:18px 0 8px;font-size:13px}
+.six{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}
+.six .mp{overflow:hidden}
+.six .g{padding:10px 12px;display:grid;gap:8px;justify-items:start}
+.six .g+.g{background:var(--sidebar);border-top:1px solid var(--border)}
+.six .g .cap2{font-size:10.5px}
+
+/* ---- the chip, restated ----------------------------------------------------------- */
+.tc{display:inline-flex;align-items:center;gap:6px;height:26px;max-width:100%;min-width:0;border:1px solid;border-radius:calc(var(--radius) - 2px);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;padding-inline:8px 3px;white-space:nowrap}
+.tc.run{border-color:color-mix(in srgb,var(--info,var(--primary)) 40%,transparent);background:color-mix(in srgb,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash))}
+.tc.pau{border-color:var(--border);background:color-mix(in srgb,var(--muted) 40%,transparent);color:var(--muted-foreground)}
+.tc.err{border-color:color-mix(in srgb,var(--destructive) 40%,transparent);background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.tc .t{font-weight:600}
+.tc.pau .t{color:var(--foreground)}
+.tc .dot{width:7px;height:7px;border-radius:99px;background:var(--info,var(--primary));flex:none;animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}
+.tc.err .dot{background:var(--destructive)}
+.tc svg{width:12px;height:12px;flex:none;display:block}
+.tc .lb{display:block;max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:3px;color:inherit;outline:none}
+.tc a.lb{text-decoration:underline;text-underline-offset:2px}
+.tc .lb.wide{max-width:28ch}
+.tc .lb.full,.live .tc .lb.grow:hover,.live .tc .lb.grow:focus-visible{max-width:none}
+.tc .cs{display:inline-flex;gap:1px}
+.ctl{display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:calc(var(--radius) - 4px);background:transparent;color:currentColor;cursor:pointer;outline:none}
+.tc .cs .ctl{color:inherit}
+.ctl.txt{width:auto;padding-inline:5px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.ctl:hover,.ctl.hov{background:color-mix(in srgb,var(--foreground) 10%,transparent)}
+.ctl[aria-disabled=true]:hover{background:transparent}
+.ctl[aria-busy=true]{cursor:progress}
+.ctl.fade{cursor:not-allowed}
+/* the ink at half strength, never the element, so a focus ring stays whole */
+.ctl.fade svg{opacity:.5}
+/* option 2-1 C: the element at half strength, its ring with it */
+.ctl.half{opacity:.5;cursor:not-allowed}
+.fv,.live .tc :is(.lb,.ctl):focus-visible{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.dim{opacity:.5}
+.tc.frozen .dot{animation:none}
+.spin{animation:sp .8s linear infinite}
+.spin .tr{opacity:.25}
+@keyframes sp{to{transform:rotate(360deg)}}
+@keyframes pulse{50%{opacity:.5}}
+/* the word that stands in for the motion */
+.rm-word{display:none}
+.still .rm-word{display:inline}
+.still .rm-hide{display:none}
+.still .spin,.still .dot{animation:none!important}
+@media(prefers-reduced-motion:reduce){.spin,.tc .dot{animation:none!important}.rm-word{display:inline}.rm-hide{display:none}}
+
+/* touch: proposed, the shipped sheet has no rule for this family */
+.touch .tc{height:auto;min-height:48px;font-size:18px;line-height:24px;gap:10px;border-radius:12px;padding-inline:14px 0}
+.touch .tc .dot{width:10px;height:10px}
+.touch .tc svg{width:20px;height:20px}
+.touch .ctl{width:48px;height:46px;border-radius:11px}
+.touch .ctl.txt{width:auto;padding-inline:14px}
+.touch.t32 .tc{padding-inline-end:8px}
+.touch.t32 .ctl{width:32px;height:32px;border-radius:8px}
+
+/* the tooltip, drawn in place under its trigger; the shipped one is portalled */
+.tw{position:relative;display:inline-grid;grid-template-columns:minmax(0,auto);min-width:0}
+.strip:not(.phone) .tc{flex-shrink:0}
+.tip{position:absolute;z-index:4;top:calc(100% + 9px);width:max-content;max-width:240px;padding:5px 9px;border-radius:calc(var(--radius) - 2px);background:var(--foreground);color:var(--background);font-size:12px;line-height:1.35;font-weight:500;white-space:normal;overflow-wrap:break-word;text-align:start;pointer-events:none}
+.tip::before{content:"";position:absolute;bottom:100%;border:6px solid transparent;border-top:0;border-bottom-color:var(--foreground)}
+.tip.end{inset-inline-end:-4px}
+.tip.end::before{inset-inline-end:8px}
+.tip.mid{inset-inline-start:0}
+.tip.mid::before{inset-inline-start:46px}
+.tip b{display:block;font-weight:700}
+.tip .h2{display:block;font-weight:400}
+.touch .tip{font-size:12px}
+.touch .tip.end::before{inset-inline-end:22px}
+/* a browser's own title: not ours to style, drawn grey on purpose */
+.tip.os{background:#f4f4f4;color:#222;border:1px solid #b9b9b9;border-radius:2px;font:11px/1.3 system-ui,sans-serif;padding:2px 6px;top:calc(100% + 4px);inset-inline-start:38px}
+.tip.os::before{display:none}
+.live .tip{visibility:hidden;opacity:0;transition:opacity .1s,visibility 0s}
+.live .tw:hover>.tip{visibility:visible;opacity:1;transition-delay:.5s}
+.live .tw:has(:focus-visible)>.tip{visibility:visible;opacity:1}
+.live .tw.fits>.tip{display:none}
+
+/* ---- the live chip ------------------------------------------------------------- */
+.lv{display:grid;gap:12px;margin-top:var(--s4)}
+.lv .rowz{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px}
+.lv .rowz>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lv .rowz span{color:var(--muted-foreground)}
+.lv .rowz button{border:1px solid var(--muted-foreground);border-radius:6px;background:var(--background);color:var(--foreground);padding:3px 9px;cursor:pointer}
+.lv .rowz button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.lv .rowz button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.live .hd{height:64px}
+.live .bd2{min-height:84px}
+.said{font-size:13px}
+.start{padding-inline:7px 9px;background:var(--background);border-color:var(--border);color:var(--foreground);font-weight:500;cursor:pointer}
+.live .start:focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+</style>
+</head>
+<body>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts"><button type="button" data-set="theme:kingfisher">Kingfisher</button><button type="button" data-set="theme:graphite">Graphite</button><button type="button" data-set="theme:noix">Noix</button></div></div>
+  <div class="grp"><span>Specimens</span><div class="opts"><button type="button" data-set="mode:light">Light</button><button type="button" data-set="mode:dark">Dark</button></div></div>
+  <div class="grp"><span>Motion</span><div class="opts"><button type="button" data-set="motion:on">On</button><button type="button" data-set="motion:still">Reduced</button></div></div>
+</div>
+
+<main>
+<h1>The timer chip: full label, pending stop, stop hint</h1>
+<p class="lede"><b>Drawn for approval; nothing is built.</b> Issue #272. The chip sits in an application's header. Its label is cut at a width of <code>16ch</code> (about 16 digits) with no way to read the rest, a press on stop shows nothing while the request runs, and the stop square does not say what stopping does. Each decision below has several finished options beside each other; the recommended one is outlined and comes first.</p>
+<p class="toc"><a class="lk" href="#rec">Recommendations</a><a class="lk" href="#live">Try it</a><a class="lk" href="#s1">1 The full label</a><a class="lk" href="#s2">2 A pending stop</a><a class="lk" href="#s3">3 The stop hint</a><a class="lk" href="#s4">4 Touch and right to left</a><a class="lk" href="#contrast">Contrast</a><a class="lk" href="#cost">Cost and open questions</a><a class="lk" href="index.html">Index</a></p>
+
+<section class="sec" id="rec">
+  <header><p class="n">At a glance</p><h2>What is recommended</h2></header>
+  <div class="tw0"><table class="ch">
+    <thead><tr><th>Decision</th><th>Recommended</th><th>Why</th><th>The other ways</th></tr></thead>
+    <tbody>
+      <tr><td><b>1-1</b> The cut label</td><td><b>A</b>, the tooltip, only while the label is cut</td><td>Nothing appears on a label that already fits, and the shipped tooltip makes a cut label reachable by keyboard.</td><td>B always · C <code>title</code> · D <code>28ch</code> wide · E grows in place</td></tr>
+      <tr><td><b>1-2</b> The cut label on touch</td><td><b>A</b>, a tap opens it, unless the label is a link</td><td>A tap on a link has to follow the link.</td><td>B hover and keyboard only</td></tr>
+      <tr><td><b>2-1</b> How stopping looks</td><td><b>A</b>, a spinner in the square's place; the word "Stopping…" where motion is reduced</td><td>The answer appears where the press was, the chip keeps its width, and nobody depends on the motion.</td><td>B and the clock held · C faded · D the word for everyone</td></tr>
+      <tr><td><b>2-2</b> Pause and resume meanwhile</td><td><b>A</b>, refused, glyph faded, still focusable</td><td>The split button's arrow already does this beside a busy button.</td><td>B refused at full strength · C still works · D removed</td></tr>
+      <tr><td><b>2-3</b> What is said</td><td><b>A</b>, the chip's status region says "Stopping…", then "Timer stopped"</td><td>A busy attribute on a button is not reliably announced.</td><td>B rename the button · C <code>aria-busy</code> alone</td></tr>
+      <tr><td><b>2-4</b> A stop that fails</td><td><b>A</b>, the square returns, the focus stays, the status says "Timer running" again</td><td>The chip knows its state; only the caller knows the reason.</td><td>B an error look · C silent</td></tr>
+      <tr><td><b>3-1</b> <code>stopHint</code></td><td><b>B</b>, a tooltip that names the action, with the hint below</td><td>A square with a consequence but no action's name is half an answer.</td><td>A the hint alone · C screen readers only · D words in the chip</td></tr>
+      <tr><td><b>3-2</b> The other controls</td><td><b>A</b>, pause and resume get name tooltips too</td><td>Neighbouring icon buttons should behave alike.</td><td>B stop only, with a hint · C none</td></tr>
+      <tr><td><b>3-3</b> The tooltip while stopping</td><td><b>A</b>, its first line reads "Stopping…"</td><td>Pointing at the spinner explains it.</td><td>B unchanged · C kept shut</td></tr>
+      <tr><td><b>4-1</b> Touch size</td><td><b>A</b>, a 48px chip with 48 × 46 controls</td><td>Today the touch size does not reach this chip: its controls stay 20px.</td><td>B 32px controls · C unchanged</td></tr>
+      <tr><td><b>4-2</b> The label's direction</td><td><b>A</b>, <code>dir="auto"</code></td><td>Right to left, a Latin name loses its beginning.</td><td>B unchanged</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="sub">The recommended chip in every theme</h3>
+  <p>Running, paused and stopping, on the page and on the sidebar ground. The last row of each ground is stopping under reduced motion.</p>
+  <div class="six" data-recsix style="margin-top:16px"></div>
+</section>
+
+<section class="sec" id="live">
+  <header><p class="n">Try it</p><h2>A working chip in a header</h2><p>Press stop: the request takes 2.5 seconds. Rest the pointer on a control, or use Tab. Switch the options to compare them in motion. The line below the header is what the status region says.</p></header>
+  <div class="lv"><div class="rowz" data-ctls></div><div class="live" data-live></div><p class="said">Status region: <b role="status" aria-live="polite" data-said></b></p></div>
+</section>
+
+<section class="sec" id="s1">
+  <header><p class="n">Decision 1</p><h2>The full label of a cut label</h2><p>The customer is "Lindenhof Cargo Bikes &amp; Rentals". A screen reader is never short of it: the chip's name ("Timer running on Lindenhof Cargo Bikes &amp; Rentals since 09:14") and the label's own text are both whole. This is about people who see the ellipsis.</p></header>
+  <h3 class="sub" style="margin-top:0">1-1 How the rest is shown</h3>
+  <div class="opts2" data-s="1-1"></div>
+  <details class="mx"><summary>Every option in all six theme and mode combinations</summary><div data-mx="1-1"></div></details>
+  <h3 class="sub">On a phone</h3>
+  <p>The header is 375px wide. The label gives way first in every option, so a wider maximum gains little here.</p>
+  <div class="opts2 small" data-s="phone"></div>
+  <h3 class="sub">1-2 Touch</h3>
+  <p>A tap never opens a tooltip on its own. <b>A (recommended):</b> a cut label without a link takes the tooltip's <code>open-on-press</code>, so a tap shows it and a second tap closes it. A label with <code>to</code> does not: the tap follows the link, and the page it opens names the customer. <b>B:</b> hover and keyboard only; a touch user cannot read a plain cut label at all.</p>
+</section>
+
+<section class="sec" id="s2">
+  <header><p class="n">Decision 2</p><h2>A pending stop</h2><p>A new prop, <code>stopping</code>, which the caller turns on with the request and off with its answer. It does nothing while the chip is idle. In every option a second press on stop is refused.</p></header>
+  <h3 class="sub" style="margin-top:0">2-1 How it looks</h3>
+  <p>Set "Motion" in the review bar to "Reduced" to judge each option without movement.</p>
+  <div class="opts2" data-s="2-1"></div>
+  <details class="mx"><summary>Every option in all six theme and mode combinations</summary><div data-mx="2-1"></div></details>
+  <h3 class="sub">2-2 Pause and resume while stopping</h3>
+  <p>A pause that arrives after a stop is a race the caller would have to settle, so the recommendation refuses it.</p>
+  <div class="opts2 small" data-s="2-2"></div>
+  <h3 class="sub">2-3 What a screen reader hears</h3>
+  <ul class="kb">
+    <li><b>A (recommended).</b> The status region the chip already keeps says "Stopping…" when <code>stopping</code> turns on, and "Timer stopped" when the state becomes idle. The button keeps its name and carries <code>aria-busy</code> and <code>aria-disabled</code>. It keeps the focus, and the shipped hand-over from stop to start still works.</li>
+    <li><b>B.</b> The button's name changes to "Stopping…". Screen readers differ on whether a changed name of the focused button is read, and a reader who comes to it later finds no action's name.</li>
+    <li><b>C.</b> <code>aria-busy</code> alone. Many screen readers say nothing.</li>
+  </ul>
+  <h3 class="sub">2-4 A stop that fails</h3>
+  <p><code>stopping</code> turns off and the state is still running or paused.</p>
+  <div class="opts2 small" data-s="2-4"></div>
+  <p class="ns"><b>For the docblock:</b> keep <code>stopping</code> on until the new state is there. If it turns off first and the state follows a moment later, the square flashes back and "Timer running" is said just before "Timer stopped".</p>
+</section>
+
+<section class="sec" id="s3">
+  <header><p class="n">Decision 3</p><h2>What stopping does: <code>stopHint</code></h2><p>The caller's own words, one short sentence. The example is "Logs the time on the job". All tooltips are drawn open.</p></header>
+  <h3 class="sub" style="margin-top:0">3-1 Where the hint appears</h3>
+  <div class="opts2" data-s="3-1"></div>
+  <p class="ns"><b>On touch</b> no tooltip opens over the stop button, because a tap stops the timer. Only D shows the consequence there. Where it must be seen before the press, the caller asks in a confirm dialog.</p>
+  <details class="mx"><summary>Every option in all six theme and mode combinations</summary><div data-mx="3-1"></div></details>
+  <h3 class="sub">3-2 Pause and resume</h3>
+  <p>A changes the shipped chip without a new prop: every chip with controls gains name tooltips.</p>
+  <div class="opts2 small" data-s="3-2"></div>
+  <h3 class="sub">3-3 The tooltip while stopping</h3>
+  <div class="opts2 small" data-s="3-3"></div>
+</section>
+
+<section class="sec" id="s4">
+  <header><p class="n">Decision 4</p><h2>Touch size and right to left</h2><p>Found while drawing: <code>control-size.css</code> has no rule for this family. On a touch device the chip and its two controls stay as small as they are on a desktop.</p></header>
+  <h3 class="sub" style="margin-top:0">4-1 The touch size</h3>
+  <p>True size. Running, stopping, and stopping under reduced motion.</p>
+  <div class="opts2" data-s="4-1"></div>
+  <h3 class="sub">4-2 Right to left</h3>
+  <p>The chip mirrors by itself: the dot leads on the right and the controls end on the left. The label is the exception, so it is drawn both ways.</p>
+  <div class="opts2" data-s="4-2"></div>
+  <h3 class="sub">Every option, right to left and at the touch size</h3>
+  <p>The options of 1-1, 2-1 and 3-1 with the label direction of 4-2 A.</p>
+  <details class="mx"><summary>Show all thirteen</summary><div class="opts2" data-rt></div></details>
+</section>
+
+<section class="sec" id="contrast">
+  <header><p class="n">Contrast</p><h2>Every ink on its own ground</h2><p>The theme gate's own maths, in house order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark. Ordinals are places in <code>contract.json</code> today.</p></header>
+  <p class="ns"><b>The recommendations draw no pairing that is new.</b> Two pairings the <i>shipped</i> chip already draws in a header on the sidebar ground are held by no entry. Both clear 4.5:1, and adding them is proposed with this work, because the spinner and the word are read on the same ground. A third, a control's glyph under the pointer, is a wash over a wash, which the gate cannot spell; it clears the 3:1 a glyph needs and belongs in <code>docs/residuals.md</code>.</p>
+  <div class="tw0"><table class="ch">
+    <thead><tr><th>Where</th><th>Spelling</th><th>Entry</th><th>Figures</th></tr></thead>
+    <tbody>
+      <tr><td>Running: time, label, controls, spinner arc, "Stopping…", on the page</td><td><code>--info-on-wash</code> on 10% <code>--info</code> over <code>--background</code></td><td>79th pair</td><td class="fig">7.89 11.35 8.21 6.04 5.03 7.08</td></tr>
+      <tr><td>The same on a card</td><td>over <code>--card</code></td><td>80th pair</td><td class="fig">7.89 9.80 8.21 5.50 5.03 6.36</td></tr>
+      <tr><td>The same on the sidebar ground</td><td>over <code>--sidebar</code></td><td><b>None. Proposed pair</b>, enforced at 4.5 (already drawn today). The 104th pair holds its <code>--primary</code> twin with the same figures; a theme that binds <code>--info</code> is not measured by it</td><td class="fig">7.59 9.80 7.71 5.50 4.78 6.36</td></tr>
+      <tr><td>Paused: time, on the page, on a card</td><td><code>--foreground</code> on 40% <code>--muted</code></td><td>36th, 37th pairs</td><td class="fig">19.13 17.49 17.20 14.11 16.76 14.74<br>19.13 16.15 17.20 13.34 16.76 13.82</td></tr>
+      <tr><td>Paused: time, on the sidebar ground</td><td>over <code>--sidebar</code></td><td><b>None. Proposed pair</b>, enforced at 4.5 (already drawn today)</td><td class="fig">18.64 16.15 16.60 13.34 16.27 13.82</td></tr>
+      <tr><td>Paused: word, label, controls, spinner arc, on the page, a card, the sidebar ground</td><td><code>--muted-foreground</code> on 40% <code>--muted</code></td><td>34th, 35th, 12th pairs</td><td class="fig">5.32 7.04 5.41 7.20 5.34 7.69<br>5.32 6.50 5.41 6.80 5.34 7.21<br>5.19 6.50 5.22 6.80 5.19 7.21</td></tr>
+      <tr><td>Every tooltip, both lines of 3-1 B</td><td><code>--background</code> on <code>--foreground</code></td><td>27th pair</td><td class="fig">19.80 18.96 17.80 15.29 17.39 15.95</td></tr>
+      <tr><td>Focus ring of a cut label and of a busy or faded control, against its gap</td><td><code>--ring</code> against <code>--background</code></td><td>86th indicator</td><td class="fig">9.34 13.38 9.65 7.00 4.09 8.21</td></tr>
+      <tr><td>2-2 A: the faded pause glyph, running and paused, on the page</td><td>the ink at 50%</td><td>None: unavailable controls are no entry</td><td class="fig">2.46 3.84 2.44 2.57 2.09 2.81<br>2.05 2.69 2.06 2.84 2.05 2.91</td></tr>
+      <tr><td>A control's glyph under the pointer, running, on the page and the sidebar ground (already drawn today)</td><td>the ink on 10% <code>--foreground</code> over the chip's wash</td><td>None possible: a wash over a wash. A glyph needs 3; the words of 3-1 D need 4.5 and <b>fail</b></td><td class="fig">6.36 8.49 6.74 4.57 4.14 5.42<br>6.15 7.19 6.30 4.16 3.91 4.83</td></tr>
+      <tr><td>The same, paused</td><td>the same</td><td>The same</td><td class="fig">4.29 5.39 4.41 5.46 4.38 5.92<br>4.17 4.87 4.27 5.16 4.24 5.50</td></tr>
+      <tr><td>2-4 B (not recommended): the danger ink, on the page, a card, the sidebar ground</td><td><code>--destructive-on-wash</code> on 10% <code>--destructive</code></td><td>8th, 11th pairs; none over <code>--sidebar</code></td><td class="fig">5.42 6.23 5.58 6.75 5.86 6.53<br>5.42 5.49 5.58 6.17 5.86 5.88<br>5.19 5.49 5.26 6.17 5.60 5.88</td></tr>
+      <tr><td>Spinner track under the arc</td><td>the ink at 25%</td><td>None: decoration, the arc carries it</td><td class="fig">1.52 1.91 1.51 1.57 1.42 1.63</td></tr>
+      <tr><td>2-1 B, dimmed (not recommended): the time</td><td>the ink at 50%, running and paused</td><td>Fails 4.5 as text a person reads</td><td class="fig">2.46 3.84 2.44 2.57 2.09 2.81<br>3.66 5.08 3.34 4.51 3.34 4.60</td></tr>
+      <tr><td>2-1 C (not recommended): the focus ring, halved with its button</td><td><code>--ring</code> at 50% against <code>--background</code></td><td>Fails 3 in five of six</td><td class="fig">2.59 3.92 2.56 2.68 1.96 2.91</td></tr>
+      <tr><td>A second tooltip line in a softer ink (not drawn)</td><td><code>--background</code> at 80% on <code>--foreground</code></td><td>Would be a new pair; 3-1 B separates the lines by weight instead</td><td class="fig">12.58 10.89 11.63 8.64 11.43 9.15</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="sec" id="cost">
+  <header><p class="n">Cost and open questions</p><h2>What building it takes</h2></header>
+  <ul class="kb">
+    <li><b>Two props</b>, <code>stopping</code> and <code>stopHint</code>, in both packages, with docblocks, API data and tests.</li>
+    <li><b>One label key</b> in six catalogues, "Stopping…", used by the status region, the tooltip and the reduced-motion word.</li>
+    <li><b>The hint must be read once.</b> The stop button is described by a hidden copy of the hint that is always there, as a button with <code>disabledReason</code> is, so it is also heard when the tooltip is shut. The visible tooltip then has to stay out of the description, or the hint is read twice and the name with it. The shipped tooltip uses all of its content as the description or the name, so this needs care.</li>
+    <li><b>The touch rules</b> (4-1) in <code>control-size.css</code>, with their entries in its two suites.</li>
+    <li><b>Two contract entries</b> for the sidebar ground, see above.</li>
+  </ul>
+  <h3 class="sub">For the owner to answer</h3>
+  <ol class="kb">
+    <li>Is the name tooltip on pause and resume (3-2 A) welcome on every existing chip, although no caller asked for it?</li>
+    <li>Does the touch size (4-1) belong in this issue, or in one of its own?</li>
+    <li>Should the clock keep running while stopping (2-1 A)? It is honest if the stop fails, but it may show a second or two more than is logged.</li>
+  </ol>
+</section>
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher',mode:'light',motion:'on'};
+  var q=new URLSearchParams(location.search);
+  ['theme','mode','motion'].forEach(function(k){if(q.get(k))state[k]=q.get(k)});
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  var LONG='Lindenhof Cargo Bikes & Rentals',SHORT='Job #1042',HINT='Logs the time on the job';
+  function svg(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
+  var PAUSE=svg('<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>');
+  var PLAY=svg('<polygon points="6 3 20 12 6 21 6 3"/>');
+  var STOP=svg('<rect width="18" height="18" x="3" y="3" rx="2"/>');
+  var SPIN='<svg class="spin" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="6" stroke-linecap="round" stroke-dasharray="15 100"/></svg>';
+
+  // One chip. st: 'running'|'paused'; stopping; look (2-1) 'A'|'B'|'Bdim'|'C'|'D';
+  // pause (2-2) 'A'..'D'; label; link; lab (1-1) 'A'..'E'|'none'; hint (3-1) 'A'..'D'|'none';
+  // names (3-2) true; open: 'label'|'stop'|'toggle'|'all' tooltips drawn; focus: 'stop'|'label'; auto; err; all: every tip in the markup.
+  function chip(o){
+    var run=o.st!=='paused',S=!!o.stopping,look=o.look||'A',pz=o.pause||'A',lab=o.lab||'A',hint=o.hint||'none';
+    var show=function(k){return o.all||o.open===k};
+    var dim=S&&look==='Bdim',frozen=S&&(look==='B'||look==='Bdim');
+    var h='<span class="tc '+(o.err?'err':run?'run':'pau')+(frozen?' frozen':'')+'" role="timer" aria-label="'+esc((run?'Timer running on ':'Timer paused on ')+o.label+(run?' since 09:14':''))+'">';
+    h+=run?'<span class="dot'+(dim?' dim':'')+'"></span>':PAUSE;
+    h+='<span class="t'+(dim?' dim':'')+'" data-time>'+(o.time||'1:24:07')+'</span>';
+    if(S&&look==='D')h+='<span>Stopping…</span>';
+    else if(S&&(look==='A'||look==='B'||look==='Bdim'))h+='<span class="rm-word">Stopping…</span>'+(run?'':'<span class="rm-hide">Paused</span>');
+    else if(!run)h+='<span>Paused</span>';
+    if(o.err)h+='<span>Not stopped</span>';
+    // the label
+    var cls='lb'+(lab==='D'?' wide':lab==='E'?(o.open==='label'?' full':' grow'):'')+(o.focus==='label'?' fv':'');
+    var at=' class="'+cls+'"'+(o.auto?' dir="auto"':'')+(lab==='C'?' title="'+esc(o.label)+'"':'')+(o.live?' data-lb':'');
+    var el=o.link?'<a href="#live"'+at+'>'+esc(o.label)+'</a>':'<span'+at+(o.live&&(lab==='B'||lab==='E')?' tabindex="0"':'')+'>'+esc(o.label)+'</span>';
+    var lt='';
+    if((lab==='A'||lab==='B')&&show('label'))lt='<span class="tip mid" aria-hidden="true">'+esc(o.label)+'</span>';
+    if(lab==='C'&&o.open==='label')lt='<span class="tip os" aria-hidden="true">'+esc(o.label)+'</span>';
+    h+='<span class="tw'+(o.live?' lw':'')+'">'+el+lt+'</span>';
+    // the controls
+    h+='<span class="cs">';
+    if(!(S&&pz==='D')){
+      var ref=S&&pz!=='C',nm=run?'Pause the timer':'Resume the timer';
+      h+='<span class="tw"><button type="button" class="ctl'+(ref&&pz==='A'?' fade':'')+(o.open==='toggle'&&!ref?' hov':'')+'"'+(ref?' aria-disabled="true"':'')+' aria-label="'+nm+'"'+(o.live?' data-act="toggle"':' tabindex="-1"')+'>'+(run?PAUSE:PLAY)+'</button>'+
+        (o.names&&show('toggle')?'<span class="tip end" aria-hidden="true">'+nm+'</span>':'')+'</span>';
+    }
+    var busy=S&&look!=='C';
+    var tip='',first=S&&o.tipWord!==false?'Stopping…':'Stop the timer';
+    if(hint==='A')tip=esc(HINT);
+    if(hint==='B')tip='<b>'+first+'</b><span class="h2">'+esc(HINT)+'</span>';
+    if(hint==='name'||(o.names&&(hint==='none'||hint==='D')))tip=first;
+    h+='<span class="tw"><button type="button" class="ctl'+(hint==='D'?' txt':'')+(S&&look==='C'?' half':'')+(o.open==='stop'&&!S?' hov':'')+(o.focus==='stop'?' fv':'')+'"'+(S?' aria-disabled="true"':'')+(busy?' aria-busy="true"':'')+
+      ' aria-label="'+(hint==='D'?'Stop and log':'Stop the timer')+'"'+(hint!=='none'&&hint!=='name'&&hint!=='D'?' aria-description="'+esc(HINT)+'"':'')+(o.live?' data-act="stop"':' tabindex="-1"')+'>'+(busy?SPIN:STOP)+(hint==='D'?'<span>Stop and log</span>':'')+'</button>'+
+      (tip&&show('stop')?'<span class="tip end" aria-hidden="true">'+tip+'</span>':'')+'</span>';
+    return h+'</span></span>';
+  }
+  function mix(a,b){return Object.assign({},a,b)}
+
+  // Grounds. A specimen follows the review bar; a fixed one names its theme and mode.
+  function mp(cls,inner,attr){return '<div class="mp '+cls+'" data-mp '+(attr||'')+'>'+inner+'</div>'}
+  function big(list,room){return mp('big',list.map(function(x){return '<div><p class="cap2">'+x[0]+'</p><div class="z '+(x[2]||'')+'">'+chip(x[1])+'</div></div>'}).join(''))}
+  function strip(side,c,o){
+    o=o||{};
+    return mp('strip'+(side?' side':'')+(o.tips?' tips':'')+(o.cls?' '+o.cls:''),'<div class="hd"><span class="logo"></span>'+(o.phone?'':'<b>Spoke &amp; Co</b><span class="nav">Bench &nbsp; Parts &nbsp; Customers</span>')+'<span class="sp"></span>'+c+'<span class="av">ML</span></div><div class="bd2"><span></span><span></span></div>',o.attr);
+  }
+  function two(o,tips){return '<p class="cap2">True size, in a header on the page ground and on the sidebar ground</p>'+strip(false,chip(o),{tips:tips})+strip(true,chip(o),{tips:tips})}
+  function card(id,title,rec,text,body,how,pro,con){
+    return '<article class="opt'+(rec?' is-rec':'')+'" data-opt="'+id+'"><h3><i>'+id+'</i> '+title+(rec?' <span class="prop rec">recommended</span>':'')+'</h3><p>'+text+'</p>'+body+
+      (how?'<dl class="how">'+how.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>'}).join('')+'</dl>':'')+
+      '<div class="pc">'+(pro?'<div><b>For:</b> '+pro+'</div>':'')+(con?'<div><b>Against:</b> '+con+'</div>':'')+'</div></article>';
+  }
+  function put(k,html){document.querySelector('[data-s="'+k+'"]').innerHTML=html}
+  var R={st:'running'},P={st:'paused'};
+
+  // ---- 1-1 ----
+  function s1(l){
+    var b={label:LONG,lab:l};
+    var tall=l==='A'||l==='B';
+    return big([['Running, pointer on the label',mix(b,{st:'running',open:'label'}),tall||l==='C'?'tip-room':''],
+      ['Paused, at rest',mix(b,P)],['Stopping, at rest',mix(b,{st:'running',stopping:1})],
+      ['As a link, keyboard focus',mix(b,{st:'running',link:1,focus:'label',open:l==='C'?'':'label'}),tall?'tip-room':'']].concat(l==='D'?[['A longer name, at rest',{st:'running',lab:'D',label:'Lindenhof Cargo Bikes, Rentals and Repairs South'}]]:[]))+
+      two(mix(b,{st:'running',open:'label'}),tall||l==='C');
+  }
+  var how1={
+    A:[['Keyboard','A cut label becomes a tab stop, with the focus ring; one that fits does not. A link is a stop already.'],['Touch','A tap opens it on a plain label. On a link the tap follows the link.'],['Screen reader','Hears the whole label once, as today.'],['Link','The tooltip shows on hover and focus; the press navigates.']],
+    B:[['Keyboard','Every label is a tab stop, also when nothing is hidden.'],['Touch','As A.'],['Screen reader','May hear a short label twice, as text and as description.'],['Link','As A.']],
+    C:[['Keyboard','A plain label takes no focus, and on a link it cannot be relied on.'],['Touch','Nothing.'],['Screen reader','Some read it a second time.'],['Link','Hover only.']],
+    D:[['Keyboard','Nothing to reach, so a name wider than that stays cut.'],['Touch','The same.'],['Screen reader','As today.'],['Link','No change.']],
+    E:[['Keyboard','The label has to be a tab stop to grow.'],['Touch','A tap would have to open and close it; a link cannot.'],['Screen reader','As today.'],['Link','The target moves as the pointer reaches it.']]};
+  put('1-1',
+    card('1-1 A','A tooltip while it is cut',true,'The shipped <code>Tooltip</code> with <code>only-when-truncated</code>, as the timeline rows use it for their labels.',s1('A'),how1.A,'No tooltip repeats what is already readable. The header never moves.','The full name is one gesture away, not on show.')+
+    card('1-1 B','A tooltip always',false,'The same tooltip, on short labels as well.',s1('B'),how1.B,'No measuring; every chip behaves the same.','"Job #1042" gets a tooltip that says "Job #1042", and an extra tab stop.')+
+    card('1-1 C','The browser\u2019s <code>title</code>',false,'One attribute. The browser draws it, so the grey box is only an approximation.',s1('C'),how1.C,'The smallest change.','Nothing for keyboard and touch, slow to appear, and not in the theme.')+
+    card('1-1 D','A longer maximum',false,'The label is cut at <code>28ch</code> instead of <code>16ch</code>. Letters run narrower than digits, so this name may just fit; the last specimen has a longer one.',s1('D'),how1.D,'More names fit without any gesture.','Up to roughly 85px more header for every long name, and a name wider than that is still cut with no way to read it.')+
+    card('1-1 E','The label grows in place',false,'On hover or focus the label takes its full width.',s1('E'),how1.E,'The name appears where it is read.','The chip pushes its neighbours, and the stop button moves away from a pointer on its way to it.'));
+  put('phone',['A','D'].map(function(l){return card('1-1 '+l,l==='A'?'16ch wide':'28ch wide',l==='A','',strip(false,chip({st:'running',label:LONG,lab:l}),{phone:1,cls:'phone'}),null,'','')}).join(''));
+
+  // ---- 2-1 ----
+  function s2(l){
+    var b={label:SHORT,look:l,stopping:1};
+    var L=[['Running, before the press',mix(b,{st:'running',stopping:0})],['Paused, before the press',mix(b,{st:'paused',stopping:0})],['Running, stopping',mix(b,R)],['Paused, stopping',mix(b,P)]];
+    if(l==='B')L.push(['Stopping, the held clock dimmed as well',mix(b,{st:'running',look:'Bdim'})]);
+    L.push(['Stopping, keyboard focus on stop',mix(b,{st:'running',focus:'stop'})]);
+    return big(L)+two(mix(b,R))+(l==='A'?'<p class="cap2">With reduced motion</p><div class="still">'+strip(false,chip(mix(b,R)))+'</div>':'');
+  }
+  put('2-1',
+    card('2-1 A','A spinner in the square\u2019s place',true,'The busy button\u2019s rule: full strength, <code>aria-disabled</code> and <code>aria-busy</code>, presses refused. The clock keeps running. Where motion is reduced, the still ring is joined by the word "Stopping…".',s2('A'),[['Without motion','The ring replaces the square, pause fades, and the word says it.'],['Focus','Stays on the button; its ring stays whole.']],'The answer is under the pointer and the header does not move.','With reduced motion the chip widens while it stops.')+
+    card('2-1 B','A, and the clock held',false,'The time and the dot stop at the press. Drawn at full strength, and once dimmed.',s2('B'),[['Without motion','The word, as in A. The held clock is a slow cue of its own.'],['If it fails','The clock jumps forward by the time it was held.']],'The figure shown is close to the figure logged.','It claims a stop that has not happened. Dimmed, the time reads 2.09 at worst and cannot be read safely.')+
+    card('2-1 C','The stop button faded',false,'<code>opacity-50</code>, as a disabled control.',s2('C'),[['Without motion','Unaffected; nothing moves.'],['Focus','The ring fades with the button, to 1.96 at worst. Native <code>disabled</code> would drop the focus altogether.']],'No spinner in a 26px chip.','Faded means unavailable, not working. It looks as if stopping were forbidden.')+
+    card('2-1 D','The word for everyone',false,'"Stopping…" where the paused chip says "Paused", beside the spinner.',s2('D'),[['Without motion','The word says it.'],['Width','Roughly 60px more for a running chip; a paused one changes little.']],'The plainest wording, and it follows the shipped "Paused".','The header jumps twice for a request that often takes less than a second.'));
+
+  // ---- 2-2 ----
+  function s22(z){return big([['Running',{st:'running',stopping:1,pause:z,label:SHORT}],['Paused',{st:'paused',stopping:1,pause:z,label:SHORT}]])}
+  put('2-2',
+    card('2-2 A','Refused and faded',true,'Only the glyph fades, so a focus ring stays whole. Still focusable.',s22('A'),null,'One control works, the other waits; you can tell which.','')+
+    card('2-2 B','Refused, full strength',false,'Both controls look alive.',s22('B'),null,'Less change in the chip.','Pause looks pressable and does nothing.')+
+    card('2-2 C','Still works',false,'A press on pause is passed on.',s22('C'),null,'Nothing is taken away.','Pause and stop can arrive in either order.')+
+    card('2-2 D','Removed',false,'Only the spinner is left.',s22('D'),null,'The quietest chip.','The chip shrinks, and a focus on pause is lost.'));
+
+  // ---- 2-4 ----
+  put('2-4',
+    card('2-4 A','Back as it was',true,'The status says "Timer running" (or "Timer paused") again. The caller\u2019s toast gives the reason.',big([['After the failure, focus still on stop',{st:'running',label:SHORT,focus:'stop'}]]),null,'A second press tries again. No new words.','Without a toast from the caller, a sighted user gets no reason.')+
+    card('2-4 B','An error look',false,'The chip turns to the danger tone with "Not stopped".',big([['After the failure',{st:'running',label:SHORT,err:1}]]),null,'Cannot be missed.','A new state with an end nobody owns, and the timer is in fact running well.')+
+    card('2-4 C','Silent',false,'The square returns and nothing is said.',big([['After the failure',{st:'running',label:SHORT}]]),null,'Nothing to build.','A screen reader user has heard "Stopping…" and never hears that it did not.'));
+
+  // ---- 3-1 ----
+  function s3(l){
+    var b={label:SHORT,hint:l,open:'stop'},rm=l==='A'?'tip-room':l==='B'?'tip-room2':'';
+    return big([['Running, pointer on stop',mix(b,R),rm],['Paused, pointer on stop',mix(b,P),rm],['Stopping, pointer on stop',mix(b,{st:'running',stopping:1}),rm]])+two(mix(b,R),l==='A'||l==='B');
+  }
+  put('3-1',
+    card('3-1 B','The action, and the hint below it',true,'Two lines in one ink, told apart by weight. Without <code>stopHint</code> only the first line is drawn.',s3('B'),[['Keyboard','Opens at once on focus.'],['Touch','Does not open: a tap stops.'],['Screen reader','"Stop the timer, button, Logs the time on the job". The hint is there while the tooltip is shut.']],'Says what the square is and what it does.','The tallest tooltip of the four.')+
+    card('3-1 A','The hint alone',false,'The caller\u2019s words, and nothing else.',s3('A'),[['Keyboard','Opens at once on focus.'],['Touch','Does not open.'],['Screen reader','As B.']],'Short.','The square is still unnamed for someone who sees it, and the caller has to repeat the action in the hint.')+
+    card('3-1 C','For screen readers only',false,'A hidden description; nothing is drawn.',s3('C'),[['Keyboard','Nothing to see.'],['Touch','Nothing.'],['Screen reader','As B.']],'No change to the look.','The people the issue is about, who see the chip, learn nothing.')+
+    card('3-1 D','The words in the chip',false,'The button carries its own text, "Stop and log".',s3('D'),[['Keyboard','Always visible.'],['Touch','The only option that shows the consequence.'],['Screen reader','The words are the button\u2019s name.']],'Nothing has to be discovered.','Roughly 85px more in every header, all the time, and longer in other languages. Under the pointer its words drop to 3.91 at worst, below the 4.5 text needs.'));
+
+  // ---- 3-2, 3-3 ----
+  function tipbig(l){return big(l.map(function(x){return [x[0],mix({label:SHORT},x[1]),x[2]||'tip-room']}))}
+  put('3-2',
+    card('3-2 A','Every control is named',true,'"Pause the timer", "Resume the timer", and "Stop the timer" also without a hint.',tipbig([['Pointer on pause',{st:'running',names:1,open:'toggle'}],['Pointer on resume',{st:'paused',names:1,open:'toggle'}],['Pointer on stop, no hint given',{st:'running',names:1,open:'stop'}]]),null,'One rule for all three buttons, and the next tooltip opens without a wait.','')+
+    card('3-2 B','Stop only, when it has a hint',false,'Pause and resume stay without one.',tipbig([['Pointer on pause',{st:'running',open:'toggle'},''],['Pointer on stop, hint given',{st:'running',hint:'B',open:'stop'},'tip-room2']]),null,'Existing chips do not change.','One button answers the pointer and its neighbour does not.')+
+    card('3-2 C','None',false,'As shipped.',tipbig([['Pointer on pause',{st:'running',open:'toggle'},''],['Pointer on stop',{st:'running',open:'stop'},'']]),null,'Nothing to build.','Three unnamed glyphs, and it rules out 3-1 A and B.'));
+  put('3-3',
+    card('3-3 A','"Stopping…" in the first line',true,'The hint stays below it.',tipbig([['Stopping',{st:'running',stopping:1,hint:'B',open:'stop'},'tip-room2']]),null,'Explains the spinner to whoever points at it.','')+
+    card('3-3 B','Unchanged',false,'"Stop the timer", over a button that is stopping it.',tipbig([['Stopping',{st:'running',stopping:1,hint:'B',tipWord:false,open:'stop'},'tip-room2']]),null,'Nothing to build.','Offers an action that is refused.')+
+    card('3-3 C','Kept shut',false,'No tooltip while stopping.',tipbig([['Stopping',{st:'running',stopping:1},'']]),null,'Quiet.','The spinner stays unexplained.'));
+
+  // ---- 4-1, 4-2 ----
+  function touch(cls){
+    var f=function(x,still){return '<div class="'+(still?'still':'')+'">'+chip(x)+'</div>'};
+    var b={label:SHORT};
+    return mp('big '+cls,'<p class="cap2">Page ground</p>'+f(mix(b,R))+f(mix(b,P))+f(mix(b,{st:'running',stopping:1}))+f(mix(b,{st:'running',stopping:1}),1));
+  }
+  put('4-1',
+    card('4-1 A','48px chip, 48 × 46 controls',true,'18px type and a 12px radius, as the other touch controls. The controls fill the chip inside its edge.',touch('touch'),null,'Two neighbouring targets a thumb can tell apart.','Well over 100px wider than today.')+
+    card('4-1 B','48px chip, 32px controls',false,'The remove button inside a touch chip is 32px.',touch('touch t32'),null,'Narrower, and there is a precedent.','Pause and stop lie side by side, and stop cannot be taken back.')+
+    card('4-1 C','Unchanged',false,'As shipped: 26px high, 20px controls.',touch(''),null,'Nothing to build.','Under the 24px minimum even for a desktop, and far under the 48px this axis promises.'));
+  function rtl(auto){
+    var b={label:LONG,auto:auto};
+    return '<div dir="rtl">'+mp('big','<div class="z">'+chip(mix(b,R))+'</div><div class="z">'+chip(mix(b,P))+'</div><div class="z">'+chip(mix(b,{st:'running',stopping:1}))+'</div><div class="z tip-room2">'+chip(mix(b,{st:'running',label:SHORT,hint:'B',open:'stop'}))+'</div>')+'<p class="cap2" style="margin:10px 0">&nbsp;</p>'+strip(true,chip(mix(b,R)))+'</div>';
+  }
+  put('4-2',
+    card('4-2 A','The label finds its own direction',true,'<code>dir="auto"</code> on the label.',rtl(true),null,'"Lindenhof Cargo…" keeps its beginning, and a Hebrew or Arabic name keeps its own.','')+
+    card('4-2 B','Unchanged',false,'The label takes the page\u2019s direction, as shipped.',rtl(false),null,'Nothing to build.','A Latin name is cut at its beginning.'));
+
+  // ---- every option, right to left and touch ----
+  var ALL=[];
+  ['A','B','C','D','E'].forEach(function(l){ALL.push(['1-1 '+l,{label:LONG,lab:l,open:'label'}])});
+  ['A','B','C','D'].forEach(function(l){ALL.push(['2-1 '+l,{label:SHORT,look:l,only:1}])});
+  ['B','A','C','D'].forEach(function(l){ALL.push(['3-1 '+l,{label:SHORT,hint:l,open:'stop'}])});
+  function pad(o){return (o.open==='label'&&/[ABC]/.test(o.lab))||(o.open==='stop'&&/[AB]/.test(o.hint))?'padding-bottom:44px':''}
+  document.querySelector('[data-rt]').innerHTML=ALL.map(function(a){
+    var o=mix(a[1],{auto:1}),st=a[0][0]==='2'?{st:'running',stopping:1}:R;
+    return '<article class="opt" data-rtopt="'+a[0]+'"><h3><i>'+a[0]+'</i></h3>'+
+      '<p class="cap2">Right to left</p><div dir="rtl">'+mp('big','<div style="'+pad(o)+'">'+chip(mix(o,st))+'</div><div>'+chip(mix(mix(o,{open:''}),mix(P,{stopping:st.stopping})))+'</div>')+'</div>'+
+      '<p class="cap2">Touch size (4-1 A)</p>'+mp('big touch','<div style="'+pad(o)+'">'+chip(mix(o,st))+'</div><div>'+chip(mix(mix(o,{open:''}),mix(P,{stopping:st.stopping})))+'</div>')+'</article>';
+  }).join('');
+
+  // ---- the six combinations ----
+  function six(draw,id){
+    return '<div class="six">'+THEMES.map(function(t){return ['light','dark'].map(function(m){
+      return '<div class="mp'+(m==='dark'?' dark':'')+'" data-brix-theme="'+t[0]+'" data-cell="'+id+'|'+t[0]+'|'+m+'">'+
+        ['Page','Sidebar'].map(function(g){return '<div class="g" data-ground="'+g+'"><span class="cap2">'+t[1]+' '+m+', '+g.toLowerCase()+' ground</span>'+draw()+'</div>'}).join('')+'</div>';
+    }).join('')}).join('')+'</div>';
+  }
+  document.querySelector('[data-recsix]').outerHTML=six(function(){
+    var b={label:SHORT};
+    return chip(mix(b,R))+chip(mix(b,P))+chip(mix(b,{st:'running',stopping:1}))+'<span class="still">'+chip(mix(b,{st:'running',stopping:1}))+'</span>';
+  },'rec');
+  function tipGap(html,o,k){return '<div style="'+(k?pad(o):'')+'">'+html+'</div>'}
+  ['1-1','2-1','3-1'].forEach(function(d){
+    document.querySelector('[data-mx="'+d+'"]').innerHTML=ALL.filter(function(a){return a[0].indexOf(d)===0}).map(function(a){
+      return '<h4>'+a[0]+'</h4>'+six(function(){
+        var o=a[1],shut=mix(o,{open:''});
+        return tipGap(chip(mix(o,R)),o,1)+tipGap(chip(mix(shut,P)))+tipGap(chip(mix(shut,{st:'running',stopping:1})));
+      },a[0]);
+    }).join('');
+  });
+
+  // ---- the working chip ----
+  var L={label:'long',link:'no',d1:'A',d2:'A',d3:'B',ground:'page',dir:'ltr',size:'normal',end:'stops'};
+  var CT=[['label','Label',[['long','Long'],['short','Short']]],['link','Link',[['no','No'],['yes','Yes']]],['d1','1-1',['A','B','C','D','E']],['d2','2-1',['A','B','C','D']],['d3','3-1',['B','A','C','D']],
+    ['ground','Ground',[['page','Page'],['side','Sidebar']]],['dir','Direction',[['ltr','Left to right'],['rtl','Right to left']]],['size','Size',[['normal','Normal'],['touch','Touch']]],['end','The stop',[['stops','Works'],['fails','Fails']]]];
+  var T={st:'running',base:5047000,from:Date.now(),stopping:false,held:null,job:0};
+  var host=document.querySelector('[data-live]'),said=document.querySelector('[data-said]');
+  function ms(){return T.held!==null?T.held:T.base+(T.st==='running'?Date.now()-T.from:0)}
+  function fmt(v){var s=Math.floor(v/1000),p=function(n){return (n<10?'0':'')+n};return Math.floor(s/3600)+':'+p(Math.floor(s/60)%60)+':'+p(s%60)}
+  function ctls(){
+    document.querySelector('[data-ctls]').innerHTML=CT.map(function(c){return '<div role="group" aria-label="'+c[1]+'"><span>'+c[1]+'</span>'+c[2].map(function(v){var a=typeof v==='string'?[v,v]:v;return '<button type="button" data-l="'+c[0]+':'+a[0]+'" aria-pressed="'+(L[c[0]]===a[0])+'">'+a[1]+'</button>'}).join('')+'</div>'}).join('');
+  }
+  function draw(want){
+    var act=document.activeElement&&document.activeElement.closest?document.activeElement.closest('[data-act]'):null;
+    var had=want||(act&&host.contains(act)?act.dataset.act:null);
+    var c=T.st==='idle'?'<button type="button" class="tc start" data-act="start">'+PLAY+'Start timer</button>':
+      chip({st:T.st,stopping:T.stopping,label:L.label==='long'?LONG:SHORT,link:L.link==='yes',lab:L.d1,look:L.d2,hint:L.d3,names:L.d3==='A'||L.d3==='B',time:fmt(ms()),live:1,all:1,auto:1});
+    host.setAttribute('dir',L.dir);
+    host.innerHTML=strip(L.ground==='side',c,{cls:L.size==='touch'?'touch':''});
+    ground();
+    // 1-1 A: only while cut, and then a tab stop
+    var lb=host.querySelector('[data-lb]');
+    if(lb&&L.d1==='A'){
+      var cut=lb.scrollWidth>lb.clientWidth;
+      lb.parentNode.classList.toggle('fits',!cut);
+      if(cut&&L.link==='no')lb.setAttribute('tabindex','0');
+    }
+    if(had){var n=host.querySelector('[data-act="'+had+'"]')||host.querySelector('[data-act=start]')||host.querySelector('[data-act=stop]');if(n)n.focus()}
+  }
+  host.addEventListener('click',function(e){
+    var a=e.target.closest('[data-act]');
+    if(e.target.closest('a')){e.preventDefault();return}
+    if(!a||a.getAttribute('aria-disabled')==='true')return;
+    if(a.dataset.act==='start'){T.st='running';T.base=0;T.from=Date.now();said.textContent='Timer running';draw('stop');return}
+    if(a.dataset.act==='toggle'){
+      if(T.st==='running'){T.base=ms();T.st='paused';said.textContent='Timer paused'}
+      else{T.from=Date.now();T.st='running';said.textContent='Timer running'}
+      draw();return;
+    }
+    T.stopping=true;said.textContent='Stopping…';
+    if(L.d2==='B')T.held=ms();
+    draw();
+    var job=++T.job;
+    setTimeout(function(){
+      if(job!==T.job)return;
+      T.stopping=false;T.held=null;
+      if(L.end==='fails')said.textContent=T.st==='running'?'Timer running':'Timer paused';
+      else{T.st='idle';said.textContent='Timer stopped'}
+      draw();
+    },2500);
+  });
+  setInterval(function(){var t=host.querySelector('[data-time]');if(t)t.textContent=fmt(ms())},1000);
+
+  // ---- the review bar ----
+  function ground(){
+    document.querySelectorAll('[data-mp]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme);d.classList.toggle('dark',state.mode==='dark')});
+  }
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    ground();
+    document.body.classList.toggle('still',state.motion==='still');
+    document.querySelectorAll('[data-set]').forEach(function(b){var p=b.dataset.set.split(':');b.setAttribute('aria-pressed',String(state[p[0]]===p[1]))});
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-set]');
+    if(b){var p=b.dataset.set.split(':');state[p[0]]=p[1];apply();return}
+    var l=e.target.closest('[data-l]');
+    if(l){var k=l.dataset.l.split(':');L[k[0]]=k[1];ctls();var again=document.querySelector('[data-l="'+l.dataset.l+'"]');if(again)again.focus();draw()}
+  });
+  window.addEventListener('resize',apply);
+  ctls();draw();apply();
+})();
+</script>
+</body>
+</html>

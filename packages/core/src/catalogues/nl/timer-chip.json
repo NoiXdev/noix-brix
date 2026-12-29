@@ -8,6 +8,7 @@
   "timerChipPause": "De timer pauzeren",
   "timerChipResume": "De timer hervatten",
   "timerChipStop": "De timer stoppen",
+  "timerChipStopping": "Wordt gestopt…",
   "timerChipAnnounceRunning": "Timer loopt",
   "timerChipAnnouncePaused": "Timer gepauzeerd",
   "timerChipAnnounceStopped": "Timer gestopt"
