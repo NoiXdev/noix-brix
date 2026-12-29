@@ -82,6 +82,15 @@
             "description": "Milliseconds from the last typed change to `search`.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "holdEnter",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether Enter pressed before the answer is there (while a search waits for the debounce, or while `pending`) is held and opens the answer's selected row. True by default; with false such an Enter opens nothing, now or later.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:open", "v-model:query"],
@@ -347,6 +356,15 @@
             "required": false,
             "default": "250",
             "description": "Milliseconds from the last typed change to `onSearch`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "holdEnter",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether Enter pressed before the answer is there (while a search waits for the debounce, or while `pending`) is held and opens the answer's selected row. True by default; with false such an Enter opens nothing, now or later.",
             "kind": "prop",
             "source": "brix"
           },

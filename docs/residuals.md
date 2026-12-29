@@ -4596,14 +4596,16 @@ None of this stage's changes was looked at in a browser: the result window's sea
 without its handle, the file upload's new props and larger rows, the React language provider and
 every touch size (that last one is under "Touch size: the parts it does not reach" below).
 
-- **The result window's `search` has two known gaps**, the same in both packages. (1) The window
+- **The result window's `search` has three known gaps**, the same in both packages. (1) The window
   remembers the last query it saw to tell when the field becomes empty, and refreshes that memory
   from outside only when the outside value differs from the last one it emitted: a caller that
   first sets the query from outside and then restores exactly the last typed query leaves the
   memory on the outside value, so clearing the field next emits no `search('')`. (2) A late echo of
   an older typed value (a parent that writes back an earlier `query` after the person typed on)
   counts as a change from outside and drops the newer search that was waiting. A change typed
-  during an IME composition schedules a search like any other; nothing tests that case. Neither
+  during an IME composition schedules a search like any other; nothing tests that case. (3) While
+  the first long enough query waits for the debounce over no rows, the window says "No results"
+  until the caller sets `pending` (250 ms by default), though no search has run yet. Neither
   package's usage example binds `search`, because the React one would pass 40 lines.
 - **The range picker's summary still says "two months"** (the docblock's first sentence, and so
   `docs/api/date-range-picker.json`'s `summary`), where at the touch size and in the phone sheet it

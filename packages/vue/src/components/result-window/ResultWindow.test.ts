@@ -599,6 +599,77 @@ describe('ResultWindow', () => {
             expect(wrapper.emitted('select')).toHaveLength(1);
             expect(wrapper.emitted('update:open')).toEqual([[false]]);
         });
+
+        const answered = [{ key: 'new', heading: 'New', rows: [fresh] }];
+
+        // Fails if: Enter in the debounce and Enter in flight go by two rules again.
+        it('holds the Enter that sent a waiting search, and opens its answer', async () => {
+            const wrapper: Awaited<ReturnType<typeof mountWindow>> = await mountSearching({
+                onSearch: () => void wrapper.setProps({ pending: true }),
+            });
+            await type('whe');
+            await press('Enter');
+            expect(wrapper.emitted('select')).toBeUndefined();
+            await wrapper.setProps({ pending: false, sections: answered });
+            expect(wrapper.emitted('select')).toEqual([['/fresh', fresh]]);
+            expect(wrapper.emitted('update:open')).toEqual([[false]]);
+        });
+
+        it('holds it for a caller that sets no pending, until other rows arrive', async () => {
+            const wrapper = await mountSearching();
+            await type('whe');
+            await press('Enter');
+            // The same rows in a fresh array, and a list cleared first, are no answer.
+            await wrapper.setProps({ sections: structuredClone(sections) });
+            await wrapper.setProps({ sections: [] });
+            expect(wrapper.emitted('select')).toBeUndefined();
+            await wrapper.setProps({ sections: answered });
+            expect(wrapper.emitted('select')).toEqual([['/fresh', fresh]]);
+        });
+
+        it('forgets a held Enter when the person types on', async () => {
+            const wrapper = await mountSearching({ pending: true });
+            await press('Enter');
+            await type('whe');
+            await wrapper.setProps({ pending: false, sections: answered });
+            expect(wrapper.emitted('select')).toBeUndefined();
+        });
+
+        it('forgets it when the answer failed or found nothing', async () => {
+            for (const end of [{ failed: true }, { sections: [] }]) {
+                const wrapper = await mountSearching();
+                await type('whe');
+                await press('Enter');
+                await wrapper.setProps({ pending: true });
+                await wrapper.setProps({ pending: false, ...end });
+                await wrapper.setProps({ failed: false, sections: answered });
+                expect(wrapper.emitted('select')).toBeUndefined();
+                wrapper.unmount();
+            }
+        });
+
+        it('takes the repeats of a key kept down as the one Enter', async () => {
+            const wrapper = await mountSearching();
+            await type('whe');
+            await press('Enter');
+            field().dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true }),
+            );
+            await nextTick();
+            expect(wrapper.emitted('select')).toBeUndefined();
+        });
+
+        it('holds no Enter with holdEnter off, in the debounce or in flight', async () => {
+            const wrapper = await mountSearching({ holdEnter: false });
+            await type('whe');
+            await press('Enter');
+            expect(wrapper.emitted('search')).toEqual([['whe']]);
+            await wrapper.setProps({ pending: true });
+            await press('Enter');
+            await wrapper.setProps({ pending: false, sections: answered });
+            expect(wrapper.emitted('select')).toBeUndefined();
+        });
+
         it('leaves Enter alone when no search listener is bound', async () => {
             const wrapper = await mountSearching({ onSearch: undefined });
             await type('whe');

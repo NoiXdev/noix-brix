@@ -756,6 +756,73 @@ describe('ResultWindow', () => {
             expect(win.onOpenChange.mock.calls).toEqual([[false]]);
         });
 
+        const answered = [{ key: 'new', heading: 'New', rows: [fresh] }];
+        const enter = (repeat = false) => fireEvent.keyDown(field(), { key: 'Enter', repeat });
+
+        // Fails if: Enter in the debounce and Enter in flight go by two rules again.
+        it('holds the Enter that sent a waiting search, and opens its answer', async () => {
+            const win = await mountSearching();
+            type('whe');
+            enter();
+            win.setProps({ pending: true });
+            expect(win.onSelect).not.toHaveBeenCalled();
+            win.setProps({ pending: false, sections: answered });
+            expect(win.onSelect.mock.calls).toEqual([['/fresh', fresh]]);
+            expect(win.onOpenChange.mock.calls).toEqual([[false]]);
+        });
+
+        it('holds it for a caller that sets no pending, until other rows arrive', async () => {
+            const win = await mountSearching();
+            type('whe');
+            enter();
+            // The same rows in a fresh array, and a list cleared first, are no answer.
+            win.setProps({ sections: structuredClone(sections) });
+            win.setProps({ sections: [] });
+            expect(win.onSelect).not.toHaveBeenCalled();
+            win.setProps({ sections: answered });
+            expect(win.onSelect.mock.calls).toEqual([['/fresh', fresh]]);
+        });
+
+        it('forgets a held Enter when the person types on', async () => {
+            const win = await mountSearching({ pending: true });
+            enter();
+            type('whe');
+            win.setProps({ pending: false, sections: answered });
+            expect(win.onSelect).not.toHaveBeenCalled();
+        });
+
+        it('forgets it when the answer failed or found nothing', async () => {
+            for (const end of [{ failed: true }, { sections: [] }]) {
+                const win = await mountSearching();
+                type('whe');
+                enter();
+                win.setProps({ pending: true });
+                win.setProps({ pending: false, ...end });
+                win.setProps({ failed: false, sections: answered });
+                expect(win.onSelect).not.toHaveBeenCalled();
+                win.unmount();
+            }
+        });
+
+        it('takes the repeats of a key kept down as the one Enter', async () => {
+            const win = await mountSearching();
+            type('whe');
+            enter();
+            enter(true);
+            expect(win.onSelect).not.toHaveBeenCalled();
+        });
+
+        it('holds no Enter with holdEnter off, in the debounce or in flight', async () => {
+            const win = await mountSearching({ holdEnter: false });
+            type('whe');
+            enter();
+            expect(win.onSearch.mock.calls).toEqual([['whe']]);
+            win.setProps({ pending: true });
+            enter();
+            win.setProps({ pending: false, sections: answered });
+            expect(win.onSelect).not.toHaveBeenCalled();
+        });
+
         it('leaves Enter alone when no search listener is given', async () => {
             const win = await mountSearching({ onSearch: undefined });
             type('whe');

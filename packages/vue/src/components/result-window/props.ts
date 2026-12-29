@@ -25,6 +25,12 @@ export interface ResultWindowProps {
     minQuery?: number;
     /** Milliseconds from the last typed change to `search`. */
     debounce?: number;
+    /**
+     * Whether Enter pressed before the answer is there (while a search waits for the debounce, or
+     * while `pending`) is held and opens the answer's selected row. True by default; with false
+     * such an Enter opens nothing, now or later.
+     */
+    holdEnter?: boolean;
 }
 
 export interface ResultWindowTriggerProps {

@@ -50,9 +50,14 @@ import type { ResultWindowProps } from './props';
  *   empty, `search('')` fires once, at once, so the caller can drop its rows. Opening the window
  *   fires nothing, whatever the query holds. A waiting search is dropped on close, on unmount, and
  *   when `query` is given a value the window did not emit while that search waited (a change from
- *   outside; a late echo of an earlier typed value is not one). **Enter while a search waits**
- *   sends that search at once and opens nothing, because the row on screen belongs to the
- *   previous answer; the next Enter is held or acts by the `pending` rule.
+ *   outside; a late echo of an earlier typed value is not one). **Enter while a
+ *   search waits** sends that search at once and is held for its answer, by the same rule as Enter
+ *   while `pending`: the row on screen belongs to the previous answer.
+ * - **A held Enter opens the selected row of the answer it waited for**: when `pending` clears, or,
+ *   for a caller that sets no `pending`, when other rows arrive. It is forgotten when the person
+ *   types on, when the answer failed or `pending` clears over no rows, and when the window closes.
+ *   A further Enter, with nothing pending, opens the row on screen. `:hold-enter="false"` holds none: Enter
+ *   while a search waits only sends it, and Enter while `pending` does nothing.
  * - **Stale answers stay the caller's.** The window cannot know which answer belongs to which
  *   search, so a caller whose requests can overtake one another aborts the previous one: an
  *   `AbortController` per `search`, `pending` while it runs.
@@ -157,6 +162,7 @@ const props = withDefaults(defineProps<ResultWindowProps & /* @vue-ignore */ Dia
     pending: false,
     failed: false,
     debounce: 250,
+    holdEnter: true,
 });
 
 const emit = defineEmits<{
@@ -318,8 +324,11 @@ function move(step: 1 | -1): void {
 }
 
 const enterHeld = ref(false);
+/** Which rows are drawn, by content: a caller's fresh array with the same rows is no answer. */
+const answer = computed(() => JSON.stringify(flat.value.map((row) => [row.id, row.opens])));
 
 function choose(): void {
+    enterHeld.value = false;
     if (current.value !== null) {
         emit('select', current.value.opens, current.value);
         emit('update:open', false);
@@ -343,27 +352,31 @@ function onKeydown(event: KeyboardEvent): void {
     } else if (event.key === 'Enter') {
         event.preventDefault();
         if (waiting !== null && listened('onSearch')) {
-            // The row on screen belongs to the previous answer: send the search, open nothing.
+            // The row on screen belongs to the previous answer: send the search, and hold.
+            enterHeld.value = props.holdEnter;
             searchNow(waiting);
         } else if (props.pending) {
-            enterHeld.value = true;
-        } else {
+            enterHeld.value = props.holdEnter;
+        } else if (!(event.repeat && enterHeld.value)) {
+            // A key kept down is still the Enter that is held.
             choose();
         }
     }
 }
 
-watch(
-    () => props.pending,
-    (pending) => {
-        if (!pending && enterHeld.value) {
-            enterHeld.value = false;
-            if (!props.failed) {
-                choose();
-            }
-        }
-    },
-);
+watch([() => props.pending, () => props.failed, answer], ([pending, failed], [wasPending]) => {
+    if (pending || !enterHeld.value) {
+        return;
+    }
+    if (failed) {
+        enterHeld.value = false;
+    } else if (wasPending || total.value > 0) {
+        // `pending` cleared, or other rows came without it. Rows that only went away are a
+        // caller clearing the list before its answer, so the Enter stays held.
+        enterHeld.value = false;
+        choose();
+    }
+});
 
 watch(
     () => props.open,
@@ -459,6 +472,8 @@ watch(
 function onInput(value: string | number): void {
     const query = String(value);
     const wasEmpty = lastQuery.trim() === '';
+    // Typing on takes a held Enter back: it asked for the answer to another query.
+    enterHeld.value = false;
     // A new wait starts from what is emitted now; while one waits, every value is kept.
     if (waiting === null) emittedWhileWaiting.clear();
     emittedWhileWaiting.add(query);

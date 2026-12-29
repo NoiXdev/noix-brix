@@ -104,6 +104,12 @@ export type ResultWindowProps = Omit<
     onSearch?: (query: string) => void;
     /** Milliseconds from the last typed change to `onSearch`. */
     debounce?: number;
+    /**
+     * Whether Enter pressed before the answer is there (while a search waits for the debounce, or
+     * while `pending`) is held and opens the answer's selected row. True by default; with false
+     * such an Enter opens nothing, now or later.
+     */
+    holdEnter?: boolean;
     /** While true, Enter is held: it must not open a row from the previous answer. */
     pending?: boolean;
     /**
@@ -154,8 +160,13 @@ export type ResultWindowProps = Omit<
  *   calls nothing, whatever the query holds. A waiting search is dropped on close, on unmount,
  *   and when `query` is given a value the window did not report while that search waited (a
  *   change from outside; a late echo of an earlier typed value is not one). **Enter while a
- *   search waits** sends that search at once and opens nothing, because the row on screen
- *   belongs to the previous answer; the next Enter is held or acts by the `pending` rule.
+ *   search waits** sends that search at once and is held for its answer, by the same rule as Enter
+ *   while `pending`: the row on screen belongs to the previous answer.
+ * - **A held Enter opens the selected row of the answer it waited for**: when `pending` clears, or,
+ *   for a caller that sets no `pending`, when other rows arrive. It is forgotten when the person
+ *   types on, when the answer failed or `pending` clears over no rows, and when the window closes.
+ *   A further Enter, with nothing pending, opens the row on screen. `holdEnter={false}` holds none: Enter
+ *   while a search waits only sends it, and Enter while `pending` does nothing.
  * - **Stale answers stay the caller's.** The window cannot know which answer belongs to which
  *   search, so a caller whose requests can overtake one another aborts the previous one: an
  *   `AbortController` per `onSearch`, `pending` while it runs.
@@ -258,6 +269,7 @@ export function ResultWindow({
     onQueryChange,
     onSearch,
     debounce = 250,
+    holdEnter = true,
     pending = false,
     failed = false,
     onSelect,
@@ -368,7 +380,12 @@ export function ResultWindow({
         }
     }
 
+    const enterHeld = useRef(false);
+    /** Which rows are drawn, by content: a caller's fresh array with the same rows is no answer. */
+    const answer = JSON.stringify(flat.map((row) => [row.id, row.opens]));
+
     function choose(row: ResultRow | null): void {
+        enterHeld.current = false;
         if (row !== null) {
             onSelect?.(row.opens, row);
             setOpen(false);
@@ -380,8 +397,6 @@ export function ResultWindow({
         select(index);
         choose(flat[index] ?? null);
     }
-
-    const enterHeld = useRef(false);
 
     /** The search waiting for the debounce, and its timer; `null` while none waits. */
     const waiting = useRef<string | null>(null);
@@ -428,6 +443,8 @@ export function ResultWindow({
 
     function onInput(query: string): void {
         const wasEmpty = lastQuery.current.trim() === '';
+        // Typing on takes a held Enter back: it asked for the answer to another query.
+        enterHeld.current = false;
         // A new wait starts from what is reported now; while one waits, every value is kept.
         if (waiting.current === null) reportedWhileWaiting.current.clear();
         reportedWhileWaiting.current.add(query);
@@ -466,11 +483,13 @@ export function ResultWindow({
         } else if (event.key === 'Enter') {
             event.preventDefault();
             if (waiting.current !== null && onSearch !== undefined) {
-                // The row on screen belongs to the previous answer: send the search, open nothing.
+                // The row on screen belongs to the previous answer: send the search, and hold.
+                enterHeld.current = holdEnter;
                 searchNow(waiting.current);
             } else if (pending) {
-                enterHeld.current = true;
-            } else {
+                enterHeld.current = holdEnter;
+            } else if (!(event.repeat && enterHeld.current)) {
+                // A key kept down is still the Enter that is held.
                 choose(current);
             }
         }
@@ -486,14 +505,24 @@ export function ResultWindow({
     // than relying on the close effect below having already dropped the held Enter: when `open`
     // and `pending` turn false in one update both effects run in one commit, in declaration
     // order, and a guard that is part of the release holds whichever order they are written in.
+    const wasPending = useRef(pending);
     useEffect(() => {
-        if (!pending && enterHeld.current) {
+        const cleared = wasPending.current && !pending;
+        wasPending.current = pending;
+        if (pending || !enterHeld.current) {
+            return;
+        }
+        if (failed) {
             enterHeld.current = false;
-            if (latest.current.isOpen && !latest.current.failed) {
+        } else if (cleared || total > 0) {
+            // `pending` cleared, or other rows came without it. Rows that only went away are a
+            // caller clearing the list before its answer, so the Enter stays held.
+            enterHeld.current = false;
+            if (latest.current.isOpen) {
                 latest.current.choose(latest.current.current);
             }
         }
-    }, [pending]);
+    }, [pending, failed, answer, total]);
 
     const lastScope = useRef<string | null>(null);
     useEffect(() => {
