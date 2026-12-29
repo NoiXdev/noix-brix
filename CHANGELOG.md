@@ -1,3 +1,37 @@
+# [1.11.0](https://github.com/NoiXdev/noix-brix/compare/v1.10.0...v1.11.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* **date-picker:** read ISO typed key by key in every format ([15aca08](https://github.com/NoiXdev/noix-brix/commit/15aca081f2427afd9f2d8358045c9f7de613bdba)), closes [#261](https://github.com/NoiXdev/noix-brix/issues/261)
+* **date-picker:** tell an ISO hyphen from the format's own by the typing history ([df1f0b5](https://github.com/NoiXdev/noix-brix/commit/df1f0b5306c613800a77ca0e28c33e0c3a758ae3)), closes [#261](https://github.com/NoiXdev/noix-brix/issues/261)
+* **radio-group:** a chosen disabled card submits nothing, as a native radio ([62794f3](https://github.com/NoiXdev/noix-brix/commit/62794f3499b7f0d975bd765806f5ad14ceebad10))
+* **radio-group:** a chosen disabled option submits nothing, as a native radio ([075490e](https://github.com/NoiXdev/noix-brix/commit/075490e62c7ec50ac070f14a7d5885d3e3b7474d))
+* **result-window:** hint at the minimum query over an empty field ([256b798](https://github.com/NoiXdev/noix-brix/commit/256b7983098cee716bad92139260c5ccd90ee8ba)), closes [#273](https://github.com/NoiXdev/noix-brix/issues/273)
+* **result-window:** keep the square's tooltip shut for a finger as the window closes ([d75c7f1](https://github.com/NoiXdev/noix-brix/commit/d75c7f1b4dd0ff7bb4a266881fbe5c1c92d769bf)), closes [#275](https://github.com/NoiXdev/noix-brix/issues/275)
+* **timeline-rows:** open a block after a drag that changed nothing ([d018f36](https://github.com/NoiXdev/noix-brix/commit/d018f36f0ee7fdfc4fc62642ea3d9db10aecf1f3)), closes [#265](https://github.com/NoiXdev/noix-brix/issues/265)
+
+
+### Features
+
+* **availability-grid:** print labels, cap entries and mark days in the day columns ([dacb0b1](https://github.com/NoiXdev/noix-brix/commit/dacb0b182896b52176687e7576adcdaddd2bb398)), closes [#264](https://github.com/NoiXdev/noix-brix/issues/264)
+* **availability-grid:** step by the days shown and allow no toolbar ([85e3e95](https://github.com/NoiXdev/noix-brix/commit/85e3e955d7b8532ad9a43e7faf408652259a8911)), closes [#263](https://github.com/NoiXdev/noix-brix/issues/263)
+* **chart:** add ComboChart, bars and lines over the same categories ([0ce6d8f](https://github.com/NoiXdev/noix-brix/commit/0ce6d8f21de251832777645f8c24d80e5dc49dfd)), closes [#260](https://github.com/NoiXdev/noix-brix/issues/260)
+* **chart:** let every chart kind fill the height of its container ([a61572a](https://github.com/NoiXdev/noix-brix/commit/a61572a1cdc2929be0d1b53f64aa03c951f23fc3)), closes [#271](https://github.com/NoiXdev/noix-brix/issues/271)
+* **data-table:** a totals row with one cell per column ([295f044](https://github.com/NoiXdev/noix-brix/commit/295f0442410c20ed5d23722eefcbc9d831bc55dc)), closes [#266](https://github.com/NoiXdev/noix-brix/issues/266)
+* **data-table:** let a column wrap its text ([68246cb](https://github.com/NoiXdev/noix-brix/commit/68246cbb8c7be10bfc9692166973667a4e0673ce)), closes [#268](https://github.com/NoiXdev/noix-brix/issues/268)
+* **data-table:** mark the current row ([3f43604](https://github.com/NoiXdev/noix-brix/commit/3f436048bdeb26acacc57944809f9bfa9fb322d8)), closes [#269](https://github.com/NoiXdev/noix-brix/issues/269)
+* **data-table:** say what a column holds through a hint on its head ([efa1484](https://github.com/NoiXdev/noix-brix/commit/efa148496b8f1ea03f9bbfe08643b4387ab35ddd)), closes [#267](https://github.com/NoiXdev/noix-brix/issues/267)
+* **link-door:** map a destination to the link component's props ([0558cd4](https://github.com/NoiXdev/noix-brix/commit/0558cd4f429af213364a70b0f7407a9c04012a04)), closes [#270](https://github.com/NoiXdev/noix-brix/issues/270)
+* **radio-group:** add a Radio that can sit in the rows of another list ([3275363](https://github.com/NoiXdev/noix-brix/commit/327536344d7a91c01c944d907e61df511ff2c9f6)), closes [#262](https://github.com/NoiXdev/noix-brix/issues/262)
+* **result-window:** add a compact form to the search trigger ([60f8bb4](https://github.com/NoiXdev/noix-brix/commit/60f8bb4a5f1e8a2aa9845610ab99bf7224294bdf)), closes [#275](https://github.com/NoiXdev/noix-brix/issues/275)
+* **result-window:** fold accents and prefer word starts in the marks ([7b8bc72](https://github.com/NoiXdev/noix-brix/commit/7b8bc7253643fe96b285e279eaef3e7c25297a03)), closes [#274](https://github.com/NoiXdev/noix-brix/issues/274)
+* **result-window:** hold Enter for the answer in the debounce too ([0e49357](https://github.com/NoiXdev/noix-brix/commit/0e49357884ade9bc05209ff15b44c8d32193dd59)), closes [#276](https://github.com/NoiXdev/noix-brix/issues/276)
+* **timer-chip:** show the full label, a pending stop and a stop hint ([42679df](https://github.com/NoiXdev/noix-brix/commit/42679df9903bc0e943c1b25d0b5244e0921b30e3)), closes [#272](https://github.com/NoiXdev/noix-brix/issues/272)
+* **tooltip:** open on a press, and say what a press opened ([e248a0e](https://github.com/NoiXdev/noix-brix/commit/e248a0e486686dd4fffc12b2072d7bd7b36faf99)), closes [#267](https://github.com/NoiXdev/noix-brix/issues/267)
+
+
+
 # [1.10.0](https://github.com/NoiXdev/noix-brix/compare/v1.9.0...v1.10.0) (2026-12-28)
 
 
@@ -203,29 +237,6 @@
 * **tabs:** add a per-item disabled and disabledReason ([a05e3fd](https://github.com/NoiXdev/noix-brix/commit/a05e3fd7b8d6acd596e8bb5dbb9a9b1406d2125e))
 * **user-menu:** add a content slot under the identity and a footer line ([44e0e88](https://github.com/NoiXdev/noix-brix/commit/44e0e88ad0a850e4bcfa5cb178377f4d5906c6a8))
 * **user-menu:** add a status line in the open panel's identity head ([3a8b960](https://github.com/NoiXdev/noix-brix/commit/3a8b960e9f890afd4bd1a58294e8d033830b30d1))
-
-
-
-# [1.6.0](https://github.com/NoiXdev/noix-brix/compare/v1.5.0...v1.6.0) (2026-12-22)
-
-
-### Features
-
-* **availability-grid:** create on a press, closures, overlaps and day columns ([dc85b6d](https://github.com/NoiXdev/noix-brix/commit/dc85b6d36d31d10dc894e09dec0dc197c8296410)), closes [#163](https://github.com/NoiXdev/noix-brix/issues/163)
-* **calendar-view:** draw an event on three lines ([8a9efc4](https://github.com/NoiXdev/noix-brix/commit/8a9efc4406c588ff670bb98de151904731a7b8aa))
-* **calendar-view:** list an agenda over a month ([c33407d](https://github.com/NoiXdev/noix-brix/commit/c33407d39bd43e87e2dad39656d9fe046f1e061a))
-* **calendar-view:** open a day on a press on its empty area ([ff7f082](https://github.com/NoiXdev/noix-brix/commit/ff7f08238a1ee2b3bc8a00f60f3a3a30a3ca8701))
-* **calendar-view:** show the hours of a span of days ([221ec2e](https://github.com/NoiXdev/noix-brix/commit/221ec2e5aba5470238813d191111fe48b5121c54))
-* **core:** add Dutch and Romanian label catalogues ([c317461](https://github.com/NoiXdev/noix-brix/commit/c3174616c91e90dc3638c5dddc464836b1eccfd5))
-* **core:** add the timeline rows' times, lanes, moves and labels ([44edcfa](https://github.com/NoiXdev/noix-brix/commit/44edcfaf775e0941303d8ce544142f0dab2bdc92))
-* **core:** expand a repeat rule into its dates and read a yearly place ([184135c](https://github.com/NoiXdev/noix-brix/commit/184135cbcec40ac3feb11fa0eef028124b5c3256))
-* **frames:** add an inspector frame ([f25e3e0](https://github.com/NoiXdev/noix-brix/commit/f25e3e0b0301d1ea3724bdcf45c348bf19ee617e))
-* **recurrence-field:** list a rule's dates, limit the builder, offer a yearly place ([0e85ad0](https://github.com/NoiXdev/noix-brix/commit/0e85ad01a5d52d534b3d61e27537d282eea5e347))
-* **settings:** let a row's control name itself ([8c5d90c](https://github.com/NoiXdev/noix-brix/commit/8c5d90c56de8156555808cf406c30d9fffd62e5f))
-* **status-dot:** take a colour tone ([4b97fc7](https://github.com/NoiXdev/noix-brix/commit/4b97fc7644f494efa226847168b8513aaaf3ae07))
-* **timeline-rows:** add timeline rows to the React package ([6e2ce71](https://github.com/NoiXdev/noix-brix/commit/6e2ce712fcc5390090221c57dc4afa95ac9b65f5))
-* **timeline-rows:** add timeline rows to the Vue package ([cc7b9a9](https://github.com/NoiXdev/noix-brix/commit/cc7b9a9ecca781ab34492294abd0a4b232c1edaa))
-* **tree-nav:** answer a move, and draw the caller's content at a row's end ([23e3b89](https://github.com/NoiXdev/noix-brix/commit/23e3b893bbc014529bb8e8bff4431979c276083d))
 
 
 
