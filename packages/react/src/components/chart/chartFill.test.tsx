@@ -145,11 +145,11 @@ describe('with fill', () => {
         // trace; a string stands in for it here, which React would write out.
         const fill = 'leaked' as unknown as boolean;
         for (const chart of [
-            <BarChart {...BAR} fill={fill} />,
-            <StackedBarChart {...STACKED} fill={fill} />,
-            <LineChart {...LINE} fill={fill} />,
-            <ComboChart {...COMBO} fill={fill} />,
-            <ScatterChart {...SCATTER} fill={fill} />,
+            <BarChart key="BarChart" {...BAR} fill={fill} />,
+            <StackedBarChart key="StackedBarChart" {...STACKED} fill={fill} />,
+            <LineChart key="LineChart" {...LINE} fill={fill} />,
+            <ComboChart key="ComboChart" {...COMBO} fill={fill} />,
+            <ScatterChart key="ScatterChart" {...SCATTER} fill={fill} />,
         ]) {
             expect(draw(chart).querySelector('[fill="leaked"]')).toBeNull();
         }
