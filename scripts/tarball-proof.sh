@@ -711,7 +711,7 @@ import { ImageUpload } from '@noix-dev/brix-vue/image-upload';
 // `vue-chartjs`, installed in this application (declared above); the scenario at the end does not
 // declare them. It also reaches `@noix-dev/brix-tokens/canvasColor` from inside the packed package, so
 // a `dependencies` entry that did not survive `pnpm pack` fails this build and names the import.
-import { BarChart, LineChart, ScatterChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
+import { BarChart, ComboChart, LineChart, ScatterChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
 // Both editors, through their own subpaths: the doors that carry the fourteen editor packages,
 // installed in this application (declared above); the scenario at the end declares none of them.
 // The code editor's door also lets out two values that are not components — the eight syntax role
@@ -793,6 +793,12 @@ createApp({
             h(BarChart, { labels: ['A'], values: [1] }),
             h(StackedBarChart, { labels: ['A'], datasets: [{ label: 'S', values: [1] }] }),
             h(LineChart, { label: 'L', timestamps: [0, 1], series: [{ id: 'a', label: 'A', values: [1, 2] }] }),
+            h(ComboChart, {
+                label: 'C',
+                labels: ['A'],
+                bars: [{ id: 'a', label: 'A', values: [1] }],
+                lines: [{ id: 'b', label: 'B', values: [2] }],
+            }),
             // A point with a size, so the scatter draws its size key, whose `data-slot` is the witness.
             h(ScatterChart, {
                 label: 'S',
@@ -992,13 +998,17 @@ grep -q 'crop-stage' "${JS_FILES[@]}" ||
     fail "built JS has no crop dialog: @noix-dev/brix-vue/image-crop-dialog did not carry the family"
 grep -q 'cropper-canvas' "${JS_FILES[@]}" ||
     fail "built JS has no cropper library: cropperjs did not reach the bundle through its door"
-# The chart door: `maxBarThickness` is a chart.js option name the component writes and the
-# minifier cannot rename, so it is in the bundle only if the door carried a chart family.
-grep -q 'maxBarThickness' "${JS_FILES[@]}" ||
+# The chart door: `borderRadius: 5` beside `maxBarThickness: 28` is written in `BarChart.vue` alone,
+# and the minifier keeps both, as chart.js option names. The second alone would not do: the library
+# carries the name, and `ComboChart.vue` the same value.
+grep -qF 'borderRadius:5,maxBarThickness:28' "${JS_FILES[@]}" ||
     fail "built JS has no bar chart: @noix-dev/brix-vue/chart did not carry the family"
 # The line chart's plot `data-slot`, written in `LineChart.vue` alone.
 grep -q 'line-chart-plot' "${JS_FILES[@]}" ||
     fail "built JS has no line chart: @noix-dev/brix-vue/chart did not carry LineChart"
+# The combo chart's plot `data-slot`, written in `ComboChart.vue` alone.
+grep -q 'combo-chart-plot' "${JS_FILES[@]}" ||
+    fail "built JS has no combo chart: @noix-dev/brix-vue/chart did not carry ComboChart"
 # The scatter's size key `data-slot`, written in `ScatterChart.vue` alone.
 grep -q 'scatter-chart-key' "${JS_FILES[@]}" ||
     fail "built JS has no scatter chart: @noix-dev/brix-vue/chart did not carry ScatterChart"
@@ -1754,7 +1764,7 @@ import { ImageCropDialog } from '@noix-dev/brix-react/image-crop-dialog';
 import { ImageUpload } from '@noix-dev/brix-react/image-upload';
 // The two bar charts, through their own subpath: the door that carries `chart.js`, and reaches
 // `@noix-dev/brix-tokens/canvasColor` from inside the packed package at run time.
-import { BarChart, LineChart, ScatterChart, StackedBarChart } from '@noix-dev/brix-react/chart';
+import { BarChart, ComboChart, LineChart, ScatterChart, StackedBarChart } from '@noix-dev/brix-react/chart';
 // Both editors, through their own subpaths. The code editor's door also lets out the eight syntax
 // role names, so a `files` list that dropped `syntaxTheme.ts` fails this build.
 import { CodeEditor, SYNTAX_ROLES } from '@noix-dev/brix-react/code-editor';
@@ -1880,6 +1890,12 @@ createRoot(document.getElementById('app')).render(
         <BarChart labels={['Mon', 'Tue']} values={[4, 7]} />
         <StackedBarChart labels={['Mon']} datasets={[{ label: 'Repairs', values: [3] }]} />
         <LineChart label="Bench" timestamps={[0, 1]} series={[{ id: 'a', label: 'A', values: [1, 2] }]} />
+        <ComboChart
+            label="Revenue"
+            labels={['Oct']}
+            bars={[{ id: 'a', label: 'Repairs', values: [3] }]}
+            lines={[{ id: 'b', label: 'Plans', values: [2] }]}
+        />
         <ScatterChart
             label="Bills"
             xLabel="Time"
@@ -2158,11 +2174,12 @@ grep -qF 'crop-stage' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry ImageCropDialog: @noix-dev/brix-react/image-crop-dialog did not carry the family"
 grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle has no cropper library: cropperjs did not reach the bundle through its door"
-# The four other doors, four families and five components behind them, each imported from its
+# The four other doors, four families and nine components behind them, each imported from its
 # subpath above. A witness is held to the one-writer rule (checked just below, on the source tree):
 # `give it a role in its color` is the end of the error `components/chart/StackedBarChart.tsx`
 # throws for a series past the palette, `line-chart-plot` the plot's `data-slot` in
-# `components/chart/LineChart.tsx`, `scatter-chart-key` the size key's `data-slot` in
+# `components/chart/LineChart.tsx`, `combo-chart-plot` the same in
+# `components/chart/ComboChart.tsx`, `scatter-chart-key` the size key's `data-slot` in
 # `components/chart/ScatterChart.tsx`, `insertAtCursor` the handle method
 # `components/code-editor/CodeEditor.tsx` exposes (a property name, which the minifier keeps),
 # `rich-editor-toolbar` the toolbar's `data-testid` in `components/rich-editor/RichEditor.tsx`
@@ -2170,9 +2187,9 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 # `components/comments/CommentComposer.tsx`, and `chat-composer-foot` the chat composer's footer
 # `data-slot` in `components/chat/ChatComposer.tsx`. The bar chart writes no literal of its own that the
 # library does not also carry, so its witness is a bar option with the value only it gives:
-# `maxBarThickness: 28` in the source, which the minifier writes as `maxBarThickness:28`
-# (`maxBarThickness` alone would not do: it is a chart.js option name, in the bundle with the
-# library). The family directories' names would not do: `rich-editor` is written in four shipped
+# `borderRadius: 5` in the source, looked for in the bundle beside the `maxBarThickness:28` that
+# follows it (either name alone would not do: both are chart.js option names, in the bundle with
+# the library, and `ComboChart.tsx` gives the second the same value). The family directories' names would not do: `rich-editor` is written in four shipped
 # files, `code-editor` in two, and `comment-composer` in three.
 # The three date doors, four components behind them, each imported from its subpath above, with
 # a witness held to the same one-writer rule: `date-field-sheet` is the small-screen sheet's
@@ -2199,9 +2216,10 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 # `components/location-map/LocationMap.tsx` alone, and the point map's its Show all button's
 # `data-slot`, `point-map-fit`, written in `components/point-map/PointMap.tsx` alone.
 REACT_DOOR_FAMILY_WITNESSES=(
-    'maxBarThickness: 28|maxBarThickness:28|BarChart|chart'
+    'borderRadius: 5,|borderRadius:5,maxBarThickness:28|BarChart|chart'
     'give it a role in its color|give it a role in its color|StackedBarChart|chart'
     'line-chart-plot|line-chart-plot|LineChart|chart'
+    'combo-chart-plot|combo-chart-plot|ComboChart|chart'
     'scatter-chart-key|scatter-chart-key|ScatterChart|chart'
     'insertAtCursor|insertAtCursor|CodeEditor|code-editor'
     'rich-editor-toolbar|rich-editor-toolbar|RichEditor|rich-editor'
