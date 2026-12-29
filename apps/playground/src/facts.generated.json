@@ -1032,7 +1032,7 @@
     "deps": ["@noix-dev/brix-core", "class-variance-authority"],
     "files": 10,
     "fixed": 0,
-    "lines": 3261,
+    "lines": 3335,
     "roles": 31,
     "source": "brix",
     "tests": 4

@@ -262,4 +262,56 @@ describe("the search trigger's square", () => {
         await settle();
         expect(tip()).toBeNull();
     });
+
+    describe('where the main pointer is a finger', () => {
+        /** Answers the finger's own query and no other. */
+        const finger = () =>
+            vi.stubGlobal('matchMedia', (media: string) => ({
+                matches: media === '(hover: none) and (pointer: coarse)',
+                media,
+                addEventListener: () => undefined,
+                removeEventListener: () => undefined,
+            }));
+        afterEach(() => vi.unstubAllGlobals());
+
+        /** Presses the square, opens the window and closes it, so that the focus comes back. */
+        async function pressAndReturn() {
+            const set = mountTrigger({ compact: true, windowOpen: false });
+            button().focus();
+            button().click();
+            await settle();
+            await set({ windowOpen: true });
+            await settle(50);
+            expect(document.activeElement).not.toBe(button());
+            await set({ windowOpen: false });
+            await settle(50);
+            expect(document.activeElement).toBe(button());
+        }
+
+        it('stays shut as a closing window hands the focus back after a press', async () => {
+            finger();
+            await pressAndReturn();
+            expect(tip()).toBeNull();
+            // The reader comes back to the page from another application: still nobody asked.
+            button().blur();
+            focus();
+            await settle();
+            expect(tip()).toBeNull();
+        });
+
+        it('opens for a keyboard again once Tab has left the square', async () => {
+            finger();
+            await pressAndReturn();
+            button().dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+            button().blur();
+            focus();
+            await settle();
+            expect(tip()).not.toBeNull();
+        });
+
+        it('opens after a press where the main pointer is a mouse', async () => {
+            await pressAndReturn();
+            expect(tip()).not.toBeNull();
+        });
+    });
 });

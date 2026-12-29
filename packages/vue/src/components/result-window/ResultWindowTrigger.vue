@@ -46,9 +46,8 @@ import type { ResultWindowTriggerProps } from './props';
  * and on keyboard focus, and only while the button really is the square. It is for the eye: it is
  * no part of the button's name or description, so the label is read once. It is the shipped
  * `Tooltip`, so it also opens when a window that closes hands the focus back to the square, and
- * closes as the focus moves on, on Escape and on a press. A tap itself opens the window and not the
- * tooltip, but on a phone too the focus comes back as the window closes, and the tooltip then stays
- * until the next tap elsewhere.
+ * closes as the focus moves on, on Escape and on a press. Where the main pointer is a finger it
+ * stays shut then: after a press on the square no focus opens it, until Tab leaves the square.
  *
  * ITS ROOT. Given `compact` or `compact-below` the component's root is the tooltip around the
  * button, not the button: `v-show` on it, a template ref's `$el` and a parent's scoped style do not
@@ -92,9 +91,31 @@ function isSquare(): boolean {
     return Boolean(below.value && el && getComputedStyle(el).position === 'absolute');
 }
 
+/**
+ * Whether the main pointer is a finger, as the keycaps' own media query asks it. Asked as the
+ * tooltip opens, never while rendering.
+ */
+function isFinger(): boolean {
+    return (
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(hover: none) and (pointer: coarse)').matches
+    );
+}
+
+/** A press opened the window, and Tab has not left the square since: a focus is its return. */
+let pressed = false;
+const watchPresses = {
+    onClick: () => {
+        pressed = true;
+    },
+    onKeydown: (event: KeyboardEvent) => {
+        if (event.key === 'Tab') pressed = false;
+    },
+};
+
 const open = ref(false);
 function onOpen(next: boolean): void {
-    open.value = next && isSquare();
+    open.value = next && isSquare() && !(pressed && isFinger());
 }
 /** An open tooltip goes as the button turns into the full form, which says all of it itself. */
 function ask(): void {
@@ -147,6 +168,7 @@ const Drawn: FunctionalComponent = (_own, { attrs: wiring }) => {
             },
             attrs,
             given,
+            canCompact.value ? watchPresses : {},
         ),
         [
             h(SearchIcon, { 'aria-hidden': 'true', class: 'size-4 shrink-0' }),

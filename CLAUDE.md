@@ -1539,7 +1539,9 @@ edge and the hover fill are recorded entries. Each names the trigger as a site. 
 edge against the tooltip is decoration and no entry (1.00 in kingfisher dark; the cap's face carries
 it). The square's side is `--brix-result-window-square`, which `control-size.css` sets to 3rem: a
 `min-width` rule there would take the full form's 160px floor away. Its tooltip opens only while the
-drawn label is out of the flow, which is the stylesheet's own answer under `compactBelow`.
+drawn label is out of the flow, which is the stylesheet's own answer under `compactBelow`, and where
+the main pointer is a finger a press keeps it shut until Tab leaves the square, so a closing window
+that hands the focus back opens nothing there.
 
 **Two pairs arrived with the timer chip's pending stop** (#272, `stopping` and `stopHint`), the
 hundred-and-twenty-sixth and hundred-and-twenty-seventh of `pairs`, both over `--sidebar`, where a

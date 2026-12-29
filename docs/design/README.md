@@ -12965,6 +12965,9 @@ both packages):
   trigger is as wide as it was before (`resultWindowTriggerFloor`).
 - **A natively disabled trigger takes the house look**, `Button`'s `disabled:pointer-events-none`
   and `disabled:opacity-50`, which the page does not draw: with the new hover a dead one looked live.
+- **For a finger the tooltip stays shut as the window closes.** The page asked whether it should open
+  when the focus comes back, and the owner decided on 2026-12-29: where the main pointer is a finger,
+  a press on the square keeps it shut until Tab leaves the square. With a mouse nothing changes.
 
 ## A hint on a column head (`issue-267-column-hint.html`, 2026-12-28)
 

@@ -3102,10 +3102,12 @@ Listed only so this file is not read as the whole picture.
 - **A keycap's edge on the tooltip is no contract entry**: `--border` against `--foreground` reads
   15.71 1.00 13.95 10.59 13.82 10.18 in house order, so in kingfisher dark the edge is not there.
   It is decoration: the cap's `--muted` face reads 12.18 at worst against that panel and carries it.
-- **The tooltip opens when a closing window hands the focus back to the square**, because the
-  shipped tooltip opens on any focus no pointer press led to. Both suites pin it; it closes as the
-  focus moves on, on Escape and on a press. On a phone too: after the window closes it stays until
-  the next tap elsewhere. The page asks whether it should open there, and no answer is recorded.
+- **The tooltip opens when a closing window hands the focus back to the square, except for a finger**
+  (`(hover: none) and (pointer: coarse)`), by the owner's decision of 2026-12-29. There a press on the
+  square keeps every later opening shut until Tab leaves the square, because a focus does not say
+  whether a window or a reader gave it; so a mouse joined to a tablet shows no hover tooltip on a
+  square that was pressed. A window opened without a press on the square is not told apart. Tested in
+  jsdom, not on a phone.
 - **In Vue the root of a trigger given `compact` or `compact-below` is not the button**, because the
   tooltip draws a fragment: `v-show` does nothing (Vue warns), a template ref's `$el` is a text node
   and a parent's scoped style does not reach the button. A `Button` inside its own tooltip has the

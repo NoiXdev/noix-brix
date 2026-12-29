@@ -5,6 +5,8 @@ import {
     useState,
     type ComponentProps,
     type FocusEvent,
+    type KeyboardEvent,
+    type MouseEvent,
     type PointerEvent,
     type RefObject,
 } from 'react';
@@ -23,6 +25,17 @@ import {
     resultWindowTriggerFloor,
     resultWindowTriggerLabelBelow,
 } from './resultWindowTriggerClasses';
+
+/**
+ * Whether the main pointer is a finger, as the keycaps' own media query asks it. Asked as the
+ * tooltip opens, never while rendering.
+ */
+function isFinger(): boolean {
+    return (
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(hover: none) and (pointer: coarse)').matches
+    );
+}
 
 export type ResultWindowTriggerProps = Omit<ComponentProps<'button'>, 'children' | 'type'> & {
     /** The button's text and its accessible name ("Search"). */
@@ -69,9 +82,8 @@ export type ResultWindowTriggerProps = Omit<ComponentProps<'button'>, 'children'
  * and on keyboard focus, and only while the button really is the square. It is for the eye: it is
  * no part of the button's name or description, so the label is read once. It is the shipped
  * `Tooltip`, so it also opens when a window that closes hands the focus back to the square, and
- * closes as the focus moves on, on Escape and on a press. A tap itself opens the window and not the
- * tooltip, but on a phone too the focus comes back as the window closes, and the tooltip then stays
- * until the next tap elsewhere.
+ * closes as the focus moves on, on Escape and on a press. Where the main pointer is a finger it
+ * stays shut then: after a press on the square no focus opens it, until Tab leaves the square.
  *
  * DISABLED. Natively disabled it fades by half and answers no pointer, as a `Button` does.
  *
@@ -95,6 +107,8 @@ export function ResultWindowTrigger({
 
     const labelRef = useRef<HTMLSpanElement | null>(null);
     const [open, setOpen] = useState(false);
+    /** A press opened the window, and Tab has not left the square since: a focus is its return. */
+    const pressedRef = useRef(false);
 
     /**
      * Whether the button is the square now. Under a breakpoint the stylesheet decides, so the
@@ -134,6 +148,7 @@ export function ResultWindowTrigger({
             labelRef={labelRef}
             consumer={rest}
             asks={isSquare}
+            pressedRef={pressedRef}
         />
     );
     if (!canCompact) return drawn;
@@ -143,7 +158,9 @@ export function ResultWindowTrigger({
             side="bottom"
             aria-hidden="true"
             open={open}
-            onOpenChange={(next) => setOpen(next && isSquare())}
+            onOpenChange={(next) =>
+                setOpen(next && isSquare() && !(pressedRef.current && isFinger()))
+            }
             trigger={drawn}
             content={
                 <span data-slot="result-window-trigger-tip" className={RESULT_WINDOW_TRIGGER_TIP}>
@@ -182,6 +199,7 @@ function TriggerButton({
     labelRef,
     consumer,
     asks,
+    pressedRef,
     ...rest
 }: Omit<ResultWindowTriggerProps, 'compactBelow'> & {
     below: BreakpointName | undefined;
@@ -189,6 +207,7 @@ function TriggerButton({
     labelRef: RefObject<HTMLSpanElement | null>;
     consumer: ComponentProps<'button'>;
     asks: () => boolean;
+    pressedRef: RefObject<boolean>;
 }) {
     const wired = canCompact
         ? {
@@ -196,6 +215,14 @@ function TriggerButton({
                   (asks() ? rest : consumer).onPointerMove?.(event),
               onFocus: (event: FocusEvent<HTMLButtonElement>) =>
                   (asks() ? rest : consumer).onFocus?.(event),
+              onClick: (event: MouseEvent<HTMLButtonElement>) => {
+                  rest.onClick?.(event);
+                  pressedRef.current = true;
+              },
+              onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => {
+                  rest.onKeyDown?.(event);
+                  if (event.key === 'Tab') pressedRef.current = false;
+              },
           }
         : {};
     return (
