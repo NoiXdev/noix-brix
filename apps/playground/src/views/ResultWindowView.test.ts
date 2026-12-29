@@ -118,4 +118,19 @@ describe('the result window page', () => {
         expect(page.get('[data-testid="result-window-log"]').text()).toBe('/orders/2041');
         expect(document.body.querySelector('[role="dialog"]')).toBeNull();
     });
+
+    it('draws the square in the narrow header only, and names a breakpoint for the other', async () => {
+        const page = mount(ResultWindowView, { attachTo: document.body });
+        await flushPromises();
+        const search = () => page.get('[data-testid="result-header-search"]').element;
+        const before = search();
+        expect(before.hasAttribute('data-compact')).toBe(false);
+        await page.get('[data-testid="result-header-tight"]').trigger('click');
+        expect(search().hasAttribute('data-compact')).toBe(false);
+        await page.get('[data-testid="result-header-narrow"]').trigger('click');
+        expect(search().hasAttribute('data-compact')).toBe(true);
+        expect(search()).toBe(before);
+        const below = page.get('[data-testid="result-below-search"]').element;
+        expect(below.getAttribute('data-compact-below')).toBe('lg');
+    });
 });

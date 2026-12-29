@@ -245,6 +245,22 @@ export const VARIANTS: readonly Variant[] = [
                 onBlockPress: undefined,
             }),
     },
+    {
+        // The breakpoint is the stylesheet's: neither side of the hydration asks for a width.
+        name: 'a ResultWindowTrigger that is the square under a breakpoint',
+        family: 'result-window',
+        load: async () => {
+            const { ResultWindowTrigger } = await import('../src');
+            return defineComponent(
+                () => () =>
+                    h(ResultWindowTrigger, {
+                        label: 'Search',
+                        keys: ['Ctrl', 'K'],
+                        compactBelow: 'lg',
+                    }),
+            );
+        },
+    },
 ];
 
 /**

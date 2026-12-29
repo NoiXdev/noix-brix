@@ -107,6 +107,7 @@ describe('variants on a server', () => {
             "an AvailabilityGrid's labelled day columns on a 12-hour clock",
             "an AvailabilityGrid's labelled day columns without a language",
             "an AvailabilityGrid's labelled day columns without block-press",
+            'a ResultWindowTrigger that is the square under a breakpoint',
         ]);
     });
 });

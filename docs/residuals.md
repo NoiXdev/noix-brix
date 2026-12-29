@@ -3092,6 +3092,35 @@ Listed only so this file is not read as the whole picture.
 - **The portal container still waits** (the tooltip item above): a kit tooltip inside a native
   modal `<dialog>` draws under it, as any other tooltip does.
 
+## The search trigger's compact form (issue 275)
+
+- **Not seen in a browser.** Which form a width draws, the hover, the touch size and the dropped
+  keycaps are resolved from the compiled class strings (`resultWindowTriggerCascade.test`), in both
+  rule orders but for the keycaps, which are hidden by a utility as heavy as their own `inline-flex`
+  and so hang on Tailwind's order; where the tooltip lands under the square, how the full form
+  gives way in a real header, and right to left were not looked at.
+- **A keycap's edge on the tooltip is no contract entry**: `--border` against `--foreground` reads
+  15.71 1.00 13.95 10.59 13.82 10.18 in house order, so in kingfisher dark the edge is not there.
+  It is decoration: the cap's `--muted` face reads 12.18 at worst against that panel and carries it.
+- **The tooltip opens when a closing window hands the focus back to the square**, because the
+  shipped tooltip opens on any focus no pointer press led to. Both suites pin it; it closes as the
+  focus moves on, on Escape and on a press. On a phone too: after the window closes it stays until
+  the next tap elsewhere. The page asks whether it should open there, and no answer is recorded.
+- **In Vue the root of a trigger given `compact` or `compact-below` is not the button**, because the
+  tooltip draws a fragment: `v-show` does nothing (Vue warns), a template ref's `$el` is a text node
+  and a parent's scoped style does not reach the button. A `Button` inside its own tooltip has the
+  same shape. The docblock names it and what to use instead; the bare trigger is not affected.
+- **A touch size set on a subtree does not reach the tooltip's keycaps**: the tooltip is portalled,
+  so only the attribute on the document root drops them there. A finger's own media query drops
+  them wherever the attribute is.
+- **A trigger that goes from neither prop to either draws the button anew**, `compact` from unset to
+  a boolean and `compactBelow` from unset to a name alike, and it loses the focus: the bare button has
+  no tooltip round it. `compact` as a boolean from the start keeps the one button, which both suites
+  pin.
+- **An open tooltip asks again on the window's `resize` only.** A form that changes under it for
+  another reason (a stylesheet arriving, a font size changed by script) leaves it open until the
+  focus or the pointer moves on.
+
 ## Relative time: what the work did not see
 
 - **The exact time is a description, and a description is only there while the tooltip is

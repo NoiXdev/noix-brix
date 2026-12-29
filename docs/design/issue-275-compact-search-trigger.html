@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — the search trigger in a narrow header</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Drawn for the owner's approval (issue #275). Nothing here is built.
+
+   Every colour is a role. The trigger is restated from
+   result-window/ResultWindowTrigger.vue's two class strings, the keycap from
+   keycap/Keycap.vue, the tooltip from tooltip/Tooltip.vue (TIP), the outline and
+   ghost buttons from button/index.ts, and the timer chip from the SHIPPED
+   timer-chip/TimerChip.vue (its touch rules are not drawn, because it has none).
+
+   A specimen carries its theme and the `dark` class itself, so a light and a dark
+   one can stand side by side. `dark` is never on an ancestor of a light one.
+   Breakpoints are drawn by class: a media query would answer this window, not the
+   specimen. Only the container options (2-1 C and D) run the real CSS.
+   No font is requested: a machine without Figtree draws the stack's next face.
+   --------------------------------------------------------------------------- */
+main{max-width:1400px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:96ch}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.lk:focus-visible,summary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.sec>header p{max-width:96ch}
+.sub{margin-top:var(--s7);font-size:18px}
+.sub+p{margin-top:6px;color:var(--muted-foreground);max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.kb{margin:var(--s3) 0 0;padding-left:1.2em;display:grid;gap:6px;max-width:100ch;font-size:13px}
+.tw0{overflow-x:auto;margin-top:var(--s4)}
+table.ch{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+table.ch td:first-child{min-width:150px}
+.prop{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.prop.rec{background:color-mix(in srgb,var(--success) 10%,transparent);color:var(--success-on-wash)}
+
+/* ---- option cards ------------------------------------------------------------ */
+.opts1{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin-top:var(--s5)}
+.opts2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:28px;margin-top:var(--s5)}
+.opts2.small{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:20px}
+.opt{min-width:0;display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:14px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 10%,transparent)}
+.opt.is-rec{box-shadow:0 0 0 2px var(--primary)}
+.opt h3{font-size:16px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.opt h3 i{font-style:normal;color:var(--muted-foreground)}
+.opt>p{font-size:13px;color:var(--muted-foreground);max-width:110ch}
+.pc{display:grid;gap:4px;font-size:12.5px;max-width:120ch}
+.pc b{font-weight:700}
+.opt code{white-space:nowrap}
+
+/* ---- specimens: a ground of its own theme and mode ----------------------------- */
+.mp{background:var(--background);color:var(--foreground);font-family:var(--font-sans);border-radius:10px;box-shadow:0 0 0 1px var(--border)}
+.mp.dark{color-scheme:dark}
+.cap2{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.states{display:flex;flex-wrap:wrap;gap:14px 34px;padding:14px 18px 18px;overflow-x:auto}
+.states>div{display:grid;gap:8px;align-content:start}
+.z{zoom:1.8;width:max-content}
+.tiproom{padding-bottom:46px}
+.opts2.small .z{zoom:1.4}
+.opts2.small .states:has(.tiproom){column-gap:80px}
+[dir=rtl] :is(.ro,.cap2){direction:ltr;text-align:right}
+@media(max-width:700px){.z,.opts2.small .z{zoom:1.1}}
+
+/* ---- the header an application would draw ---------------------------------------- */
+.scr{overflow-x:auto;padding:1px 1px 4px}
+.strip{overflow-x:clip;min-width:0}
+.strip .hd{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border-bottom:1px solid var(--border);font-size:13px;border-radius:10px 10px 0 0}
+.strip .hd>*{flex-shrink:0}
+/* only the full form gives way; a compact one never does */
+.strip .hd>.rt:not(.c,.pk,.lo){flex-shrink:1}
+.strip.side .hd{background:var(--sidebar);color:var(--sidebar-foreground);border-color:var(--sidebar-border)}
+.strip .logo{width:20px;height:20px;border-radius:6px;background:var(--primary)}
+.strip .hd b{white-space:nowrap}
+.strip .nav{display:flex;gap:16px;padding-inline-start:12px;color:var(--muted-foreground);white-space:nowrap}
+.strip .nav span:first-child{color:var(--foreground);font-weight:600}
+.strip .hd>.sp{flex:1 1 0;min-width:0}
+.strip .av{width:26px;height:26px;border-radius:99px;background:var(--muted);color:var(--foreground);display:grid;place-items:center;font-size:10px;font-weight:700}
+.strip .bd2{padding:14px;display:grid;gap:8px;min-height:62px;align-content:start}
+.strip .bd2 span{height:7px;border-radius:4px;background:var(--muted);width:46%}
+.strip .bd2 span+span{width:30%}
+.strip.ph .hd{gap:8px;padding:0 12px}
+.ro{font-size:11.5px;color:var(--muted-foreground);margin-top:6px;font-variant-numeric:tabular-nums}
+.ro.bad{color:var(--destructive);font-weight:600}
+.rows{display:flex;flex-wrap:wrap;gap:18px 24px;align-items:flex-start}
+.rows>div{min-width:0;max-width:100%}
+/* a caller's icon button beside the trigger: ghost, as the bell of a header is */
+.ib{display:grid;place-items:center;width:32px;height:32px;border-radius:var(--radius);color:inherit}
+.ib svg{width:16px;height:16px;display:block}
+
+/* ---- the trigger, restated ------------------------------------------------------- */
+.rt{position:relative;display:inline-flex;align-items:center;gap:8px;height:32px;width:240px;padding:0;padding-inline:10px 6px;border:1px solid var(--border);border-radius:var(--radius);background:var(--background);color:var(--muted-foreground);font:400 13px/1.5 var(--font-sans);text-align:start;cursor:pointer;outline:none}
+.rt>svg{width:16px;height:16px;flex:none;display:block}
+.rt .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt .k{margin-inline-start:2px}
+.rt .k.f{margin-inline-start:auto}
+.k{display:inline-flex;flex:none}
+.k kbd{display:inline-flex;align-items:center;justify-content:center;min-width:1.5em;padding:1px 6px;border:1px solid var(--border);border-bottom-width:2px;border-radius:calc(var(--radius) - 2px);background:var(--muted);color:var(--foreground);font:600 10.5px/16px var(--font-sans)}
+.rt.floor{min-width:160px}
+/* the drawn states */
+.rt.hov,.live .rt:not(.old):hover{background:var(--muted);color:var(--foreground)}
+.rt.fv,.live .rt:focus-visible{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* 1-1 A: the same button, squared */
+.rt.c{width:32px;min-width:0;padding-inline:0;gap:0;justify-content:center}
+.rt.c .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.rt.c .k{display:none}
+/* 1-1 B: ghost */
+.rt.gh{border-color:transparent;background:transparent}
+.rt.gh.hov,.live .rt.gh:hover{background:var(--muted)}
+.dark .rt.gh.hov,.live .dark .rt.gh:hover{background:color-mix(in srgb,var(--muted) 50%,transparent)}
+/* 1-1 C: glyph and keycaps */
+.rt.pk{width:auto;min-width:0;padding-inline:8px 6px}
+.rt.pk .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.rt.pk .k.f{margin-inline-start:0}
+.rt.pk .k:not(.f){margin-inline-start:-4px}
+/* 1-1 D: glyph and label */
+.rt.lo{width:auto;min-width:0;padding-inline:9px 10px;gap:6px}
+.rt.lo .k{display:none}
+/* 1-1 E: the outline icon button */
+.rt.ob{color:var(--foreground)}
+.dark .rt.ob{background:color-mix(in srgb,var(--input) 30%,var(--ob-under,var(--background)));border-color:var(--input)}
+.dark .rt.ob.hov,.live .dark .rt.ob:hover{background:color-mix(in srgb,var(--input) 50%,var(--ob-under,var(--background)))}
+.nok .k{display:none}
+
+/* 2-1 C and D: real container queries on a wrapper that gives way */
+.cq{container-type:inline-size;width:240px;min-width:32px;display:flex}
+.strip .hd>.cq{flex-shrink:1}
+.cq .rt{width:100%;min-width:0}
+@container (max-width:159px){
+  .cq.one .rt{width:32px;padding-inline:0;gap:0;justify-content:center;flex:none}
+  .cq.one .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .cq.one .k{display:none}
+}
+@container (max-width:156px){.cq.many .k{display:none}}
+@container (max-width:87px){
+  .cq.many .rt{padding-inline:0;gap:0;justify-content:center}
+  .cq.many .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+
+/* touch: proposed, the shipped sheet has no rule for this family */
+.touch .rt{height:auto;min-height:48px;border-radius:12px;font-size:18px;line-height:24px}
+.touch .rt>svg{width:20px;height:20px}
+.touch .rt.c{width:auto;min-width:48px}
+.touch .rt.t32{width:32px;min-width:0;min-height:0;height:32px;border-radius:var(--radius)}
+.touch .rt.t32>svg{width:16px;height:16px}
+.touch .hd{height:68px}
+.touch .ib{width:48px;height:48px;border-radius:12px}
+.touch .ib svg{width:20px;height:20px}
+
+/* the tooltip, drawn in place under its trigger; the shipped one is portalled */
+.tw{position:relative;display:inline-flex;min-width:0}
+.tip{position:absolute;z-index:4;top:calc(100% + 12px);inset-inline-start:50%;transform:translateX(-50%);width:max-content;max-width:240px;padding:5px 9px;border-radius:calc(var(--radius) - 2px);background:var(--foreground);color:var(--background);font:500 12px/1.35 var(--font-sans);pointer-events:none}
+[dir=rtl] .tip{transform:translateX(50%)}
+.tip::before{content:"";position:absolute;bottom:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom-color:var(--foreground)}
+.tip .in{display:inline-flex;align-items:center;gap:8px}
+.tip .ks{display:inline-flex;gap:3px}
+.tip.os{background:#f4f4f4;color:#222;border:1px solid #b9b9b9;border-radius:2px;font:11px/1.3 system-ui,sans-serif;padding:2px 6px;top:calc(100% + 6px)}
+.tip.os::before{display:none}
+/* a container query decides about the tooltip too, here in CSS alone */
+.cq{position:relative}
+.cq .tip{display:none}
+.cq.one .tip{inset-inline-start:16px}
+@container (max-width:159px){.cq.one .tip{display:block}}
+@container (max-width:156px){.cq.many .tip{display:block}}
+.live .tip{visibility:hidden;opacity:0;transition:opacity .1s,visibility 0s}
+.live .tw:hover>.tip,.live .cq .rt:hover+.tip{visibility:visible;opacity:1;transition-delay:.5s}
+.live .tw:has(:focus-visible)>.tip,.live .cq .rt:focus-visible+.tip{visibility:visible;opacity:1}
+
+/* ---- the shipped timer chip, restated ---------------------------------------------- */
+.tc{display:inline-flex;align-items:center;gap:6px;height:26px;border:1px solid color-mix(in srgb,var(--info,var(--primary)) 40%,transparent);border-radius:calc(var(--radius) - 2px);background:color-mix(in srgb,var(--info,var(--primary)) 10%,transparent);color:var(--info-on-wash,var(--primary-on-wash));font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;padding-inline:8px 3px;white-space:nowrap}
+.tc .t{font-weight:600}
+.tc .dot{width:7px;height:7px;border-radius:99px;background:var(--info,var(--primary));flex:none}
+.tc svg{width:12px;height:12px;display:block}
+.tc .lb{max-width:16ch;overflow:hidden;text-overflow:ellipsis}
+.tc .cs{display:inline-flex;gap:1px}
+.tc .cs span{display:grid;place-items:center;width:20px;height:20px}
+
+/* ---- six combinations --------------------------------------------------------------- */
+details.mx{margin-top:var(--s5)}
+details.mx>summary{cursor:pointer;font-weight:600;font-size:14px;width:max-content;max-width:100%}
+.mx h4{margin:18px 0 8px;font-size:13px}
+.six{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px;margin-top:16px}
+.six .mp{overflow:hidden}
+.six .g{padding:10px 14px 14px;display:grid;gap:10px}
+.six .g+.g{background:var(--sidebar);border-top:1px solid var(--border);--ob-under:var(--sidebar)}
+.strip.side{--ob-under:var(--sidebar)}
+.six .r{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-start}
+.six .r.t{padding-bottom:42px;padding-inline-start:52px}
+
+/* ---- the live header ------------------------------------------------------------------ */
+.lv{display:grid;gap:14px;margin-top:var(--s4)}
+.lv .rowz{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12px}
+.lv .rowz>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lv .rowz span{color:var(--muted-foreground)}
+.lv button.p{border:1px solid var(--muted-foreground);border-radius:6px;background:var(--background);color:var(--foreground);padding:3px 9px;cursor:pointer;font-size:12px}
+.lv button.p[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.lv button.p:focus-visible,.lv input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.lv .wd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:12px}
+.lv .wd input{flex:1 1 260px;accent-color:var(--primary);min-width:0}
+.lv .wd output{font-weight:700;min-width:64px;font-variant-numeric:tabular-nums}
+.live .fr{display:flex;overflow:clip}
+.live .fr .colm{width:216px;flex:none;background:var(--sidebar);border-inline-end:1px solid var(--sidebar-border);padding:16px 14px;display:grid;gap:10px;align-content:start}
+.live .fr .colm span{height:8px;border-radius:4px;background:var(--border)}
+.live .fr .strip{flex:1;min-width:0;overflow-x:clip}
+.live .fr .hd{border-radius:0}
+.live .bd2{min-height:96px}
+.said{font-size:13px;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts"><button type="button" data-set="theme:kingfisher">Kingfisher</button><button type="button" data-set="theme:graphite">Graphite</button><button type="button" data-set="theme:noix">Noix</button></div></div>
+  <div class="grp"><span>Specimens</span><div class="opts"><button type="button" data-set="mode:light">Light</button><button type="button" data-set="mode:dark">Dark</button></div></div>
+</div>
+
+<main>
+<h1>The search trigger in a narrow header</h1>
+<p class="lede"><b>Drawn for approval; nothing is built.</b> Issue #275. <code>ResultWindowTrigger</code> is the button that opens the result window: a glyph, a label and the keycaps of a shortcut, 240px wide. In a header with navigation and a timer there is no room for it on a phone. Each decision below has finished options beside each other; the recommended one is outlined and comes first.</p>
+<p class="toc"><a class="lk" href="#rec">Recommendations</a><a class="lk" href="#today">Today</a><a class="lk" href="#live">Try it</a><a class="lk" href="#s1">1 The compact look</a><a class="lk" href="#s2">2 The switch</a><a class="lk" href="#s3">3 The shortcut hint</a><a class="lk" href="#s4">4 Touch</a><a class="lk" href="#s5">5 The full width</a><a class="lk" href="#rtl">Right to left</a><a class="lk" href="#contrast">Contrast</a><a class="lk" href="#cost">Cost and open questions</a><a class="lk" href="index.html">Index</a></p>
+
+<section class="sec" id="rec">
+  <header><p class="n">At a glance</p><h2>What is recommended</h2></header>
+  <div class="tw0"><table class="ch">
+    <thead><tr><th>Decision</th><th>Recommended</th><th>Why</th><th>The other ways</th></tr></thead>
+    <tbody>
+      <tr><td><b>1-1</b> The compact look</td><td><b>A</b>, the same button as a 32px square</td><td>It keeps its fill, edge and ink, so it is recognisably the same control, and it is the narrowest.</td><td>B ghost · C glyph and keycaps · D glyph and label · E the outline icon button exactly</td></tr>
+      <tr><td><b>1-2</b> Under the pointer</td><td><b>A</b>, a muted fill and full ink, in both forms</td><td>The trigger has no hover today. A lone glyph needs one, and one button should not have two behaviours.</td><td>B the compact form only · C none</td></tr>
+      <tr><td><b>2-1</b> The switch</td><td><b>A</b>, <code>compactBelow</code> with a breakpoint name, done in CSS, and <code>compact</code> for always</td><td>Right on the first paint from a server, one element, and named like the calendar's and the timeline's prop.</td><td>B <code>compact</code> alone · C a container query · D shrink in stages · E a breakpoint read in script</td></tr>
+      <tr><td><b>2-2</b> The default</td><td><b>A</b>, off</td><td>A shipped header does not change until its owner asks for it.</td><td>B collapses below <code>sm</code> by itself</td></tr>
+      <tr><td><b>3-1</b> The shortcut hint</td><td><b>A</b>, a tooltip with the name and the keycaps, only while compact</td><td>Everything the square dropped comes back on hover and on keyboard focus.</td><td>B the name only · C nothing · D the browser's <code>title</code></td></tr>
+      <tr><td><b>3-2</b> For a screen reader</td><td><b>A</b>, the name stays the label; <code>aria-keyshortcuts</code> is the caller's</td><td>The component binds no key and cannot turn "⌘" or a translated cap into the attribute's words.</td><td>B derived from <code>keys</code> · C the caps join the name</td></tr>
+      <tr><td><b>4-1</b> Touch size</td><td><b>A</b>, 48 × 48, a 20px glyph; the full form 48px high</td><td>Today the touch size does not reach this button at all.</td><td>B unchanged</td></tr>
+      <tr><td><b>4-2</b> Keycaps without a keyboard</td><td><b>A</b>, dropped at the touch size and where the main pointer is a finger</td><td>A shortcut nobody can press only takes room.</td><td>B at the touch size only · C always shown</td></tr>
+      <tr><td><b>5</b> The full width</td><td><b>A</b>, 240px where there is room, down to 160px where there is not</td><td>A long label gives way before the header breaks.</td><td>B as shipped · C 176px fixed · D grows to 320px</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="sub">The recommended trigger in every theme</h3>
+  <p>On the page ground and on the sidebar ground: full at rest, under the pointer and focused; then compact at rest, under the pointer, focused, and with its tooltip open.</p>
+  <div data-six="rec"></div>
+</section>
+
+<section class="sec" id="today">
+  <header><p class="n">The problem</p><h2>What happens today</h2><p>The line under each header is measured in your browser, with your fonts. The navigation, the icon buttons and the timer chip do not shrink.</p></header>
+  <div data-s="today"></div>
+  <p class="ns"><b>"Fixed at 240px" is half true.</b> In a flex row the shipped trigger already gives way, down to the width of its content: about 155px with "Search" and two keycaps. With a longer label it does not move below 240px, because its content is wider than that. In a grid it never moves. None of this helps on a phone. A tablet header depends on its navigation: with the links in it, it is too narrow today as well.</p>
+</section>
+
+<section class="sec" id="live">
+  <header><p class="n">Try it</p><h2>A header you can narrow</h2><p>The frame's width stands for the browser window. Drag it, step it, or let it run, and watch the trigger. Point at the square or reach it with Tab to see the tooltip. Below 768px the example application puts its navigation behind a menu button; that part is the application's.</p></header>
+  <div class="lv">
+    <div class="rowz" data-ctls></div>
+    <div class="wd"><label for="wr">Window width</label><input id="wr" type="range" min="320" max="1280" step="1" value="1280"><output for="wr" data-wo></output><span data-steps style="display:flex;gap:6px;flex-wrap:wrap"></span><button type="button" class="p" data-run>Narrow it slowly</button></div>
+    <div class="scr live" data-live></div>
+    <p class="said"><span data-lro class="ro"></span></p>
+    <p class="said">Pressed: <b role="status" data-said>nothing yet</b></p>
+  </div>
+</section>
+
+<section class="sec" id="s1">
+  <header><p class="n">Decision 1</p><h2>The compact look</h2><p>Each option enlarged in its states, then at true size in three headers. The tablet and the phone draw the compact form, the wide header the full one. Where it changes over is decision 2.</p></header>
+  <h3 class="sub" style="margin-top:0">1-1 What is left of the button</h3>
+  <div class="opts1" data-s="1-1"></div>
+  <details class="mx"><summary>Every option in all six theme and mode combinations</summary><div data-mx="1-1"></div></details>
+  <h3 class="sub">1-2 Under the pointer</h3>
+  <p>The shipped trigger does not answer the pointer. The outline button it is modelled on does.</p>
+  <div class="opts2 small" data-s="1-2"></div>
+</section>
+
+<section class="sec" id="s2">
+  <header><p class="n">Decision 2</p><h2>What makes it collapse</h2><p>The same application at four window widths. The last strip has a 216px navigation column beside the header, so the header is much narrower than the window.</p></header>
+  <h3 class="sub" style="margin-top:0">2-1 The switch</h3>
+  <div class="opts1" data-s="2-1"></div>
+  <h3 class="sub">What a server sends, and what the reader sees first</h3>
+  <p>A server does not know the window's width. At true size: the first paint, and the page once its script runs.</p>
+  <div class="tw0"><table class="ch" data-ssr></table></div>
+  <p class="ns"><b>In a client-only application</b> none of them flashes: the script knows the width before the first paint. The React package makes no promise about server rendering at all.</p>
+  <h3 class="sub">2-2 The default</h3>
+  <ul class="kb">
+    <li><b>A (recommended). Off.</b> Without <code>compactBelow</code> and <code>compact</code> the trigger is drawn in full at every width, as now.</li>
+    <li><b>B. <code>compactBelow="sm"</code> by itself.</b> Every phone header is mended without a change, and a trigger that has a row of its own on a phone collapses there for no reason.</li>
+  </ul>
+</section>
+
+<section class="sec" id="s3">
+  <header><p class="n">Decision 3</p><h2>Where the shortcut goes</h2><p>The square drops the word and the keycaps from sight. The tooltip is the shipped one: it opens after half a second under a resting pointer and at once on keyboard focus. It is placed below, because a header has nothing above it.</p></header>
+  <h3 class="sub" style="margin-top:0">3-1 What the tooltip says</h3>
+  <div class="opts2 small" data-s="3-1"></div>
+  <p class="ns"><b>The full form gets no tooltip</b> in any option. Its label and keycaps are on show. With <code>compactBelow</code> a plain media query decides that: a class on the tooltip, which works although it is drawn at the end of the page, or the same query asked in script as it is about to open. Neither changes the first paint. With 2-1 C and D neither is possible, see there.</p>
+  <h3 class="sub">3-2 What a screen reader hears</h3>
+  <ul class="kb">
+    <li><b>A (recommended).</b> "Search, button", in both forms. In the compact form the label is still the button's text, hidden from sight only. The keycaps stay hidden from assistive technology, as today. A caller who wants the shortcut announced passes <code>aria-keyshortcuts="Control+K"</code>, which already lands on the button in both packages; the docblock would say so.</li>
+    <li><b>B.</b> The component writes <code>aria-keyshortcuts</code> from <code>keys</code>. The attribute takes fixed words such as "Meta" and "Control". The caps are free text, "⌘" or a translated "Strg", so the mapping would guess, and a wrong guess is announced as fact.</li>
+    <li><b>C.</b> The tooltip becomes the name: "Search Ctrl K, button". The name then differs between the two forms, and voice control users who say "Search" depend on a partial match.</li>
+  </ul>
+  <p class="ns"><b>Read once, not twice.</b> The shipped tooltip describes its trigger with everything in it. Unchanged, a focused square would say "Search, button, Search Ctrl K". The content has to be kept out of the description here. Screen readers also differ in whether they read <code>aria-keyshortcuts</code>; that was not tested for this page.</p>
+</section>
+
+<section class="sec" id="s4">
+  <header><p class="n">Decision 4</p><h2>Touch</h2><p>Found while drawing: the trigger has no <code>data-slot</code>, and <code>control-size.css</code> has no rule for it. On a kiosk or a workshop tablet it stays 32px high among 48px controls.</p></header>
+  <h3 class="sub" style="margin-top:0">4-1 The touch size</h3>
+  <p>True size. The timer chip beside it has no touch rule either; that is issue #272's, and it is drawn as shipped.</p>
+  <div class="opts2" data-s="4-1"></div>
+  <p class="ns"><b>A phone is not the touch size.</b> The touch size is set by the application. On a phone without it the square stays 32 × 32, like every other icon button there, which is above the 24px minimum of WCAG 2.5.8.</p>
+  <h3 class="sub">4-2 Keycaps where there is no keyboard</h3>
+  <p>The compact form shows none in any case. This is about the full form on a tablet, and about the tooltip.</p>
+  <div class="opts2 small" data-s="4-2"></div>
+  <p class="ns"><b>A tap opens the result window, never the tooltip.</b> The name is not lost: the window that opens is headed by its search field.</p>
+</section>
+
+<section class="sec" id="s5">
+  <header><p class="n">Decision 5</p><h2>The width of the full form</h2><p>First a header with room to spare, then a tighter one with the long label "Search jobs, customers and parts", and with the short one.</p></header>
+  <div class="opts1" data-s="5"></div>
+</section>
+
+<section class="sec" id="rtl">
+  <header><p class="n">Right to left</p><h2>The mirrored header</h2><p>Every inset is logical, so both forms mirror by themselves. The glyph is not flipped. The keycaps run from the right as well, as they do in the shipped button. The words stay English here to keep the page readable.</p></header>
+  <div dir="rtl" data-s="rtl"></div>
+</section>
+
+<section class="sec" id="contrast">
+  <header><p class="n">Contrast</p><h2>Every ink and edge on its own ground</h2><p>The theme gate's own maths, in house order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark. Ordinals are places in <code>contract.json</code> today.</p></header>
+  <p class="ns"><b>The recommendations draw no pairing without an entry</b>, except the keycap's edge inside the tooltip, which is decoration. The entries would name the trigger as a site. The missing entries below belong to options B and E of 1-1 only.</p>
+  <div class="tw0"><table class="ch">
+    <thead><tr><th>Where</th><th>Spelling</th><th>Entry</th><th>Figures</th></tr></thead>
+    <tbody>
+      <tr><td>Label and glyph at rest, on the button's own fill</td><td><code>--muted-foreground</code> on <code>--background</code></td><td>25th pair</td><td class="fig">5.51 7.63 5.60 7.80 5.54 8.32</td></tr>
+      <tr><td>The glyph alone, compact</td><td><code>--muted-foreground</code> against <code>--background</code></td><td>40th indicator, at 3</td><td class="fig">5.49 7.66 5.60 7.80 5.54 8.32</td></tr>
+      <tr><td>Label and glyph under the pointer; every keycap, in the button and in the tooltip</td><td><code>--foreground</code> on <code>--muted</code></td><td>24th pair (147th indicator for the glyph alone)</td><td class="fig">18.16 14.49 16.31 12.18 15.96 12.58</td></tr>
+      <tr><td>The tooltip's words</td><td><code>--background</code> on <code>--foreground</code></td><td>27th pair</td><td class="fig">19.80 18.96 17.80 15.29 17.39 15.95</td></tr>
+      <tr><td>Focus ring against its gap, and against the page beyond it</td><td><code>--ring</code> against <code>--background</code></td><td>86th indicator</td><td class="fig">9.34 13.38 9.65 7.00 4.09 8.21</td></tr>
+      <tr><td>Focus ring against a header on the sidebar ground</td><td><code>--ring</code> against <code>--sidebar</code></td><td>18th indicator</td><td class="fig">8.95 12.11 9.07 6.46 3.90 7.51</td></tr>
+      <tr><td>The button's edge, on the page</td><td><code>--border</code> against <code>--background</code></td><td>3rd indicator, recorded under 3</td><td class="fig">1.26 1.26 1.28 1.44 1.26 1.57</td></tr>
+      <tr><td>The button's edge, on the sidebar ground</td><td><code>--border</code> against <code>--sidebar</code></td><td>144th indicator, recorded under 3</td><td class="fig">1.21 1.32 1.20 1.33 1.20 1.43</td></tr>
+      <tr><td>The hover fill, on the page and on the sidebar ground</td><td><code>--muted</code> against each</td><td>68th, 48th indicators, recorded under 3</td><td class="fig">1.09 1.31 1.09 1.26 1.09 1.27<br>1.04 1.18 1.03 1.16 1.04 1.16</td></tr>
+      <tr><td>A keycap's edge on its own face, and on the hover fill, which is the same colour</td><td><code>--border</code> against <code>--muted</code></td><td>4th indicator, recorded under 3</td><td class="fig">1.15 1.37 1.17 1.15 1.15 1.24</td></tr>
+      <tr><td>A keycap's edge against the tooltip</td><td><code>--border</code> against <code>--foreground</code></td><td><b>None, and none needed.</b> The face carries the cap there (18.16 to 12.18)</td><td class="fig">15.71 1.00 13.95 10.59 13.82 10.18</td></tr>
+      <tr><td>1-1 B: the glyph at rest on the sidebar ground</td><td><code>--muted-foreground</code> on <code>--sidebar</code></td><td>13th pair (43rd indicator)</td><td class="fig">5.28 6.91 5.26 7.20 5.28 7.61</td></tr>
+      <tr><td>1-1 B: the glyph under the pointer, on the page</td><td><code>--foreground</code> on <code>--muted</code>; in dark on 50% of it over <code>--background</code></td><td>24th pair in light, 62nd in dark</td><td class="fig">18.15 17.01 16.31 13.79 15.96 14.42</td></tr>
+      <tr><td>1-1 B: the same on the sidebar ground</td><td>in dark on 50% <code>--muted</code> over <code>--sidebar</code></td><td><b>Missing in dark</b></td><td class="fig">18.15 15.79 16.31 13.13 15.96 13.55</td></tr>
+      <tr><td>1-1 E: the glyph at rest, on the page</td><td><code>--foreground</code> on <code>--background</code>; in dark on 30% <code>--input</code> over it</td><td>99th pair</td><td class="fig">19.79 17.49 17.80 13.62 17.39 13.85</td></tr>
+      <tr><td>1-1 E: the same on the sidebar ground</td><td>in dark on 30% <code>--input</code> over <code>--sidebar</code></td><td><b>Missing in dark</b></td><td class="fig">19.79 15.24 17.80 12.67 17.39 12.75</td></tr>
+      <tr><td>1-1 E: the glyph under the pointer, on the page and on the sidebar ground</td><td>in dark on 50% <code>--input</code> over each</td><td><b>Missing in dark</b>, as for every outline button</td><td class="fig">18.15 16.32 16.31 12.34 15.96 12.30<br>18.15 14.12 16.31 11.68 15.96 11.51</td></tr>
+      <tr><td>1-1 E: the edge in dark, on the page and on the sidebar ground (light is the <code>--border</code> edge above)</td><td><code>--input</code> against each</td><td>1st indicator, recorded; <b>missing</b> on the sidebar ground</td><td class="fig">– 1.48 – 1.63 – 1.82<br>– 1.57 – 1.50 – 1.66</td></tr>
+    </tbody>
+  </table></div>
+  <p class="ns"><b>The faint edge matters a little more here.</b> In the full form the words say "this is a control". In the square the glyph has to, and it clears 3:1 everywhere. The edge is the same recorded one every outline button has.</p>
+</section>
+
+<section class="sec" id="cost">
+  <header><p class="n">Cost and open questions</p><h2>What building it takes</h2></header>
+  <ul class="kb">
+    <li><b>Two props</b>, <code>compact?: boolean</code> and <code>compactBelow?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'</code>, in both packages with the same class strings, docblocks, API data and tests. <code>compact</code> wins when both are given.</li>
+    <li><b>Written-out classes for five breakpoints.</b> Tailwind only finds whole class names, so each breakpoint needs its own strings. A free media query, which the calendar and the timeline accept, is not possible this way.</li>
+    <li><b>The tooltip</b> around the button, shut in the full form, and its words kept out of the description (3-2). The button must stay the element that takes <code>class</code>, the attributes and the click.</li>
+    <li><b><code>relative</code> on the button.</b> The hidden label is positioned absolutely. Without it the label escapes a clipping header and can widen the page; this page showed exactly that while it was drawn.</li>
+    <li><b>A <code>data-slot</code></b> on the button, and its touch rules in <code>control-size.css</code> with their tests. The rules set least sizes, radius, type and glyph, never the inline padding, or the square would grow.</li>
+    <li><b>The 160px floor reaches callers who narrowed it themselves.</b> A trigger with <code>class="w-32"</code> would come out at 160px until it also says <code>min-w-0</code>. The compact form lifts the floor by itself. This belongs in the release note.</li>
+    <li><b>No new label key</b> and no new contract entry.</li>
+  </ul>
+  <h3 class="sub">For the owner to answer</h3>
+  <ol class="kb">
+    <li>Should the hover (1-2 A) also reach the full form that is shipped today? It is a visible change nobody asked for.</li>
+    <li>Is a breakpoint of the window enough for a header beside a navigation column? The recommendation says yes, with <code>xl</code> there in place of <code>lg</code>. The container query (2-1 C) follows the real room, at the price of a wrapper element.</li>
+    <li>When the result window closes, the focus returns to the square and its tooltip may open. Is that welcome, or should it stay shut?</li>
+  </ol>
+</section>
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher',mode:'light'};
+  var q=new URLSearchParams(location.search);
+  ['theme','mode'].forEach(function(k){if(q.get(k))state[k]=q.get(k)});
+  var SHORT='Search',LONG='Search jobs, customers and parts',KEYS=['Ctrl','K'];
+  function svg(p){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
+  var SEARCH=svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>');
+  var MENU=svg('<path d="M4 6h16M4 12h16M4 18h16"/>');
+  var BELL=svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>');
+  var PAUSE=svg('<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>');
+  var STOP=svg('<rect width="18" height="18" x="3" y="3" rx="2"/>');
+  function mix(a,b){return Object.assign({},a,b)}
+
+  function caps(first){return KEYS.map(function(k,i){return '<span class="k'+(i===0&&first?' f':'')+'" aria-hidden="true"><kbd>'+k+'</kbd></span>'}).join('')}
+  // One trigger. c: compact class ('' full, 'c', 'c gh', 'pk', 'lo', 'c ob'); st: ''|'hov'|'fv';
+  // tip: 'A'|'B'|'D'; label; keys:false; cls; wrap: 'one'|'many' (a container); live; style.
+  function trig(o){
+    o=o||{};
+    var full=!o.c;
+    var b='<button type="button" class="rt '+(o.c||'')+(full&&o.floor?' floor':'')+(o.st?' '+o.st:'')+(o.cls?' '+o.cls:'')+'"'+(o.style?' style="'+o.style+'"':'')+(o.live?' data-act="open"':' tabindex="-1"')+'>'+SEARCH+'<span class="lb">'+(o.label||SHORT)+'</span>'+(o.keys===false?'':caps(true))+'</button>';
+    var t='';
+    if(o.tip==='A')t='<span class="tip" aria-hidden="true"><span class="in">'+(o.label||SHORT)+(o.tipKeys===false?'':'<span class="ks">'+caps()+'</span>')+'</span></span>';
+    if(o.tip==='B')t='<span class="tip" aria-hidden="true">'+(o.label||SHORT)+'</span>';
+    if(o.tip==='D')t='<span class="tip os" aria-hidden="true">'+(o.label||SHORT)+'</span>';
+    if(o.wrap)return '<div class="cq '+o.wrap+'">'+b+t+'</div>';
+    return t?'<span class="tw">'+b+t+'</span>':b;
+  }
+  function chip(){return '<span class="tc"><span class="dot"></span><span class="t">1:24:07</span><span class="lb">Job #1042</span><span class="cs"><span>'+PAUSE+'</span><span>'+STOP+'</span></span></span>'}
+  function mp(cls,inner,attr){return '<div class="mp '+cls+'" data-mp '+(attr||'')+'>'+inner+'</div>'}
+  function hd(kind,t){
+    var ph=kind==='phone',nav=kind==='wide';
+    return '<div class="hd">'+(nav?'':'<span class="ib">'+MENU+'</span>')+'<span class="logo"></span>'+(ph?'':'<b>Spoke &amp; Co</b>')+(nav?'<span class="nav"><span>Bench</span><span>Parts</span><span>Customers</span><span>Rentals</span></span>':'')+'<span class="sp"></span>'+t+chip()+(ph?'':'<span class="ib">'+BELL+'</span>')+'<span class="av">ML</span></div><div class="bd2"><span></span><span></span></div>';
+  }
+  // A header at a width. The line below it is measured, never typed.
+  function head(w,kind,t,o){
+    o=o||{};
+    return '<div><p class="cap2" style="margin-bottom:6px">'+(o.cap||(kind==='phone'?'Phone, ':kind==='tablet'?'Tablet, ':'Wide, ')+w+'px')+'</p><div class="scr">'+mp('strip'+(kind==='phone'?' ph':'')+(o.side?' side':'')+(o.cls?' '+o.cls:''),hd(kind,t),'style="width:'+w+'px" data-meas')+'</div><p class="ro" data-ro></p></div>';
+  }
+  function states(l){return mp('states',l.map(function(x){return '<div><p class="cap2">'+x[0]+'</p><div class="z'+(x[2]?' tiproom':'')+'"'+(x[2]?' style="padding-inline-start:46px"':'')+'>'+x[1]+'</div></div>'}).join(''))}
+  function card(id,title,rec,text,body,pro,con){
+    return '<article class="opt'+(rec?' is-rec':'')+'"><h3><i>'+id+'</i> '+title+(rec?' <span class="prop rec">recommended</span>':'')+'</h3><p>'+text+'</p>'+body+
+      '<div class="pc">'+(pro?'<div><b>For:</b> '+pro+'</div>':'')+(con?'<div><b>Against:</b> '+con+'</div>':'')+'</div></article>';
+  }
+  function put(k,html){document.querySelector('[data-s="'+k+'"]').innerHTML=html}
+  function rows(h){return '<div class="rows">'+h+'</div>'}
+
+  // ---- today ----
+  put('today',rows(head(1180,'wide',trig())+head(768,'wide',trig(),{cap:'Tablet, 768px, the same navigation'})+head(768,'tablet',trig(),{cap:'Tablet, 768px, navigation behind a menu button'})+head(375,'phone',trig())+head(375,'phone',trig({label:LONG}),{cap:'Phone, 375px, a long label'})));
+
+  // ---- 1-1 ----
+  var LOOK={A:'c',B:'c gh',C:'pk',D:'lo',E:'c ob'};
+  function s1(l){
+    var c=LOOK[l],tip=l==='D'?'':'A';
+    var S=[['Full, for comparison',trig()],['At rest',trig({c:c})],['Under the pointer',trig({c:c,st:'hov'})],['Keyboard focus',trig({c:c,st:'fv'})]];
+    if(tip)S.push(['Tooltip open',trig({c:c,st:'hov',tip:l==='C'?'B':'A'}),1]);
+    return states(S)+rows(head(1180,'wide',trig({floor:1}))+head(768,'tablet',trig({c:c}),{side:1,cap:'Tablet, 768px, menu button, on the sidebar ground'})+head(375,'phone',trig({c:c})));
+  }
+  put('1-1',
+    card('1-1 A','The same button, squared',true,'32 × 32. The label and the keycaps are hidden, and the fill, the edge, the radius and the ink stay. Nothing else changes as it collapses.',s1('A'),'It reads as the search field\u2019s small form. One set of colours for both forms, so nothing jumps at the breakpoint.','Its glyph is a shade quieter than the bell\u2019s beside it.')+
+    card('1-1 B','Ghost',false,'No edge and no fill until the pointer arrives.',s1('B'),'The calmest header, and it matches the bell and the menu button.','The edge that said "field" is gone, so search looks like one more tool. On the sidebar ground its dark hover has no contrast entry.')+
+    card('1-1 C','Glyph and keycaps',false,'The word goes, the shortcut stays.',s1('C'),'The shortcut stays on show for the people who use it.','It drops the part everyone needs and keeps the part a phone cannot use. About three times as wide as the square, and the phone header does not have that room; see the measured line.')+
+    card('1-1 D','Glyph and label',false,'The keycaps go, the word stays. No tooltip is needed.',s1('D'),'Nobody has to guess the glyph.','Its width follows the language: "Search" is short, "Suchen" and "Wyszukaj" are longer. See the measured line under the phone.')+
+    card('1-1 E','The outline icon button, exactly',false,'<code>Button</code> with <code>variant="outline"</code> and <code>size="icon"</code>: full ink, and in dark mode its own tinted fill and stronger edge. Switch the review bar to Dark.',s1('E'),'Identical to other outline icon buttons in the application.','In dark mode the fill, the edge and the ink all change at the breakpoint, and four of its dark pairings have no contrast entry.'));
+
+  // ---- 1-2 ----
+  function pair(a,b){return states([['Full',trig({st:a})],['Compact',trig({c:'c',st:b})]])}
+  put('1-2',
+    card('1-2 A','Both forms',true,'Pointer on the button. The fill turns <code>--muted</code> and the ink <code>--foreground</code>.',pair('hov','hov'),'One button, one behaviour, and the outline button\u2019s hover in light mode.','The shipped full form changes. Its keycaps have the same fill as the hover, so only their edges remain for that moment.')+
+    card('1-2 B','The compact form only',false,'The full form stays as shipped.',pair('','hov'),'Existing headers do not change.','The same button answers at one width and not at another.')+
+    card('1-2 C','None',false,'As shipped.',pair('',''),'Nothing to build.','The only icon button in the header that does not react.'));
+
+  // ---- 2-1 ----
+  function col(w,t,o){
+    // the header beside a 216px column: the window is w, the header what is left
+    return head(w-216,'wide',t,{cap:'Window '+w+'px, less a 216px navigation column: header '+(w-216)+'px'});
+  }
+  function s2(f){
+    return rows(head(1024,'wide',f(1024),{cap:'Window 1024px'})+head(768,'wide',f(768),{cap:'Window 768px'})+head(640,'tablet',f(640),{cap:'Window 640px'})+head(375,'phone',f(375),{cap:'Window 375px'})+col(1024,f(1024)));
+  }
+  var below=function(n){return function(w){return trig(w<n?{c:'c'}:{floor:1})}};
+  put('2-1',
+    card('2-1 A','<code>compactBelow</code> in CSS',true,'Drawn with <code>compactBelow="lg"</code>, which this header needs because it still shows its navigation at 768px. The class strings carry the breakpoint, so the browser decides, not a script. The label stays in the button. <code>compact</code> beside it squares the button at every width, for a toolbar or a rail.',s2(below(1024)),'Correct in the first paint, also from a server. One element, so the focus survives a rotated phone. The name and its meaning match <code>compactBelow</code> on the calendar, the timeline rows and the availability grid.','It knows the window, not the header: the last strip is still full and overflows, so that application would name <code>xl</code>. It takes the five breakpoint names and no free media query.')+
+    card('2-1 B','<code>compact</code> alone',false,'The caller decides. Drawn with a caller who uses <code>useBreakpoint(\'lg\')</code>.',s2(below(1024)),'The smallest component. The caller can use any rule at all.','Every caller writes the same few lines, and on a server-rendered page each of them flashes (see below).')+
+    card('2-1 C','A container query',false,'The trigger measures the room it is given. These strips run the real CSS: below 160px it becomes the square.',s2(function(){return trig({wrap:'one'})}),'Right in every header, whatever stands beside it, and no breakpoint to choose. No flash.','A button cannot measure itself, so it needs a wrapper. Then <code>class</code> and the attributes no longer land on the outermost element. Between 32px and 160px the wrapper keeps room the square does not fill: look for a gap after the square. How soon it gives way depends on whether its neighbours shrink too. The shipped tooltip is drawn at the end of the page, outside the wrapper, so a script has to watch the wrapper\u2019s width to keep it shut in the full form. This page draws it in place and hides that cost.')+
+    card('2-1 D','Shrinks in stages',false,'The same measuring, in steps: a long label is cut, then the keycaps go, then the word.',s2(function(){return trig({wrap:'many'})}),'It uses every pixel, and there is no gap: what is left over makes the last form wider than a square.','All of C\u2019s costs, and three looks instead of two. The keycaps come and go while a window is resized.')+
+    card('2-1 E','<code>compactBelow</code> in script',false,'The same prop, answered by <code>useBreakpoint</code>, as the filter bar does with <code>foldBelow</code>.',s2(below(1024)),'It takes a free media query, and the tooltip can use the same answer.','A server-rendered page shows the square on every wide screen first, then the full button, and its neighbours move. The filter bar has this flash today.'));
+
+  // ---- the server table ----
+  (function(){
+    var F=trig({floor:1,style:'width:200px'}),C=trig({c:'c'});
+    function cell(t){return '<td>'+mp('','<div style="padding:8px 10px;width:max-content">'+t+'</div>','style="width:max-content"')+'</td>'}
+    function r(n,a,b,c,d,v){return '<tr><td>'+n+'</td>'+cell(a)+cell(b)+cell(c)+cell(d)+'<td>'+v+'</td></tr>'}
+    document.querySelector('[data-ssr]').innerHTML='<thead><tr><th>Option</th><th>Wide, first paint</th><th>Wide, script running</th><th>Phone, first paint</th><th>Phone, script running</th><th>What the reader sees</th></tr></thead><tbody>'+
+      r('<b>2-1 A</b>, CSS; C and D alike',F,F,C,C,'<b>No change.</b>')+
+      r('<b>2-1 E</b>, and B with <code>useBreakpoint</code>',C,F,C,C,'<b>A jump on wide screens.</b> The unknown width counts as narrow.')+
+      r('B with <code>useBreakpoint</code> and <code>initial: true</code>',F,F,F,C,'<b>A jump on phones</b>, with an overflowing header until then.')+'</tbody>';
+  })();
+
+  // ---- 3-1 ----
+  function s3(t){return states([['Pointer on the square',trig({c:'c',st:'hov',tip:t}),1],['Keyboard focus',trig({c:'c',st:'fv',tip:t==='D'?'':t}),1]])+head(375,'phone',trig({c:'c',st:'hov',tip:t}))}
+  put('3-1',
+    card('3-1 A','The name and the keycaps',true,'The same caps as in the full form. Without <code>keys</code> it is the name alone.',s3('A'),'Nothing the square dropped is lost. The tooltip was written for text with a keycap beside it.','')+
+    card('3-1 B','The name only',false,'"Search", and no shortcut.',s3('B'),'The plainest tooltip.','A laptop with a narrow window has a keyboard, and the shortcut is shown nowhere.')+
+    card('3-1 C','Nothing',false,'The glyph speaks for itself.',s3(''),'Nothing to build. The magnifying glass is widely known.','The glyph also means zoom and filter, and the shortcut is lost.')+
+    card('3-1 D','The browser\u2019s <code>title</code>',false,'One attribute. The browser draws it, so the grey box is an approximation.',s3('D'),'The smallest change that says anything.','Cannot be relied on for keyboard and touch, cannot show keycaps, and is not in the theme.'));
+
+  // ---- 4 ----
+  function s4(on){
+    var k=on?false:true,cls=on?'touch':'';
+    return mp('states '+cls,'<div><p class="cap2">Full</p>'+trig({keys:k,floor:1})+'</div><div><p class="cap2">Compact</p>'+trig({c:'c'})+'</div><div><p class="cap2">Pressed</p>'+trig({c:'c',st:'hov'})+'</div><div><p class="cap2">Focus</p>'+trig({c:'c',st:'fv'})+'</div>')+
+      rows(head(600,'tablet',trig({c:'c',cls:on?'':'t32'}),{cls:'touch',cap:'Workshop tablet, 600px'})+head(375,'phone',trig({c:'c',cls:on?'':'t32'}),{cls:'touch'}));
+  }
+  put('4-1',
+    card('4-1 A','48 × 48',true,'A 20px glyph, a 12px radius; the full form 48px high with 18px type.',s4(true),'The size every other control has there.','At 375px this header is then too full by itself, see the measured line: the application has to move something else out, the timer or the avatar.')+
+    card('4-1 B','Unchanged',false,'As shipped: 32px in both forms.',s4(false),'Nothing to build.','The one small target in a row of large ones: the menu button and the bell are 48px.'));
+  function s42(k1,k2){return mp('states','<div class="touch"><p class="cap2">Touch size</p>'+trig({keys:k1,floor:1})+'</div><div><p class="cap2">Tablet, finger, normal size</p>'+trig({keys:k2,floor:1})+'</div><div><p class="cap2">Mouse or trackpad</p>'+trig({floor:1})+'</div>')}
+  put('4-2',
+    card('4-2 A','Dropped for a finger',true,'At the touch size, and where the browser reports a coarse main pointer without hover. Done in CSS, so nothing flashes.',s42(false,false),'No row of caps on a device without keys.','A tablet with a keyboard attached usually still reports a finger, and loses the caps too. The shortcut itself still works.')+
+    card('4-2 B','At the touch size only',false,'A phone or tablet without that size keeps them.',s42(false,true),'One rule in one file.','Most phones and tablets never set the touch size.')+
+    card('4-2 C','Always shown',false,'As shipped.',s42(true,true),'Nothing to build.','It advertises a key that is not there.'));
+
+  // ---- 5 ----
+  function s5(o){
+    var H=function(l,c,w){return head(w||820,'tablet',trig(mix(o,{label:l})),{cap:c})};
+    var narrow=660;
+    return rows(H(LONG,'820px, room to spare')+H(LONG,narrow+'px, the long label',narrow)+H(SHORT,narrow+'px, the short label',narrow));
+  }
+  put('5',
+    card('5 A','240px, and down to 160px',true,'It starts at 240px and gives way in a flex row. At 160px it stops, which still holds "Search" and two keycaps whole. Where even that is too much, <code>compactBelow</code> takes over.',s5({floor:1}),'The long label is cut with an ellipsis instead of pushing the header apart.','A caller who narrowed it with <code>w-32</code> has to lift the floor.')+
+    card('5 B','As shipped',false,'240px, and down to the width of its content.',s5({}),'Nothing changes.','The short label gives way, the long one does not: the same class, two behaviours, and the longer language loses.')+
+    card('5 C','176px, fixed',false,'Narrower from the start.',s5({style:'width:176px;flex:none'}),'Saves 64px in every header.','Wide screens lose the field-like look, and a long label is cut where there is room for it.')+
+    card('5 D','Grows to 320px',false,'It takes the free room, between 160px and 320px.',s5({style:'flex:1000 1 160px;min-width:160px;max-width:320px;width:auto'}),'A long label shows whole on a wide screen.','Every shipped header changes, and the trigger outweighs the navigation.'));
+
+  // ---- right to left ----
+  put('rtl',states([['Full',trig({floor:1})],['Compact',trig({c:'c'})],['Keyboard focus',trig({c:'c',st:'fv'})],['Tooltip open',trig({c:'c',st:'hov',tip:'A'}),1],['1-1 C',trig({c:'pk'})],['1-1 D',trig({c:'lo'})]])+
+    '<p style="height:18px"></p>'+rows(head(1180,'wide',trig({floor:1}))+head(768,'tablet',trig({c:'c'}),{side:1,cap:'Tablet, 768px, menu button, on the sidebar ground'})+head(375,'phone',trig({c:'c',st:'hov',tip:'A'}))+head(430,'phone',trig({c:'c'}),{cls:'touch',cap:'Large phone, 430px, touch size'})));
+
+  // ---- six combinations ----
+  function six(draw){
+    return '<div class="six">'+THEMES.map(function(t){return ['light','dark'].map(function(m){
+      return '<div class="mp'+(m==='dark'?' dark':'')+'" data-brix-theme="'+t[0]+'">'+['page','sidebar'].map(function(g){return '<div class="g"><span class="cap2">'+t[1]+' '+m+', '+g+' ground</span>'+draw()+'</div>'}).join('')+'</div>';
+    }).join('')}).join('')+'</div>';
+  }
+  document.querySelector('[data-six]').innerHTML=six(function(){
+    return '<div class="r">'+trig()+'</div><div class="r">'+trig({st:'hov'})+'</div><div class="r">'+trig({st:'fv'})+'</div><div class="r">'+trig({c:'c'})+trig({c:'c',st:'hov'})+trig({c:'c',st:'fv'})+'</div><div class="r t">'+trig({c:'c',st:'hov',tip:'A'})+'</div>';
+  });
+  document.querySelector('[data-mx="1-1"]').innerHTML=Object.keys(LOOK).map(function(l){
+    var c=LOOK[l];
+    return '<h4>1-1 '+l+'</h4>'+six(function(){return '<div class="r">'+trig({c:c})+trig({c:c,st:'hov'})+trig({c:c,st:'fv'})+'</div>'+(l==='D'?'':'<div class="r t">'+trig({c:c,st:'hov',tip:l==='C'?'B':'A'})+'</div>')});
+  }).join('');
+
+  // ---- measuring a header ----
+  // What its parts need against what it has. The spacer counts as nothing.
+  function need(h){
+    var cs=getComputedStyle(h),n=0,w=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);
+    [].forEach.call(h.children,function(c){n++;if(!c.classList.contains('sp'))w+=c.getBoundingClientRect().width});
+    return Math.round(w+(n-1)*parseFloat(cs.columnGap));
+  }
+  function line(h){
+    var r=h.querySelector('.rt'),over=need(h)-Math.round(h.clientWidth);
+    return {bad:over>0,text:'Trigger '+Math.round(r.getBoundingClientRect().width)+'px. '+(over>0?'The header is '+over+'px too narrow: it overflows.':over===0?'The header is exactly full.':'It fits with '+(-over)+'px to spare.')};
+  }
+  function measure(){
+    document.querySelectorAll('[data-meas]').forEach(function(s){
+      var h=s.querySelector('.hd'),l=line(h),p=s.parentNode.parentNode.querySelector('[data-ro]');
+      if(!h.clientWidth)return;
+      p.textContent=l.text;p.classList.toggle('bad',l.bad);
+    });
+  }
+
+  // ---- the live header ----
+  var L={sw:'lg',look:'A',tip:'A',label:'short',colm:'no',ground:'page',dir:'ltr',size:'normal'},W=1280,run=null;
+  ['sw','look','tip','label','colm','ground','dir','size'].forEach(function(k){if(q.get(k))L[k]=q.get(k)});
+  if(q.get('w'))W=+q.get('w');
+  var CT=[['sw','Switch',[['old','As shipped'],['sm','Below sm'],['md','Below md'],['lg','Below lg'],['one','2-1 C container'],['many','2-1 D stages'],['on','compact']]],['look','1-1',['A','B','C','D','E']],['tip','3-1',['A','B','C']],['label','Label',[['short','Short'],['long','Long']]],
+    ['colm','Navigation column',[['no','No'],['yes','Yes']]],['ground','Header ground',[['page','Page'],['side','Sidebar']]],['dir','Direction',[['ltr','Left to right'],['rtl','Right to left']]],['size','Size',[['normal','Normal'],['touch','Touch']]]];
+  var BP={sm:640,md:768,lg:1024},host=document.querySelector('[data-live]'),range=document.getElementById('wr');
+  function ctls(){
+    document.querySelector('[data-ctls]').innerHTML=CT.map(function(c){return '<div role="group" aria-label="'+c[1]+'"><span>'+c[1]+'</span>'+c[2].map(function(v){var a=typeof v==='string'?[v,v]:v;return '<button type="button" class="p" data-l="'+c[0]+':'+a[0]+'" aria-pressed="'+(L[c[0]]===a[0])+'">'+a[1]+'</button>'}).join('')+'</div>'}).join('');
+  }
+  document.querySelector('[data-steps]').innerHTML=[1280,1024,1023,768,640,375].map(function(w){return '<button type="button" class="p" data-w="'+w+'">'+w+'</button>'}).join('');
+  var drawn='';
+  function live(){
+    var touch=L.size==='touch',small=L.sw==='on'||(BP[L.sw]&&W<BP[L.sw]);
+    var o={live:1,label:L.label==='long'?LONG:SHORT,keys:touch?false:undefined};
+    if(L.sw==='old')o.cls='old';
+    else if(L.sw==='one'||L.sw==='many'){o.wrap=L.sw;if(!touch&&L.tip!=='C')o.tip=L.tip}
+    else if(small){o.c=LOOK[L.look];if(L.look!=='D'&&!touch&&L.tip!=='C')o.tip=L.look==='C'?'B':L.tip}
+    else o.floor=1;
+    var kind=W<640?'phone':W<768?'tablet':'wide';
+    var key=JSON.stringify([L,small,kind,state]);
+    if(key!==drawn){
+      var had=host.contains(document.activeElement);
+      drawn=key;
+      host.setAttribute('dir',L.dir);
+      host.innerHTML=mp('fr'+(touch?' touch':''),(L.colm==='yes'&&W>=768?'<div class="colm"><span></span><span></span><span></span><span></span></div>':'')+'<div class="strip'+(kind==='phone'?' ph':'')+(L.ground==='side'?' side':'')+'">'+hd(kind,trig(o))+'</div>');
+      ground();
+      if(had){var b=host.querySelector('.rt');if(b)b.focus({preventScroll:true})}
+    }
+    host.firstChild.style.width=W+'px';
+    range.value=W;
+    document.querySelector('[data-wo]').textContent=W+'px';
+    var h=host.querySelector('.hd'),l=line(h),p=document.querySelector('[data-lro]');
+    p.textContent='Header '+Math.round(h.clientWidth)+'px. '+l.text;p.classList.toggle('bad',l.bad);
+  }
+  function halt(){if(run){clearInterval(run);run=null;document.querySelector('[data-run]').textContent='Narrow it slowly'}}
+  range.addEventListener('input',function(){halt();W=+range.value;live()});
+  document.querySelector('[data-run]').addEventListener('click',function(){
+    if(run){halt();return}
+    var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    W=1280;live();this.textContent='Stop';
+    run=setInterval(function(){W=Math.max(340,W-(still?120:3));live();if(W<=340)halt()},still?900:16);
+  });
+  host.addEventListener('click',function(e){if(e.target.closest('[data-act]'))document.querySelector('[data-said]').textContent='the result window would open now'});
+
+  // ---- the review bar ----
+  function ground(){
+    document.querySelectorAll('[data-mp]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme);d.classList.toggle('dark',state.mode==='dark')});
+  }
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    ground();
+    document.querySelectorAll('[data-set]').forEach(function(b){var p=b.dataset.set.split(':');b.setAttribute('aria-pressed',String(state[p[0]]===p[1]))});
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+    live();measure();
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-set]');
+    if(b){var p=b.dataset.set.split(':');state[p[0]]=p[1];apply();return}
+    var w=e.target.closest('[data-w]');
+    if(w){halt();W=+w.dataset.w;live();return}
+    var l=e.target.closest('[data-l]');
+    if(l){var k=l.dataset.l.split(':');L[k[0]]=k[1];ctls();var again=document.querySelector('[data-l="'+l.dataset.l+'"]');if(again)again.focus();live()}
+  });
+  window.addEventListener('resize',apply);
+  ctls();apply();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(apply);
+})();
+</script>
+</body>
+</html>

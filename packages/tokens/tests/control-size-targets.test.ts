@@ -234,6 +234,9 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='task-list-head-action']": {},
     "[data-slot='task-list-group-more']": {},
     "[data-slot='task-tray-trigger']": {},
+    // A result window's search trigger: the full form is a text button, whose width is its own; the
+    // square's side is the property its class strings read, held on its own below.
+    "[data-slot='result-window-trigger']": {},
     "[data-slot='notification-chip']": {},
     [NOTIFICATION_READ_ALL]: {},
     "[data-slot='notification-retry']": {},
@@ -629,6 +632,10 @@ const NOT_A_TARGET = new Set([
     "[data-slot='task-list'] [data-slot='progress-bar-detail']",
     "[data-slot='task-list-error']",
     "[data-slot='task-list-action'] > svg",
+    // The search trigger's glyph, and its keycaps, dropped in the button and in its tooltip.
+    "[data-slot='result-window-trigger'] > svg",
+    "[data-slot='result-window-trigger'] > [data-slot='keycap']",
+    "[data-slot='result-window-trigger-keys']",
     // The month navigator's width, its week column, its title, a mark's dot and a day's number:
     // read, not pressed.
     "[data-slot='month-navigator']",
@@ -1044,6 +1051,23 @@ describe('touch hit targets', () => {
         ]) {
             expect(px(declared.get(selector)!.get('font-size')), selector).toBe(18);
         }
+    });
+
+    it('draws the search trigger 48px high, a 48px square when compact, with a 20px glyph', () => {
+        const trigger = declared.get("[data-slot='result-window-trigger']")!;
+        expect(px(trigger.get('--brix-result-window-square'))).toBe(MIN);
+        expect(px(trigger.get('font-size'))).toBe(18);
+        expect(px(trigger.get('border-radius'))).toBe(12);
+        // The full form keeps its own least width and padding: a width here would take them away.
+        for (const name of ['min-width', 'padding', 'padding-inline'])
+            expect(trigger.has(name), name).toBe(false);
+        const glyph = declared.get("[data-slot='result-window-trigger'] > svg")!;
+        expect([px(glyph.get('width')), px(glyph.get('height'))]).toEqual([20, 20]);
+        for (const caps of [
+            "[data-slot='result-window-trigger'] > [data-slot='keycap']",
+            "[data-slot='result-window-trigger-keys']",
+        ])
+            expect(declared.get(caps)!.get('display'), caps).toBe('none');
     });
 
     it("draws the task list at the page's sizes", () => {

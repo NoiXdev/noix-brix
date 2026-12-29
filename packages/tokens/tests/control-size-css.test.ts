@@ -833,6 +833,31 @@ describe('control size CSS beside a page density', () => {
         });
     });
 
+    it("pins the search trigger's touch rules, its square's side a property its strings read", () => {
+        const declared = (selector: string) =>
+            Object.fromEntries(
+                rules
+                    .filter((rule) => rule.selectors.includes(selector))
+                    .flatMap((rule) => rule.declarations.map((d) => [d.property, d.value])),
+            );
+        const T = "[data-brix-control-size='touch'] ";
+        expect(declared(`${T}[data-slot='result-window-trigger']`)).toEqual({
+            '--brix-result-window-square': '3rem',
+            'min-height': '3rem',
+            'border-radius': '0.75rem',
+            'font-size': '1.125rem',
+        });
+        expect(declared(`${T}[data-slot='result-window-trigger'] > svg`)).toEqual({
+            width: '1.25rem',
+            height: '1.25rem',
+        });
+        expect(declared(`${T}[data-slot='result-window-trigger-keys']`)).toEqual({
+            display: 'none',
+        });
+        // No density rule names a part of it, so none needs a twin here.
+        expect(naming(['result-window-trigger', 'result-window-trigger-keys'])).toEqual([]);
+    });
+
     it("pins the heatmaps' drawing scale, which their lengths and focus ring read", () => {
         const declared = (selector: string) =>
             Object.fromEntries(

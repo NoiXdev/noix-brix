@@ -1,6 +1,7 @@
 // The props types of the family's components, apart from the components so that a module
 // that names one never names a `.vue` file for a type.
 import type { ResultSection } from './results';
+import type { BreakpointName } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 
 export interface ResultWindowProps {
@@ -38,5 +39,17 @@ export interface ResultWindowTriggerProps {
     label: string;
     /** The shortcut to show, one cap per key (`['⌘', 'K']`). None by default. */
     keys?: string[];
+    /**
+     * Whether the trigger is the square with the glyph alone, at every width; the label stays its
+     * name. `true` wins over `compactBelow`; `false` leaves the breakpoint in charge. Give it a
+     * boolean from the start where it changes, so that the button is never drawn anew.
+     */
+    compact?: boolean;
+    /**
+     * The breakpoint of the window under which the trigger is the square, decided in CSS (`'lg'` is
+     * narrower than 1024px). Unset, the full form at every width. Going from unset to a name, with
+     * `compact` unset too, draws the button anew.
+     */
+    compactBelow?: BreakpointName;
     class?: HTMLAttributes['class'];
 }

@@ -139,7 +139,7 @@
         "name": "ResultWindowTrigger",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "The button a result window opens from: drawn like the outline button, in the placeholder ink, with a search glyph, its `label` and the keycaps of the caller's shortcut. Its name is its label; the glyph and the keycaps are hidden from assistive technology.",
+        "description": "The button a result window opens from: drawn like the outline button, in the placeholder ink, with a search glyph, its `label` and the keycaps of the caller's shortcut. Under the pointer it takes a muted fill and the full ink. Its name is its label; the glyph and the keycaps are hidden from assistive technology.",
         "domTarget": null,
         "props": [
           {
@@ -157,6 +157,24 @@
             "required": false,
             "default": null,
             "description": "The shortcut to show, one cap per key (`['⌘', 'K']`). None by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compact",
+            "type": "boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Whether the trigger is the square with the glyph alone, at every width; the label stays its name. `true` wins over `compactBelow`; `false` leaves the breakpoint in charge. Give it a boolean from the start where it changes, so that the button is never drawn anew.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compactBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": null,
+            "description": "The breakpoint of the window under which the trigger is the square, decided in CSS (`'lg'` is narrower than 1024px). Unset, the full form at every width. Going from unset to a name, with `compact` unset too, draws the button anew.",
             "kind": "prop",
             "source": "brix"
           }
@@ -432,7 +450,7 @@
         "name": "ResultWindowTrigger",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "The button a result window opens from: drawn like the outline button, in the placeholder ink, with a search glyph, its `label` and the keycaps of the caller's shortcut. Its name is its label; the glyph and the keycaps are hidden from assistive technology. A consumer's `ref` and DOM props land on the native button.",
+        "description": "The button a result window opens from: drawn like the outline button, in the placeholder ink, with a search glyph, its `label` and the keycaps of the caller's shortcut. Under the pointer it takes a muted fill and the full ink. Its name is its label; the glyph and the keycaps are hidden from assistive technology. A consumer's `ref` and DOM props land on the native button.",
         "domTarget": null,
         "props": [
           {
@@ -450,6 +468,24 @@
             "required": false,
             "default": null,
             "description": "The shortcut to show, one cap per key (`['⌘', 'K']`). None by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compact",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the trigger is the square with the glyph alone, at every width; the label stays its name. `true` wins over `compactBelow`; `false` leaves the breakpoint in charge. Give it a boolean from the start where it changes, so that the button is never drawn anew.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compactBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": null,
+            "description": "The breakpoint of the window under which the trigger is the square, decided in CSS (`'lg'` is narrower than 1024px). Unset, the full form at every width. Going from unset to a name, with `compact` unset too, draws the button anew.",
             "kind": "prop",
             "source": "brix"
           }

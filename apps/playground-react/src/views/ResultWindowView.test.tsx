@@ -146,4 +146,17 @@ describe('the result window page', () => {
         expect(at('result-window-log')?.textContent).toBe('/orders/2041');
         expect(document.body.querySelector('[role="dialog"]')).toBeNull();
     });
+
+    it('draws the square in the narrow header only, and names a breakpoint for the other', async () => {
+        render(<ResultWindowView />);
+        await settle();
+        const before = at('result-header-search')!;
+        expect(before.hasAttribute('data-compact')).toBe(false);
+        fireEvent.click(at('result-header-tight')!);
+        expect(at('result-header-search')!.hasAttribute('data-compact')).toBe(false);
+        fireEvent.click(at('result-header-narrow')!);
+        expect(at('result-header-search')!.hasAttribute('data-compact')).toBe(true);
+        expect(at('result-header-search')).toBe(before);
+        expect(at('result-below-search')!.getAttribute('data-compact-below')).toBe('lg');
+    });
 });

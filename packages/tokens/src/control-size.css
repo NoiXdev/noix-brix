@@ -1322,6 +1322,29 @@
     height: 1.875rem;
 }
 
+/* ---- The search trigger --------------------------------------------------------------
+   Issue #275's approved page (4-1 A, 4-2 A). A result window's trigger (`result-window-trigger`)
+   is at least 48px high with a field's 12px radius and 18px type, and its glyph 20px. Its compact
+   form is a square whose side is the property set here, which its class strings read as the width
+   and the least width: a `min-width` here would take the full form's own floor away, and a
+   breakpoint's square is decided in a media query this file has none of. The inline padding is
+   left alone for the same reason. The keycaps go, in the button and in its tooltip
+   (`result-window-trigger-keys`, portalled, so only a size on the document root reaches it). */
+[data-brix-control-size='touch'] [data-slot='result-window-trigger'] {
+    --brix-result-window-square: 3rem;
+    min-height: 3rem;
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='result-window-trigger'] > svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+[data-brix-control-size='touch'] [data-slot='result-window-trigger'] > [data-slot='keycap'],
+[data-brix-control-size='touch'] [data-slot='result-window-trigger-keys'] {
+    display: none;
+}
+
 /* ---- The task list -------------------------------------------------------------------
    Stage 12's approved page (T4). The list's type is 18px and a task's name 18px, a row's padding
    12px on the block axis; its readout, second line and error 14px. A row action is 48 x 48 with a

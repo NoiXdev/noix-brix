@@ -235,6 +235,10 @@ const recent: ResultSection = {
     ],
 };
 
+/** The demo header's widths: room for the full field, room for less of it, and none. */
+const HEADER_WIDTHS = { wide: 640, tight: 400, narrow: 280 } as const;
+const headerWidth = ref<keyof typeof HEADER_WIDTHS>('wide');
+
 const palette = ref(false);
 const paletteQuery = ref('');
 const palettePending = ref(false);
@@ -342,6 +346,54 @@ const openStates: OpenState[] = [
                     :pending="pending"
                     @select="opened"
                 />
+            </DemoBlock>
+
+            <DemoBlock
+                title="In a narrow header"
+                note="The header can be narrowed: the search field gives way from 240px down to 160px, and at
+                      the narrow width `compact` draws the square. The second trigger follows the
+                      window instead (`compact-below`): narrow the browser under 1024px. The
+                      square shows its name and its shortcut in a tooltip on hover and focus."
+            >
+                <div class="flex flex-wrap items-center gap-2">
+                    <Button
+                        v-for="(width, name) in HEADER_WIDTHS"
+                        :key="name"
+                        variant="outline"
+                        size="sm"
+                        :aria-pressed="headerWidth === name ? 'true' : 'false'"
+                        :data-testid="`result-header-${name}`"
+                        @click="headerWidth = name"
+                    >
+                        {{ width }}px
+                    </Button>
+                </div>
+                <div
+                    data-testid="result-header"
+                    class="border-border bg-background mt-3 flex max-w-full items-center gap-3 rounded-lg border p-3"
+                    :style="{ width: `${HEADER_WIDTHS[headerWidth]}px` }"
+                >
+                    <span class="me-auto shrink-0 text-sm font-medium">Repair jobs</span>
+                    <ResultWindowTrigger
+                        label="Search"
+                        :keys="['Ctrl', 'K']"
+                        :compact="headerWidth === 'narrow'"
+                        aria-keyshortcuts="Control+K"
+                        data-testid="result-header-search"
+                        @click="palette = true"
+                    />
+                    <Button size="sm" class="shrink-0">New job</Button>
+                </div>
+                <div class="mt-3">
+                    <ResultWindowTrigger
+                        label="Search the workshop"
+                        :keys="['Ctrl', 'K']"
+                        compact-below="lg"
+                        aria-keyshortcuts="Control+K"
+                        data-testid="result-below-search"
+                        @click="palette = true"
+                    />
+                </div>
             </DemoBlock>
 
             <DemoBlock

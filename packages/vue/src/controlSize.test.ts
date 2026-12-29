@@ -76,6 +76,7 @@ import {
     TaskTray,
     RecipientField,
     RepeatableRows,
+    ResultWindowTrigger,
     Textarea,
     TimePicker,
     UserMenu,
@@ -1952,6 +1953,24 @@ describe('the touch size reaches', () => {
         const start = one(action, '[data-slot="numeric-keypad-action"] > [data-slot="button"]');
         expect(declared(start)).toContain('min-height');
         expect(declared(start)).toContain('font-size');
+    });
+
+    it('a search trigger, its glyph and its keycaps', () => {
+        const root = touch(() =>
+            h(ResultWindowTrigger, { label: 'Search', keys: ['Ctrl', 'K'], compact: true }),
+        );
+        const trigger = one(root, '[data-slot="result-window-trigger"]');
+        expect(declared(trigger)).toEqual(
+            new Set(['--brix-result-window-square', 'min-height', 'border-radius', 'font-size']),
+        );
+        expect(declared(trigger.querySelector('svg')!)).toEqual(new Set(['width', 'height']));
+        for (const cap of trigger.querySelectorAll('[data-slot="keycap"]'))
+            expect(declared(cap)).toEqual(new Set(['display']));
+        // The class strings read the property the size sets, as its size and its least size.
+        for (const read of ['size', 'min-w', 'min-h'])
+            expect(trigger.className).toContain(
+                `data-compact:${read}-[var(--brix-result-window-square,2rem)]`,
+            );
     });
 
     it("a repeatable rows' tracks, its handle, its move pair and its remove button", () => {

@@ -268,6 +268,10 @@ function paletteAnswer(query: string): ResultSection[] {
     }));
 }
 
+/** The demo header's widths: room for the full field, room for less of it, and none. */
+const HEADER_WIDTHS = { wide: 640, tight: 400, narrow: 280 } as const;
+type HeaderWidth = keyof typeof HEADER_WIDTHS;
+
 export function ResultWindowView() {
     const [live, setLive] = useState(false);
     const [query, setQuery] = useState('');
@@ -276,6 +280,7 @@ export function ResultWindowView() {
     const [lastOpened, setLastOpened] = useState('nothing yet');
     const [rowsQuery, setRowsQuery] = useState('order 204');
     const open = useSyncExternalStore(subscribeFlags, readFlags, readFlags);
+    const [headerWidth, setHeaderWidth] = useState<HeaderWidth>('wide');
     const [paletteQuery, setPaletteQuery] = useState('');
     const [palettePending, setPalettePending] = useState(false);
     const [paletteFailed, setPaletteFailed] = useState(false);
@@ -367,6 +372,58 @@ export function ResultWindowView() {
                             pending={pending}
                             onSelect={opened}
                         />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="In a narrow header"
+                        note="The header can be narrowed: the search field gives way from 240px down to 160px, and at
+                      the narrow width `compact` draws the square. The second trigger follows the
+                      window instead (`compactBelow`): narrow the browser under 1024px. The
+                      square shows its name and its shortcut in a tooltip on hover and focus."
+                    >
+                        <div className="flex flex-wrap items-center gap-2">
+                            {(Object.keys(HEADER_WIDTHS) as HeaderWidth[]).map((name) => (
+                                <Button
+                                    key={name}
+                                    variant="outline"
+                                    size="sm"
+                                    aria-pressed={headerWidth === name ? 'true' : 'false'}
+                                    data-testid={`result-header-${name}`}
+                                    onClick={() => setHeaderWidth(name)}
+                                >
+                                    {HEADER_WIDTHS[name]}px
+                                </Button>
+                            ))}
+                        </div>
+                        <div
+                            data-testid="result-header"
+                            className="border-border bg-background mt-3 flex max-w-full items-center gap-3 rounded-lg border p-3"
+                            style={{ width: HEADER_WIDTHS[headerWidth] }}
+                        >
+                            <span className="me-auto shrink-0 text-sm font-medium">
+                                Repair jobs
+                            </span>
+                            <ResultWindowTrigger
+                                label="Search"
+                                keys={['Ctrl', 'K']}
+                                compact={headerWidth === 'narrow'}
+                                aria-keyshortcuts="Control+K"
+                                data-testid="result-header-search"
+                                onClick={() => setFlag('palette', true)}
+                            />
+                            <Button size="sm" className="shrink-0">
+                                New job
+                            </Button>
+                        </div>
+                        <div className="mt-3">
+                            <ResultWindowTrigger
+                                label="Search the workshop"
+                                keys={['Ctrl', 'K']}
+                                compactBelow="lg"
+                                aria-keyshortcuts="Control+K"
+                                data-testid="result-below-search"
+                                onClick={() => setFlag('palette', true)}
+                            />
+                        </div>
                     </DemoBlock>
                     <DemoBlock
                         title="As the command palette"

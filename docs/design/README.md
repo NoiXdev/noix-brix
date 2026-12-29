@@ -61,6 +61,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `issue-264-month-cells.html`                                         | start times, an entry cap and a day's mark in the month's day cells (#264): approved 2026-12-28         | —    |
 | `issue-267-column-hint.html`                                         | a hint on a data table's column head and card field (#267): approved 2026-12-28                         | —    |
 | `issue-269-current-row.html`                                         | the current row of a data table and its card (#269): approved 2026-12-28                                | —    |
+| `issue-275-compact-search-trigger.html`                              | a compact form for the search trigger (#275): approved 2026-12-29                                       | —    |
 | `issue-260-combo-chart.html`                                         | bars and lines over the same categories, an incomplete period (#260): approved 2026-12-28               | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
@@ -12926,6 +12927,43 @@ class files, and core's `availabilityGrid.ts`):
   list holds lines (no `block-press` listener) and so takes no focus of its own.
 - **Dutch "verv."** abbreviates the continuation as the other five languages do ("vervolg" would be
   the only full word, and the longest).
+
+## A compact search trigger (`issue-275-compact-search-trigger.html`, 2026-12-29)
+
+**Status: approved on 2026-12-29.** The owner took every recommendation on the page, and
+confirmed that the hover reaches the shipped full form. `ResultWindowTrigger` takes `compact`, a
+32px square with the glyph in the same fill, edge and ink (1-1 A), and `compactBelow`, the same
+square under a named breakpoint of the window, in CSS alone (2-1 A), both off by default (2-2 A).
+Under the pointer both forms take a `--muted` fill and the `--foreground` ink (1-2 A). A tooltip
+below the square brings back the label and the keycaps, only while the trigger is the square
+(3-1 A); the name stays the label and is read once, and `aria-keyshortcuts` is the caller's
+(3-2 A). The touch size draws 48 by 48 with a 20px glyph and a 48px high full form (4-1 A), and
+the keycaps go there and for a finger (4-2 A). The full form is 240px and gives way to 160px
+(5 A). No contract entry arrives; twelve name the trigger as a site.
+
+**Deviations of the shipped parts** (`ResultWindowTrigger` and `resultWindowTriggerClasses.ts` in
+both packages):
+
+- **Under a breakpoint the drawn label is asked, not the window's width.** The page has a class on
+  the tooltip or the media query asked again in script. A class would leave an unseen open tooltip
+  that takes the first Escape, and a query in script would be in px where the utilities are in rem
+  and may be an application's own. The label is out of the flow exactly while the stylesheet hides
+  it, so its computed `position` is the stylesheet's own answer, read as the tooltip is about to
+  open and again on a `resize` while it is open.
+- **The square's utilities stand behind the button's `data-compact` or `data-compact-below`**, so a
+  caller's class sizes the full form and never the square, in any rule order: width, height, padding
+  and growth (`flex-1`) alike.
+- **The square's side is a custom property**, `--brix-result-window-square` (2rem, 3rem at the
+  touch size): a `min-width` in `control-size.css` would have taken the full form's 160px floor.
+- **A trigger given either prop is drawn inside the shipped tooltip, one given neither is the bare
+  button.** So `:compact="narrow"` turns between the forms as one button that keeps the focus.
+- **A caller who chose a width gets no 160px floor.** The page gives `w-32` 160px until it also says
+  `min-w-0`. A least width outranks every width, so that would have undone what callers had already
+  mended by hand (`max-sm:w-8` in a phone header). The floor belongs to the component's own 240px:
+  a `w-`, `size-` or `max-w-` class of the caller's, at any breakpoint, leaves it out, and that
+  trigger is as wide as it was before (`resultWindowTriggerFloor`).
+- **A natively disabled trigger takes the house look**, `Button`'s `disabled:pointer-events-none`
+  and `disabled:opacity-50`, which the page does not draw: with the new hover a dead one looked live.
 
 ## A hint on a column head (`issue-267-column-hint.html`, 2026-12-28)
 

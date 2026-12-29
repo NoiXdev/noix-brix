@@ -753,6 +753,21 @@ const PRESENCE_CHIP_ITEM: Row = {
 };
 
 /**
+ * `ResultWindowTrigger` as the square: the button is its tooltip's trigger, and the caller's
+ * attributes land on it. The full form has no tooltip and no listener of its own (`NO_OWN_EVENTS`).
+ */
+const RESULT_WINDOW_TRIGGER_SQUARE: Row = {
+    family: 'result-window',
+    part: 'the square trigger',
+    mount: () => h(ResultWindowTrigger, { label: 'Search', compact: true, ...on('focus') }),
+    target: (root) => $(root, 'button'),
+    event: 'focus',
+    effect: () => current!.findComponent(Tooltip).emitted('update:open') !== undefined,
+    applied: (root) => $(root, 'button').getAttribute('data-state') === 'instant-open',
+    veto: 'none',
+};
+
+/**
  * `StatTile` as a button: a tile with a `press` listener and no `to`. Its own click handler is
  * bound through `consumerFirst`, so a consumer's `click` runs before the `press` it emits, and the
  * emit happens after a consumer's `preventDefault()`.
@@ -2120,6 +2135,7 @@ const ROWS: Row[] = [
     RELATIVE_TIME_TIME,
     STATUS_DOT_ITEM,
     PRESENCE_CHIP_ITEM,
+    RESULT_WINDOW_TRIGGER_SQUARE,
     STAT_TILE_BUTTON,
     ...LINK_DOOR_ROWS,
     ...DIALOG_CONTENTS,
@@ -3802,6 +3818,7 @@ describe('the families', () => {
             'relative-time: the time, focus',
             'status-dot: the item with a title, focus',
             'presence: the chip with a title, focus',
+            'result-window: the square trigger, focus',
             'stat-tile: the tile as a button, click',
             'nav: a row given a link door with navigate, click',
             'stat-tile: the tile as a link given a link door with navigate, click',
