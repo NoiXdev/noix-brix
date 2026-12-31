@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — seven small additions</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Drawn for the owner's approval before any code is written: issues #283,
+   #285, #289, #296, #301 (only `showLabel`), #302 and #304 (only
+   `layout="inline"`). Nothing here is built.
+
+   Every colour in a specimen is a role. The shipped parts are restated from
+   their class strings: stat-tile/StatTile (SUMMARY_ROOT, SUMMARY_LABEL) and
+   StatSummary, log-viewer/logClasses, multi-select/multiSelectClasses with
+   chip/chipClasses, recipient-field (RECIPIENT_DROP, RECIPIENT_COPY,
+   RECIPIENT_CHIP_GHOST), repeatable-rows/repeatableRowsClasses with the input
+   and button, description-list/descriptionClasses, and the icon directory.
+
+   Each specimen is drawn in three panes that carry the theme and the `dark`
+   class themselves, all from one string. A specimen holds no real control, so
+   it adds no tab stop and no id. No font is requested: a machine without the
+   named family draws the stack's next face.
+   --------------------------------------------------------------------------- */
+main{max-width:1320px;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.toc a{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.toc a:focus-visible,.x-scroll:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.sec>header p{max-width:96ch}
+main code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;overflow-wrap:anywhere}
+.x-dec{margin-top:var(--s6);font-size:17px}
+.x-opt{margin-top:var(--s4);padding:16px 18px 18px;border-radius:12px;box-shadow:0 0 0 1px var(--border);min-width:0}
+.x-opt.is-rec{box-shadow:0 0 0 2px var(--primary)}
+.x-opt>h4{margin:0;font-size:14px;font-weight:700}
+.x-opt>p{margin-top:6px;font-size:13px;max-width:100ch}
+.x-rec{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in srgb,var(--success) 10%,transparent);color:var(--success-on-wash);vertical-align:middle}
+.x-note{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.x-list{margin:var(--s3) 0 0;padding-left:1.3em;display:grid;gap:8px;max-width:100ch;font-size:13px}
+.x-scroll{overflow-x:auto;margin-top:var(--s3)}
+table.x-t{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.x-t th,table.x-t td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.x-t th{font-weight:600;color:var(--muted-foreground)}
+table.x-t td.f{white-space:nowrap}
+
+/* ---- the three panes ---- */
+.x-three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--min,340px)),1fr));gap:12px;margin-top:12px}
+.x-pane{min-width:0;padding:10px 14px 16px;border-radius:10px;background:var(--background);color:var(--foreground);font-family:var(--font-sans);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 14%,transparent);overflow-x:auto}
+.x-pane>i{display:block;margin-bottom:10px;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.x-w{margin:12px 0 5px;font-size:11px;color:var(--muted-foreground)}
+.x-w:first-of-type{margin-top:0}
+.x-phone{width:343px}
+.x-pane svg{display:block;flex:none}
+
+/* ---- 283: StatSummary and its cells ---- */
+.x-sum{display:flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:10px}
+.x-cell{position:relative;display:grid;gap:4px;min-width:140px;flex:1;align-content:start;padding:8px 14px;border-inline-start:1px solid var(--border)}
+.x-cell:first-child{border-inline-start:0}
+.x-cell b{font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums}
+.x-cell>span{font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.x-cell>small{font-size:12px;color:var(--muted-foreground)}
+.x-cell.is-hov{background:color-mix(in oklab,var(--muted) 50%,var(--card))}
+.is-warning{--e:var(--warning)}.is-danger{--e:var(--destructive)}.is-info{--e:var(--info,var(--primary))}.is-success{--e:var(--success)}
+/* A: a bar of its own, inside the cell */
+.x-ea .x-cell[class*=is-]::before{content:"";position:absolute;inset-block:8px;inset-inline-start:5px;border-inline-start:3px solid var(--e);border-radius:2px}
+/* B: the edge in place of the divider */
+.x-eb .x-cell[class*=is-]{border-inline-start:3px solid var(--e);padding-inline-start:12px}
+.x-eb .x-cell[class*=is-]:first-child{padding-inline-start:11px;border-start-start-radius:9px;border-end-start-radius:9px}
+/* C: a line along the top */
+.x-ec .x-cell[class*=is-]::before{content:"";position:absolute;top:0;inset-inline:14px;border-top:3px solid var(--e);border-radius:0 0 2px 2px}
+
+/* ---- 285: LogViewer ---- */
+.x-log{border-radius:10px;padding:8px 0;background:var(--code-surface);color:var(--code-foreground);font:12.5px/20px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+.x-log>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:0 12px;white-space:pre}
+.x-log>div>span:first-child{color:color-mix(in srgb,var(--code-foreground) 55%,transparent)}
+.l-ok{color:var(--syntax-string)}.l-warn{color:var(--syntax-attribute)}.l-bad{color:var(--syntax-invalid)}.l-mut{color:var(--syntax-comment)}
+.l-tag{color:var(--syntax-tag)}.l-meta{color:var(--syntax-meta)}.l-key{color:var(--syntax-keyword)}.l-info{color:var(--info,var(--primary))}
+
+/* ---- 289: MultiSelect ---- */
+.x-ml{margin-bottom:6px;font-size:14px;font-weight:500;line-height:1}
+.x-box{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:32px;padding:2px 4px 2px 8px;border:1px solid var(--muted-foreground);border-radius:8px}
+.dark .x-box{background:color-mix(in srgb,var(--input) 30%,transparent)}
+.x-chip{position:relative;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--muted);color:var(--foreground);font-size:12px;line-height:18px;font-weight:500;white-space:nowrap}
+.x-chip .rm{display:grid;place-items:center;width:16px;height:16px;margin-inline-end:-5px;border-radius:99px;color:var(--muted-foreground)}
+.x-chip .rm svg{width:11px;height:11px;stroke-width:2.6}
+.x-chip .rm.fv,.x-chip .gr.fv{color:var(--foreground);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.x-chip .gr{display:grid;place-items:center;width:14px;height:18px;margin-inline:-5px -3px;border-radius:4px;color:var(--muted-foreground)}
+.x-chip .gr svg{width:12px;height:12px}
+.x-chip.more{background:transparent;box-shadow:inset 0 0 0 1px var(--border)}
+.x-chip.ghost{background:transparent;outline:1px dashed var(--border);outline-offset:-1px;color:transparent}
+.x-chip.ghost *{visibility:hidden}
+.x-chip.copy{position:absolute;z-index:1;inset-inline-start:52px;top:20px;box-shadow:0 0 0 2px var(--primary),0 8px 20px color-mix(in oklab,var(--foreground) 18%,transparent)}
+.x-chip.up{box-shadow:0 0 0 2px var(--primary)}
+.x-bar{width:2px;height:22px;margin-inline:-3px;border-radius:1px;background:var(--primary)}
+.x-fill{flex:1;min-width:8ch}
+.x-chev{color:var(--muted-foreground)}
+.x-rel{position:relative;padding-bottom:16px}
+.x-say{margin-top:8px;font-size:12px;border-inline-start:3px solid var(--border);padding-inline-start:9px}
+.x-touch .x-box{min-height:48px;gap:6px}
+.x-touch .x-chip{height:48px;padding-inline:20px;font-size:18px;gap:10px}
+.x-touch .x-chip .rm{width:32px;height:32px;margin-inline-end:-10px}
+.x-touch .x-chip .rm svg{width:18px;height:18px}
+.x-touch .x-chip .gr{width:32px;height:48px;margin-inline:-16px -8px}
+.x-touch .x-chip .gr svg{width:18px;height:18px}
+
+/* ---- 296: icons ---- */
+.x-ic{display:flex;flex-wrap:wrap;gap:14px 18px}
+.x-ic>div{display:grid;justify-items:center;gap:8px;width:76px;font-size:11px;color:var(--muted-foreground);text-align:center}
+.x-ic .szs{display:flex;align-items:end;gap:7px;color:var(--foreground)}
+.x-ic .big{color:var(--foreground)}
+.x-fl{display:grid;font-size:13.5px}
+.x-fl>div{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid var(--border)}
+.x-fl svg{color:var(--muted-foreground)}
+
+/* ---- 301, 302: RepeatableRows ---- */
+.x-rr{display:grid;gap:8px}
+.x-hl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.x-hl .h{font-size:14px;font-weight:500;line-height:1.2}
+.x-hl .e{margin-inline-start:auto}
+.x-cnt{font-size:12.5px;color:var(--muted-foreground)}
+.x-g{display:grid;align-items:start;gap:8px;grid-template-columns:24px minmax(0,1fr) 84px 32px}
+.x-g.hd{font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.x-in{display:flex;align-items:center;min-width:0;height:32px;padding:0 10px;border:1px solid var(--muted-foreground);border-radius:8px;font-size:14px;white-space:nowrap;overflow:hidden}
+.dark .x-in{background:color-mix(in srgb,var(--input) 30%,transparent)}
+.x-in.bad{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in srgb,var(--destructive) 20%,transparent)}
+.dark .x-in.bad{box-shadow:0 0 0 3px color-mix(in srgb,var(--destructive) 40%,transparent)}
+.x-gb{display:grid;place-items:center;height:32px;width:32px;border-radius:8px}
+.x-gb.grip{width:24px;color:var(--muted-foreground)}
+.x-gb.sm{width:24px;height:24px}
+.x-gb.off{opacity:.5}
+.x-mv{display:flex;align-items:center;gap:2px;height:32px}
+.x-ob{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--background);font-size:12.8px;font-weight:500;white-space:nowrap}
+.dark .x-ob{border-color:var(--input);background:color-mix(in srgb,var(--input) 30%,transparent)}
+.x-ft{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.x-sg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--muted-foreground);border-radius:8px;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.x-sg span{padding:3px 10px;border:1px solid transparent;border-radius:6px}
+.x-sg .on{border-color:var(--primary);background:var(--accent-tint);color:var(--primary-on-wash)}
+.x-mt{display:grid;justify-items:start;gap:10px;padding:18px;border:1px dashed var(--border);border-radius:10px;font-size:13px;color:var(--muted-foreground)}
+.x-mt .x-ob{color:var(--foreground)}
+.x-err{font-size:12.5px;color:var(--destructive)}
+.x-wide{overflow-x:auto;padding-bottom:6px}
+.x-wide .x-g{width:560px;grid-template-columns:24px 1.4fr 1.2fr 76px 84px 50px 32px;margin-bottom:8px}
+/* The stacked row. Labels, messages and controls are placed by row number; the caller's cells
+   are not placed at all, and the grid itself drops them into the lines left free. */
+.x-st{display:grid;grid-template-columns:auto minmax(0,1fr) auto;padding:8px 12px 10px;border:1px solid var(--border);border-radius:10px}
+.x-st .cell{grid-column:1/-1}
+.x-st .lb{grid-column:1/-1;padding:8px 0 4px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.x-st .er{grid-column:1/-1}
+.x-st .er>span{display:block;padding-top:4px}
+.x-st .hn{grid-row:1;grid-column:1}
+.x-st .nm{grid-row:1;grid-column:2;align-self:center;font-size:12.5px;font-weight:600;padding-inline-start:4px}
+.x-st .mv{justify-self:start}
+.x-st .dl{justify-self:end}
+.x-st.is-b .mv{grid-column:1/3;grid-row:14;margin-top:8px}
+.x-st.is-b .dl{grid-column:3;grid-row:14;margin-top:8px}
+.x-st.is-a{grid-template-columns:auto minmax(0,1fr) auto auto}
+.x-st.is-a .mv{grid-row:1;grid-column:3}
+.x-st.is-a .dl{grid-row:1;grid-column:4}
+.x-st.is-c{grid-template-columns:24px minmax(0,1fr) 32px;column-gap:8px}
+.x-st.is-c .hn{grid-row:2/4;align-self:end}
+/* kept as the first line's occupant, so no cell falls into it */
+.x-st.is-c .nm{grid-column:2;visibility:hidden;height:0;padding:0;overflow:hidden}
+.x-st.is-c .cell,.x-st.is-c .lb,.x-st.is-c .er{grid-column:2}
+.x-st.is-c .mv{grid-column:3;grid-row:2/7;align-self:start;height:auto;flex-direction:column;margin-top:24px}
+.x-st.is-c .dl{grid-column:3;grid-row:7/12;align-self:start}
+.x-rule .x-st{border-width:1px 0 0;border-radius:0;padding-inline:0}
+.x-touch .x-in{height:48px;font-size:18px}
+.x-touch .x-gb,.x-touch .x-gb.sm{width:48px;height:48px}
+.x-touch .x-gb.grip{width:48px}
+.x-touch .x-mv{height:48px}
+.x-touch .x-st .lb{font-size:16px}
+.x-touch .x-st .nm{font-size:16px}
+.x-touch .x-err{font-size:16px}
+
+/* ---- 304: DescriptionList ---- */
+.x-ph{font-size:18px;font-weight:700;letter-spacing:-.01em;margin-bottom:8px;font-family:var(--font-heading)}
+.x-dl{margin:0;display:grid;gap:10px 24px;font-size:13.5px}
+.x-dl.two{grid-template-columns:1fr 1fr}
+.x-dl>div{min-width:0}
+.x-dl dt{font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.x-dl dd{margin:0;display:flex;align-items:center;gap:4px;min-width:0}
+.x-dl dd>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x-dl .cp{color:var(--muted-foreground);padding:5px;margin-block:-4px}
+.x-dl.inl{display:flex;flex-wrap:wrap;gap:4px 20px}
+.x-dl.inl>div{display:flex;align-items:baseline;gap:6px;max-width:100%}
+.x-dl.inl dt{flex:none;font-size:12.5px;font-weight:500}
+.x-dl.inl.dot,.x-dl.inl.rule{column-gap:0}
+.x-dl.inl.dot>div:not(:last-child)::after{content:"·";padding-inline:3px 9px;color:var(--muted-foreground)}
+.x-dl.inl.rule>div:not(:last-child){padding-inline-end:12px;margin-inline-end:12px;border-inline-end:1px solid var(--border)}
+.x-dl.inl.wrp dd>span:first-child{white-space:normal;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="bar" id="bar" role="toolbar" aria-label="Review switcher (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Mode</span><div class="opts"><button type="button" data-mode="light" aria-pressed="true">Light</button><button type="button" data-mode="dark" aria-pressed="false">Dark</button></div></div>
+  <span class="tag">Every option is drawn in all three themes at once</span>
+</div>
+<main>
+<h1>Seven small additions</h1>
+<p class="lede"><b>Drawn for approval; nothing is built.</b> Issues #283, #285, #289, #296, #301, #302 and #304. Each part shows today's look, then the choices, the recommended one first. The decisions are numbered: answer &ldquo;all recommendations&rdquo;, or name the ones you want otherwise, for example &ldquo;all recommendations, but 283-1 B&rdquo;.</p>
+<nav class="toc" aria-label="On this page"><a href="#all">Recommendations</a><a href="#i283">Stat tile edge</a><a href="#i285">Log info tone</a><a href="#i289">Moving chips</a><a href="#i296">Icons</a><a href="#i301">Rows heading</a><a href="#i302">Stacked rows</a><a href="#i304">Inline facts</a><a href="#contrast">Contrast</a><a href="#cost">Costs and doubts</a><a href="index.html">All pages</a></nav>
+
+<section class="sec" id="all"><header><h2>What is recommended</h2></header>
+<div class="x-scroll" tabindex="0" role="region" aria-label="Recommendations"><table class="x-t"><thead><tr><th>Decision</th><th>Recommended</th><th>Why</th><th>The other ways</th></tr></thead><tbody>
+<tr><td><b>283-1</b></td><td>A. A bar just inside the part</td><td>Reads as a state, not as a heavier divider, and needs no special corner</td><td>B in place of the divider; C along the top</td></tr>
+<tr><td><b>285-1</b></td><td>A. <code>--syntax-tag</code>, blue-violet</td><td>Furthest from success and warning for every kind of colour vision</td><td>B teal; C violet</td></tr>
+<tr><td><b>289-1</b></td><td>A. No handle, drag the chip</td><td>Recipient chips are dragged that way between fields; chips stay small</td><td>B a grip in every chip</td></tr>
+<tr><td><b>289-2</b></td><td>A. Alt+Arrow Up and Down on the remove button</td><td>The recipient field moves a chip between fields with them; free in the browser</td><td>B Alt+Arrow Left and Right</td></tr>
+<tr><td><b>289-3</b></td><td>A. A bar where it lands</td><td>The lines do not shift under the pointer</td><td>B the chips make room</td></tr>
+<tr><td><b>289-4</b></td><td>A. A move past the fold opens it</td><td>The moved chip never disappears</td><td>B moves stop at the fold</td></tr>
+<tr><td><b>296-1</b></td><td>A. Plain folder, standing drive</td><td>Clear at 16px, not to be mistaken for the inbox</td><td>B flap line and flat drive</td></tr>
+<tr><td><b>296-2</b></td><td>A. The drive with a person</td><td>Says people, and still is the drive</td><td>B two people; C a network line</td></tr>
+<tr><td><b>296-3</b></td><td>A. <code>FolderIcon</code>, <code>FolderOpenIcon</code>, <code>DriveIcon</code>, <code>SharedDriveIcon</code></td><td>Named for the meaning</td><td>B named for the drawing</td></tr>
+<tr><td><b>296-4</b></td><td>A. The six file types now</td><td>A file list needs both, and they are drawn</td><td>B later, with #290</td></tr>
+<tr><td><b>301-1</b></td><td>A. Heading on top, count and add button stay below</td><td>Nothing moves; the button stays where the row appears</td><td>B count in the heading line; C both there</td></tr>
+<tr><td><b>301-2</b></td><td>A. The form label's look, naming the group</td><td>One look for every field's label; words said once</td><td>B a real heading with a level</td></tr>
+<tr><td><b>302-1</b></td><td>A. Handle and number above, move and remove below</td><td>The Tab key goes the way the eye goes</td><td>B all above; C beside the fields</td></tr>
+<tr><td><b>302-2</b></td><td>A. The field's own width</td><td>Works in a dialog and a side panel too</td><td>B the window's width</td></tr>
+<tr><td><b>302-3</b></td><td>A. A border round each row</td><td>Keeps a row's buttons with its fields</td><td>B a rule between rows</td></tr>
+<tr><td><b>304-1</b></td><td>A. Space only</td><td>Nothing is left hanging at a wrap</td><td>B a middle dot; C a thin rule</td></tr>
+<tr><td><b>304-2</b></td><td>A. Cut with a tooltip, as today</td><td>One rule in every layout; <code>wrap</code> is there</td><td>B always wrap</td></tr>
+</tbody></table></div></section>
+
+<section class="sec" id="i283"><header><div class="n">#283</div><h2>StatTile: the state edge at the summary size</h2>
+<p>The full tile can carry a 3px state edge at its start side; a part of a <code>StatSummary</code> cannot. The tile page left it out on purpose (E-6 A), because a part already draws a 1px divider on that side and an edge there would read as a heavier divider. This part reopens that decision.</p></header>
+<h3 class="x-dec">Today</h3><div class="x-three" data-three="sumToday" style="--min:380px"></div>
+<h3 class="x-dec">283-1. Where the edge sits</h3>
+<div class="x-opt is-rec"><h4>A. A bar of its own, just inside the part<span class="x-rec">recommended</span></h4>
+<p>3px wide, 5px in from the start side and 8px short of the top and bottom. The divider stays, and no text moves. It never touches the strip's round corner, so the first part, a middle part and a part that wrapped to a new line all look the same. Because it stops short of the divider, it does not read as a heavier one, which was the reason to leave it out.</p><div class="x-three" data-three="sumA" style="--min:380px"></div></div>
+<div class="x-opt"><h4>B. In place of the divider</h4>
+<p>The closest to the tile's own edge. It costs special cases: the first part has no divider to replace and must follow the round corner, and a part that wraps to the strip's last line meets the lower corner square. The strip cannot simply clip, because that would cut the focus ring of a linked part.</p><div class="x-three" data-three="sumB" style="--min:380px"></div></div>
+<div class="x-opt"><h4>C. A line along the top</h4>
+<p>Clear of every divider, but it lies on the strip's border, looks like a selected tab, and is a second look for one prop.</p><div class="x-three" data-three="sumC" style="--min:380px"></div></div>
+<p class="x-note">The same in every option: the tones and rules are the tile's (none while a part loads or is in error), and the edge is a second cue, so the part's words must still say the state. The strip sits on the page, and every tone is already held to 3:1 there; no new contract entry.</p></section>
+
+<section class="sec" id="i285"><header><div class="n">#285</div><h2>LogViewer: an info tone</h2>
+<p>A line that says &ldquo;changed&rdquo; is neither a success nor a warning. The log's surface is dark in both modes, and its tones are the code editor's syntax colours.</p></header>
+<h3 class="x-dec">Today, with &ldquo;changed&rdquo; as a warning</h3><div class="x-three" data-three="logToday" style="--min:360px"></div>
+<h3 class="x-dec">285-1. The ink</h3>
+<div class="x-opt is-rec"><h4>A. The blue-violet, <code>--syntax-tag</code><span class="x-rec">recommended</span></h4>
+<p>The furthest from the two tones it must not be mistaken for: at worst 0.178 from success and 0.216 from warning, over all themes and the three simulated colour vision deficiencies (the contract asks for 0.08). It reads as the blue people expect of information.</p><div class="x-three" data-three="logTag" style="--min:360px"></div></div>
+<div class="x-opt"><h4>B. The teal, <code>--syntax-meta</code></h4>
+<p>The code editor marks its hints with it, which speaks for it. But it is a green-blue beside a green: 0.095 from success at worst.</p><div class="x-three" data-three="logMeta" style="--min:360px"></div></div>
+<div class="x-opt"><h4>C. The violet, <code>--syntax-keyword</code></h4>
+<p>The brightest of the three, but nobody reads violet as information, and it comes within 0.119 of warning at worst.</p><div class="x-three" data-three="logKey" style="--min:360px"></div></div>
+<div class="x-opt"><h4>Ruled out: the theme's own <code>--info</code></h4>
+<p>It is made for light ground. On this surface it reads 1.92 12.12 1.74 6.46 2.96 7.51 in light and dark of each theme in turn, so it fails in light. Switch to light to see it.</p><div class="x-three" data-three="logInfo" style="--min:360px"></div></div>
+<p class="x-note">All three inks clear 4.5:1 and are held by the contract's <code>syntax</code> entry already; it only gains this use as a site. A terminal colour in the log's own text can use the same ink, as it can for the other tones.</p></section>
+
+<section class="sec" id="i289"><header><div class="n">#289</div><h2>MultiSelect: chips that can be reordered</h2>
+<p>The order of the chosen items can matter: these work steps run in the order of the chips. Today a chip can only be removed and added again at the end. A new <code>reorder</code> prop, off by default, lets a person move one.</p></header>
+<h3 class="x-dec">Today</h3><div class="x-three" data-three="msToday" style="--min:340px"></div>
+<h3 class="x-dec">289-1. A handle or none</h3>
+<div class="x-opt is-rec"><h4>A. No handle: the chip itself is dragged<span class="x-rec">recommended</span></h4>
+<p>A recipient chip is already dragged by itself, without a handle, from one field to another; moving a chip within one field is new. The chips keep their width and look. A mouse drag starts after 4px; a finger holds still for 250 ms first, so a swipe still scrolls. A press without a drag does what it does today. The keyboard moves a chip from its remove button (289-2).</p><div class="x-three" data-three="msA" style="--min:340px"></div></div>
+<div class="x-opt"><h4>B. A grip in every chip</h4>
+<p>Visible, and it brings the sortable list's keys: Space lifts, the arrows move, Space drops, Escape puts it back. But each chip gets a second tab target and grows by about 12px, and by about 18px at the touch size, so fewer chips fit on a line.</p><div class="x-three" data-three="msB" style="--min:340px"></div></div>
+<h4 class="x-dec">Both at the touch size</h4><div class="x-three" data-three="msTouch" style="--min:340px"></div>
+<h3 class="x-dec">289-2. The keys, without a handle</h3>
+<ul class="x-list"><li><b>A. Alt+Arrow Up and Alt+Arrow Down on the chip's remove button</b><span class="x-rec">recommended</span> One press, one place earlier or later. The recipient field uses these keys to send a chip to the previous or next <em>field</em>; here they would move it within the field. The keys are familiar, the meaning is a little different, and that speaks against them. Space and Enter on that button remove the chip, and the plain arrows walk between chips, so neither is free.</li><li><b>B. Alt+Arrow Left and Alt+Arrow Right.</b> They match the direction better, but they are &ldquo;back&rdquo; and &ldquo;forward&rdquo; in some browsers, and brix leaves them to the browser everywhere else.</li></ul>
+<div class="x-three" data-three="msKey" style="--min:340px"></div>
+<h3 class="x-dec">289-3. What the drag shows</h3>
+<div class="x-opt is-rec"><h4>A. A bar where the chip would land<span class="x-rec">recommended</span></h4><p>The other chips stand still, the chip's old place stays as a dashed outline, and a copy follows the pointer. The picture is the recipient field's.</p><div class="x-three" data-three="msDragA" style="--min:340px"></div></div>
+<div class="x-opt"><h4>B. The chips make room</h4><p>The gap itself moves. Chips differ in width, so making room can push a chip onto another line and move the target from under the pointer.</p><div class="x-three" data-three="msDragB" style="--min:340px"></div></div>
+<h3 class="x-dec">289-4. Chips folded into &ldquo;+2 more&rdquo;</h3>
+<ul class="x-list"><li><b>A. A move that would pass the last drawn chip opens the fold</b><span class="x-rec">recommended</span> and carries on, so the moved chip never disappears with the focus on it. A drag that begins opens it too.</li><li><b>B. Moves stop at the last drawn chip.</b> Simpler, but a person then finds an end that is not the end.</li></ul>
+<div class="x-three" data-three="msFold" style="--min:340px"></div>
+<p class="x-note"><b>Said aloud.</b> Every step says &ldquo;Position 2 of 4.&rdquo; and a drop says where the chip landed, in the sortable list's words; the remove button is described by a sentence naming the keys, which is a new label. The first and the last place are ends: a further press does nothing. <code>onValueChange</code> gets the new order once per step or drop. A disabled or read-only field moves nothing, and with one chip there is nothing to move.</p></section>
+
+<section class="sec" id="i296"><header><div class="n">#296</div><h2>Icons for folders and drives</h2>
+<p>Drawn here on the house grid: 24 units, a 2-unit line, round ends, no fill, and exported from both packages' <code>./icons</code>. Each is shown at 16, 20 and 24px and enlarged.</p></header>
+<h3 class="x-dec">Today: the nearest there are</h3><div class="x-three" data-three="icToday" style="--min:300px"></div>
+<h3 class="x-dec">296-1. Folder, open folder and drive</h3>
+<div class="x-opt is-rec"><h4>A. The plain folder and the standing drive<span class="x-rec">recommended</span></h4><p>The folder is an empty shape, so it stays clear at 16px and differs from the open one at a glance. The drive has a closed front with two lights, which tells it from the inbox and its notch.</p><div class="x-three" data-three="icA" style="--min:300px"></div></div>
+<div class="x-opt"><h4>B. A folder with a flap line and a flat drive</h4><p>The flap line makes the closed folder busier and closer to the open one. The flat drive can be read as a bank card.</p><div class="x-three" data-three="icB" style="--min:300px"></div></div>
+<h3 class="x-dec">296-2. The shared drive</h3>
+<div class="x-opt is-rec"><h4>A. The drive with a person in front<span class="x-rec">recommended</span></h4><p>The same drive, and it says &ldquo;people&rdquo;. One person rather than two, because two do not fit at 16px.</p><div class="x-three" data-three="icSA" style="--min:300px"></div></div>
+<div class="x-opt"><h4>B. Two people over a drive</h4><p>Says &ldquo;several people&rdquo; most exactly, but the heads close up at 16px and the drive loses its shape.</p><div class="x-three" data-three="icSB" style="--min:300px"></div></div>
+<div class="x-opt"><h4>C. A drive on a line</h4><p>Very clear when small, but it says &ldquo;network&rdquo;, not &ldquo;shared with people&rdquo;.</p><div class="x-three" data-three="icSC" style="--min:300px"></div></div>
+<h3 class="x-dec">296-3. The names</h3>
+<ul class="x-list"><li><b>A. <code>FolderIcon</code>, <code>FolderOpenIcon</code>, <code>DriveIcon</code>, <code>SharedDriveIcon</code></b><span class="x-rec">recommended</span> They say what the picture stands for.</li><li><b>B. <code>HardDriveIcon</code> and <code>HardDriveUserIcon</code></b> for the drives. They say what is drawn, and age with the drawing.</li></ul>
+<h3 class="x-dec">296-4. File type icons: now or later?</h3>
+<div class="x-opt is-rec"><h4>A. Now, these six<span class="x-rec">recommended</span></h4><p>Image, video, audio, archive, spreadsheet and presentation, on the page shape of the text file that exists. A folder icon beside a single file icon makes half a file list, and the drawings are here. The spreadsheet is the tightest at 16px. Names: <code>FileImageIcon</code>, <code>FileVideoIcon</code>, <code>FileAudioIcon</code>, <code>FileArchiveIcon</code>, <code>FileSpreadsheetIcon</code>, <code>FilePresentationIcon</code>.</p><div class="x-three" data-three="icF" style="--min:300px"></div></div>
+<div class="x-opt"><h4>B. Later, with the tile view (#290)</h4><p>That page would settle the large sizes first. Until then an application draws every file with the text file icon.</p></div></section>
+
+<section class="sec" id="i301"><header><div class="n">#301</div><h2>RepeatableRows: a visible heading</h2>
+<p>Only <code>showLabel</code> is drawn here. <code>label</code> names the group for a screen reader today and is not seen. The wording props of the same issue change no look and are not part of this page.</p></header>
+<h3 class="x-dec">Today</h3><div class="x-three" data-three="rrToday" style="--min:380px"></div>
+<h3 class="x-dec">301-1. Where the heading, the count and the add button sit</h3>
+<div class="x-opt is-rec"><h4>A. The heading at the top; the count and the add button stay below<span class="x-rec">recommended</span></h4>
+<p>The heading takes the line the Rows/Text switch already has, at its other end. The add button stays where the new row will appear, and the count stays beside the button it limits. Nothing a person knows moves.</p><div class="x-three" data-three="rrA" style="--min:380px"></div></div>
+<div class="x-opt"><h4>B. The count beside the heading</h4><p>The number is seen first, but it leaves the button it explains, and the line gets full with the switch.</p><div class="x-three" data-three="rrB" style="--min:380px"></div></div>
+<div class="x-opt"><h4>C. The count and the add button in the heading line</h4><p>Compact while the list is short. In a long list the button is far from the new row; an empty list has its button in the box and the text view has none, so the button would move or vanish. With the switch the line breaks on a phone.</p><div class="x-three" data-three="rrC" style="--min:380px"></div></div>
+<h3 class="x-dec">301-2. What the heading is</h3>
+<ul class="x-list"><li><b>A. The form label's look, and the group's name</b><span class="x-rec">recommended</span> 14px at medium weight, like the label of every other field, and the group is named by the visible words, so they are not said twice. It is not a heading element, because the component cannot know the page's levels. Inside a <code>FormField</code> the field's own label is the visible one, so <code>showLabel</code> is not used there.</li><li><b>B. A real heading</b> with a level the caller gives. It appears in a screen reader's list of headings, but every caller has to pick a level.</li></ul></section>
+
+<section class="sec" id="i302"><header><div class="n">#302</div><h2>RepeatableRows: stacked rows on a narrow screen</h2>
+<p>Four columns need about 34rem. Below that a caller wraps the field in a scroller today. A new <code>stackBelow</code> puts a row's fields under one another, each with its column's label. Every picture is 343px wide: a 375px phone less 16px on each side.</p></header>
+<h3 class="x-dec">Today, in the caller's scroller</h3><div class="x-three" data-three="stToday" style="--min:343px"></div>
+<h3 class="x-dec">302-1. Where the handle, the move buttons and remove sit</h3>
+<div class="x-opt is-rec"><h4>A. The handle and the row's number above, move and remove below<span class="x-rec">recommended</span></h4>
+<p>Reading, seeing and tabbing go the same way: handle, fields, move, remove. The number line uses a label that exists (&ldquo;Row 2 of 3&rdquo;). It costs one more line per row than B. The second row shows a refused field.</p><div class="x-three" data-three="stA" style="--min:343px"></div></div>
+<div class="x-opt"><h4>B. Everything in one line above the fields</h4><p>Shorter by one line, and tidy. But the Tab key goes from the handle to the fields and then back up to move and remove, because in the wide row those come last. The same row cannot have both orders without being drawn twice.</p><div class="x-three" data-three="stB" style="--min:343px"></div></div>
+<div class="x-opt"><h4>C. The controls in columns beside the fields</h4><p>The lowest row, and the Tab order is right. But the fields lose 72px on a phone and 112px at the touch size, and the row has no number.</p><div class="x-three" data-three="stC" style="--min:343px"></div></div>
+<h4 class="x-dec">The recommended row at the touch size</h4><div class="x-three" data-three="stTouch" style="--min:343px"></div>
+<h3 class="x-dec">302-2. What &ldquo;below&rdquo; measures</h3>
+<ul class="x-list"><li><b>A. The field's own width</b><span class="x-rec">recommended</span> <code>stackBelow="sm"</code> stacks while the field is narrower than 640px, on a phone and equally in a narrow dialog or side panel on a wide screen. The inspector frame's <code>sheetBelow</code> measures the same way. It is decided in CSS, so nothing jumps on the first frame.</li><li><b>B. The window's width</b>, as the detail layout's <code>stackBelow</code> does. The same name would then mean the same thing, but a field in a side panel would not stack.</li></ul>
+<h3 class="x-dec">302-3. What separates two stacked rows</h3>
+<div class="x-opt is-rec"><h4>A. A border round each row<span class="x-rec">recommended</span></h4><p>The pictures above. It keeps a label, its field and the row's buttons together. The border is the quiet house border; the number line carries the grouping.</p></div>
+<div class="x-opt"><h4>B. A rule between rows</h4><p>Gives the fields 24px more, but the buttons at the foot of one row sit close to the number of the next.</p><div class="x-three" data-three="stRule" style="--min:343px"></div></div>
+<p class="x-note">A tinted ground is not offered: every field, label and message would then stand on a ground the contract does not measure. Without <code>reorder</code> there is no handle and no move pair; the number line and remove stay.</p></section>
+
+<section class="sec" id="i304"><header><div class="n">#304</div><h2>DescriptionList: facts on one flowing line</h2>
+<p>Only <code>layout="inline"</code> is drawn here, for a page header: label and value side by side, pair after pair, wrapping as needed. Monospace values are a separate part of the issue.</p></header>
+<h3 class="x-dec">Today, stacked</h3><div class="x-three" data-three="dlToday" style="--min:720px"></div>
+<h3 class="x-dec">304-1. What stands between two pairs</h3>
+<div class="x-opt is-rec"><h4>A. Space only<span class="x-rec">recommended</span></h4><p>20px between pairs against 6px inside one, and the label is grey while the value is dark. Nothing is left hanging when the line wraps.</p><div class="x-three" data-three="dlA" style="--min:720px"></div></div>
+<div class="x-opt"><h4>B. A middle dot</h4><p>Familiar from bylines, but at a wrap a dot is left at the end of the line, as the narrow picture shows.</p><div class="x-three" data-three="dlB" style="--min:720px"></div></div>
+<div class="x-opt"><h4>C. A thin rule</h4><p>The clearest split, with the same leftover at the end of a wrapped line, and it looks like the stat strip.</p><div class="x-three" data-three="dlC" style="--min:720px"></div></div>
+<h3 class="x-dec">304-2. A value longer than the line</h3>
+<div class="x-opt is-rec"><h4>A. As today: cut, with the whole value in a tooltip<span class="x-rec">recommended</span></h4><p>The pictures above. A pair is never wider than the line. An item with <code>wrap</code> wraps, as it does in the other layouts, so nothing new is learned.</p></div>
+<div class="x-opt"><h4>B. Always wrap in this layout</h4><p>Nothing is hidden, but one long path makes the header three lines high.</p><div class="x-three" data-three="dlWrap" style="--min:720px"></div></div>
+<p class="x-note">The copy button and the dash for an empty value stay as they are. <code>columns</code> does nothing in this layout. The page density leaves it alone.</p></section>
+
+<section class="sec" id="contrast"><header><h2>Contrast</h2><p>Measured with <code>packages/tokens/src/contrast.ts</code>. The six figures are kingfisher light and dark, graphite light and dark, noix light and dark. Text needs 4.5, a shape that carries a cue 3. &ldquo;Pair&rdquo; and &ldquo;indicator&rdquo; numbers are positions in <code>contract.json</code>.</p></header>
+<div class="x-scroll" tabindex="0" role="region" aria-label="Contrast figures"><table class="x-t"><thead><tr><th>Where</th><th>Ink and ground</th><th>Entry</th><th>Figures</th></tr></thead><tbody>
+<tr><td>283, info edge on the page</td><td><code>--info</code> against <code>--background</code></td><td>indicator 61</td><td class="f">9.34 13.38 9.65 7.00 5.79 8.21</td></tr>
+<tr><td>283, info edge on a card</td><td><code>--info</code> against <code>--card</code></td><td>indicator 62</td><td class="f">9.34 12.11 9.65 6.46 5.79 7.51</td></tr>
+<tr><td>283, info edge, part under the pointer</td><td><code>--info</code> against half <code>--muted</code>, half <code>--card</code> (oklab)</td><td>none possible: the gate cannot read this mix; by hand, as for the tile</td><td class="f">8.95 11.27 9.23 6.04 5.53 7.04</td></tr>
+<tr><td>283, success edge on the page</td><td><code>--success</code> against <code>--background</code></td><td>indicator 37</td><td class="f">5.48 10.30 5.48 9.44 5.48 9.76</td></tr>
+<tr><td>283, success edge on a card</td><td><code>--success</code> against <code>--card</code></td><td>indicator 38</td><td class="f">5.48 9.32 5.48 8.71 5.48 8.93</td></tr>
+<tr><td>283, success edge, part under the pointer</td><td><code>--success</code> against half <code>--muted</code>, half <code>--card</code> (oklab)</td><td>none possible: the gate cannot read this mix; by hand, as for the tile</td><td class="f">5.25 8.67 5.24 8.13 5.24 8.37</td></tr>
+<tr><td>283, warning edge on the page</td><td><code>--warning</code> against <code>--background</code></td><td>indicator 55</td><td class="f">5.02 10.62 5.02 9.73 5.02 10.07</td></tr>
+<tr><td>283, warning edge on a card</td><td><code>--warning</code> against <code>--card</code></td><td>indicator 35</td><td class="f">5.02 9.61 5.02 8.98 5.02 9.21</td></tr>
+<tr><td>283, warning edge, part under the pointer</td><td><code>--warning</code> against half <code>--muted</code>, half <code>--card</code> (oklab)</td><td>none possible: the gate cannot read this mix; by hand, as for the tile</td><td class="f">4.81 8.94 4.80 8.39 4.80 8.63</td></tr>
+<tr><td>283, danger edge on the page</td><td><code>--destructive</code> against <code>--background</code></td><td>indicator 42</td><td class="f">4.90 6.89 6.57 6.32 5.69 7.50</td></tr>
+<tr><td>283, danger edge on a card</td><td><code>--destructive</code> against <code>--card</code></td><td>indicator 36</td><td class="f">4.90 6.24 6.57 5.83 5.69 6.86</td></tr>
+<tr><td>283, danger edge, part under the pointer</td><td><code>--destructive</code> against half <code>--muted</code>, half <code>--card</code> (oklab)</td><td>none possible: the gate cannot read this mix; by hand, as for the tile</td><td class="f">4.70 5.81 6.29 5.45 5.44 6.43</td></tr>
+<tr><td>283, neutral edge on the page</td><td><code>--muted-foreground</code> against <code>--background</code></td><td>indicator 40</td><td class="f">5.49 7.66 5.60 7.80 5.54 8.32</td></tr>
+<tr><td>283, neutral edge on a card</td><td><code>--muted-foreground</code> against <code>--card</code></td><td>indicator 39</td><td class="f">5.49 6.93 5.60 7.20 5.54 7.61</td></tr>
+<tr><td>283, neutral edge, part under the pointer</td><td><code>--muted-foreground</code> against half <code>--muted</code>, half <code>--card</code> (oklab)</td><td>none possible: the gate cannot read this mix; by hand, as for the tile</td><td class="f">5.28 6.43 5.35 6.72 5.30 7.13</td></tr>
+<tr><td>285 A</td><td><code>--syntax-tag</code> on <code>--code-surface</code></td><td>the <code>syntax</code> entry</td><td class="f">6.50 6.50 6.07 6.07 6.22 6.22</td></tr>
+<tr><td>285 B</td><td><code>--syntax-meta</code> on <code>--code-surface</code></td><td>the <code>syntax</code> entry</td><td class="f">8.24 8.24 7.70 7.70 7.89 7.89</td></tr>
+<tr><td>285 C</td><td><code>--syntax-keyword</code> on <code>--code-surface</code></td><td>the <code>syntax</code> entry</td><td class="f">8.70 8.70 8.12 8.12 8.33 8.33</td></tr>
+<tr><td>285, ruled out</td><td><code>--info</code> on <code>--code-surface</code></td><td>none, fails</td><td class="f">1.92 12.12 1.74 6.46 2.96 7.51</td></tr>
+<tr><td>289, drop bar, field on the page</td><td><code>--primary</code> on the field's ground over <code>--background</code></td><td>indicator 133</td><td class="f">9.34 12.34 9.65 6.24 5.79 7.13</td></tr>
+<tr><td>289, drop bar, field on a card</td><td><code>--primary</code> on the field's ground over <code>--card</code></td><td>indicator 134</td><td class="f">9.34 10.75 9.65 5.81 5.79 6.56</td></tr>
+<tr><td>289, drop bar, field in a dialog</td><td><code>--primary</code> on the field's ground over <code>--popover</code></td><td><b>new entry needed</b></td><td class="f">9.34 10.75 9.65 5.81 5.79 6.56</td></tr>
+<tr><td>289, ring of the moved chip, outer side</td><td><code>--primary</code> against <code>--background</code>, <code>--card</code>, <code>--popover</code></td><td>indicators 34, 33, 25</td><td class="f">9.34 13.38 9.65 7.00 5.79 8.21<br>9.34 12.11 9.65 6.46 5.79 7.51<br>9.34 12.11 9.65 6.46 5.79 7.51</td></tr>
+<tr><td>289, ring of the moved chip, inner side</td><td><code>--primary</code> against <code>--muted</code></td><td>indicator 27</td><td class="f">8.56 10.22 8.84 5.58 5.32 6.47</td></tr>
+<tr><td>289, chip text</td><td><code>--foreground</code> on <code>--muted</code></td><td>pair 24</td><td class="f">18.16 14.49 16.31 12.18 15.96 12.58</td></tr>
+<tr><td>289, remove glyph; the grip of B</td><td><code>--muted-foreground</code> against <code>--muted</code></td><td>indicator 45</td><td class="f">5.03 5.85 5.13 6.21 5.09 6.56</td></tr>
+<tr><td>296, icons on the page, grey and dark</td><td><code>--muted-foreground</code>, <code>--foreground</code> against <code>--background</code></td><td>indicators 40, 100</td><td class="f">5.49 7.66 5.60 7.80 5.54 8.32<br>19.80 18.96 17.80 15.29 17.39 15.95</td></tr>
+<tr><td>296, icons on a card, grey and dark</td><td><code>--muted-foreground</code>, <code>--foreground</code> against <code>--card</code></td><td>indicators 39, 101</td><td class="f">5.49 6.93 5.60 7.20 5.54 7.61<br>19.80 17.16 17.80 14.11 17.39 14.59</td></tr>
+<tr><td>296, icons on a dialog, grey and dark</td><td><code>--muted-foreground</code>, <code>--foreground</code> against <code>--popover</code></td><td>indicators 46, 102</td><td class="f">5.49 6.93 5.60 7.20 5.54 7.61<br>19.80 17.16 17.80 14.11 17.39 14.59</td></tr>
+<tr><td>301 heading, 302 row number, 304 value, on the page</td><td><code>--foreground</code> on <code>--background</code></td><td>pair 28</td><td class="f">19.79 18.96 17.80 15.29 17.39 15.95</td></tr>
+<tr><td>301 heading, 302 row number, 304 value, on a card</td><td><code>--foreground</code> on <code>--card</code></td><td>pair 29</td><td class="f">19.79 17.17 17.80 14.11 17.39 14.59</td></tr>
+<tr><td>301 heading, 302 row number, 304 value, on a dialog</td><td><code>--foreground</code> on <code>--popover</code></td><td>pair 87</td><td class="f">19.79 17.17 17.80 14.11 17.39 14.59</td></tr>
+<tr><td>301 count, 302 labels, 304 labels and dot, on the page</td><td><code>--muted-foreground</code> on <code>--background</code></td><td>pair 25</td><td class="f">5.51 7.63 5.60 7.80 5.54 8.32</td></tr>
+<tr><td>301 count, 302 labels, 304 labels and dot, on a card</td><td><code>--muted-foreground</code> on <code>--card</code></td><td>pair 26</td><td class="f">5.51 6.91 5.60 7.20 5.54 7.61</td></tr>
+<tr><td>301 count, 302 labels, 304 labels and dot, on a dialog</td><td><code>--muted-foreground</code> on <code>--popover</code></td><td>pair 41</td><td class="f">5.51 6.91 5.60 7.20 5.54 7.61</td></tr>
+<tr><td>302, a field's message, on the page</td><td><code>--destructive</code> on <code>--background</code></td><td>pair 30</td><td class="f">4.90 6.89 6.57 6.32 5.69 7.50</td></tr>
+<tr><td>302, a field's message, on a card</td><td><code>--destructive</code> on <code>--card</code></td><td>pair 31</td><td class="f">4.90 6.24 6.57 5.83 5.69 6.86</td></tr>
+<tr><td>302, a field's message, on a dialog</td><td><code>--destructive</code> on <code>--popover</code></td><td>pair 48</td><td class="f">4.90 6.24 6.57 5.83 5.69 6.86</td></tr>
+<tr><td>302, typed text, on the page</td><td><code>--foreground</code> on the field's ground over <code>--background</code></td><td>pair 99</td><td class="f">19.79 17.49 17.80 13.62 17.39 13.85</td></tr>
+<tr><td>302, typed text, on a card</td><td><code>--foreground</code> on the field's ground over <code>--card</code></td><td>pair 100</td><td class="f">19.79 15.24 17.80 12.67 17.39 12.75</td></tr>
+<tr><td>302, typed text, on a dialog</td><td><code>--foreground</code> on the field's ground over <code>--popover</code></td><td>pair 105</td><td class="f">19.79 15.24 17.80 12.67 17.39 12.75</td></tr>
+</tbody></table></div>
+<p class="x-note"><b>One new entry in all:</b> the drop bar on a field inside a dialog, <code>--primary</code> on a 30% <code>--input</code> wash over <code>--popover</code> (plain <code>--popover</code> in light), an indicator at 3:1. The recipient field draws the same pairing today without an entry, so it would be a site as well. Every other pairing is held already and its entry gains a site.</p>
+<p class="x-note">Drawn under 3:1 on purpose, as everywhere in brix, because each only decorates: the strip's and a stacked row's <code>--border</code>, a folded chip's edge, the dashed outline of a chip being dragged, and the thin rule of 304-1 C.</p></section>
+
+<section class="sec" id="cost"><header><h2>Costs and doubts</h2></header>
+<ul class="x-list">
+<li><b>283.</b> It overturns E-6 A of the tile page. If the bar reads as too short at the summary size, its inset can shrink; it must stay clear of the round corner.</li>
+<li><b>289.</b> Without a handle nothing on the screen says that a chip can be moved, only the grab cursor and the described keys. If the caller's order matters much, its hint should say so. The move is by hand for a pointer and by step for a keyboard, so there is nothing to cancel with Escape on the keyboard. <b>The drag engine needs an addition:</b> it finds a place in a row by the horizontal position only, so with chips on two lines it would pick the wrong one. It has to learn lines first, with either answer to 289-1. Nobody has tried the 250 ms press beside the list opening on a tap.</li>
+<li><b>296.</b> The drawings are new and were looked at only as a rendered sheet, not on a screen beside real text.</li>
+<li><b>302.</b> The caller draws the cells, so brix cannot wrap one in a label. The stacked row places labels, messages and controls by line number and lets the caller's cells fall into the free lines, which works while <code>renderRow</code> returns exactly one element per column. The pictures here are built that way. A caller that returns more must be told in the docs. The visible labels must not be read a second time, because each field already has its name.</li>
+<li><b>302.</b> The key and value rows are drawn by this component, so they get both new props too. The details line and a row's own message go between the last field and the buttons.</li>
+<li><b>304.</b> A header with six or more pairs still becomes a block of text; this layout is for a few facts.</li>
+<li><b>The whole page</b> was checked by script, not in a browser: how lines wrap, how the fonts fall and how the pictures look at phone width has not been seen.</li>
+</ul></section>
+</main>
+<script>
+(function(){
+  var ICONS={"fileText":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/>","inbox":"<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75\"/>","folder":"<path d=\"M2 6a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.5.7L12 7h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z\"/>","folderOpen":"<path d=\"M4 20a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.5.7L12 7h5a2 2 0 0 1 2 2v2\"/><path d=\"m4 20 2.5-7.6A2 2 0 0 1 8.4 11h12.2a1.4 1.4 0 0 1 1.3 1.8l-1.8 5.8A2 2 0 0 1 18.2 20Z\"/>","folderFlap":"<path d=\"M2 6a2 2 0 0 1 2-2h4.6a2 2 0 0 1 1.5.7L12 7h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z\"/><path d=\"M2 11h20\"/>","drive":"<path d=\"M5.4 6.2A2 2 0 0 1 7.2 5h9.6a2 2 0 0 1 1.8 1.2L22 13v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4Z\"/><path d=\"M2 13h20\"/><path d=\"M6 16h.01\"/><path d=\"M10 16h.01\"/>","driveBox":"<rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><path d=\"M6 14h6\"/><path d=\"M17 14h.01\"/>","sharedPeople":"<circle cx=\"7\" cy=\"4.5\" r=\"2\"/><circle cx=\"17\" cy=\"4.5\" r=\"2\"/><path d=\"M4 11.5a3 3 0 0 1 6 0\"/><path d=\"M14 11.5a3 3 0 0 1 6 0\"/><rect x=\"2\" y=\"15\" width=\"20\" height=\"6\" rx=\"2\"/><path d=\"M6 18h.01\"/>","sharedOne":"<path d=\"M10.5 18H4a2 2 0 0 1-2-2v-4l3.4-6.8A2 2 0 0 1 7.2 4h9.6a2 2 0 0 1 1.8 1.2L20 8\"/><path d=\"M2 12h10.5\"/><path d=\"M6 15h.01\"/><circle cx=\"18\" cy=\"14\" r=\"2.5\"/><path d=\"M14 22a4 4 0 0 1 8 0\"/>","sharedNet":"<rect x=\"2\" y=\"4\" width=\"20\" height=\"8\" rx=\"2\"/><path d=\"M6 8h.01\"/><path d=\"M12 12v5\"/><path d=\"M3 20h6\"/><path d=\"M15 20h6\"/><circle cx=\"12\" cy=\"20\" r=\"2\"/>","image":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M9 12h.01\"/><path d=\"m7.5 18 3-3 1.8 1.8 1.5-1.5L16.5 18\"/>","video":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M10 12v6l5-3Z\"/>","audio":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M11 17v-5l4 1.5\"/><circle cx=\"9.5\" cy=\"17\" r=\"1.5\"/>","archive":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M10 6h.01\"/><path d=\"M10 10h.01\"/><path d=\"M8.5 14h3v4h-3Z\"/>","sheet":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M7.5 11h9v8h-9Z\"/><path d=\"M7.5 15h9\"/><path d=\"M12 11v8\"/>","slides":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/><path d=\"M8 12h8v5.5H8Z\"/>","grip":"<circle cx=\"9\" cy=\"5\" r=\"1\"/><circle cx=\"9\" cy=\"12\" r=\"1\"/><circle cx=\"9\" cy=\"19\" r=\"1\"/><circle cx=\"15\" cy=\"5\" r=\"1\"/><circle cx=\"15\" cy=\"12\" r=\"1\"/><circle cx=\"15\" cy=\"19\" r=\"1\"/>","x":"<path d=\"M18 6 6 18M6 6l12 12\"/>","down":"<path d=\"m6 9 6 6 6-6\"/>","up":"<path d=\"m18 15-6-6-6 6\"/>","plus":"<path d=\"M5 12h14M12 5v14\"/>","trash":"<path d=\"M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6\"/>","copy":"<rect x=\"8\" y=\"8\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2\"/>"};
+  function ic(k,s){return '<svg viewBox="0 0 24 24" width="'+(s||16)+'" height="'+(s||16)+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[k]+'</svg>'}
+  function w(t){return '<div class="x-w">'+t+'</div>'}
+  function phone(h){return '<div class="x-phone">'+h+'</div>'}
+  var D={};
+
+  /* 283 */
+  function cell(tone,label,value,detail,hov){return '<div class="x-cell'+(tone?' is-'+tone:'')+(hov?' is-hov':'')+'"><span>'+label+'</span><b>'+value+'</b><small>'+detail+'</small></div>'}
+  function strip(cls,cells){return '<div class="x-sum '+cls+'">'+cells.join('')+'</div>'}
+  function sum(cls){var on=!!cls;
+    return w('The first part and a middle part')+strip(cls,[cell(on&&'danger','Overdue','4','repairs'),cell('','In work','12','repairs')])
+      +w('Wrapped, one part under the pointer')+phone(strip(cls,[cell('','Ready','7','to collect'),cell(on&&'warning','Waiting for parts','3','since Monday',1),cell(on&&'info','Booked','5','this week'),cell(on&&'success','Paid','18','this week')]))}
+  D.sumToday=sum('');D.sumA=sum('x-ea');D.sumB=sum('x-eb');D.sumC=sum('x-ec');
+
+  /* 285 */
+  function log(c){var L=[['','Sync parts list with the shelf'],['l-ok','ok       chain 11-speed'],[c,'changed  brake pads, 4 to 6'],[c,'changed  inner tube, 9 to 7'],['l-warn','low      rim tape, 1 left'],['l-bad','failed   saddle bag, no such part'],['l-mut','skipped  bar tape'],['l-ok','done     6 parts']];
+    return '<div class="x-log">'+L.map(function(l,i){return '<div><span>'+(i+1)+'</span><span class="'+l[0]+'">'+l[1]+'</span></div>'}).join('')+'</div>'}
+  D.logToday=log('l-warn');D.logTag=log('l-tag');D.logMeta=log('l-meta');D.logKey=log('l-key');D.logInfo=log('l-info');
+
+  /* 289 */
+  var STEPS=['Clean','Replace chain','Set gears','Test ride'];
+  function chip(t,o){o=o||{};return '<span class="x-chip '+(o.c||'')+'">'+(o.g?'<span class="gr'+(o.g==='fv'?' fv':'')+'">'+ic('grip')+'</span>':'')+t+'<span class="rm'+(o.fv?' fv':'')+'">'+ic('x')+'</span></span>'}
+  function box(inner){return '<div class="x-ml">Work steps</div><div class="x-box">'+inner+'<span class="x-fill"></span><span class="x-chev">'+ic('down')+'</span></div>'}
+  function chips(o){return STEPS.map(function(s){return chip(s,o)}).join('')}
+  function say(t){return '<div class="x-say">Says: &ldquo;'+t+'&rdquo;</div>'}
+  var bar='<span class="x-bar"></span>';
+  D.msToday=box(chips());
+  D.msA=box(chips());
+  D.msB=box(chips({g:1}))+w('Lifted with Space')+box(chip('Clean',{g:1})+chip('Set gears',{g:'fv',c:'up'})+chip('Replace chain',{g:1})+chip('Test ride',{g:1}))+say('Set gears picked up, position 3 of 4. Position 2 of 4.');
+  D.msTouch=w('A, no handle')+'<div class="x-touch">'+box(chip('Clean')+chip('Set gears'))+'</div>'+w('B, a grip')+'<div class="x-touch">'+box(chip('Clean',{g:1})+chip('Set gears',{g:1}))+'</div>';
+  D.msKey=w('After Alt+Arrow Up on &ldquo;Set gears&rdquo;; the focus stays on it')+box(chip('Clean')+chip('Set gears',{fv:1})+chip('Replace chain')+chip('Test ride'))+say('Position 2 of 4.');
+  D.msDragA='<div class="x-rel">'+box(chip('Clean')+bar+chip('Replace chain')+chip('Set gears',{c:'ghost'})+chip('Test ride'))+chip('Set gears',{c:'copy'})+'</div>';
+  D.msDragB='<div class="x-rel">'+box(chip('Clean')+chip('Set gears',{c:'ghost'})+chip('Replace chain')+chip('Test ride'))+chip('Set gears',{c:'copy'})+'</div>';
+  D.msFold=w('Folded, before the move')+box(chip('Clean')+chip('Replace chain',{fv:1})+'<span class="x-chip more">+2 more</span>')+w('After Alt+Arrow Down')+box(chip('Clean')+chip('Set gears')+chip('Replace chain',{fv:1})+chip('Test ride'))+say('Position 3 of 4.');
+
+  /* 296 */
+  function icons(list){return '<div class="x-ic">'+list.map(function(p){return '<div><span class="big">'+ic(p[0],56)+'</span><span class="szs">'+ic(p[0],16)+ic(p[0],20)+ic(p[0],24)+'</span>'+p[1]+'</div>'}).join('')+'</div>'}
+  function files(list){return w('In a list, 16px')+'<div class="x-fl">'+list.map(function(p){return '<div>'+ic(p[0])+p[1]+'</div>'}).join('')+'</div>'}
+  D.icToday=icons([['fileText','Text file'],['inbox','Inbox'],['users','Users']]);
+  D.icA=icons([['folder','Folder'],['folderOpen','Folder, open'],['drive','Drive']])+files([['drive','Workshop'],['folderOpen','Invoices'],['folder','Manuals'],['fileText','Opening hours'],['inbox','Inbox, for comparison']]);
+  D.icB=icons([['folderFlap','Folder'],['folderOpen','Folder, open'],['driveBox','Drive']])+files([['driveBox','Workshop'],['folderOpen','Invoices'],['folderFlap','Manuals'],['fileText','Opening hours'],['inbox','Inbox, for comparison']]);
+  function shared(k,d){return icons([[d,'Drive'],[k,'Shared drive'],['users','Users']])+files([[d,'My drive'],[k,'Workshop team']])}
+  D.icSA=shared('sharedOne','drive');D.icSB=shared('sharedPeople','drive');D.icSC=shared('sharedNet','drive');
+  D.icF=icons([['image','Image'],['video','Video'],['audio','Audio'],['archive','Archive'],['sheet','Spreadsheet'],['slides','Presentation']])+files([['folder','Spring sale'],['image','Shop front'],['video','Wheel truing'],['sheet','Parts prices'],['archive','Old invoices']]);
+
+  /* 301 */
+  var add='<span class="x-ob">'+ic('plus',14)+'Add a row</span>',cnt='<span class="x-cnt">2 of 8</span>',sw='<span class="x-sg"><span class="on">Rows</span><span>Text</span></span>';
+  function hl(a,e){return a||e?'<div class="x-hl">'+(a||'')+(e?'<span class="e x-hl">'+e+'</span>':'')+'</div>':''}
+  function row(a,b){return '<div class="x-g"><span class="x-gb grip">'+ic('grip')+'</span><span class="x-in">'+a+'</span><span class="x-in">'+b+'</span><span class="x-gb">'+ic('trash')+'</span></div>'}
+  function rows(head,foot){return '<div class="x-rr">'+head+'<div class="x-g hd"><span></span><span>Part</span><span>Quantity</span><span></span></div>'+row('Chain, 11-speed','1')+row('Brake pads','2')+(foot?'<div class="x-ft">'+foot+'</div>':'')+'</div>'}
+  function empty(head,b){return '<div class="x-rr">'+head+'<div class="x-mt">No parts yet.'+(b?add:'')+'</div></div>'}
+  var H='<span class="h">Parts for this repair</span>';
+  D.rrToday=rows('',add+cnt)+w('With the text view, on a phone')+phone(rows(hl('',sw),add+cnt));
+  D.rrA=rows(hl(H),add+cnt)+w('With the text view, on a phone')+phone(rows(hl(H,sw),add+cnt))+w('Empty')+empty(hl(H),1);
+  D.rrB=rows(hl(H+cnt),add)+w('With the text view, on a phone')+phone(rows(hl(H+cnt,sw),add))+w('Empty')+empty(hl(H+'<span class="x-cnt">0 of 8</span>'),1);
+  D.rrC=rows(hl(H,cnt+add),'')+w('With the text view, on a phone')+phone(rows(hl(H,sw+cnt+add),''))+w('Empty')+empty(hl(H,'<span class="x-cnt">0 of 8</span>'),1);
+
+  /* 302 */
+  var COLS=['Part','Supplier','Quantity','Unit price'];
+  var R=[['Chain, 11-speed','Northside Cycles','1','24.90'],['Brake pads','Northside Cycles','two','8.50']];
+  function mv(i,n){return '<span class="x-mv mv"><span class="x-gb sm'+(i===0?' off':'')+'">'+ic('up')+'</span><span class="x-gb sm'+(i===n-1?' off':'')+'">'+ic('down')+'</span></span>'}
+  var rm='<span class="x-gb dl">'+ic('trash')+'</span>';
+  /* the DOM order is the shipped one: handle, cells, move, remove, messages; labels come with them */
+  function stacked(kind,n){return '<div class="x-rr">'+R.slice(0,n).map(function(r,i){
+      var h='<div class="x-st is-'+kind+'"><span class="x-gb grip hn">'+ic('grip')+'</span><span class="nm">Row '+(i+1)+' of '+n+'</span>';
+      h+=r.map(function(v,c){return '<span class="x-in cell'+(i===1&&c===2?' bad':'')+'">'+v+'</span>'}).join('')+mv(i,n)+rm;
+      h+=COLS.map(function(l,c){return '<span class="lb" style="grid-row:'+(2+c*3)+'">'+l+'</span><span class="er" style="grid-row:'+(4+c*3)+'">'+(i===1&&c===2?'<span class="x-err">Enter a whole number.</span>':'')+'</span>'}).join('');
+      return h+'</div>'}).join('')+'<div class="x-ft">'+add+'</div></div>'}
+  D.stToday=phone('<div class="x-wide"><div class="x-g hd"><span></span>'+COLS.map(function(c){return '<span>'+c+'</span>'}).join('')+'<span></span><span></span></div>'+R.map(function(r,i){return '<div class="x-g"><span class="x-gb grip">'+ic('grip')+'</span>'+r.map(function(v,c){return '<span class="x-in'+(i===1&&c===2?' bad':'')+'">'+v+'</span>'}).join('')+mv(i,2)+rm+(i===1?'<span class="x-err" style="grid-column:4/7;grid-row:2">Enter a whole number.</span>':'')+'</div>'}).join('')+'</div>'+add);
+  D.stA=phone(stacked('b',2));D.stB=phone(stacked('a',2));D.stC=phone(stacked('c',2));
+  D.stTouch=phone('<div class="x-touch">'+stacked('b',2)+'</div>');
+  D.stRule=phone('<div class="x-rule">'+stacked('b',2)+'</div>');
+
+  /* 304 */
+  function dl(cls,narrow){var F=[['Order','R-2041',1],['Customer','Mara Lindqvist'],['Bench','2'],['Collected',''],['Folder','/workshop/2026/repairs/lindqvist/touring-bike/photos',1]];
+    return '<div class="x-ph">Touring bike, full service</div><dl class="x-dl '+cls+'">'+F.map(function(f){return '<div><dt>'+f[0]+'</dt><dd><span>'+(f[1]||'—')+'</span>'+(f[2]?'<span class="cp">'+ic('copy',14)+'</span>':'')+'</dd></div>'}).join('')+'</dl>'}
+  function both(c){return dl(c)+w('On a phone')+phone(dl(c))}
+  D.dlToday=dl('two');D.dlA=both('inl');D.dlB=both('inl dot');D.dlC=both('inl rule');D.dlWrap=phone(dl('inl wrp'));
+
+  var THEMES=['kingfisher','graphite','noix'];
+  document.querySelectorAll('[data-three]').forEach(function(el){
+    var h=D[el.dataset.three];
+    el.innerHTML=THEMES.map(function(t){return '<div class="x-pane" data-brix-theme="'+t+'"><i>'+t+'</i>'+h+'</div>'}).join('');
+  });
+  var mode=/[?&]mode=dark\b/.test(location.search)?'dark':'light';
+  function pad(){document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px'}
+  function apply(){
+    var dark=mode==='dark';
+    document.documentElement.classList.toggle('dark',dark);
+    document.querySelectorAll('.x-pane').forEach(function(p){p.classList.toggle('dark',dark)});
+    document.querySelectorAll('[data-mode]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.mode===mode))});
+    pad();
+  }
+  document.getElementById('bar').addEventListener('click',function(e){var b=e.target.closest('[data-mode]');if(b){mode=b.dataset.mode;apply()}});
+  window.addEventListener('resize',pad);
+  apply();
+})();
+</script>
+</body>
+</html>
