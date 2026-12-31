@@ -1365,12 +1365,19 @@ export interface UiLabels {
     editorUnderline: string;
     editorBulletList: string;
     editorOrderedList: string;
-    /** The sixth button, which opens the link dialog rather than toggling a mark. */
+    /**
+     * The sixth button, which opens the link dialog rather than toggling a mark. One name for both
+     * things it does, adding a link and editing the one under the caret.
+     */
     editorLink: string;
     /** The link dialog's heading. */
     editorLinkTitle: string;
     /** The line under the heading, which says what the link will be applied to. */
     editorLinkHint: string;
+    /** The link dialog's heading while the caret or the selection sits in a link. */
+    editorLinkEditTitle: string;
+    /** The line under that heading, which says what saving leaves alone. */
+    editorLinkEditHint: string;
     /** The label of the one field in the link dialog. */
     editorLinkField: string;
     /** Shown under the link field when the editor refuses the target, such as a script URL. */
@@ -1389,6 +1396,10 @@ export interface UiLabels {
      */
     editorLinkCancel: string;
     editorLinkConfirm: string;
+    /** The confirming answer while a link is edited. */
+    editorLinkSave: string;
+    /** Takes the edited link away and keeps its text; at the start of the dialog's footer. */
+    editorLinkRemove: string;
     /**
      * The buttons a `features` list can add to the rich editor's toolbar. Like the six, each
      * shows a drawn glyph and no text, so its label is its accessible name. `editorHeading` names

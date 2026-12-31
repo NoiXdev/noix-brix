@@ -36,6 +36,7 @@ import {
 import { isMenuAction, type RichEditorAction, type RichEditorMenuAction } from './action';
 import { editorKit, roundTrips } from './kit';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import { changeLink, currentLink } from './links';
 import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
 import RichEditorNodeViews from './RichEditorNodeViews.vue';
 import { createMentionBridge } from './presets';
@@ -291,6 +292,11 @@ const editor = shallowRef<Editor | undefined>();
 const transactions = ref(0);
 
 const linkOpen = ref(false);
+// The target of the link the dialog was opened in, or nothing for a new link.
+const linkTarget = ref<string>();
+
+/** Whether the caller's rule takes `href`; every target without one. */
+const allowedLink = (href: string) => props.isAllowedLink?.(href) !== false;
 
 // Set when the presets failed over a value the plain schema would flatten: nothing edits it.
 const locked = ref(false);
@@ -675,6 +681,7 @@ function build(added: readonly AnyExtension[], editable = true): boolean {
             restricted: features !== undefined,
             json,
             trailingParagraph: props.trailingParagraph,
+            allowed: allowedLink,
         }),
         ...added,
         // Read once, as the schema is.
@@ -1010,6 +1017,8 @@ function running(): Editor | undefined {
 function press(tool: ToolbarTool): void {
     if (held.value) return;
     if (tool.run === undefined) {
+        const current = running();
+        linkTarget.value = current === undefined ? undefined : currentLink(current)?.href;
         linkOpen.value = true;
         return;
     }
@@ -1041,15 +1050,35 @@ function insertText(text: string): void {
  * focus moving into the dialog, so the words the reader chose are still chosen while they type
  * the URL — and a cancel leaves the document and the selection exactly as they were. A command
  * run on the way out instead would have to put the selection back.
+ *
+ * Opened inside a link, it edits that one: the whole link takes the target, not the selected part
+ * of it, and its text stays.
  */
 function setLink(url: string): boolean {
-    // No `.focus()` in the chain: a refused target leaves the dialog open and the focus in its
-    // field. An accepted one closes the dialog, and `returnFocus` below puts the caret back.
-    // `run()` is false for two reasons: the link extension refuses the target (a script URL,
-    // say), or the selection is where no link can go (a code block, inline code). The second
-    // cannot happen from the toolbar, whose button is disabled there; the dialog itself holds
-    // no list of schemes of its own.
-    return editor.value?.chain().setLink({ href: url }).run() ?? false;
+    // No `.focus()` in the chain: a refused target leaves the dialog open and the focus in
+    // its field. An accepted one closes the dialog, and `returnFocus` puts the caret back.
+    // It is refused by the caller's rule or by the link extension, whose own command is asked
+    // first, or because the selection is where no link can go (a code block, inline code). The
+    // last cannot happen from the toolbar, whose button is disabled there.
+    const current = running();
+    if (current == null) return false;
+    if (linkTarget.value === undefined) {
+        return allowedLink(url) && current.chain().setLink({ href: url }).run();
+    }
+    const link = currentLink(current);
+    // Nothing is added by saving the target as it was, or once the link itself is gone (the value
+    // was replaced behind the dialog).
+    if (link === undefined || link.href === url) return true;
+    return (
+        allowedLink(url) && current.can().setLink({ href: url }) && changeLink(current, link, url)
+    );
+}
+
+/** The dialog's "Remove link": the whole link under the caret goes, and its text stays. */
+function removeLink(): void {
+    const current = running();
+    const link = current === undefined ? undefined : currentLink(current);
+    if (current !== undefined && link !== undefined) changeLink(current, link, null);
 }
 
 /**
@@ -1278,7 +1307,9 @@ defineExpose({ editor, insertText, insertFiles, insertMergeField });
         </div>
         <RichEditorLinkDialog
             v-model:open="linkOpen"
+            :target="linkTarget"
             :accept="setLink"
+            @remove="removeLink"
             @close-auto-focus="returnFocus"
         />
     </div>

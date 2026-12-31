@@ -45,7 +45,8 @@ const WHEEL_BUILD = [
 ].join('');
 
 const SHORT_NOTE = '<p>Rear hub: cone pitted, replace. Waiting on the part from Tuesday.</p>';
-const LINK_DEMO_TEXT = '<p>The target is on the rim’s own sticker.</p>';
+const LINK_DEMO_TEXT =
+    '<p>The target is on the rim’s own sticker, and on <a href="https://example.com/rims">the maker’s page</a>.</p>';
 const FORM_NOTES = '<p>Rim tape last, then check the dish twice.</p>';
 
 /**
@@ -759,18 +760,22 @@ export function RichEditorView() {
                     </DemoBlock>
 
                     <DemoBlock
-                        title="Asking for a link"
+                        title="Asking for a link, and editing one"
                         note="The sixth action opens a dialog — brix's own `Dialog`, `FormField` and
                       `Input`, with every string from the label contract — in place of the
                       browser's `window.prompt`, which cannot be themed and blocks the page. The
                       selection stays where it was while the URL is typed: the command runs when
                       the dialog returns, so a cancel leaves both the words and the document
-                      alone. Press the link button to see it."
+                      alone. Press the link button to see it.
+                      Inside the link the same button edits it: the dialog holds its target, saves the
+                      whole link and can remove it. This editor's `isAllowedLink` takes `https`
+                      targets only, in the dialog, in what is typed and in what is pasted."
                     >
                         <div data-testid={LINK_DEMO}>
                             <RichEditor
                                 value={linkDemo}
                                 onValueChange={setLinkDemo}
+                                isAllowedLink={(href) => href.startsWith('https:')}
                                 className="max-w-2xl"
                             />
                         </div>

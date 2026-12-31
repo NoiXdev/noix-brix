@@ -2,6 +2,7 @@ import type { RichEditorKitOptions } from '@noix-dev/brix-core';
 import Link from '@tiptap/extension-link';
 import StarterKit, { type StarterKitOptions } from '@tiptap/starter-kit';
 import type { AnyExtension, Editor } from '@tiptap/vue-3';
+import { storedHref, withoutRefusedLinks } from './links';
 
 /**
  * The attributes a restricted editor keeps, per node and mark; every other node and mark keeps
@@ -100,6 +101,10 @@ function forReading(extension: AnyExtension, preserved: Preserved): AnyExtension
  *
  * `trailingParagraph` false leaves out the kit's extension that appends an empty paragraph to a
  * document whose last block is not one, on the first transaction after the seed.
+ *
+ * `allowed` is asked where a link is made from typed or pasted text and for each link of pasted
+ * HTML. It is not the library's `isAllowedUri`, which the schema reads and writes a stored
+ * document by: there a refused target would lose its `href` from the value.
  */
 export function editorKit(
     options: RichEditorKitOptions,
@@ -107,7 +112,14 @@ export function editorKit(
         restricted,
         json,
         trailingParagraph,
-    }: { restricted: boolean; json: boolean; trailingParagraph: boolean },
+        allowed,
+    }: {
+        restricted: boolean;
+        json: boolean;
+        trailingParagraph: boolean;
+        /** The caller's rule for the target of a link a person adds. */
+        allowed: (href: string) => boolean;
+    },
 ): AnyExtension[] {
     const preserved = restricted ? options.preserved : undefined;
     const readOnlyLink = preserved?.link === true;
@@ -116,9 +128,14 @@ export function editorKit(
         // the page.
         openOnClick: false,
         HTMLAttributes: LINK_ATTRIBUTES,
+        // The library's own test of what looks like an address, and the caller's of its target.
+        shouldAutoLink: (url) => Link.options.shouldAutoLink(url) && allowed(storedHref(url)),
         ...(readOnlyLink ? { autolink: false, linkOnPaste: false } : {}),
     });
-    const link = readOnlyLink ? configured.extend(NO_AUTHORING as ExtendConfig) : configured;
+    const ruled = configured.extend({
+        transformPastedHTML: (html: string) => withoutRefusedLinks(html, allowed),
+    } as ExtendConfig);
+    const link = readOnlyLink ? ruled.extend(NO_AUTHORING as ExtendConfig) : ruled;
     const kit = restricted
         ? StarterKit.extend({
               addExtensions() {

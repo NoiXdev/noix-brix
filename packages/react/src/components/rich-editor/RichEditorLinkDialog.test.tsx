@@ -36,30 +36,49 @@ type Props = ComponentProps<typeof RichEditorLinkDialog>;
  * The dialog as `RichEditor` holds it: the parent owns `open` and takes the dialog's requests.
  * The spies record what the dialog asked for, which is the Vue suite's `emitted`.
  */
-function mountDialog(answer = true): {
+function mountDialog(
+    answer = true,
+    target?: string,
+): {
+    onRemove: ReturnType<typeof vi.fn<() => void>>;
+    setTarget: (target: string | undefined) => void;
     onConfirm: ReturnType<typeof vi.fn<(url: string) => boolean>>;
     onOpenChange: ReturnType<typeof vi.fn<(open: boolean) => void>>;
     setOpen: (open: boolean) => void;
 } {
     const onConfirm = vi.fn<(url: string) => boolean>(() => answer);
     const onOpenChange = vi.fn<(open: boolean) => void>();
-    const control: { setOpen?: (open: boolean) => void } = {};
+    const onRemove = vi.fn<() => void>();
+    const control: {
+        setOpen?: (open: boolean) => void;
+        setTarget?: (target: string | undefined) => void;
+    } = {};
     function Host() {
         const [open, setOpen] = useState(true);
+        const [link, setLink] = useState(target);
         control.setOpen = setOpen;
+        control.setTarget = setLink;
         const props: Props = {
             open,
+            target: link,
             onOpenChange: (next) => {
                 onOpenChange(next);
                 setOpen(next);
             },
             accept: onConfirm,
+            onRemove,
             onCloseAutoFocus: () => {},
         };
         return <RichEditorLinkDialog {...props} />;
     }
     render(<Host />);
-    return { onConfirm, onOpenChange, setOpen: (open) => act(() => control.setOpen?.(open)) };
+    return {
+        onConfirm,
+        onOpenChange,
+        onRemove,
+        setOpen: (open) => act(() => control.setOpen?.(open)),
+        setTarget: (next) => act(() => control.setTarget?.(next)),
+    };
 }
 
 function typeInto(value: string): void {
@@ -158,6 +177,7 @@ describe('RichEditorLinkDialog', () => {
                     open
                     onOpenChange={() => {}}
                     accept={() => true}
+                    onRemove={() => {}}
                     onCloseAutoFocus={() => {}}
                 />
             </UiLabelsProvider>,
@@ -235,6 +255,7 @@ describe('RichEditorLinkDialog', () => {
                         open
                         onOpenChange={() => {}}
                         accept={() => false}
+                        onRemove={() => {}}
                         onCloseAutoFocus={() => {}}
                     />
                 </UiLabelsProvider>,
@@ -266,6 +287,29 @@ describe('RichEditorLinkDialog', () => {
 
             expect(alertText()).toBeUndefined();
             expect(field()?.getAttribute('aria-invalid')).not.toBe('true');
+        });
+    });
+
+    describe('with the target of a link', () => {
+        it('asks to remove it, and closes', async () => {
+            const { onConfirm, onOpenChange, onRemove } = mountDialog(true, 'https://example.com');
+            await press('Remove link');
+            expect(onRemove).toHaveBeenCalledTimes(1);
+            expect(onConfirm).not.toHaveBeenCalled();
+            expect(onOpenChange).toHaveBeenLastCalledWith(false);
+        });
+
+        it('keeps its words while it is open, and reads the target again at the next opening', async () => {
+            const { setOpen, setTarget } = mountDialog(true, 'https://example.com');
+            setTarget(undefined);
+            expect(panel()?.textContent).toContain('Edit link');
+            expect(field()?.value).toBe('https://example.com');
+            setOpen(false);
+            await settle();
+            setOpen(true);
+            await settle();
+            expect(panel()?.textContent).toContain('Add a link');
+            expect(field()?.value).toBe('https://');
         });
     });
 });

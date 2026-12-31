@@ -31,9 +31,12 @@ const buttonNamed = (text: string) =>
 /** A hand-dispatched event in the render's own tick is dropped by Vue; everything waits a tick. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
 
-async function mountDialog(accept: (url: string) => boolean = () => true): Promise<VueWrapper> {
+async function mountDialog(
+    accept: (url: string) => boolean = () => true,
+    target?: string,
+): Promise<VueWrapper> {
     const wrapper = mount(RichEditorLinkDialog, {
-        props: { open: true, accept },
+        props: { open: true, accept, target },
         attachTo: document.body,
     });
     mounted.push(wrapper);
@@ -252,6 +255,30 @@ describe('RichEditorLinkDialog', () => {
             await settle();
 
             expect(alertText()).toBeUndefined();
+        });
+    });
+
+    describe('with the target of a link', () => {
+        it('asks to remove it, and closes', async () => {
+            const accept = vi.fn(() => true);
+            const wrapper = await mountDialog(accept, 'https://example.com');
+            await press('Remove link');
+            expect(wrapper.emitted('remove')).toHaveLength(1);
+            expect(accept).not.toHaveBeenCalled();
+            expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
+        });
+
+        it('keeps its words while it is open, and reads the target again at the next opening', async () => {
+            const wrapper = await mountDialog(() => true, 'https://example.com');
+            await wrapper.setProps({ target: undefined });
+            expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Edit link');
+            expect(field()?.value).toBe('https://example.com');
+            await wrapper.setProps({ open: false });
+            await settle();
+            await wrapper.setProps({ open: true });
+            await settle();
+            expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Add a link');
+            expect(field()?.value).toBe('https://');
         });
     });
 });

@@ -58,6 +58,8 @@ export interface EditorInputs {
     restricted: boolean;
     /** Whether the kit's paragraph after the last block is kept. Read at the build. */
     trailingParagraph: boolean;
+    /** The caller's rule for a link a person adds, asked live. */
+    allowedLink: (href: string) => boolean;
     /** The consumer's own extensions, after the kit and the link. Read at the build. */
     extensions: readonly AnyExtension[];
     /**
@@ -224,12 +226,17 @@ export function useEditorInstance(inputs: EditorInputs): {
             prepare: (html: string) => string = (html) => html,
         ) => {
             const { value, defaultValue, attributes, kitOptions, extensions } = latestRef.current;
-            const { restricted, trailingParagraph } = latestRef.current;
+            const { restricted, trailingParagraph, allowedLink } = latestRef.current;
             // Read here rather than at the first render, so a value that arrived in between is
             // the one seeded.
             const seeded = value === undefined ? defaultValue : value;
             const list = [
-                ...editorKit(kitOptions, { restricted, json, trailingParagraph }),
+                ...editorKit(kitOptions, {
+                    restricted,
+                    json,
+                    trailingParagraph,
+                    allowed: allowedLink,
+                }),
                 ...added,
                 ...extensions,
             ];

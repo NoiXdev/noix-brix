@@ -165,6 +165,15 @@
             "source": "brix"
           },
           {
+            "name": "isAllowedLink",
+            "type": "(href: string) => boolean",
+            "required": false,
+            "default": null,
+            "description": "The application's own rule for a link's target, asked beside the link library's, so it can refuse more and never allow more. The dialog, an address typed or pasted as text, and the links of pasted or dropped HTML all follow it: the dialog says `editorLinkInvalid`, and the others put in the text without a link. Asked with the target as it would be stored (`https://example.com`, `mailto:…`, and in pasted HTML an address relative to the page as it is written). Read live. It is a rule for what a person adds: a link in the value it is given stays, even one it refuses, and so do an upload's answer and a command run on the `editor`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "placeholder",
             "type": "string",
             "required": false,
@@ -466,6 +475,15 @@
             "required": false,
             "default": null,
             "description": "With `upload`: whether a picture in pasted or dropped HTML may keep its `src`. Without it a pasted picture is kept only when its source is known to this editor (its upload answered it, or the document has held it, so a cut and paste inside the editor keeps it), so a paste from another page fetches nothing. `data:` and `blob:` are refused whatever it says. A document set as the value keeps its pictures. Read once.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "isAllowedLink",
+            "type": "(href: string) => boolean",
+            "required": false,
+            "default": null,
+            "description": "The application's own rule for a link's target, asked beside the link library's, so it can refuse more and never allow more. The dialog, an address typed or pasted as text, and the links of pasted or dropped HTML all follow it: the dialog says `editorLinkInvalid`, and the others put in the text without a link. Asked with the target as it would be stored (`https://example.com`, `mailto:…`, and in pasted HTML an address relative to the page as it is written). Read live. It is a rule for what a person adds: a link in the value it is given stays, even one it refuses, and so do an upload's answer and a command run on the `editor`.",
             "kind": "prop",
             "source": "brix"
           },

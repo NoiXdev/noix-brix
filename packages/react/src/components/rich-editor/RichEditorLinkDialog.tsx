@@ -9,6 +9,13 @@ import { Input } from '../input';
 interface RichEditorLinkDialogProps {
     /** Whether the dialog is open. */
     open: boolean;
+    /**
+     * The target of the link being edited, or nothing for a new one. Read as the dialog opens, and
+     * kept until the next opening, so the words do not change while it closes.
+     */
+    target?: string;
+    /** "Remove link" was pressed, which is drawn while one is edited. The dialog then closes. */
+    onRemove: () => void;
     /** Every request to open or close: a cancel, Escape, a press outside, a confirmation. */
     onOpenChange: (open: boolean) => void;
     /**
@@ -36,6 +43,10 @@ const SCHEME = 'https://';
  * `Input` and nothing else, so the one colour utility it draws is the hint's
  * `text-muted-foreground`. Private to the family: the door does not export it.
  *
+ * With a `target` it edits that link: its own title, hint and confirming word, the target in the
+ * field, and "Remove link" at the start of the footer. The field's text is selected as the dialog
+ * opens, which the dialog library does.
+ *
  * A cancel closes and hands nothing back; an empty confirmation **stays open** with the caret
  * still in the field, because closing it would lose the words the reader selected.
  *
@@ -53,23 +64,27 @@ const SCHEME = 'https://';
  */
 export function RichEditorLinkDialog({
     open,
+    target: given,
+    onRemove,
     onOpenChange,
     accept,
     onCloseAutoFocus,
 }: RichEditorLinkDialogProps) {
     const labels = useFamilyLabels(RICH_EDITOR_LABELS);
-    const [url, setUrl] = useState(SCHEME);
+    const [editing, setEditing] = useState(given !== undefined);
+    const [url, setUrl] = useState(given ?? SCHEME);
     const [refused, setRefused] = useState(false);
     const body = useRef<HTMLDivElement>(null);
 
-    // Every opening starts from the scheme, so a URL that was typed and dropped does not come back
+    // Every opening starts from the scheme, or the edited link's target, so a URL that was typed and dropped does not come back
     // the next time the dialog is asked for. Derived during render, which React allows for state
     // that follows a prop: it renders again at once, before anything is committed.
     const [shownOpen, setShownOpen] = useState(open);
     if (shownOpen !== open) {
         setShownOpen(open);
         if (open) {
-            setUrl(SCHEME);
+            setEditing(given !== undefined);
+            setUrl(given ?? SCHEME);
             setRefused(false);
         }
     }
@@ -102,17 +117,33 @@ export function RichEditorLinkDialog({
         }
     }
 
+    const hint = editing ? labels.editorLinkEditHint : labels.editorLinkHint;
+
     return (
         <Dialog
             open={open}
-            title={labels.editorLinkTitle}
-            description={labels.editorLinkHint}
+            title={editing ? labels.editorLinkEditTitle : labels.editorLinkTitle}
+            description={hint}
             size="sm"
             hideClose
             onOpenChange={onOpenChange}
             onCloseAutoFocus={onCloseAutoFocus}
             footer={
                 <>
+                    {editing ? (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="me-auto"
+                            data-testid="rich-editor-link-remove"
+                            onClick={() => {
+                                onRemove();
+                                onOpenChange(false);
+                            }}
+                        >
+                            {labels.editorLinkRemove}
+                        </Button>
+                    ) : null}
                     <Button
                         type="button"
                         variant="outline"
@@ -122,7 +153,7 @@ export function RichEditorLinkDialog({
                         {labels.editorLinkCancel}
                     </Button>
                     <Button type="button" data-testid="rich-editor-link-confirm" onClick={confirm}>
-                        {labels.editorLinkConfirm}
+                        {editing ? labels.editorLinkSave : labels.editorLinkConfirm}
                     </Button>
                 </>
             }
@@ -132,7 +163,7 @@ export function RichEditorLinkDialog({
                     name: the focus goes straight to the field, so a reader who never reads the
                     body would otherwise not be told what the link attaches to. A screen reader
                     that walks the body therefore hears it twice, as in the Vue family. */}
-                <p className="text-muted-foreground text-xs">{labels.editorLinkHint}</p>
+                <p className="text-muted-foreground text-xs">{hint}</p>
                 <FormField
                     label={labels.editorLinkField}
                     error={refused ? labels.editorLinkInvalid : undefined}

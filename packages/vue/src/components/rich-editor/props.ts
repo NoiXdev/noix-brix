@@ -124,6 +124,16 @@ export interface RichEditorProps<F extends RichEditorFormat = 'html'> {
      */
     allowImageSrc?: (src: string) => boolean;
     /**
+     * The application's own rule for a link's target, asked beside the link library's, so it can
+     * refuse more and never allow more. The dialog, an address typed or pasted as text, and the
+     * links of pasted or dropped HTML all follow it: the dialog says `editorLinkInvalid`, and the
+     * others put in the text without a link. Asked with the target as it would be stored
+     * (`https://example.com`, `mailto:…`, and in pasted HTML an address relative to the page as it
+     * is written). Read live. It is a rule for what a person adds: a link in the value it is given
+     * stays, even one it refuses, and so do an upload's answer and a command run on the `editor`.
+     */
+    isAllowedLink?: (href: string) => boolean;
+    /**
      * Drawn as the first line's text while the document is empty, in `--muted-foreground`. Live.
      * The editable area carries it as `data-placeholder` and, while the document is one empty
      * text block, `data-empty`; neither is set without it. It is not the area's accessible name:

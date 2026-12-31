@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RICH_EDITOR_LABELS } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
-import { ref, useTemplateRef, watch } from 'vue';
+import { computed, ref, useTemplateRef, watch } from 'vue';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
 import { FormField } from '../form-field';
@@ -19,6 +19,10 @@ import { Input } from '../input';
  * they are two: a cancel closes and hands nothing back, an empty confirmation **stays open**
  * with the caret still in the field, because closing it would lose the words the reader
  * selected and send them back to the toolbar.
+ *
+ * With a `target` it edits that link: its own title, hint and confirming word, the target in the
+ * field, and "Remove link" at the start of the footer. The field's text is selected as the dialog
+ * opens, which the dialog library does.
  *
  * It does not own the editor and never touches it. It hands a URL to `accept` and leaves the
  * selection, the link command and the focus to `RichEditor`, which is the one holding the
@@ -40,6 +44,11 @@ import { Input } from '../input';
 const props = defineProps<{
     open: boolean;
     /**
+     * The target of the link being edited, or nothing for a new one. Read as the dialog opens, and
+     * kept until the next opening, so the words do not change while it closes.
+     */
+    target?: string;
+    /**
      * Asked with the trimmed URL, never the empty string. `true` means the target was taken and
      * the dialog closes; `false` means it was refused and the dialog stays open.
      */
@@ -48,6 +57,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     (e: 'update:open', value: boolean): void;
+    /** "Remove link" was pressed, which is drawn while one is edited. The dialog then closes. */
+    (e: 'remove'): void;
     /**
      * `Dialog`'s own, forwarded: this dialog has no trigger for reka to hand the focus back to,
      * and the editor is where the reader was. The one holding the editor is the one that can
@@ -65,17 +76,19 @@ const labels = useFamilyLabels(RICH_EDITOR_LABELS);
  */
 const SCHEME = 'https://';
 
-const url = ref(SCHEME);
+const editing = ref(props.target !== undefined);
+const url = ref(props.target ?? SCHEME);
 const refused = ref(false);
 const body = useTemplateRef<HTMLElement>('body');
 
-// Every opening starts from the scheme, so a URL that was typed and dropped does not come back
+// Every opening starts from the scheme, or the edited link's target, so a URL that was typed and dropped does not come back
 // the next time the dialog is asked for.
 watch(
     () => props.open,
     (open) => {
         if (open) {
-            url.value = SCHEME;
+            editing.value = props.target !== undefined;
+            url.value = props.target ?? SCHEME;
             refused.value = false;
         }
     },
@@ -85,6 +98,15 @@ watch(
 watch(url, () => {
     refused.value = false;
 });
+
+const hint = computed(() =>
+    editing.value ? labels.value.editorLinkEditHint : labels.value.editorLinkHint,
+);
+
+function remove(): void {
+    emit('remove');
+    emit('update:open', false);
+}
 
 function confirm(): void {
     const target = url.value.trim();
@@ -112,8 +134,8 @@ function onEnter(event: KeyboardEvent): void {
 <template>
     <Dialog
         :open="props.open"
-        :title="labels.editorLinkTitle"
-        :description="labels.editorLinkHint"
+        :title="editing ? labels.editorLinkEditTitle : labels.editorLinkTitle"
+        :description="hint"
         size="sm"
         hide-close
         @update:open="(value: boolean) => emit('update:open', value)"
@@ -127,7 +149,7 @@ function onEnter(event: KeyboardEvent): void {
                  screen-reader-only element; pointing it at this one would mean a consumer
                  `aria-describedby`, which makes reka log its "Missing Description" warning, so
                  the duplicate is accepted until `Dialog` changes. -->
-            <p class="text-muted-foreground text-xs">{{ labels.editorLinkHint }}</p>
+            <p class="text-muted-foreground text-xs">{{ hint }}</p>
             <FormField
                 :label="labels.editorLinkField"
                 :error="refused ? labels.editorLinkInvalid : undefined"
@@ -147,6 +169,16 @@ function onEnter(event: KeyboardEvent): void {
         </div>
         <template #footer>
             <Button
+                v-if="editing"
+                type="button"
+                variant="outline"
+                class="me-auto"
+                data-testid="rich-editor-link-remove"
+                @click="remove"
+            >
+                {{ labels.editorLinkRemove }}
+            </Button>
+            <Button
                 type="button"
                 variant="outline"
                 data-testid="rich-editor-link-cancel"
@@ -155,7 +187,7 @@ function onEnter(event: KeyboardEvent): void {
                 {{ labels.editorLinkCancel }}
             </Button>
             <Button type="button" data-testid="rich-editor-link-confirm" @click="confirm">
-                {{ labels.editorLinkConfirm }}
+                {{ editing ? labels.editorLinkSave : labels.editorLinkConfirm }}
             </Button>
         </template>
     </Dialog>

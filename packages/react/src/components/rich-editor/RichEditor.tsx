@@ -42,6 +42,7 @@ import {
     RICH_MERGE_FIELD_RULES,
 } from '../prose/contentRules';
 import { isMenuAction, type RichEditorAction, type RichEditorMenuAction } from './action';
+import { changeLink, currentLink } from './links';
 import { RichEditorLinkDialog } from './RichEditorLinkDialog';
 import { RichEditorNodeViews } from './RichEditorNodeViews';
 import {
@@ -261,6 +262,16 @@ export type RichEditorProps<F extends RichEditorFormat = 'html'> = Omit<
      * document set as the value keeps its pictures. Read once.
      */
     allowImageSrc?: (src: string) => boolean;
+    /**
+     * The application's own rule for a link's target, asked beside the link library's, so it can
+     * refuse more and never allow more. The dialog, an address typed or pasted as text, and the
+     * links of pasted or dropped HTML all follow it: the dialog says `editorLinkInvalid`, and the
+     * others put in the text without a link. Asked with the target as it would be stored
+     * (`https://example.com`, `mailto:…`, and in pasted HTML an address relative to the page as it
+     * is written). Read live. It is a rule for what a person adds: a link in the value it is given
+     * stays, even one it refuses, and so do an upload's answer and a command run on the `editor`.
+     */
+    isAllowedLink?: (href: string) => boolean;
     /**
      * A preset's library could not be loaded: the editor is drawn without the presets. Called
      * once, with the reason. The editor is then editable only when the value loses nothing
@@ -592,6 +603,7 @@ export function RichEditor({
     mergeFields: mergeFieldsProp,
     upload: uploadProp,
     allowImageSrc: allowImageSrcProp,
+    isAllowedLink,
     onPresetError,
     placeholder: placeholderProp,
     readonly = false,
@@ -610,6 +622,8 @@ export function RichEditor({
 }: RichEditorProps<'html'> | RichEditorProps<'json'>): JSX.Element {
     const labels = useFamilyLabels(RICH_EDITOR_LABELS);
     const [linkOpen, setLinkOpen] = useState(false);
+    // The target of the link the dialog was opened in, or nothing for a new link.
+    const [linkTarget, setLinkTarget] = useState<string>();
 
     // Read once, at the first render, for the schema and the toolbar alike, so the two never
     // disagree; copied so a list the parent later mutates changes neither. A value that is not a
@@ -740,13 +754,17 @@ export function RichEditor({
             labels: RichEditorLabels;
             fields: readonly MergeField[];
             items: RichEditorMentions['items'] | undefined;
+            allowed: ((href: string) => boolean) | undefined;
         }>({
             running: () => null,
             labels,
             fields: mergeFieldsProp?.fields ?? [],
             items: mentionsProp?.items,
+            allowed: isAllowedLink,
         }),
     );
+    /** Whether the caller's rule takes `href`; every target without one. */
+    const allowedLink = (href: string) => live.get().allowed?.(href) !== false;
     // The tokens already named on the console for their shape, so each is named once.
     const [badTokens] = useState(() => new Set<string>());
     // The given fields less those whose token could not be read back. Pure, so a render may ask.
@@ -900,6 +918,7 @@ export function RichEditor({
         kitOptions,
         restricted: features !== undefined,
         trailingParagraph,
+        allowedLink,
         extensions: extensions ?? [],
         presets: presets
             ? async () => {
@@ -990,6 +1009,7 @@ export function RichEditor({
             fields: mergeFieldsProp?.fields ?? [],
             // The preset outlives a parent that stops giving it, with the last function given.
             items: mentionsProp?.items ?? live.get().items,
+            allowed: isAllowedLink,
         });
     });
     // The field list and the chip's words, live: every chip is drawn again, and nothing is
@@ -1156,6 +1176,8 @@ export function RichEditor({
     function press(tool: ToolbarTool): void {
         if (held) return;
         if (tool.run === undefined) {
+            const current = running(editorRef.current);
+            setLinkTarget(current === null ? undefined : currentLink(current)?.href);
             setLinkOpen(true);
             return;
         }
@@ -1184,14 +1206,37 @@ export function RichEditor({
      * dialog RETURNS, never before it opens. The selection is the editor's own state and survives
      * the focus moving into the dialog, so the words the reader chose are still chosen while they
      * type the URL — and a cancel leaves the document and the selection exactly as they were.
+     *
+     * Opened inside a link, it edits that one: the whole link takes the target, not the selected
+     * part of it, and its text stays.
      */
     function setLink(url: string): boolean {
         // No `.focus()` in the chain: a refused target leaves the dialog open and the focus in
         // its field. An accepted one closes the dialog, and `returnFocus` puts the caret back.
-        // `run()` is false for two reasons: the link extension refuses the target, or the
-        // selection is where no link can go (a code block, inline code). The second cannot happen
-        // from the toolbar, whose button is disabled there.
-        return editorRef.current?.chain().setLink({ href: url }).run() ?? false;
+        // It is refused by the caller's rule or by the link extension, whose own command is asked
+        // first, or because the selection is where no link can go (a code block, inline code). The
+        // last cannot happen from the toolbar, whose button is disabled there.
+        const current = running(editorRef.current);
+        if (current == null) return false;
+        if (linkTarget === undefined) {
+            return allowedLink(url) && current.chain().setLink({ href: url }).run();
+        }
+        const link = currentLink(current);
+        // Nothing is added by saving the target as it was, or once the link itself is gone (the value
+        // was replaced behind the dialog).
+        if (link === undefined || link.href === url) return true;
+        return (
+            allowedLink(url) &&
+            current.can().setLink({ href: url }) &&
+            changeLink(current, link, url)
+        );
+    }
+
+    /** The dialog's "Remove link": the whole link under the caret goes, and its text stays. */
+    function removeLink(): void {
+        const current = running(editorRef.current);
+        const link = current === null ? undefined : currentLink(current);
+        if (current !== null && link !== undefined) changeLink(current, link, null);
     }
 
     /**
@@ -1399,6 +1444,8 @@ export function RichEditor({
             ) : null}
             <RichEditorLinkDialog
                 open={linkOpen}
+                target={linkTarget}
+                onRemove={removeLink}
                 onOpenChange={setLinkOpen}
                 accept={setLink}
                 onCloseAutoFocus={returnFocus}

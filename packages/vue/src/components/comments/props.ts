@@ -23,6 +23,7 @@ export type CommentComposerEditorProps = Pick<
     | 'mergeFields'
     | 'upload'
     | 'allowImageSrc'
+    | 'isAllowedLink'
     | 'placeholder'
     | 'submitKey'
 > & {
