@@ -3645,6 +3645,11 @@ code:
   `take()` on a guard from `lib/confirmGuard.ts`, which drops a further press for 500 ms or
   until the dialog closes or reopens; the module exists once per package, like the session
   monitor below, and a new confirming dialog uses it rather than a flag of its own.
+  Where a dialog starts the focus is core's too (`packages/core/src/dialogFocus.ts`): `initialFocus`
+  names a place or an element of the caller's (`DialogFocusElement`, a template ref or a getter in
+  Vue, a ref object or a getter in React; each package's `dialogFocusMode` turns it into core's
+  getter), read as the dialog opens, and one that is missing, outside the panel or refuses the focus
+  gives the panel.
 - **A `--reka-…` name in a copied class string is aliased, not rewritten.** The class strings
   carry over unchanged, so a panel's utilities still read the Vue engine's custom properties.
   The part that reads one sets it in its own `style` to a literal `var(--radix-…)` of the name
@@ -3766,7 +3771,9 @@ code:
   are such helpers too, in `packages/core/src/dataTable/`, with their suites beside them; both
   data table families import them from `@noix-dev/brix-core` and re-export the names unchanged.
   `pinned.ts` is the one pure module that stays, once per package, because it holds class strings
-  and those do not leave a component package.
+  and those do not leave a component package. What a column says about its own sort (`sortFirst`,
+  `sortLabels`) is looked up there as well (`sortDirections`, `sortDirectionLabel`): the column a sort
+  names among all of the table's columns, else the column whose `sortChoices` offer it.
 - **A composing family's menu opens on the pointer down.** `Dropdown`, `SplitButton`'s arrow,
   `RowActions`' kebab, `UserMenu`'s avatar and `Pagination`'s size button are `MenuTrigger`s, so
   they open on the pointer down of a primary press, and on Enter, Space and ArrowDown, where the
