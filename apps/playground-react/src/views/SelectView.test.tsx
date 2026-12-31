@@ -43,7 +43,7 @@ describe('the select page', () => {
         expect(text).toContain('A select among its neighbours');
         expect(text).toContain('An empty entry');
         expect(text).toContain('Usage');
-        expect(container.querySelectorAll('[data-slot="select-trigger"]')).toHaveLength(14);
+        expect(container.querySelectorAll('[data-slot="select-trigger"]')).toHaveLength(15);
     });
 
     it('hands the form field id to the select, so the label names it', () => {
