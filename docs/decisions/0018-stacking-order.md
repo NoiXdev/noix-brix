@@ -36,7 +36,7 @@ sits near it.
 | 10    | layering inside one component (a focus ring lifted clear of the control beside it)            | shipped                       |
 | 20    | a panel anchored inside the page (the appearance picker's, the combobox's listbox)            | shipped                       |
 | 30    | application chrome: a sticky top bar, a navigation column                                     | shipped                       |
-| 40    | a page-level notice (the update notice)                                                       | shipped                       |
+| 40    | a page-level notice (the update notice), and a stack of panels at the foot of the page        | shipped                       |
 | 45    | the navigation drawer and its scrim                                                           | slice E of the shell          |
 | 50    | anything that must cover the page: dialog and scrim, menu, popover, select, the rail's flyout | shipped (the flyout: slice D) |
 | 55    | the toast viewport                                                                            | shipped                       |
@@ -62,7 +62,10 @@ stick to the top of the table's own scrolling box over the rows that pass under 
 actions head among them.
 Chrome (30) sits above the panels of the page it frames, so a listbox that opens near a bar
 scrolls under it instead of over it. The update notice (40) is above the chrome, because it
-must be seen on any screen, and below everything that takes the page over.
+must be seen on any screen, and below everything that takes the page over. The panel stack (40)
+sits there for the same two reasons: its panels stay usable over the page's chrome, and a dialog, a
+menu or the navigation drawer covers them. An enlarged panel is not at 40: it is drawn in the shipped
+dialog, at 50.
 
 **The drawer is 45.** It is above the chrome it covers: a drawer that opened under the top bar
 would show the bar across its own face. It is below 50 because the menus, popovers and

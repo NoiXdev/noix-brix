@@ -8841,3 +8841,20 @@ they leave. Figures are the gate's own maths, in house order where six are given
 - **Choosing by drawing a box with the pointer is not built**, and a finger drags nothing.
 - **Ctrl or Cmd with a press, and Space, choose a tile and not a table row.** The issue asks for them
   here; giving the table the same is its own decision.
+
+## Panel stack: what no browser has seen, and what is left
+
+- **The built part has not been in a browser.** The trial before it drove the move in Chromium with
+  real focus. Not seen by anyone: the phone form with a screen keyboard up, the stack drawn in place,
+  an input method composing while a panel is folded, F6 (which some browsers keep for themselves),
+  a page scrolled clear by `--brix-panel-stack-height`, right to left, and Safari and Firefox at all.
+- **Undo in plain text fields ends with a move**, by the owner's decision (ADR 0046).
+- **An embedded page in a panel loads again** on a move in a browser without `Element.moveBefore`.
+- **A rich editor's drawn selection in React** after a scripted focus failed one check of the trial,
+  with the move and without it. Whether that is the editor or the check is not known.
+- **One stack to a page.** Two write one `--brix-panel-stack-height`, and F6 goes to the first that
+  holds something.
+- **A field's edge against its own dark fill in a popover or a dialog has no entry**, as before this
+  part. By hand it reads 5.51 6.14 5.60 6.46 5.54 6.65 in house order (the approved page).
+- **A dialog of the caller's shares layer 50 with an enlarged panel**, so of the two the later in the
+  document lies on top. In Vue it is declared after the stack.

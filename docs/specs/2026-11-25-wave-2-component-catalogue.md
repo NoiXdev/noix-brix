@@ -205,8 +205,8 @@ that drifts.
 that falls back to `--background`, named by every solid destructive fill that
 carries text; see ADR 0031's amendment of 2026-12-24.)
 
-**Total: 136 families. Shipped: 136. To build: 0.** The total is the catalogue's entries outside
-its page groups; shipped is the families that have generated facts (136), which the catalogue's
+**Total: 137 families. Shipped: 137. To build: 0.** The total is the catalogue's entries outside
+its page groups; shipped is the families that have generated facts (137), which the catalogue's
 shipped entries also number; to build is what remains of the total, whether it is to be built or
 ported. Nothing remains: the last one, `autofill`, was application-shaped with existing source.
 It was a straight port: it already took every string as a prop and knows nothing about where its

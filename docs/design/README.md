@@ -13247,7 +13247,8 @@ pairs 24, 42, 68 and 75 and of indicators 46, 49, 84, 86 and 147.
 
 The page was checked by a script only: its rows add up, its live window follows the rules in a test
 DOM. It was looked at in a browser in samples only. The build starts with a trial of moving a panel's
-content into the dialog and back without building it anew, and the rest waits for its result.
+content into the dialog and back without building it anew, and the rest waits for its result. The
+trial passed and the stack is built: "Panel stack as built" at the end of this file.
 
 ## Seven small additions (`issues-283-304-small-additions.html`, 2026-12-31)
 
@@ -13399,3 +13400,41 @@ hours keeps the full grey over both; a row that shows its calendar to no one tak
 because its words lie across all its cells; today is marked on a server only where `now` is given,
 since the clock is the reader's; `layout="compact"` with `stacked` draws the stacked form at every
 width; and in the stacked form a name cut short is a tooltip's trigger, as on the phone's bars.
+
+## Panel stack as built (`issue-306-panel-stack.html`, 2026-12-31)
+
+`PanelStack` in both packages, with all nine recommendations. The trial the page asked for chose the
+way the content gets into the dialog (ADR 0046): one element, moved, never built twice.
+
+**What the owner accepted after the trial.** Enlarging, shrinking and opening a bar again can end the
+browser's own undo history of plain text fields. A rich editor keeps its history.
+
+**Deviations and what the page left open:**
+
+- **"More panels: {count}"** names the "+N" button, where the page writes "2 more panels": a count
+  label is worded alike for every number in every catalogue (ADR 0035).
+- **The stack is one `DialogSurface`** beside its row, which holds whichever panel is enlarged, or
+  the open panel on a phone. A swap on a phone changes what is in it; it does not close and open.
+- **`enlarged` is a model of its own**, beside `minimised`. A phone neither follows it nor sets it to a panel, so a
+  panel enlarged before a tablet is turned is enlarged again when it is turned back, unless it was folded or closed there.
+- **On a phone a panel that is open from the start covers the page.** The part does not fold it; the
+  caller starts it in `minimised`.
+- **A server draws the stack only in place** in Vue, and in React without any panel's content. Drawn
+  through a portal it appears once the page has mounted, and until it is measured one panel stands.
+- **The touch size reaches the script through two lengths**, `--brix-panel-stack-bar-min` and
+  `--brix-panel-stack-more`, which `control-size.css` sets on the stack.
+- **`--brix-panel-stack-height` is on the document root**, or on a portal
+  target that is a frame of its own, such as a transformed box, as the family page's second demo is. It holds the stack's height, the room under it and 16px above it. One stack to a page.
+- **F6 is left to the browser** while the stack is empty, with a modifier key and under a modal
+  layer. From the stack it goes back only to a control outside it that had the focus before; with none
+  it is the browser's.
+- **A change waits for an input method** that composes in the panel it would move or hide.
+- **Two glyphs arrived**, `EnlargeIcon` and `ShrinkIcon`, in the icons door too.
+
+No contract entry arrived. The stack is a site of pairs 24, 42, 68 and 75, of indicators 46, 49, 84,
+86 and 147, and of the recorded 3, 30 and 47.
+
+**Checked** in Chromium with real focus, in the trial only: the move itself, its focus and scroll
+positions, and, by hand, a popover (React) and a select list (Vue) opened inside an enlarged panel. The built part has been
+driven in jsdom, with injected widths. `docs/residuals.md` ("Panel stack") lists what no browser has
+seen.

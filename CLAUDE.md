@@ -1601,6 +1601,8 @@ no edge lies on it, and the box stands on the plate. The current tile's words be
 tile's do, and its bar ends 5px in, so the bar never touches them. Figures are the gate's own, indicator
 path, in all three themes and both dark preludes.
 
+**No new entry arrived with the panel stack** (#306, `PanelStack`). It is a popover's look at the foot of the page: its words are `--popover-foreground` on `--popover` (the sixty-eighth of `pairs`), its glyphs `--muted-foreground` against it (the forty-sixth of `indicators`), a name or a glyph under the pointer `--foreground` on `--muted` in light (the twenty-fourth of `pairs`, the hundred-and-forty-seventh of `indicators`) and on a 50% `--muted` wash over the popover in dark (the seventy-fifth of `pairs`), its rings `--ring` against the popover and the page (the eighty-fourth and eighty-sixth of `indicators`, 4.09 at worst, noix light), and the lit row of its "+N" menu the menu's own. Its edges, its header's rule and its hover fill are recorded entries. Each names the stack as a site.
+
 #### Five pairings this system drew that nothing measured
 
 The rung half of the rule was broken in exactly one place. Its **purpose** — never draw text
@@ -3478,6 +3480,8 @@ place earlier or later in the value and keep the focus on that button, clamping 
 per press however long it is held; a move past the last drawn chip opens the "+N more" fold. The
 arrows with Ctrl, Meta or Shift beside Alt, and all of them without `reorder`, are left alone.
 
+**A panel stack keeps the page's Tab order and adds two keys** (`PanelStack`, in both packages). Escape in a panel minimises it, after anything open inside it, and never closes it; from the enlarged dialog it shrinks first. F6 goes from the page to the panel used last and back to the control it came from. It is taken only while the stack holds something, without a modifier and not under a modal layer. Both act once per press however long the key is held.
+
 **A native drag adds no key.** A data table row or a tile dragged onto a folder row, a crumb or a tree row,
 and files dropped on a `DropArea`, are pointer gestures (ADR 0039); their keyboard way is a row or
 selection action of the caller's ("Move to…", `moveTo`) and the caller's upload buttons
@@ -3640,7 +3644,7 @@ code:
   library's parts, so a consumer's handler there runs after the thumb's and vetoes nothing) a
   consumer handler that calls `preventDefault()` **does** veto the
   part's own, because that is the library's contract and it is kept; each of those suites pins
-  the order and the veto. It does not reach the dialog's focus loop: a `preventDefault()` in an
+  the order and the veto. The panel stack is a further exception to "no veto", in both packages: an Escape whose default the consumer's keydown on the root prevented folds nothing. The veto does not reach the dialog's focus loop: a `preventDefault()` in an
   `onKeyDown` given to `DialogSurface` leaves Tab cycling inside the panel (probed;
   `docs/residuals.md`). `Tabs` is the one of the seven without it: its consumer handlers land
   on the root, which has no handler of its own, so a press on a tab runs the tab's handler
@@ -3712,6 +3716,7 @@ code:
   `take()` on a guard from `lib/confirmGuard.ts`, which drops a further press for 500 ms or
   until the dialog closes or reopens; the module exists once per package, like the session
   monitor below, and a new confirming dialog uses it rather than a flag of its own.
+  What a part does to the page round its markup when it moves a panel is core's as well (`packages/core/src/panelStackSession.ts`, `movedContent.ts`; ADR 0046): a panel's content is one element, moved with `Element.moveBefore` or `append`, never drawn twice. A component draws a layout and calls `beforeDraw` and `afterDraw` round it.
   Where a dialog starts the focus is core's too (`packages/core/src/dialogFocus.ts`): `initialFocus`
   names a place or an element of the caller's (`DialogFocusElement`, a template ref or a getter in
   Vue, a ref object or a getter in React; each package's `dialogFocusMode` turns it into core's
@@ -3849,7 +3854,7 @@ code:
   sixth: its menu opens the same way (probed), and its suite opens it with `pointerDown` and pins
   the bare click too. The data table's row kebab (`rowActions`) is a seventh, `RowActionsMenu`'s
   kebab: `RowActionsMenu`'s suite opens it with `pointerDown`, and the table's opens it so and
-  pins the bare click. `MessageHeader`'s "More actions" and a visible action with `children` are an eighth and a ninth: its suite opens both with `pointerDown`, and pins the bare click on both. `SelectionBar`'s "More actions" and an action with `children`, and a tile's menu button, are `RowActionsMenu` triggers and open the same way.
+  pins the bare click. `MessageHeader`'s "More actions" and a visible action with `children` are an eighth and a ninth: its suite opens both with `pointerDown`, and pins the bare click on both. The panel stack's "+N" button is a `MenuTrigger` and opens the same way. `SelectionBar`'s "More actions" and an action with `children`, and a tile's menu button, are `RowActionsMenu` triggers and open the same way.
 - **Every family that draws a `to` link draws it through one link door, and React keeps one prop
   beside it** (ADR 0029). The door carries the application's link component and the prop that
   takes the address (`to` or `href`), or in its place `props(target)`, whose result the component
