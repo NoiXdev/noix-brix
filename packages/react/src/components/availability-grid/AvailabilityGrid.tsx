@@ -8,6 +8,9 @@ import {
     availabilityConflicts,
     availabilityDayAt,
     availabilityDayBlocks,
+    availabilityDayPlaces,
+    isWeekendDay,
+    weekendDays,
     availabilityDayEntryCap,
     availabilityDayLabelFits,
     availabilityDayMarks,
@@ -104,6 +107,20 @@ import {
     AVAILABILITY_BLOCK_PRESSABLE,
     AVAILABILITY_BLOCK_TENTATIVE,
     AVAILABILITY_BLOCK_TITLE,
+    AVAILABILITY_BOX_STACKED,
+    AVAILABILITY_SCROLL_STACKED,
+    AVAILABILITY_ROW_STACKED,
+    AVAILABILITY_NAME_STACKED,
+    AVAILABILITY_NAME_LINES_STACKED,
+    AVAILABILITY_CELL_STACKED,
+    AVAILABILITY_LAYER_STACKED,
+    AVAILABILITY_BLOCK_LINES,
+    AVAILABILITY_BLOCK_DETAIL,
+    AVAILABILITY_DAY_HEAD_WEEKEND,
+    AVAILABILITY_DAY_HEAD_TODAY,
+    AVAILABILITY_DAY_HEAD_INK_TODAY,
+    AVAILABILITY_DAY_CELL_WEEKEND,
+    AVAILABILITY_DAY_CELL_TODAY,
     AVAILABILITY_BOX,
     AVAILABILITY_CELL,
     AVAILABILITY_CLOSURE,
@@ -255,6 +272,12 @@ export interface AvailabilityGridProps extends Omit<
     layout?: 'auto' | 'full' | 'compact';
     /** Where `auto` turns compact: a breakpoint name, or a media query stating the wide side. */
     compactBelow?: BreakpointName | string;
+    /**
+     * What the compact layout draws: `bars`, one bar per row over `compactHours` of one day, or
+     * `stacked`, the full layout's hours or day columns with each name on a line above its row,
+     * which stays in view while they scroll.
+     */
+    compactLayout?: 'bars' | 'stacked';
     /** The language days and times are written in; the provided one, else the document's. */
     locale?: string;
     /**
@@ -296,6 +319,12 @@ export interface AvailabilityGridProps extends Omit<
      * row grows alike; a day with more blocks than places draws one less and "+n" in the last.
      */
     dayEntries?: number;
+    /**
+     * With `scale="days"`: makes a row only as tall as its fullest shown day needs, from two places
+     * to `dayEntries`, so a quiet row stays low; a row's height then changes with its days. Off,
+     * every row has `dayEntries` places.
+     */
+    fitDayRows?: boolean;
     /**
      * With `scale="days"`: lets a day its bookings cover call `onSlotPress` too, with the first
      * instant of its working window outside its closures, for a caller that warns about an overlap
@@ -579,7 +608,17 @@ function minutesAt(axis: AvailabilityAxis, element: Element | null, x: number): 
  * or a press call `onSlotPress` with the day's first working instant no block or closure takes. A
  * day with none is `aria-disabled` while something listens, and its entries stay pressable;
  * `pressCoveredDays` lets a day its bookings cover call it as well.
- * Previous and Next move a month, or `dayColumns` days.
+ * Previous and Next move a month, or `dayColumns` days. Today's column carries a bar over its head
+ * and a faint wash down the rows, and its header is `aria-current="date"`; the weekend, the
+ * language's region's own, is grey in the head and half as grey in the rows, and the full grey stays
+ * a day with no working hours. `fitDayRows` makes a row only as tall as its fullest shown day.
+ *
+ * A SECOND LINE (`block.detail`) stands under a block's title in the hours, where the title fits,
+ * and follows it in the block's words, its tooltip and a day's list.
+ *
+ * A PHONE'S OTHER FORM (`compactLayout="stacked"`): below `compactBelow` (or with
+ * `layout="compact"`) the grid keeps its hours or its day columns, with everything they do, and
+ * draws each name on a line above its row that stays in view while they scroll.
  */
 export function AvailabilityGrid({
     rows,
@@ -604,6 +643,7 @@ export function AvailabilityGrid({
     invalid = false,
     layout = 'auto',
     compactBelow = 'sm',
+    compactLayout = 'bars',
     hourWidth,
     locale: localeProp,
     toolbar = true,
@@ -613,6 +653,7 @@ export function AvailabilityGrid({
     dayLabel,
     dayWidth,
     dayEntries,
+    fitDayRows = false,
     pressCoveredDays = false,
     row: rowSlot,
     empty,
@@ -657,7 +698,10 @@ export function AvailabilityGrid({
     const date = calendarDate(given ?? today) ?? today;
 
     const wide = useBreakpoint(compactBelow, { initial: true });
-    const compact = layout === 'compact' || (layout !== 'full' && !wide);
+    /** Whether the grid has a phone's room: as bars (`compact`), or with its names above (`stacked`). */
+    const narrow = layout === 'compact' || (layout !== 'full' && !wide);
+    const stacked = narrow && compactLayout === 'stacked';
+    const compact = narrow && !stacked;
     const [hourFrom, hourTo] = hours;
     const [compactFrom, compactTo] = compactHours;
     const axis = useMemo(
@@ -678,7 +722,7 @@ export function AvailabilityGrid({
         width: percent(to - from),
     });
 
-    /** The day columns: on the full layout only, where a phone keeps its hours. */
+    /** The day columns: on the full and the stacked layout, where a phone's bars keep their hours. */
     const dayScale = scale === 'days' && !compact;
     /** Whether blocks are buttons: a listener is given, on the hours and on a phone's bars. */
     const blocksPressable = onBlockPress !== undefined && !dayScale;
@@ -712,6 +756,19 @@ export function AvailabilityGrid({
               '--brix-availability-row': rem(16 + 16 * dayCap),
           } as CSSProperties)
         : undefined;
+    /** A row's own height, where it takes only the places its fullest day needs (`fitDayRows`). */
+    const rowStyle = (row: AvailabilityRow): CSSProperties | undefined => {
+        if (!dayScale || !fitDayRows) return undefined;
+        const places = drawsEntries
+            ? availabilityDayPlaces(row, columns, [hourFrom, hourTo], zone, dayCap)
+            : 2;
+        return { '--brix-availability-row': rem(16 + 16 * places) } as CSSProperties;
+    };
+    /** Today's column: the clock is the reader's, so without `now` it is marked only once mounted. */
+    const markedDay = now !== undefined || mounted ? today : null;
+    /** The weekend of the language's region; the runtime's language is read only once mounted. */
+    const weekend = weekendDays(localeProp || provided || mounted ? locale : undefined);
+    const isWeekend = (day: string) => isWeekendDay(day, weekend);
     const shownDays = dayScale ? columns : axis.days;
     const title =
         dayScale && byMonth
@@ -1122,6 +1179,8 @@ export function AvailabilityGrid({
         if (kind === 'closure') return labels.availabilityGridClosed;
         return labels.availabilityGridBusy;
     };
+    /** A block's second line, or nothing where it is blank. */
+    const detailOf = (block: AvailabilityBlock) => (block.detail?.trim() ? block.detail : '');
     const blockText = (block: AvailabilityBlock) =>
         block.title?.trim() ? block.title : kindWord(block.kind);
 
@@ -1168,7 +1227,7 @@ export function AvailabilityGrid({
             start: time(entry.start),
             end: time(entry.end),
         });
-        const words = entry.title ? `${span}, ${entry.title}` : span;
+        const words = [span, entry.title, entry.detail].filter(Boolean).join(', ');
         return named && entry.day
             ? formatLabel(labels.availabilityGridOnDay, {
                   day: text.dayName(entry.day),
@@ -1196,6 +1255,7 @@ export function AvailabilityGrid({
                 start: block.start,
                 end: block.end,
                 ...(block.title ? { title: block.title } : {}),
+                ...(detailOf(block) ? { detail: detailOf(block) } : {}),
                 day,
             },
             named,
@@ -1262,9 +1322,10 @@ export function AvailabilityGrid({
                 to: piece.to,
                 kind,
                 title: blockText(block),
+                detail: detailOf(block),
                 tip: blocksPressable
                     ? blockWords(row, block, index, axisDay(piece.from), conflict)
-                    : tip,
+                    : [tip, detailOf(block)].filter(Boolean).join(', '),
                 look,
                 /** The look where nothing is written on it: a phone's bar. */
                 mark: untitledLook(block).look,
@@ -1644,6 +1705,7 @@ export function AvailabilityGrid({
                 start: block.start,
                 end: block.end,
                 ...(block.title ? { title: block.title } : {}),
+                ...(detailOf(block) ? { detail: detailOf(block) } : {}),
                 day,
             },
             false,
@@ -1655,7 +1717,7 @@ export function AvailabilityGrid({
             dot: untitledLook(block).look,
             style,
             top: rem(4 + 16 * place),
-            title: blockText(block),
+            title: [blockText(block), detailOf(block)].filter(Boolean).join(' · '),
             time: `${time(block.start)}–${time(block.end)}`,
             words: blockWords(row, block, index, day, false, true),
             prefix: own ? `${row.name}, ${own}:` : blockPrefix(row),
@@ -1971,7 +2033,7 @@ export function AvailabilityGrid({
             {...rest}
             ref={root}
             data-slot="availability-grid"
-            data-layout={compact ? 'compact' : 'full'}
+            data-layout={compact ? 'compact' : stacked ? 'stacked' : 'full'}
             data-days={several ? 'several' : undefined}
             className={cn(AVAILABILITY_ROOT, className)}
         >
@@ -2055,7 +2117,7 @@ export function AvailabilityGrid({
                 </div>
             ) : null}
 
-            <div className={AVAILABILITY_BOX}>
+            <div className={cn(AVAILABILITY_BOX, stacked && AVAILABILITY_BOX_STACKED)}>
                 {rows.length === 0 ? (
                     <div className={AVAILABILITY_EMPTY}>
                         {emptyContent ?? (
@@ -2428,7 +2490,7 @@ export function AvailabilityGrid({
                     <div
                         ref={scroller}
                         data-slot="availability-grid-scroller"
-                        className={AVAILABILITY_SCROLL}
+                        className={cn(AVAILABILITY_SCROLL, stacked && AVAILABILITY_SCROLL_STACKED)}
                     >
                         <div className={AVAILABILITY_CONTENT}>
                             <div
@@ -2441,7 +2503,14 @@ export function AvailabilityGrid({
                             >
                                 <div role="rowgroup">
                                     <div role="row" className={AVAILABILITY_HEAD}>
-                                        <div role="columnheader" className={AVAILABILITY_HEAD_NAME}>
+                                        <div
+                                            role="columnheader"
+                                            className={
+                                                stacked
+                                                    ? AVAILABILITY_STATUS
+                                                    : AVAILABILITY_HEAD_NAME
+                                            }
+                                        >
                                             {labels.availabilityGridPeople}
                                         </div>
                                         {dayScale ? (
@@ -2450,17 +2519,36 @@ export function AvailabilityGrid({
                                                     key={day}
                                                     role="columnheader"
                                                     data-slot="availability-grid-day-head"
-                                                    className={AVAILABILITY_DAY_HEAD}
+                                                    data-today={day === markedDay ? '' : undefined}
+                                                    data-weekend={isWeekend(day) ? '' : undefined}
+                                                    aria-current={
+                                                        day === markedDay ? 'date' : undefined
+                                                    }
+                                                    className={cn(
+                                                        AVAILABILITY_DAY_HEAD,
+                                                        isWeekend(day) &&
+                                                            AVAILABILITY_DAY_HEAD_WEEKEND,
+                                                        day === markedDay &&
+                                                            AVAILABILITY_DAY_HEAD_TODAY,
+                                                    )}
                                                 >
                                                     <span
                                                         aria-hidden="true"
-                                                        className={AVAILABILITY_DAY_HEAD_WEEKDAY}
+                                                        className={cn(
+                                                            AVAILABILITY_DAY_HEAD_WEEKDAY,
+                                                            day === markedDay &&
+                                                                AVAILABILITY_DAY_HEAD_INK_TODAY,
+                                                        )}
                                                     >
                                                         {text.weekday(day)}
                                                     </span>
                                                     <span
                                                         aria-hidden="true"
-                                                        className={AVAILABILITY_DAY_HEAD_NUMBER}
+                                                        className={cn(
+                                                            AVAILABILITY_DAY_HEAD_NUMBER,
+                                                            day === markedDay &&
+                                                                AVAILABILITY_DAY_HEAD_INK_TODAY,
+                                                        )}
                                                     >
                                                         {text.dayNumber(day)}
                                                     </span>
@@ -2567,7 +2655,9 @@ export function AvailabilityGrid({
                                             className={cn(
                                                 AVAILABILITY_ROW,
                                                 dayScale && AVAILABILITY_DAY_ROW,
+                                                stacked && AVAILABILITY_ROW_STACKED,
                                             )}
+                                            style={rowStyle(row)}
                                         >
                                             <div
                                                 role="rowheader"
@@ -2577,7 +2667,11 @@ export function AvailabilityGrid({
                                                         ? nameId('f', rowIndex)
                                                         : undefined
                                                 }
-                                                className={AVAILABILITY_NAME}
+                                                className={
+                                                    stacked
+                                                        ? AVAILABILITY_NAME_STACKED
+                                                        : AVAILABILITY_NAME
+                                                }
                                             >
                                                 {row.kind === 'resource' ? (
                                                     <RecordAvatar
@@ -2586,7 +2680,10 @@ export function AvailabilityGrid({
                                                         }
                                                         src={row.src ?? undefined}
                                                         aria-hidden="true"
-                                                        className={AVAILABILITY_RESOURCE_FACE}
+                                                        className={cn(
+                                                            AVAILABILITY_RESOURCE_FACE,
+                                                            stacked && 'size-[22px] text-[9px]',
+                                                        )}
                                                     />
                                                 ) : (
                                                     <Avatar
@@ -2594,7 +2691,7 @@ export function AvailabilityGrid({
                                                         src={row.src}
                                                         initials={row.initials}
                                                         presence={facePresence(row)}
-                                                        size="sm"
+                                                        size={stacked ? 'xs' : 'sm'}
                                                         decorative
                                                     />
                                                 )}
@@ -2606,14 +2703,41 @@ export function AvailabilityGrid({
                                                         </span>
                                                     </span>
                                                 ) : (
-                                                    <span className={AVAILABILITY_NAME_LINES}>
-                                                        <span className={AVAILABILITY_NAME_TEXT}>
-                                                            {row.name}
-                                                        </span>
+                                                    <span
+                                                        className={
+                                                            stacked
+                                                                ? AVAILABILITY_NAME_LINES_STACKED
+                                                                : AVAILABILITY_NAME_LINES
+                                                        }
+                                                    >
+                                                        {stacked ? (
+                                                            <Tooltip
+                                                                onlyWhenTruncated
+                                                                as="label"
+                                                                trigger={
+                                                                    <span
+                                                                        className={
+                                                                            AVAILABILITY_COMPACT_NAME_TEXT
+                                                                        }
+                                                                    >
+                                                                        {row.name}
+                                                                    </span>
+                                                                }
+                                                                content={row.name}
+                                                            />
+                                                        ) : (
+                                                            <span
+                                                                className={AVAILABILITY_NAME_TEXT}
+                                                            >
+                                                                {row.name}
+                                                            </span>
+                                                        )}
                                                         {row.secondary ? (
                                                             <span
                                                                 className={
-                                                                    AVAILABILITY_NAME_SECONDARY
+                                                                    stacked
+                                                                        ? AVAILABILITY_COMPACT_SECONDARY
+                                                                        : AVAILABILITY_NAME_SECONDARY
                                                                 }
                                                             >
                                                                 <span className="sr-only">, </span>
@@ -2651,6 +2775,13 @@ export function AvailabilityGrid({
                                                         }
                                                         className={cn(
                                                             AVAILABILITY_DAY_CELL,
+                                                            stacked && AVAILABILITY_CELL_STACKED,
+                                                            cell.state !== 'hidden' &&
+                                                                isWeekend(cell.day) &&
+                                                                AVAILABILITY_DAY_CELL_WEEKEND,
+                                                            cell.state !== 'hidden' &&
+                                                                cell.day === markedDay &&
+                                                                AVAILABILITY_DAY_CELL_TODAY,
                                                             cell.state === 'off' &&
                                                                 AVAILABILITY_DAY_CELL_OFF,
                                                             cell.state === 'hidden' &&
@@ -2826,7 +2957,13 @@ export function AvailabilityGrid({
                                                     </div>
                                                 ))
                                             ) : (
-                                                <div role="cell" className={AVAILABILITY_CELL}>
+                                                <div
+                                                    role="cell"
+                                                    className={cn(
+                                                        AVAILABILITY_CELL,
+                                                        stacked && AVAILABILITY_CELL_STACKED,
+                                                    )}
+                                                >
                                                     <div
                                                         data-slot="availability-grid-timeline"
                                                         className={AVAILABILITY_TIMELINE}
@@ -3019,10 +3156,36 @@ export function AvailabilityGrid({
                                                                             ) ? (
                                                                                 <span
                                                                                     className={
-                                                                                        AVAILABILITY_BLOCK_TITLE
+                                                                                        block.detail
+                                                                                            ? AVAILABILITY_BLOCK_LINES
+                                                                                            : AVAILABILITY_BLOCK_TITLE
                                                                                     }
                                                                                 >
-                                                                                    {block.title}
+                                                                                    {block.detail ? (
+                                                                                        <>
+                                                                                            <span
+                                                                                                className={
+                                                                                                    AVAILABILITY_BLOCK_TITLE
+                                                                                                }
+                                                                                            >
+                                                                                                {
+                                                                                                    block.title
+                                                                                                }
+                                                                                            </span>
+                                                                                            <span
+                                                                                                data-slot="availability-grid-block-detail"
+                                                                                                className={
+                                                                                                    AVAILABILITY_BLOCK_DETAIL
+                                                                                                }
+                                                                                            >
+                                                                                                {
+                                                                                                    block.detail
+                                                                                                }
+                                                                                            </span>
+                                                                                        </>
+                                                                                    ) : (
+                                                                                        block.title
+                                                                                    )}
                                                                                 </span>
                                                                             ) : null}
                                                                         </BlockTag>
@@ -3088,7 +3251,10 @@ export function AvailabilityGrid({
                             {dayScale ? null : (
                                 <div
                                     aria-hidden="true"
-                                    className={AVAILABILITY_LAYER}
+                                    className={cn(
+                                        AVAILABILITY_LAYER,
+                                        stacked && AVAILABILITY_LAYER_STACKED,
+                                    )}
                                     style={{ width: `${timelineWidth}px` }}
                                 >
                                     {suggestionBox ? (
@@ -3150,6 +3316,7 @@ export function AvailabilityGrid({
                                     data-slot="availability-grid-draft"
                                     className={cn(
                                         AVAILABILITY_DRAFT,
+                                        stacked && AVAILABILITY_LAYER_STACKED,
                                         disabled && AVAILABILITY_DRAFT_DISABLED,
                                     )}
                                     style={{ width: `${timelineWidth}px` }}

@@ -112,6 +112,17 @@ export const availabilityWeekRows: AvailabilityFixtureRow[] = [
     },
 ];
 
+/** The same rows with a second line on their titled bookings. */
+export const availabilityDetailRows: AvailabilityFixtureRow[] = availabilityWeekRows.map((row) => ({
+    ...row,
+    blocks: (row.blocks ?? []).map((block, index) => ({
+        ...block,
+        title:
+            block.title ?? (index === 0 && row.id === 'jonas' ? 'Frame respray #1052' : undefined),
+        ...(block.kind === 'tentative' ? {} : { detail: 'With Mara Linden, bench 2' }),
+    })),
+}));
+
 export const availabilityDraft = { start: at('15:00'), end: at('16:00') };
 export const availabilitySuggestion = { start: at('13:00'), end: at('14:00') };
 
@@ -226,3 +237,28 @@ export const availabilityMonthMarkedRows: AvailabilityFixtureRow[] = availabilit
               }
             : { ...row, dayMarks: [{ day: '2026-12-11', label: 'Stocktaking prep' }] },
 );
+
+/** The marked month with a booth that never says its hours, so its weekends are free days. */
+export const availabilityMonthFittedRows: AvailabilityFixtureRow[] = [
+    ...availabilityMonthMarkedRows,
+    {
+        id: 'booth',
+        name: 'Paint booth',
+        secondary: 'Works every day',
+        kind: 'resource',
+        initials: 'PB',
+        blocks: [
+            {
+                start: at('09:00', '2026-12-05'),
+                end: at('12:00', '2026-12-05'),
+                title: 'Clear coat',
+            },
+            {
+                start: at('10:00', '2026-12-12'),
+                end: at('11:00', '2026-12-12'),
+                title: 'Fork respray',
+                tone: 'info',
+            },
+        ],
+    },
+];

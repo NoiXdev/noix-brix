@@ -138,6 +138,15 @@
             "source": "brix"
           },
           {
+            "name": "compactLayout",
+            "type": "'bars' | 'stacked'",
+            "required": false,
+            "default": "'bars'",
+            "description": "What the compact layout draws: `bars`, one bar per row over `compactHours` of one day, or `stacked`, the full layout's hours or day columns with each name on a line above its row, which stays in view while they scroll.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "locale",
             "type": "string",
             "required": false,
@@ -215,6 +224,15 @@
             "required": false,
             "default": "undefined",
             "description": "With `scale=\"days\"`: the places a day has for entries and \"+n\", 2 to 6 (2 by default), rounded down; a value that is not finite gives 2. A row is 16px and 16px a place, so every row grows alike; a day with more blocks than places draws one less and \"+n\" in the last.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fitDayRows",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `scale=\"days\"`: makes a row only as tall as its fullest shown day needs, from two places to `dayEntries`, so a quiet row stays low; a row's height then changes with its days. Off, every row has `dayEntries` places.",
             "kind": "prop",
             "source": "brix"
           },
@@ -523,6 +541,15 @@
             "source": "brix"
           },
           {
+            "name": "compactLayout",
+            "type": "'bars' | 'stacked'",
+            "required": false,
+            "default": "'bars'",
+            "description": "What the compact layout draws: `bars`, one bar per row over `compactHours` of one day, or `stacked`, the full layout's hours or day columns with each name on a line above its row, which stays in view while they scroll.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "locale",
             "type": "string",
             "required": false,
@@ -600,6 +627,15 @@
             "required": false,
             "default": null,
             "description": "With `scale=\"days\"`: the places a day has for entries and \"+n\", 2 to 6 (2 by default), rounded down; a value that is not finite gives 2. A row is 16px and 16px a place, so every row grows alike; a day with more blocks than places draws one less and \"+n\" in the last.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fitDayRows",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `scale=\"days\"`: makes a row only as tall as its fullest shown day needs, from two places to `dayEntries`, so a quiet row stays low; a row's height then changes with its days. Off, every row has `dayEntries` places.",
             "kind": "prop",
             "source": "brix"
           },

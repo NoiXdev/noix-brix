@@ -116,8 +116,8 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **six** kinds of entry — **130**
-`pairs`, ink on a ground at 4.5:1, **158** `indicators`, a shape against what surrounds
+theme, in light and under both dark preludes. It holds **six** kinds of entry — **132**
+`pairs`, ink on a ground at 4.5:1, **170** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -1585,6 +1585,8 @@ colours. Figures are the gate's own, pair path, in all three themes and both dar
 **No new entry arrived with the selection bar** (#291). Its count, buttons, tooltips, rings and docked
 panel are entries already and name it as a site.
 
+**Two pairs and twelve indicators arrived with the availability grid's today and weekend** (#318), the hundred-and-thirty-first and hundred-and-thirty-second of `pairs` and the hundred-and-fifty-ninth to the hundred-and-seventieth of `indicators`. In the day columns today's head takes the wall calendar's 3px `--primary` bar and `--primary-on-wash` ink and its cells a 5% `--primary` wash; a weekend's head is `--muted` and its cells half of it; and the full `--muted` stays the ground of a day with no working hours, over both. Today's wash wins over a weekend's, and a row that shows its calendar to no one takes neither, because a later cell's ground would cover its words. The pairs are "+n" on each wash, enforced at 4.5:1 (5.40 and 5.57 at worst, noix light). Ten indicators are enforced at 3:1 and spelled the wash as the ink: the inset focus ring on today's wash (3.82 at worst, noix light), and an entry's fill on each of the two (4.51 at worst, danger on today in kingfisher light). A neutral entry on a weekend is the forty-seventh of `pairs`, and the ring there the eighty-seventh of `indicators` (3.94, noix light). The two washes against the card are recorded, at 1.07-1.12 and 1.03-1.1, because the head carries the cue. The heads are entries already: the bar and today's ink on a card and on a weekend's `--muted`, and a weekend's weekday and number on it. The weekend is the language's region's own, from core's `weekendDays`, whose table is fixed so that a server and every browser agree. A block's `detail` (#320) is drawn in its title's ink on the same fill and adds no entry, and neither does `compactLayout="stacked"`. Figures are the gate's own, in all three themes and both dark preludes.
+
 **One indicator arrived with the tile grid** (#290), the hundred-and-fifty-eighth of `indicators`,
 enforced at 3:1: a chosen tile's 2px `--primary` edge while the tile is under the pointer or its menu
 is open, read on its inner side against the 50% `--muted` wash over a card, spelled the wash as the ink
@@ -1803,12 +1805,12 @@ light (the approved page's blue and near-black the thinnest), 4.98 at worst else
 (`docs/residuals.md`, "Colour tones"), and a timeline row's ring on the playground's violet
 (`#7c3aed`) reads 3.52 there.
 
-This is the record, in one sentence: the gate measures 130 pairings
-over thirty-one inks (`--primary-on-wash` eleven times — on its own 10% wash over `--background`, over
+This is the record, in one sentence: the gate measures 132 pairings
+over thirty-one inks (`--primary-on-wash` thirteen times — on its own 10% wash over `--background`, over
 `--card`, over `--popover` and over `--sidebar`, where the current tree row is drop-marked, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
 change diff's Show more button sit, plain on the page, where that button also sits, and plain on
-`--popover`, where a panel's retry line or see-all link and a search select's resting action row sit, and on an opaque `--muted`, where a search select's action row is under the pointer —
+`--popover`, where a panel's retry line or see-all link and a search select's resting action row sit, and on an opaque `--muted`, where a search select's action row is under the pointer, and on a 5% wash and on a 50% `--muted` wash over a card, where an availability grid's "+n" stands on today's column and on a weekend —
 `--warning-on-wash` eight times, on a 10% wash over the page, over a card, over a popover and over a chosen row's opaque `--muted`, on an 8% one over a card, on a board's tray, plain on the page, where a comment composer's warning sits, and plain on a card, where a toned stat tile's value sits, `--sidebar-foreground` three times, a
 resting row's label and a hovered row's where the theme leaves that ink unchanged, and a drop-marked tree row's name on a 10% `--primary` wash over `--sidebar`,
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
@@ -1830,9 +1832,9 @@ latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`
 `--primary` six times, a link on the page and on a card, the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it, and a month navigator's hovered chevron on that wash over a card and over a sidebar, `--popover-foreground` once, the overlay's
 title on its `--popover` panel,
 `--destructive` seven times, over the page, a card, a popover, the column and a board's tray, and on the field box's ground over the page and over a card, and
-`--destructive-on-wash`, which carries seven of the 130: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries seven of the 132: the resting wash over the page, over a card and over a
 popover, the badge's wash over a chosen row's `--muted`, an 8% wash over a card, and plain on the page and on a card). Of the
-five above, four are closed and the fifth is among those 130, recorded; the second is among them
+five above, four are closed and the fifth is among those 132, recorded; the second is among them
 too since #269, enforced.
 
 **One more the navigation ground adds, and it is not a pairing**, which is why the five above
@@ -1924,7 +1926,7 @@ button actually drew at **4.38** — a pass, in the one place a reader is told t
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 130 entries and a gate that is
+Knowing this is the difference between a gate with 132 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 

@@ -7,6 +7,9 @@ import {
     availabilityConflicts,
     availabilityDayAt,
     availabilityDayBlocks,
+    availabilityDayPlaces,
+    isWeekendDay,
+    weekendDays,
     availabilityDayColumns,
     availabilityDayEntryCap,
     availabilityDayLabelFits,
@@ -97,6 +100,20 @@ import {
     AVAILABILITY_BLOCK_PRESSABLE,
     AVAILABILITY_BLOCK_TENTATIVE,
     AVAILABILITY_BLOCK_TITLE,
+    AVAILABILITY_BOX_STACKED,
+    AVAILABILITY_SCROLL_STACKED,
+    AVAILABILITY_ROW_STACKED,
+    AVAILABILITY_NAME_STACKED,
+    AVAILABILITY_NAME_LINES_STACKED,
+    AVAILABILITY_CELL_STACKED,
+    AVAILABILITY_LAYER_STACKED,
+    AVAILABILITY_BLOCK_LINES,
+    AVAILABILITY_BLOCK_DETAIL,
+    AVAILABILITY_DAY_HEAD_WEEKEND,
+    AVAILABILITY_DAY_HEAD_TODAY,
+    AVAILABILITY_DAY_HEAD_INK_TODAY,
+    AVAILABILITY_DAY_CELL_WEEKEND,
+    AVAILABILITY_DAY_CELL_TODAY,
     AVAILABILITY_BOX,
     AVAILABILITY_CELL,
     AVAILABILITY_CLOSURE,
@@ -321,7 +338,17 @@ declare const process: { env: { NODE_ENV?: string } };
  * or a press call `onSlotPress` with the day's first working instant no block or closure takes. A
  * day with none is `aria-disabled` while something listens, and its entries stay pressable;
  * `pressCoveredDays` lets a day its bookings cover call it as well.
- * Previous and Next move a month, or `dayColumns` days.
+ * Previous and Next move a month, or `dayColumns` days. Today's column carries a bar over its head
+ * and a faint wash down the rows, and its header is `aria-current="date"`; the weekend, the
+ * language's region's own, is grey in the head and half as grey in the rows, and the full grey stays
+ * a day with no working hours. `fitDayRows` makes a row only as tall as its fullest shown day.
+ *
+ * A SECOND LINE (`block.detail`) stands under a block's title in the hours, where the title fits,
+ * and follows it in the block's words, its tooltip and a day's list.
+ *
+ * A PHONE'S OTHER FORM (`compactLayout="stacked"`): below `compactBelow` (or with
+ * `layout="compact"`) the grid keeps its hours or its day columns, with everything they do, and
+ * draws each name on a line above its row that stays in view while they scroll.
  */
 
 const props = withDefaults(
@@ -339,6 +366,7 @@ const props = withDefaults(
         invalid: false,
         layout: 'auto',
         compactBelow: 'sm',
+        compactLayout: 'bars',
         hourWidth: undefined,
         locale: undefined,
         toolbar: true,
@@ -348,6 +376,7 @@ const props = withDefaults(
         dayLabel: undefined,
         dayWidth: undefined,
         dayEntries: undefined,
+        fitDayRows: false,
         pressCoveredDays: false,
     },
 );
@@ -425,9 +454,12 @@ const ownDate = ref(props.date ?? today.value);
 const date = computed(() => calendarDate(props.date ?? ownDate.value) ?? today.value);
 
 const wide = useBreakpoint(() => props.compactBelow, { initial: true });
-const compact = computed(
+/** Whether the grid has a phone's room: as bars (`compact`), or with its names above (`stacked`). */
+const narrow = computed(
     () => props.layout === 'compact' || (props.layout !== 'full' && !wide.value),
 );
+const stacked = computed(() => narrow.value && props.compactLayout === 'stacked');
+const compact = computed(() => narrow.value && !stacked.value);
 const axis = computed(() =>
     compact.value
         ? availabilityAxis(date.value, 1, props.compactHours, zone.value)
@@ -446,7 +478,7 @@ const box = (from: number, to: number) => ({
     width: percent(to - from),
 });
 
-/** The day columns: on the full layout only, where a phone keeps its hours. */
+/** The day columns: on the full and the stacked layout, where a phone's bars keep their hours. */
 const dayScale = computed(() => props.scale === 'days' && !compact.value);
 const columns = computed(() => availabilityDayColumns(date.value, props.dayColumns));
 const byMonth = computed(() => props.dayColumns === 'month' || !Number.isFinite(props.dayColumns));
@@ -485,6 +517,22 @@ const dayGridStyle = computed(() =>
           }
         : undefined,
 );
+
+/** A row's own height, where it takes only the places its fullest day needs (`fitDayRows`). */
+function rowStyle(row: AvailabilityRow): Record<string, string> | undefined {
+    if (!dayScale.value || !props.fitDayRows) return undefined;
+    const places = drawsEntries.value
+        ? availabilityDayPlaces(row, columns.value, props.hours, zone.value, dayCap.value)
+        : 2;
+    return { '--brix-availability-row': rem(16 + 16 * places) };
+}
+/** Today's column: the clock is the reader's, so without `now` it is marked only once mounted. */
+const markedDay = computed(() => (props.now !== undefined || mounted.value ? today.value : null));
+/** The weekend of the language's region; the runtime's language is read only once mounted. */
+const weekend = computed(() =>
+    weekendDays(props.locale || pageLanguage.value || mounted.value ? locale.value : undefined),
+);
+const isWeekend = (day: string) => isWeekendDay(day, weekend.value);
 
 const title = computed(() => {
     if (dayScale.value && byMonth.value) return text.value.title('month', date.value, 1);
@@ -984,6 +1032,11 @@ function blockText(block: AvailabilityBlock): string {
     return block.title?.trim() ? block.title : kindWord(block.kind);
 }
 
+/** A block's second line, or nothing where it is blank. */
+function detailOf(block: AvailabilityBlock): string {
+    return block.detail?.trim() ? block.detail : '';
+}
+
 interface DrawnBlock {
     key: string;
     /** The block's place in the roving set: its row, its index and its piece. */
@@ -994,6 +1047,7 @@ interface DrawnBlock {
     to: number;
     kind: string;
     title: string;
+    detail: string;
     tip: string;
     /** The look of a block that carries its title, in the hours. */
     look: string;
@@ -1054,9 +1108,10 @@ function drawnBlocks(row: AvailabilityRow): DrawnBlock[] {
             to: piece.to,
             kind,
             title: blockText(block),
+            detail: detailOf(block),
             tip: blocksPressable.value
                 ? blockWords(row, block, index, axisDay(piece.from), conflict)
-                : tip,
+                : [tip, detailOf(block)].filter(Boolean).join(', '),
             look,
             mark: untitledLook(block).look,
             style: tone.style,
@@ -1085,6 +1140,7 @@ function blockWords(
             start: block.start,
             end: block.end,
             ...(block.title ? { title: block.title } : {}),
+            ...(detailOf(block) ? { detail: detailOf(block) } : {}),
             day,
         },
         named,
@@ -1144,7 +1200,7 @@ function entryWords(entry: AvailabilityEntry, named = several.value): string {
         start: time(entry.start),
         end: time(entry.end),
     });
-    const words = entry.title ? `${span}, ${entry.title}` : span;
+    const words = [span, entry.title, entry.detail].filter(Boolean).join(', ');
     return named && entry.day
         ? formatLabel(labels.value.availabilityGridOnDay, {
               day: text.value.dayName(entry.day),
@@ -1519,6 +1575,7 @@ interface DayEntry {
     style: Record<string, string>;
     /** Its `top` in the cell: 4px, and 16px more a place. */
     top: string;
+    /** Its title, and its second line after a middle dot. */
     title: string;
     time: string;
     /** What its tooltip shows and its name ends with. */
@@ -1560,6 +1617,7 @@ function dayEntry(row: AvailabilityRow, index: number, day: string, place: numbe
             start: block.start,
             end: block.end,
             ...(block.title ? { title: block.title } : {}),
+            ...(detailOf(block) ? { detail: detailOf(block) } : {}),
             day,
         },
         false,
@@ -1571,7 +1629,7 @@ function dayEntry(row: AvailabilityRow, index: number, day: string, place: numbe
         dot: untitledLook(block).look,
         style,
         top: rem(4 + 16 * place),
-        title: blockText(block),
+        title: [blockText(block), detailOf(block)].filter(Boolean).join(' · '),
         time: `${time(block.start)}–${time(block.end)}`,
         words: blockWords(row, block, index, day, false, true),
         prefix: own ? `${row.name}, ${own}:` : blockPrefix(row),
@@ -1691,7 +1749,7 @@ const lengthText = computed(() =>
     <div
         ref="root"
         data-slot="availability-grid"
-        :data-layout="compact ? 'compact' : 'full'"
+        :data-layout="compact ? 'compact' : stacked ? 'stacked' : 'full'"
         :data-days="several ? 'several' : undefined"
         :class="AVAILABILITY_ROOT"
     >
@@ -1765,7 +1823,7 @@ const lengthText = computed(() =>
             </template>
         </div>
 
-        <div :class="AVAILABILITY_BOX">
+        <div :class="cn(AVAILABILITY_BOX, stacked && AVAILABILITY_BOX_STACKED)">
             <div v-if="rows.length === 0" :class="AVAILABILITY_EMPTY">
                 <slot name="empty"
                     ><EmptyState
@@ -2035,7 +2093,7 @@ const lengthText = computed(() =>
                 v-else
                 ref="scroller"
                 data-slot="availability-grid-scroller"
-                :class="AVAILABILITY_SCROLL"
+                :class="cn(AVAILABILITY_SCROLL, stacked && AVAILABILITY_SCROLL_STACKED)"
             >
                 <div :class="AVAILABILITY_CONTENT">
                     <div
@@ -2048,7 +2106,10 @@ const lengthText = computed(() =>
                     >
                         <div role="rowgroup">
                             <div role="row" :class="AVAILABILITY_HEAD">
-                                <div role="columnheader" :class="AVAILABILITY_HEAD_NAME">
+                                <div
+                                    role="columnheader"
+                                    :class="stacked ? AVAILABILITY_STATUS : AVAILABILITY_HEAD_NAME"
+                                >
                                     {{ labels.availabilityGridPeople }}
                                 </div>
                                 <template v-if="dayScale">
@@ -2057,16 +2118,37 @@ const lengthText = computed(() =>
                                         :key="day"
                                         role="columnheader"
                                         data-slot="availability-grid-day-head"
-                                        :class="AVAILABILITY_DAY_HEAD"
+                                        :data-today="day === markedDay ? '' : undefined"
+                                        :data-weekend="isWeekend(day) ? '' : undefined"
+                                        :aria-current="day === markedDay ? 'date' : undefined"
+                                        :class="
+                                            cn(
+                                                AVAILABILITY_DAY_HEAD,
+                                                isWeekend(day) && AVAILABILITY_DAY_HEAD_WEEKEND,
+                                                day === markedDay && AVAILABILITY_DAY_HEAD_TODAY,
+                                            )
+                                        "
                                     >
                                         <span
                                             aria-hidden="true"
-                                            :class="AVAILABILITY_DAY_HEAD_WEEKDAY"
+                                            :class="
+                                                cn(
+                                                    AVAILABILITY_DAY_HEAD_WEEKDAY,
+                                                    day === markedDay &&
+                                                        AVAILABILITY_DAY_HEAD_INK_TODAY,
+                                                )
+                                            "
                                             >{{ text.weekday(day) }}</span
                                         >
                                         <span
                                             aria-hidden="true"
-                                            :class="AVAILABILITY_DAY_HEAD_NUMBER"
+                                            :class="
+                                                cn(
+                                                    AVAILABILITY_DAY_HEAD_NUMBER,
+                                                    day === markedDay &&
+                                                        AVAILABILITY_DAY_HEAD_INK_TODAY,
+                                                )
+                                            "
                                             >{{ text.dayNumber(day) }}</span
                                         >
                                         <span class="sr-only">{{ text.dayName(day) }}</span>
@@ -2138,7 +2220,14 @@ const lengthText = computed(() =>
                                 role="row"
                                 data-slot="availability-grid-row"
                                 :data-access="row.access ?? 'shown'"
-                                :class="cn(AVAILABILITY_ROW, dayScale && AVAILABILITY_DAY_ROW)"
+                                :class="
+                                    cn(
+                                        AVAILABILITY_ROW,
+                                        dayScale && AVAILABILITY_DAY_ROW,
+                                        stacked && AVAILABILITY_ROW_STACKED,
+                                    )
+                                "
+                                :style="rowStyle(row)"
                             >
                                 <div
                                     role="rowheader"
@@ -2146,14 +2235,19 @@ const lengthText = computed(() =>
                                     :aria-labelledby="
                                         $slots.row ? nameId('f', rowIndex) : undefined
                                     "
-                                    :class="AVAILABILITY_NAME"
+                                    :class="stacked ? AVAILABILITY_NAME_STACKED : AVAILABILITY_NAME"
                                 >
                                     <RecordAvatar
                                         v-if="row.kind === 'resource'"
                                         :initials="row.initials ?? row.name.slice(0, 2)"
                                         :src="row.src"
                                         aria-hidden="true"
-                                        :class="AVAILABILITY_RESOURCE_FACE"
+                                        :class="
+                                            cn(
+                                                AVAILABILITY_RESOURCE_FACE,
+                                                stacked && 'size-[22px] text-[9px]',
+                                            )
+                                        "
                                     />
                                     <Avatar
                                         v-else
@@ -2161,7 +2255,7 @@ const lengthText = computed(() =>
                                         :src="row.src"
                                         :initials="row.initials"
                                         :presence="facePresence(row)"
-                                        size="sm"
+                                        :size="stacked ? 'xs' : 'sm'"
                                         decorative
                                     />
                                     <span v-if="$slots.row" :class="AVAILABILITY_NAME_LINES">
@@ -2170,11 +2264,32 @@ const lengthText = computed(() =>
                                             spokenName(row)
                                         }}</span>
                                     </span>
-                                    <span v-else :class="AVAILABILITY_NAME_LINES">
-                                        <span :class="AVAILABILITY_NAME_TEXT">{{ row.name }}</span>
+                                    <span
+                                        v-else
+                                        :class="
+                                            stacked
+                                                ? AVAILABILITY_NAME_LINES_STACKED
+                                                : AVAILABILITY_NAME_LINES
+                                        "
+                                    >
+                                        <Tooltip v-if="stacked" only-when-truncated as="label">
+                                            <template #trigger>
+                                                <span :class="AVAILABILITY_COMPACT_NAME_TEXT">{{
+                                                    row.name
+                                                }}</span>
+                                            </template>
+                                            <template #content>{{ row.name }}</template>
+                                        </Tooltip>
+                                        <span v-else :class="AVAILABILITY_NAME_TEXT">{{
+                                            row.name
+                                        }}</span>
                                         <span
                                             v-if="row.secondary"
-                                            :class="AVAILABILITY_NAME_SECONDARY"
+                                            :class="
+                                                stacked
+                                                    ? AVAILABILITY_COMPACT_SECONDARY
+                                                    : AVAILABILITY_NAME_SECONDARY
+                                            "
                                             ><span class="sr-only">, </span
                                             >{{ row.secondary }}</span
                                         >
@@ -2203,6 +2318,13 @@ const lengthText = computed(() =>
                                         :class="
                                             cn(
                                                 AVAILABILITY_DAY_CELL,
+                                                stacked && AVAILABILITY_CELL_STACKED,
+                                                cell.state !== 'hidden' &&
+                                                    isWeekend(cell.day) &&
+                                                    AVAILABILITY_DAY_CELL_WEEKEND,
+                                                cell.state !== 'hidden' &&
+                                                    cell.day === markedDay &&
+                                                    AVAILABILITY_DAY_CELL_TODAY,
                                                 cell.state === 'off' && AVAILABILITY_DAY_CELL_OFF,
                                                 cell.state === 'hidden' &&
                                                     AVAILABILITY_DAY_CELL_HIDDEN,
@@ -2581,7 +2703,13 @@ const lengthText = computed(() =>
                                         }}</span>
                                     </div>
                                 </template>
-                                <div v-else role="cell" :class="AVAILABILITY_CELL">
+                                <div
+                                    v-else
+                                    role="cell"
+                                    :class="
+                                        cn(AVAILABILITY_CELL, stacked && AVAILABILITY_CELL_STACKED)
+                                    "
+                                >
                                     <div
                                         data-slot="availability-grid-timeline"
                                         :class="AVAILABILITY_TIMELINE"
@@ -2706,8 +2834,27 @@ const lengthText = computed(() =>
                                                                     block.kind === 'out-of-office',
                                                                 )
                                                             "
-                                                            :class="AVAILABILITY_BLOCK_TITLE"
-                                                            >{{ block.title }}</span
+                                                            :class="
+                                                                block.detail
+                                                                    ? AVAILABILITY_BLOCK_LINES
+                                                                    : AVAILABILITY_BLOCK_TITLE
+                                                            "
+                                                            ><template v-if="block.detail"
+                                                                ><span
+                                                                    :class="
+                                                                        AVAILABILITY_BLOCK_TITLE
+                                                                    "
+                                                                    >{{ block.title }}</span
+                                                                ><span
+                                                                    data-slot="availability-grid-block-detail"
+                                                                    :class="
+                                                                        AVAILABILITY_BLOCK_DETAIL
+                                                                    "
+                                                                    >{{ block.detail }}</span
+                                                                ></template
+                                                            ><template v-else>{{
+                                                                block.title
+                                                            }}</template></span
                                                         ></component
                                                     >
                                                 </template>
@@ -2762,7 +2909,7 @@ const lengthText = computed(() =>
                     <div
                         v-if="rows.length > 0 && !dayScale"
                         aria-hidden="true"
-                        :class="AVAILABILITY_LAYER"
+                        :class="cn(AVAILABILITY_LAYER, stacked && AVAILABILITY_LAYER_STACKED)"
                         :style="{ width: `${timelineWidth}px` }"
                     >
                         <span
@@ -2810,7 +2957,13 @@ const lengthText = computed(() =>
                         role="group"
                         :aria-label="labels.availabilityGridDraft"
                         data-slot="availability-grid-draft"
-                        :class="cn(AVAILABILITY_DRAFT, disabled && AVAILABILITY_DRAFT_DISABLED)"
+                        :class="
+                            cn(
+                                AVAILABILITY_DRAFT,
+                                stacked && AVAILABILITY_LAYER_STACKED,
+                                disabled && AVAILABILITY_DRAFT_DISABLED,
+                            )
+                        "
                         :style="{ width: `${timelineWidth}px` }"
                     >
                         <span

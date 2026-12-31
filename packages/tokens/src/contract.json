@@ -541,7 +541,7 @@
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line; tree-nav/ — a tree row's neutral count, and its kebab under the pointer; meter/ — the leading badge, the neutral tone; numeric-keypad/ — a hovered key's digit in light, on the outline button's --muted hover; message-list/messageListClasses.ts — the active row's every ink, the preview, the date, the markers and the thread count included, on its opaque --muted; dashboard-grid/ — a keycap's key in the hint bar; prose/contentRules.ts — a merge field chip's label on its --muted fill, drawn by rich-editor/ and by Prose; prose/Prose.vue — the raw {{token}} chip with `mergeFields: true`; repeatable-rows/ — a move button's chevron under the pointer in light: the ghost button's --foreground on its opaque --muted fill; message-reader/messageReaderClasses.ts — the body's neutral banner's words and its two link-styled buttons, --foreground on the Callout's --muted, and a hovered or open action button's label in light, on the outline and ghost buttons' --muted hover; chat/chatClasses.ts — every ink of the active conversation row on its opaque --muted, and a room tile's glyph at rest; tree-nav/ — a keycap's key in the move's hint bar; location-map/ — the loading and failed lines over the map's box, --foreground on its --muted, and a hovered zoom button's glyph in light; recurrence-field/recurrenceFieldClasses.ts — a date's badge in the neutral tone (occurrenceBadge); timeline-rows/timelineRowsClasses.ts — a neutral block's title and time on its opaque --muted; blocking-screen/ — the notice (data-slot=\"blocking-screen-notice\"), an operator's note drawn in the reason note's look: --foreground on its opaque --muted, in the page form and on the overlay's panel; nav/NavTabBar — a tab bar entry's neutral count (navCountClass in NAV_TAB_COUNT), stage 19; point-map/ — the loading and failed lines over the map's box, the location map's, on its --muted; sortable-tree/sortableTreeClasses.ts — a selected row's label and second value (SORTABLE_TREE_META turns --foreground there), a hovered action's glyph on its --muted fill, and the hint bar's keycaps; calendar-view/calendarClasses.ts — the wall's Today and Now badges, the neutral tone on a card; tree-diagram/treeDiagramClasses.ts — the \"+n\" badge under a shut branch (TREE_DIAGRAM_MORE), and a selected outline row's inks on its opaque --muted; gantt-chart/ganttChartClasses.ts — a selected row's inks on --muted, the neutral bar's title and the hint's keycaps; workflow-builder/workflowBuilderClasses.ts — a template's tokens as chips (WORKFLOW_TOKEN), and the canvas hint bar's keycaps (the Keycap part, WORKFLOW_HINT), --foreground on an opaque --muted; network-graph/ — a shown group's legend toggle and a zoom button under the pointer, on their --muted hover, and the hint bar's keycaps (a hidden one's --muted-foreground there is the badge hue `neutral`'s pairing, the hundred-and-twenty-fifth entry); data-table/currentRowClasses.ts — the current row's body ink and a current card's title and values (ROW_CURRENT, CARD_CURRENT, CARD_CURRENT_FLUSH), on their opaque --muted; result-window/resultWindowTriggerClasses.ts — the search trigger's label under the pointer, and its keycaps' words, in the button and in the square's tooltip; tile-grid/tileGridClasses.ts — the title on the current tile's opaque --muted (TILE_CURRENT) and the menu button's glyph under the pointer (TILE_MENU)"
+      "site": "badge/index.ts; stat-tile/StatTile.vue — the neutral tone: --foreground on the opaque --muted fill, which replaces the muted-foreground ink the badge draws today; file-preview/FilePreview.vue — the pending frame's words, and a document's type in place of a picture, on the --muted well; file-upload/FileUpload.vue — the same words and type in a stored file's frame at previewSize md and lg; toast/ToastHost.vue — a neutral toast's glyph badge, --foreground on an opaque --muted badge; presence/ — an AvatarGroup's counter, --foreground \"+3\" on its --muted face; month-navigator/ — a day's number inside the shown range's --muted band; recipient-field/ — a known and a group chip's label, glyph and count on the chip's opaque --muted fill, and a hovered suggestion row's second line; tree-nav/ — a tree row's neutral count, and its kebab under the pointer; meter/ — the leading badge, the neutral tone; numeric-keypad/ — a hovered key's digit in light, on the outline button's --muted hover; message-list/messageListClasses.ts — the active row's every ink, the preview, the date, the markers and the thread count included, on its opaque --muted; dashboard-grid/ — a keycap's key in the hint bar; prose/contentRules.ts — a merge field chip's label on its --muted fill, drawn by rich-editor/ and by Prose; prose/Prose.vue — the raw {{token}} chip with `mergeFields: true`; repeatable-rows/ — a move button's chevron under the pointer in light: the ghost button's --foreground on its opaque --muted fill; message-reader/messageReaderClasses.ts — the body's neutral banner's words and its two link-styled buttons, --foreground on the Callout's --muted, and a hovered or open action button's label in light, on the outline and ghost buttons' --muted hover; chat/chatClasses.ts — every ink of the active conversation row on its opaque --muted, and a room tile's glyph at rest; tree-nav/ — a keycap's key in the move's hint bar; location-map/ — the loading and failed lines over the map's box, --foreground on its --muted, and a hovered zoom button's glyph in light; recurrence-field/recurrenceFieldClasses.ts — a date's badge in the neutral tone (occurrenceBadge); timeline-rows/timelineRowsClasses.ts — a neutral block's title and time on its opaque --muted; blocking-screen/ — the notice (data-slot=\"blocking-screen-notice\"), an operator's note drawn in the reason note's look: --foreground on its opaque --muted, in the page form and on the overlay's panel; nav/NavTabBar — a tab bar entry's neutral count (navCountClass in NAV_TAB_COUNT), stage 19; point-map/ — the loading and failed lines over the map's box, the location map's, on its --muted; sortable-tree/sortableTreeClasses.ts — a selected row's label and second value (SORTABLE_TREE_META turns --foreground there), a hovered action's glyph on its --muted fill, and the hint bar's keycaps; calendar-view/calendarClasses.ts — the wall's Today and Now badges, the neutral tone on a card; tree-diagram/treeDiagramClasses.ts — the \"+n\" badge under a shut branch (TREE_DIAGRAM_MORE), and a selected outline row's inks on its opaque --muted; gantt-chart/ganttChartClasses.ts — a selected row's inks on --muted, the neutral bar's title and the hint's keycaps; workflow-builder/workflowBuilderClasses.ts — a template's tokens as chips (WORKFLOW_TOKEN), and the canvas hint bar's keycaps (the Keycap part, WORKFLOW_HINT), --foreground on an opaque --muted; network-graph/ — a shown group's legend toggle and a zoom button under the pointer, on their --muted hover, and the hint bar's keycaps (a hidden one's --muted-foreground there is the badge hue `neutral`'s pairing, the hundred-and-twenty-fifth entry); data-table/currentRowClasses.ts — the current row's body ink and a current card's title and values (ROW_CURRENT, CARD_CURRENT, CARD_CURRENT_FLUSH), on their opaque --muted; result-window/resultWindowTriggerClasses.ts — the search trigger's label under the pointer, and its keycaps' words, in the button and in the square's tooltip; tile-grid/tileGridClasses.ts — the title on the current tile's opaque --muted (TILE_CURRENT) and the menu button's glyph under the pointer (TILE_MENU); availability-grid/availabilityGridClasses.ts — a weekend's number in the day columns' head"
     },
     {
       "text": "--muted-foreground",
@@ -604,7 +604,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; filter-bar/FilterBar.vue — Reset filters, a text link, where the bar sits on a card; 5.79 at worst, noix light; file-upload/FileUpload.vue — the stored file's Open and Download links, on its card row; timeline/ — a group's toggle (\"Show entries: 4\", or the count at compact density), unwashed, on a card; message-reader/messageReaderClasses.ts — the header's toggle when a caller puts the reader on a card; availability-grid/availabilityGridClasses.ts — an error row's \"Try again\", on the card; recurrence-field/recurrenceFieldClasses.ts — the list of dates' Show more on a card; recurrence-field/recurrenceFieldClasses.ts — Try again beside the error line of the list of dates, on a card; calendar-view/calendarClasses.ts — the wall's heading of today, plain on its card; gantt-chart/ganttChartClasses.ts — the \"+ Add a task\" row, plain on the card; heatmap/heatmapClasses.ts — the error's Try again (HEATMAP_RETRY), on the card box; network-graph/ — Try again under the error line, plain on a card (surface card)"
+      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; filter-bar/FilterBar.vue — Reset filters, a text link, where the bar sits on a card; 5.79 at worst, noix light; file-upload/FileUpload.vue — the stored file's Open and Download links, on its card row; timeline/ — a group's toggle (\"Show entries: 4\", or the count at compact density), unwashed, on a card; message-reader/messageReaderClasses.ts — the header's toggle when a caller puts the reader on a card; availability-grid/availabilityGridClasses.ts — an error row's \"Try again\", on the card; recurrence-field/recurrenceFieldClasses.ts — the list of dates' Show more on a card; recurrence-field/recurrenceFieldClasses.ts — Try again beside the error line of the list of dates, on a card; calendar-view/calendarClasses.ts — the wall's heading of today, plain on its card; gantt-chart/ganttChartClasses.ts — the \"+ Add a task\" row, plain on the card; heatmap/heatmapClasses.ts — the error's Try again (HEATMAP_RETRY), on the card box; network-graph/ — Try again under the error line, plain on a card (surface card); availability-grid/availabilityGridClasses.ts — today's weekday and number in the day columns' head"
     },
     {
       "text": "--muted-foreground",
@@ -708,7 +708,7 @@
       "over": "--card",
       "mix": 0.5,
       "min": 4.5,
-      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card; data-table/DataTable.vue — the same path and marker on a hovered row of a table on a card; calendar-view/ — the time of an event row on its 50% --muted hover ground, over a card; calendar-view/ — a compact day row's time on its 50% --muted hover ground, over a card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); calendar-view/calendarClasses.ts — a two-line row's time and detail line on that hover ground, over a card; card/CardFooter.vue — a linked card's footer text on its opaque rest ground (`CARD_FOOTER_LINKED`, the sRGB composite this entry measures), at rest and under the pointer; sortable-tree/sortableTreeClasses.ts — a hovered row's second value, and its glyphs held to the text floor, on its 50% --muted wash over a card; gantt-chart/ganttChartClasses.ts — a hovered row's dates and columns on that wash; tile-grid/tileGridClasses.ts — a hovered tile's second line, the wash standing in for the tile's oklab mix"
+      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card; data-table/DataTable.vue — the same path and marker on a hovered row of a table on a card; calendar-view/ — the time of an event row on its 50% --muted hover ground, over a card; calendar-view/ — a compact day row's time on its 50% --muted hover ground, over a card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); calendar-view/calendarClasses.ts — a two-line row's time and detail line on that hover ground, over a card; card/CardFooter.vue — a linked card's footer text on its opaque rest ground (`CARD_FOOTER_LINKED`, the sRGB composite this entry measures), at rest and under the pointer; sortable-tree/sortableTreeClasses.ts — a hovered row's second value, and its glyphs held to the text floor, on its 50% --muted wash over a card; gantt-chart/ganttChartClasses.ts — a hovered row's dates and columns on that wash; tile-grid/tileGridClasses.ts — a hovered tile's second line, the wash standing in for the tile's oklab mix; availability-grid/availabilityGridClasses.ts — a neutral entry's --muted-foreground bar on a weekend's cell in the day columns, a 50% --muted wash over the card (`AVAILABILITY_DAY_CELL_WEEKEND`), held here to the text floor"
     },
     {
       "text": "--destructive",
@@ -1016,7 +1016,7 @@
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "search-select/optionRowClasses.ts — an action row's label and glyph (OPTION_ACTION) under the pointer while the keyboard's highlight is on another row: --primary-on-wash on the row's opaque hover:bg-muted, in search-select/SearchSelect.vue's --popover panel. The row the pointer moves over becomes the highlighted one and then draws OPTION_ROW_ACTIVE's --accent-foreground on that --muted instead; 5.32 at worst, noix light; blocking-screen/ — a link in the notice, --primary-on-wash on the note's opaque --muted, in both forms; availability-grid/availabilityGridClasses.ts — a crowded day's \"+n\" (AVAILABILITY_DAY_MORE) on a day with no working hours, --primary-on-wash on the cell's opaque --muted (stage 26); data-table/currentRowClasses.ts — a caller's own text-primary-on-wash link inside a cell:<key> slot of the current row or card, on its opaque --muted"
+      "site": "search-select/optionRowClasses.ts — an action row's label and glyph (OPTION_ACTION) under the pointer while the keyboard's highlight is on another row: --primary-on-wash on the row's opaque hover:bg-muted, in search-select/SearchSelect.vue's --popover panel. The row the pointer moves over becomes the highlighted one and then draws OPTION_ROW_ACTIVE's --accent-foreground on that --muted instead; 5.32 at worst, noix light; blocking-screen/ — a link in the notice, --primary-on-wash on the note's opaque --muted, in both forms; availability-grid/availabilityGridClasses.ts — a crowded day's \"+n\" (AVAILABILITY_DAY_MORE) on a day with no working hours, --primary-on-wash on the cell's opaque --muted (stage 26); data-table/currentRowClasses.ts — a caller's own text-primary-on-wash link inside a cell:<key> slot of the current row or card, on its opaque --muted; also today's weekday and number in the day columns' head where today is a weekend, whose head is --muted"
     },
     {
       "text": "--foreground",
@@ -1379,7 +1379,7 @@
       "on": "--muted",
       "over": "--muted",
       "min": 4.5,
-      "site": "data-table/currentRowClasses.ts (ROW_CURRENT, CARD_CURRENT, CARD_CURRENT_FLUSH) — the current row's and the current card's secondary ink on their opaque --muted fill (#269): a card's field labels, hints and empty dash, a flat tree row's path, and a caller's own text-muted-foreground inside a cell:<key> slot, which keep their ink there; badge/index.ts — the hue `neutral`, bg-muted text-muted-foreground, the hue a badge gets when the caller names neither tone nor hue; data-table/ColumnMenu.vue — a hidden column's `off` tag; lib/chartReadout.ts — a hidden series' legend toggle (LEGEND_BUTTON) under the pointer, its aria-[pressed=false] ink on hover:bg-muted; appearance-picker/AppearanceSegment.vue — an option at rest in layout=\"segment\", on the group's --muted track; 5.05 5.84 5.13 6.21 5.09 6.56 in house order, kingfisher light the thinnest; tile-grid/tileGridClasses.ts — the current tile's second line, and the glyph in a preview box without a picture (TILE_PREVIEW)"
+      "site": "data-table/currentRowClasses.ts (ROW_CURRENT, CARD_CURRENT, CARD_CURRENT_FLUSH) — the current row's and the current card's secondary ink on their opaque --muted fill (#269): a card's field labels, hints and empty dash, a flat tree row's path, and a caller's own text-muted-foreground inside a cell:<key> slot, which keep their ink there; badge/index.ts — the hue `neutral`, bg-muted text-muted-foreground, the hue a badge gets when the caller names neither tone nor hue; data-table/ColumnMenu.vue — a hidden column's `off` tag; lib/chartReadout.ts — a hidden series' legend toggle (LEGEND_BUTTON) under the pointer, its aria-[pressed=false] ink on hover:bg-muted; appearance-picker/AppearanceSegment.vue — an option at rest in layout=\"segment\", on the group's --muted track; 5.05 5.84 5.13 6.21 5.09 6.56 in house order, kingfisher light the thinnest; tile-grid/tileGridClasses.ts — the current tile's second line, and the glyph in a preview box without a picture (TILE_PREVIEW); availability-grid/availabilityGridClasses.ts — a weekend's weekday in the day columns' head, on --muted"
     },
     {
       "text": "--info-on-wash",
@@ -1417,6 +1417,22 @@
       "over": "--background",
       "min": 4.5,
       "site": "comments/ — the composer's line that a level leaves the organisation, and its bar, and a message's 3px level edge, in the danger tone, plain on the page"
+    },
+    {
+      "text": "--primary-on-wash",
+      "on": "--primary",
+      "over": "--card",
+      "mix": 0.05,
+      "min": 4.5,
+      "site": "availability-grid/availabilityGridClasses.ts — a crowded day's \"+n\" on today's column in the day columns, a 5% --primary wash over the card (`AVAILABILITY_DAY_CELL_TODAY`)"
+    },
+    {
+      "text": "--primary-on-wash",
+      "on": "--muted",
+      "over": "--card",
+      "mix": 0.5,
+      "min": 4.5,
+      "site": "availability-grid/availabilityGridClasses.ts — a crowded day's \"+n\" on a weekend's cell in the day columns, a 50% --muted wash over the card (`AVAILABILITY_DAY_CELL_WEEKEND`)"
     }
   ],
   "indicators": [
@@ -1649,7 +1665,7 @@
       "ink": "--primary",
       "against": "--muted",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track; meter/ — a bar's fill, by default, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the active row's 3px bar, its unread dot and its checked box, against its opaque --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the chip's own fill; calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted neutral block (`CALENDAR_LIFTED`), against the block's opaque --muted; availability-grid/availabilityGridClasses.ts — an edge and the now line outside working hours, where no block is under them; chat/chatClasses.ts — the active conversation row's bar and its count pill, against its opaque --muted; recipient-field/ — the dragged copy's 2px --primary ring where it crosses a known or group chip's --muted fill; timeline-rows/timelineRowsClasses.ts — the same lifted ring on a neutral block's --muted; sortable-tree/sortableTreeClasses.ts — a selected row's 3px --primary bar, and the lifted edge and drop line on a selected row's --muted; gantt-chart/ganttChartClasses.ts — the progress strip and the knob on the neutral bar's --muted; data-table/currentRowClasses.ts — the current row's and card's 3px --primary bar (ROW_CURRENT_BAR, CARD_CURRENT), and a ticked box on them, against their opaque --muted; tile-grid/tileGridClasses.ts — the current tile's bar, and a chosen current tile's edge, against its opaque --muted; multi-select/multiSelectClasses.ts — the 2px --primary ring round the copy of a dragged chip (MULTI_COPY), read against the chip's own --muted fill"
+      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track; rich-editor/RichEditor.vue — an upload's bar on the same track, and its spinner's --primary arc, read against full --muted as the lower bound of the 40% --muted block it sits on; slider/ — the filled part (`bg-primary`) and a thumb's 2px --primary edge, read against the --muted track; meter/ — a bar's fill, by default, read against its --muted track; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; message-list/messageListClasses.ts — the active row's 3px bar, its unread dot and its checked box, against its opaque --muted; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); rich-editor/RichEditor.vue — a selected merge field chip's 2px ring, against the chip's own fill; calendar-view/calendarClasses.ts — the 2px --primary ring of a lifted neutral block (`CALENDAR_LIFTED`), against the block's opaque --muted; availability-grid/availabilityGridClasses.ts — an edge and the now line outside working hours, where no block is under them; chat/chatClasses.ts — the active conversation row's bar and its count pill, against its opaque --muted; recipient-field/ — the dragged copy's 2px --primary ring where it crosses a known or group chip's --muted fill; timeline-rows/timelineRowsClasses.ts — the same lifted ring on a neutral block's --muted; sortable-tree/sortableTreeClasses.ts — a selected row's 3px --primary bar, and the lifted edge and drop line on a selected row's --muted; gantt-chart/ganttChartClasses.ts — the progress strip and the knob on the neutral bar's --muted; data-table/currentRowClasses.ts — the current row's and card's 3px --primary bar (ROW_CURRENT_BAR, CARD_CURRENT), and a ticked box on them, against their opaque --muted; tile-grid/tileGridClasses.ts — the current tile's bar, and a chosen current tile's edge, against its opaque --muted; multi-select/multiSelectClasses.ts — the 2px --primary ring round the copy of a dragged chip (MULTI_COPY), read against the chip's own --muted fill; also today's 3px bar in the day columns where today is a weekend, whose head is --muted"
     },
     {
       "ink": "--destructive",
@@ -1691,7 +1707,7 @@
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a card; numeric-keypad/ — the OK key's --primary shape, read against a card; message-reader/ — the emphasised action's --primary button, where a header sits on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/ — the compact strip's chosen day's filled circle, on a card; dashboard-grid/ — the lifted widget's 2px --primary edge against its own card; sortable-list/ — a grouped list's 2px target bar and a pointer drag's dashed empty slot, on a card; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on a card; data-table/ — the drop mark's dashed 2px edge, outer side, on a table drawn on a card; availability-grid/availabilityGridClasses.ts — the range's 2px edges and the now line, read across their 1px --card gap, and a handle against the head; recipient-field/ — a field's 1px --primary edge while a dragged chip would land in it, and the dragged copy's 2px --primary ring, read against a card; recurrence-field/recurrenceFieldClasses.ts — a date's ticked checkbox in the list of dates, on a card; timeline-rows/timelineRowsClasses.ts — the lifted ring's outer side, against the card the block sits on; sortable-tree/sortableTreeClasses.ts — a carried row's 2px lifted edge, the drop line and the \"into\" mark's outer edge, against a card; calendar-view/calendarClasses.ts — the wall's 3px today bar, against its card; tree-diagram/treeDiagramClasses.ts — a selected card's 2px ring and its path to the root (TREE_DIAGRAM_LINK_PATH) and the drop line, on a card; gantt-chart/ganttChartClasses.ts — the knob's outer edge, a link dot, the dashed preview, the selected and dragged rings, today's line, a phase's done share, the selected task's connectors and the \"into\" mark's edge outside; workflow-builder/workflowBuilderClasses.ts — a keyboard-carried block's 2px inset edge (WORKFLOW_BLOCK_LIFTED), against the block's own --card; heatmap/heatmapClasses.ts — a heatmap's top step (HEATMAP_STEP_FILL[4], fill-primary), --primary against its card box; network-graph/ — the same ring, path and view frame on a card; distribution-chart/distributionClasses.ts — a histogram's bars (HISTOGRAM_BAR, fill-primary), against its card; funnel-chart/funnelClasses.ts — a step's bar (FUNNEL_BAR, bg-primary), against its card; data-table/currentRowClasses.ts — the outer side of the current row's 3px --primary bar at the table's start edge, on a card, and of a flush current card's; tile-grid/tileGridClasses.ts — a chosen tile's 2px edge on its inner side (TILE_CHOSEN); multi-select/multiSelectClasses.ts — the 2px --primary ring round the copy of a dragged chip (MULTI_COPY), on a card"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; pagination/Pagination.vue — the current page button's 2px edge with `pageButtons`, on a card; 5.79 at worst, noix light; sortable-list/SortableList.vue — the picked-up row's 2px edge and a pointer drag's 2px drop line on a card; repeatable-rows/RepeatableRows.vue — a pointer drag's 2px drop line and its copy's 2px edge on a card; notification-list/ — the bell's marker dot (`marker`), ringed in the page's colour, on a card; calendar-view/ — the week's 2px now line with its 8px dot, on a card; slider/ — a thumb's 2px --primary edge and the filled part's end, on a card; meter/ — the fill's top and bottom edge, by default, where the track is as thick as the fill, on a card; numeric-keypad/ — the OK key's --primary shape, read against a card; message-reader/ — the emphasised action's --primary button, where a header sits on a card; progress-bar/ProgressBar.vue — the same fill, determinate or the indeterminate sweep; calendar-view/ — the compact strip's chosen day's filled circle, on a card; dashboard-grid/ — the lifted widget's 2px --primary edge against its own card; sortable-list/ — a grouped list's 2px target bar and a pointer drag's dashed empty slot, on a card; drop-area/dropAreaClasses.ts — the 2px dashed edge while files are over the area, on a card; data-table/ — the drop mark's dashed 2px edge, outer side, on a table drawn on a card; availability-grid/availabilityGridClasses.ts — the range's 2px edges and the now line, read across their 1px --card gap, and a handle against the head; recipient-field/ — a field's 1px --primary edge while a dragged chip would land in it, and the dragged copy's 2px --primary ring, read against a card; recurrence-field/recurrenceFieldClasses.ts — a date's ticked checkbox in the list of dates, on a card; timeline-rows/timelineRowsClasses.ts — the lifted ring's outer side, against the card the block sits on; sortable-tree/sortableTreeClasses.ts — a carried row's 2px lifted edge, the drop line and the \"into\" mark's outer edge, against a card; calendar-view/calendarClasses.ts — the wall's 3px today bar, against its card; tree-diagram/treeDiagramClasses.ts — a selected card's 2px ring and its path to the root (TREE_DIAGRAM_LINK_PATH) and the drop line, on a card; gantt-chart/ganttChartClasses.ts — the knob's outer edge, a link dot, the dashed preview, the selected and dragged rings, today's line, a phase's done share, the selected task's connectors and the \"into\" mark's edge outside; workflow-builder/workflowBuilderClasses.ts — a keyboard-carried block's 2px inset edge (WORKFLOW_BLOCK_LIFTED), against the block's own --card; heatmap/heatmapClasses.ts — a heatmap's top step (HEATMAP_STEP_FILL[4], fill-primary), --primary against its card box; network-graph/ — the same ring, path and view frame on a card; distribution-chart/distributionClasses.ts — a histogram's bars (HISTOGRAM_BAR, fill-primary), against its card; funnel-chart/funnelClasses.ts — a step's bar (FUNNEL_BAR, bg-primary), against its card; data-table/currentRowClasses.ts — the outer side of the current row's 3px --primary bar at the table's start edge, on a card, and of a flush current card's; tile-grid/tileGridClasses.ts — a chosen tile's 2px edge on its inner side (TILE_CHOSEN); multi-select/multiSelectClasses.ts — the 2px --primary ring round the copy of a dragged chip (MULTI_COPY), on a card; also today's 3px bar over its head in the day columns (`AVAILABILITY_DAY_HEAD_TODAY`)"
     },
     {
       "ink": "--primary",
@@ -2085,7 +2101,7 @@
       "over": "--card",
       "against": "--ring",
       "min": 3,
-      "site": "data-table/cardClasses.ts — a flush card's inset focus ring on the 50% --muted wash a hovered, chosen or menu-open card takes over --card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role. 3.94 at worst (noix light); a table's row draws the same ring on the same wash. The entry measures the gamma-sRGB composite of a 50% --muted share over --card, which is what a table row's bg-muted/50 draws; the card draws color-mix(in oklab, var(--muted) 50%, var(--card)), which the gate cannot read, so for the card this entry is a stand-in. By hand on the oklab mix, with the gate's maths, the ring reads 8.95 11.27 9.23 6.04 3.91 7.04 in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark; a dark figure is the lower of the two dark preludes), 3.91 at worst in noix light, 0.03 under this entry's reading; calendar-view/ — a hovered compact strip day's inset focus ring on its 50% --muted wash over the card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); sortable-tree/sortableTreeClasses.ts — a row's inset focus ring on its 50% --muted hover wash over a card"
+      "site": "data-table/cardClasses.ts — a flush card's inset focus ring on the 50% --muted wash a hovered, chosen or menu-open card takes over --card. An inset ring is painted inside the border box, so the wash is its ground; the entry names the wash as the ink and the ring as the ground, because a ground is a bare role. 3.94 at worst (noix light); a table's row draws the same ring on the same wash. The entry measures the gamma-sRGB composite of a 50% --muted share over --card, which is what a table row's bg-muted/50 draws; the card draws color-mix(in oklab, var(--muted) 50%, var(--card)), which the gate cannot read, so for the card this entry is a stand-in. By hand on the oklab mix, with the gate's maths, the ring reads 8.95 11.27 9.23 6.04 3.91 7.04 in house order (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark; a dark figure is the lower of the two dark preludes), 3.91 at worst in noix light, 0.03 under this entry's reading; calendar-view/ — a hovered compact strip day's inset focus ring on its 50% --muted wash over the card; data-table/ — a windowed flush table's sticky head cell on its opaque wash (the oklab mix `PINNED_CELL_WASH`, which this sRGB entry stands in for); sortable-tree/sortableTreeClasses.ts — a row's inset focus ring on its 50% --muted hover wash over a card; availability-grid/availabilityGridClasses.ts — a day's inset focus ring on a weekend's cell in the day columns, a 50% --muted wash over the card (`AVAILABILITY_DAY_CELL_WEEKEND`)"
     },
     {
       "ink": "--primary",
@@ -2731,6 +2747,108 @@
       "against": "--primary",
       "min": 3,
       "site": "tile-grid/tileGridClasses.ts — a chosen tile under the pointer or with its menu open (TILE_CHOSEN on TILE_HOVER): the 2px --primary edge read on its inner side against the 50% --muted wash over the card, spelled the wash as the ink and the edge as the ground; 8.95 11.14 9.25 6.02 5.57 6.97 in house order, 5.57 at worst (noix light). The tile draws the oklab mix, which the gate cannot read, as the data table's cards do; distribution-chart/distributionClasses.ts — the held bin's --primary bar on its 50% --muted band over the card"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.05,
+      "over": "--card",
+      "against": "--ring",
+      "min": 3,
+      "site": "availability-grid/availabilityGridClasses.ts — a day's inset focus ring on today's column in the day columns, a 5% --primary wash over the card (`AVAILABILITY_DAY_CELL_TODAY`). Spelled the wash as the ink and the ring as the ground, because a ground is a bare role"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.05,
+      "over": "--card",
+      "against": "--muted-foreground",
+      "min": 3,
+      "site": "availability-grid/availabilityGridClasses.ts — a neutral entry on today's column in the day columns, a 5% --primary wash over the card (`AVAILABILITY_DAY_CELL_TODAY`), spelled the wash as the ink"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.05,
+      "over": "--card",
+      "against": "--info",
+      "min": 3,
+      "site": "availability-grid/availabilityGridClasses.ts — an info entry on today's column in the day columns, a 5% --primary wash over the card (`AVAILABILITY_DAY_CELL_TODAY`), spelled the wash as the ink"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.05,
+      "over": "--card",
+      "against": "--success",
+      "min": 3,
+      "site": "availability-grid/availabilityGridClasses.ts — a success entry on today's column in the day columns, a 5% --primary wash over the card (`AVAILABILITY_DAY_CELL_TODAY`), spelled the wash as the ink"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.05,
+      "over": "--card",
+      "against": "--warning",
+      "min": 3,
+      "site": "availability-grid/availabilityGridClasses.ts — a warning entry on today's column in the day columns, a 5% --primary wash over the card (`AVAILABILITY_DAY_CELL_TODAY`), spelled the wash as the ink"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.05,
+      "over": "--card",
+      "against": "--destructive",
+      "min": 3,
+      "site": "availability-grid/availabilityGridClasses.ts — a danger entry on today's column in the day columns, a 5% --primary wash over the card (`AVAILABILITY_DAY_CELL_TODAY`), spelled the wash as the ink"
+    },
+    {
+      "ink": "--muted",
+      "alpha": 0.5,
+      "over": "--card",
+      "against": "--info",
+      "min": 3,
+      "site": "availability-grid/availabilityGridClasses.ts — an info entry on a weekend's cell in the day columns, a 50% --muted wash over the card (`AVAILABILITY_DAY_CELL_WEEKEND`), spelled the wash as the ink"
+    },
+    {
+      "ink": "--muted",
+      "alpha": 0.5,
+      "over": "--card",
+      "against": "--success",
+      "min": 3,
+      "site": "availability-grid/availabilityGridClasses.ts — a success entry on a weekend's cell in the day columns, a 50% --muted wash over the card (`AVAILABILITY_DAY_CELL_WEEKEND`), spelled the wash as the ink"
+    },
+    {
+      "ink": "--muted",
+      "alpha": 0.5,
+      "over": "--card",
+      "against": "--warning",
+      "min": 3,
+      "site": "availability-grid/availabilityGridClasses.ts — a warning entry on a weekend's cell in the day columns, a 50% --muted wash over the card (`AVAILABILITY_DAY_CELL_WEEKEND`), spelled the wash as the ink"
+    },
+    {
+      "ink": "--muted",
+      "alpha": 0.5,
+      "over": "--card",
+      "against": "--destructive",
+      "min": 3,
+      "site": "availability-grid/availabilityGridClasses.ts — a danger entry on a weekend's cell in the day columns, a 50% --muted wash over the card (`AVAILABILITY_DAY_CELL_WEEKEND`), spelled the wash as the ink"
+    },
+    {
+      "ink": "--primary",
+      "alpha": 0.05,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "A faint tint of the card by design: the head carries the cue (today's 3px bar and its --primary-on-wash ink), and the entry is there to catch a theme that moves the card until the column vanishes.",
+      "recorded": [1.07, 1.12],
+      "site": "availability-grid/availabilityGridClasses.ts — today's column in the day columns, a 5% --primary wash over the card (`AVAILABILITY_DAY_CELL_TODAY`)"
+    },
+    {
+      "ink": "--muted",
+      "alpha": 0.5,
+      "over": "--card",
+      "against": "--card",
+      "min": 3,
+      "enforced": false,
+      "why": "A faint tint of the card by design: the head carries the cue (the weekday's name over an opaque --muted), and the entry is there to catch a theme that moves the card until the column vanishes.",
+      "recorded": [1.03, 1.1],
+      "site": "availability-grid/availabilityGridClasses.ts — a weekend's cell in the day columns, a 50% --muted wash over the card (`AVAILABILITY_DAY_CELL_WEEKEND`)"
     }
   ],
   "ramps": [

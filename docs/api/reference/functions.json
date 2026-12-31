@@ -7770,6 +7770,13 @@
             "description": "A mark's tone as drawn: its own where it is one of the five, else `info`."
           },
           {
+            "name": "availabilityDayPlaces",
+            "kind": "function",
+            "signature": "(row: AvailabilityRowLike, days: readonly string[], hours: readonly [number, number] | undefined, timeZone?: string, cap?: number) => number",
+            "value": null,
+            "description": "How many places a row needs in the day columns: what its fullest shown day draws, a day past `cap` counting as `cap`, and never fewer than two. A row with no blocks, or one that does not show its calendar, needs two."
+          },
+          {
             "name": "availabilityDays",
             "kind": "function",
             "signature": "(row: AvailabilityRowLike, days: readonly string[], hours: readonly [number, number] | undefined, timeZone?: string) => AvailabilityDay[]",
@@ -7908,6 +7915,20 @@
             "signature": "(locale: string, timeZone: string | undefined, at: string | number) => string",
             "value": null,
             "description": "The short name of `timeZone` in `locale` at an instant (\"GMT+2\" in English for Berlin in summer time), as `Intl` gives it with `timeZoneName: 'short'`; `''` when it gives none. With no zone, the runtime's own."
+          },
+          {
+            "name": "isWeekendDay",
+            "kind": "function",
+            "signature": "(day: string, weekend: readonly number[]) => boolean",
+            "value": null,
+            "description": "Whether 'YYYY-MM-DD' falls on one of `weekend`'s weekdays (`weekendDays`)."
+          },
+          {
+            "name": "weekendDays",
+            "kind": "function",
+            "signature": "(locale: string | undefined) => readonly number[]",
+            "value": null,
+            "description": "The weekend of a language tag's region, as weekdays (0 is Sunday): the region it names, else the likely one of its language ('he' is Israel's Friday and Saturday). Saturday and Sunday for every other region and for a tag that cannot be read. The table is this module's own, because not every browser says it (`Intl.Locale.prototype.getWeekInfo`), and a server and a browser must agree."
           }
         ],
         "types": [

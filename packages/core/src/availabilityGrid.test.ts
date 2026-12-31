@@ -5,6 +5,9 @@ import {
     availabilityConflicts,
     availabilityDayAt,
     availabilityDayBlocks,
+    availabilityDayPlaces,
+    isWeekendDay,
+    weekendDays,
     availabilityDayEntryCap,
     availabilityDayLabelFits,
     availabilityDayMarks,
@@ -1312,5 +1315,80 @@ describe('availabilityTapBlock', () => {
         expect(availabilityTapBlock(Number.NaN, bench, width)).toBeNull();
         expect(availabilityTapBlock(10, [], width)).toBeNull();
         expect(availabilityTapBlock(10, [{ from: 20, to: 20 }], width)).toBeNull();
+    });
+});
+
+describe('weekendDays', () => {
+    it("is the language's region's own weekend, the likely region where none is named", () => {
+        expect(weekendDays('de')).toEqual([6, 0]);
+        expect(weekendDays('ar-AE')).toEqual([6, 0]);
+        expect(weekendDays('he')).toEqual([5, 6]);
+        expect(weekendDays('ar-SA')).toEqual([5, 6]);
+        expect(weekendDays('fa')).toEqual([5]);
+        expect(weekendDays('en-IN')).toEqual([0]);
+        expect(weekendDays('ps-AF')).toEqual([4, 5]);
+    });
+
+    it('is Saturday and Sunday for no language or one that cannot be read', () => {
+        expect(weekendDays(undefined)).toEqual([6, 0]);
+        expect(weekendDays('not a tag')).toEqual([6, 0]);
+    });
+
+    it('reads a day by its date alone', () => {
+        // 12 December 2026 is a Saturday.
+        expect(isWeekendDay('2026-12-12', weekendDays('en-GB'))).toBe(true);
+        expect(isWeekendDay('2026-12-11', weekendDays('en-GB'))).toBe(false);
+        expect(isWeekendDay('2026-12-11', weekendDays('he'))).toBe(true);
+        expect(isWeekendDay('2026-12-13', weekendDays('he'))).toBe(false);
+    });
+});
+
+describe('availabilityDayPlaces', () => {
+    const block = (day: string, hour: number) => ({
+        start: `${day}T${String(hour).padStart(2, '0')}:00:00Z`,
+        end: `${day}T${String(hour + 1).padStart(2, '0')}:00:00Z`,
+    });
+    const days = ['2026-12-10', '2026-12-11'];
+    const row = (...blocks: { start: string; end: string }[]) => ({ id: 'a', blocks });
+    const places = (count: number, cap?: number) =>
+        availabilityDayPlaces(
+            row(...Array.from({ length: count }, (_, i) => block('2026-12-11', 8 + i))),
+            days,
+            [7, 19],
+            'UTC',
+            cap,
+        );
+
+    it('is what the fullest day draws, between two and the cap', () => {
+        expect(places(0, 6)).toBe(2);
+        expect(places(1, 6)).toBe(2);
+        expect(places(4, 6)).toBe(4);
+        expect(places(9, 6)).toBe(6);
+        expect(places(9)).toBe(2);
+    });
+
+    it('counts no day that is not shown, and two for a row that shows no calendar', () => {
+        const busy = [8, 9, 10, 11].map((hour) => block('2026-12-20', hour));
+        expect(availabilityDayPlaces(row(...busy), days, [7, 19], 'UTC', 6)).toBe(2);
+        const shut = {
+            ...row(...[8, 9, 10].map((h) => block('2026-12-10', h))),
+            access: 'no-permission' as const,
+        };
+        expect(availabilityDayPlaces(shut, days, [7, 19], 'UTC', 6)).toBe(2);
+    });
+});
+
+describe("a block's detail", () => {
+    it("follows its title in the row's entries, and a blank one is dropped", () => {
+        const span = { start: '2026-12-10T08:00:00Z', end: '2026-12-10T09:00:00Z' };
+        const [one, two] = availabilityRowEntries({
+            id: 'a',
+            blocks: [
+                { ...span, title: 'Fork service', detail: 'Bench 2' },
+                { ...span, title: 'Chain', detail: '  ' },
+            ],
+        });
+        expect(one).toMatchObject({ title: 'Fork service', detail: 'Bench 2' });
+        expect(two).not.toHaveProperty('detail');
     });
 });

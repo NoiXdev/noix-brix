@@ -78,7 +78,7 @@ const washNote =
     "These two are the primary family's: the ink on the fill, and the ink on a 10% wash of it.";
 
 const gateNote =
-    '`contract.json` holds 130 text-on-ground pairs and 158 indicators, two of them text, ' +
+    '`contract.json` holds 132 text-on-ground pairs and 170 indicators, two of them text, ' +
     'and `pnpm theme:check` measures every one of them in each theme and both modes.';
 
 const checklist = [

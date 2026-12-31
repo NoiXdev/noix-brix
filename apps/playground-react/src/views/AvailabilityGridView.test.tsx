@@ -45,7 +45,7 @@ describe('the availability grid page', () => {
         ]) {
             expect(text).toContain(title);
         }
-        expect(container.querySelectorAll('[data-slot="availability-grid"]')).toHaveLength(14);
+        expect(container.querySelectorAll('[data-slot="availability-grid"]')).toHaveLength(17);
     });
 
     it('prints the summary and moves the range to the suggestion', async () => {

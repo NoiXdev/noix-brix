@@ -15,7 +15,9 @@ import {
     availabilityBenchDraft,
     availabilityBenchRows,
     availabilityDay,
+    availabilityDetailRows,
     availabilityDraft,
+    availabilityMonthFittedRows,
     availabilityMonthMarkedRows,
     availabilityMonthRows,
     availabilityNow,
@@ -215,6 +217,67 @@ const opened = (press: AvailabilityBlockPress) =>
                     @block-press="labelledOpened = opened($event)"
                 />
                 <p class="text-muted-foreground mt-1 text-sm">Opened: {{ labelledOpened }}</p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A month whose quiet rows stay low"
+                note="fit-day-rows with six places a day: each bench is only as tall as its fullest
+                      day needs. Today, the 10th, has a bar over its head and a faint column; the
+                      weekend is grey in the head and half as grey in the rows of a bench that
+                      works it."
+            >
+                <AvailabilityGrid
+                    :date="availabilityDay"
+                    :rows="availabilityMonthFittedRows"
+                    :now="availabilityNow"
+                    :time-zone="availabilityZone"
+                    :hours="[8, 18]"
+                    scale="days"
+                    :day-entries="6"
+                    fit-day-rows
+                    locale="en-GB"
+                    layout="full"
+                    data-testid="availability-grid-month-fitted"
+                    @block-press="labelledOpened = opened($event)"
+                />
+            </DemoBlock>
+
+            <DemoBlock
+                title="A second line on a booking"
+                note="`detail` stands under the title where the title fits; it is in the block's
+                      words and its tooltip everywhere."
+            >
+                <AvailabilityGrid
+                    :date="availabilityDay"
+                    :rows="availabilityDetailRows"
+                    :days="2"
+                    :hour-width="64"
+                    :now="availabilityNow"
+                    :time-zone="availabilityZone"
+                    locale="en-GB"
+                    layout="full"
+                    data-testid="availability-grid-detail"
+                />
+            </DemoBlock>
+
+            <DemoBlock
+                title="On a phone, with the names above"
+                note="compact-layout stacked: the hours take the whole width, and each name's line
+                      stays in view while they scroll."
+            >
+                <div class="max-w-[375px]">
+                    <AvailabilityGrid
+                        :date="availabilityDay"
+                        :rows="availabilityDetailRows"
+                        :days="3"
+                        :now="availabilityNow"
+                        :time-zone="availabilityZone"
+                        locale="en-GB"
+                        layout="compact"
+                        compact-layout="stacked"
+                        data-testid="availability-grid-stacked"
+                    />
+                </div>
             </DemoBlock>
 
             <DemoBlock

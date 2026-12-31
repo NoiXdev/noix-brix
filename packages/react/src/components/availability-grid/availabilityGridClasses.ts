@@ -64,6 +64,23 @@ export const AVAILABILITY_CONTENT = 'relative w-max min-w-full';
 export const AVAILABILITY_HEAD = 'flex h-(--brix-availability-head) border-b border-border';
 export const AVAILABILITY_ROW = 'flex h-12 border-b border-border last:border-b-0';
 
+/**
+ * `compactLayout="stacked"` below `compactBelow` (#320, `issues-318-320-month-and-hours.html`,
+ * 5-A): each name on a 30px line above its row, so the hours or the days take the box's whole
+ * width. The line sticks at the scroller's start and is as wide as the box, which is a size
+ * container for it (`100cqw`); its negative end margin gives the width back, so the row's cells
+ * start under it at the row's own start, 30px down. The head keeps its name column's header for a
+ * screen reader only.
+ */
+export const AVAILABILITY_BOX_STACKED = '@container';
+export const AVAILABILITY_SCROLL_STACKED = '[scroll-padding-inline:18px]';
+export const AVAILABILITY_ROW_STACKED = 'h-[calc(var(--brix-availability-row,3rem)+1.875rem)]';
+export const AVAILABILITY_NAME_STACKED =
+    'sticky start-0 z-10 -me-[100cqw] flex h-[1.875rem] w-[100cqw] shrink-0 items-center gap-2 self-start bg-card px-3 text-[12.5px]';
+export const AVAILABILITY_NAME_LINES_STACKED = 'flex min-w-0 items-baseline gap-2';
+export const AVAILABILITY_CELL_STACKED = 'mt-[1.875rem] h-auto';
+export const AVAILABILITY_LAYER_STACKED = 'start-[18px]';
+
 /** The name column, sticky at the start, over the timeline that passes under it. */
 export const AVAILABILITY_HEAD_NAME =
     'sticky start-0 z-10 flex w-[220px] shrink-0 items-end border-e border-border bg-card px-3 pb-1.5 text-[11.5px] font-semibold text-muted-foreground';
@@ -139,6 +156,13 @@ export const AVAILABILITY_BLOCK_PLATE_PAIR =
 
 /** A block's title, where it fits. */
 export const AVAILABILITY_BLOCK_TITLE = 'min-w-0 truncate';
+
+/**
+ * A block's title over its `detail` (#320, 4-A): 15px and 14px in the block's own 32px, in the
+ * block's own ink, so no pairing is new. Drawn where the title is.
+ */
+export const AVAILABILITY_BLOCK_LINES = 'grid min-w-0 grid-cols-[minmax(0,1fr)]';
+export const AVAILABILITY_BLOCK_DETAIL = 'truncate text-[10.5px] leading-[14px] font-medium';
 
 /** The out-of-office glyph, at every width. */
 export const AVAILABILITY_BLOCK_GLYPH = 'size-3 shrink-0';
@@ -313,6 +337,21 @@ export const AVAILABILITY_DAY_HEAD =
 export const AVAILABILITY_DAY_HEAD_WEEKDAY = 'text-[10.5px] leading-3 text-muted-foreground';
 export const AVAILABILITY_DAY_HEAD_NUMBER =
     'text-[11.5px] leading-[14px] font-bold text-foreground tabular-nums';
+
+/**
+ * Today and the weekend in the day columns (#318, `issues-318-320-month-and-hours.html`, 1-A and
+ * 2-A). Today's head takes the wall calendar's 3px `--primary` bar and head ink, and its cells a 5%
+ * `--primary` wash; a weekend's head is `--muted` and its cells half of it. The full `--muted` stays
+ * the ground of a day with no working hours, so such a cell keeps it over both washes, and today's
+ * wash wins over the weekend's. A row that shows its calendar to no one takes neither: its words
+ * are laid from its first cell across all of them, and a later cell's ground would cover them.
+ */
+export const AVAILABILITY_DAY_HEAD_WEEKEND = 'bg-muted';
+export const AVAILABILITY_DAY_HEAD_TODAY =
+    'relative before:absolute before:inset-x-0 before:top-0 before:h-[3px] before:bg-primary';
+export const AVAILABILITY_DAY_HEAD_INK_TODAY = 'text-primary-on-wash';
+export const AVAILABILITY_DAY_CELL_WEEKEND = 'bg-muted/50';
+export const AVAILABILITY_DAY_CELL_TODAY = 'bg-primary/5';
 
 /**
  * A row's day in the day columns: a grid cell edge to edge with the next, so its focus ring is

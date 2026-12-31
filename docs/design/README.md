@@ -13386,10 +13386,16 @@ Three fixes with no new look, so no page was made.
 
 ## Today, weekends, low rows, a second line and a phone's name line (`issues-318-320-month-and-hours.html`, 2026-12-31)
 
-**Status: proposed, awaiting the owner's decision.** Issues #318 and #320, both in
-`AvailabilityGrid`. Recommended: today's day column under the wall calendar's 3px bar and head ink,
+**Status: approved by the owner on 2026-12-31 as recommended (1-A, 2-A, 3-A, 4-A, 5-A), and built.**
+Issues #318 and #320, both in `AvailabilityGrid`: today's day column under the wall calendar's 3px bar and head ink,
 with a 5% `--primary` wash down the rows (1-A); the weekend in `--muted` in the head and half of it
 in the rows, so the full grey keeps saying "no working hours" (2-A); `fit-day-rows`, off by default,
 for a row as tall as its busiest shown day (3-A); an optional `detail` under a block's title inside
 the 32px block, read in its name (4-A); and `compact-layout="stacked"`, which keeps the hours or the
-month below `compact-below` with each name on a line above its row (5-A). Nothing is built.
+month below `compact-below` with each name on a line above its row (5-A).
+
+As built, beyond the page: today's wash wins over the weekend's in a cell, and a day with no working
+hours keeps the full grey over both; a row that shows its calendar to no one takes neither wash,
+because its words lie across all its cells; today is marked on a server only where `now` is given,
+since the clock is the reader's; `layout="compact"` with `stacked` draws the stacked form at every
+width; and in the stacked form a name cut short is a tooltip's trigger, as on the phone's bars.

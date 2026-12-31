@@ -15,6 +15,11 @@ export interface AvailabilityBlock {
     /** Drawn where the block is wide enough and read in the row's cell. Written as text. */
     title?: string;
     /**
+     * A second line under the title in the hours, where the title is drawn; read after it in the
+     * block's words and tooltip, and written after it in a day's "+n" list. Written as text.
+     */
+    detail?: string;
+    /**
      * A state tone in place of the neutral default: the block is the tone's dot fill under its
      * gated foreground. In the hours a consumer's `{ wash, ink }` pair or a colour is drawn on an
      * opaque plate of its 10% wash over the card, under the pair's ink or the colour's derived

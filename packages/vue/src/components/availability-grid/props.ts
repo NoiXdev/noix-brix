@@ -35,6 +35,12 @@ export interface AvailabilityGridProps {
     layout?: 'auto' | 'full' | 'compact';
     /** Where `auto` turns compact: a breakpoint name, or a media query stating the wide side. */
     compactBelow?: BreakpointName | string;
+    /**
+     * What the compact layout draws: `bars`, one bar per row over `compactHours` of one day, or
+     * `stacked`, the full layout's hours or day columns with each name on a line above its row,
+     * which stays in view while they scroll.
+     */
+    compactLayout?: 'bars' | 'stacked';
     /** The language days and times are written in; the provided one, else the document's. */
     locale?: string;
     /**
@@ -76,6 +82,12 @@ export interface AvailabilityGridProps {
      * row grows alike; a day with more blocks than places draws one less and "+n" in the last.
      */
     dayEntries?: number;
+    /**
+     * With `scale="days"`: makes a row only as tall as its fullest shown day needs, from two places
+     * to `dayEntries`, so a quiet row stays low; a row's height then changes with its days. Off,
+     * every row has `dayEntries` places.
+     */
+    fitDayRows?: boolean;
     /**
      * With `scale="days"`: lets a day its bookings cover call `onSlotPress` too, with the first
      * instant of its working window outside its closures, for a caller that warns about an overlap

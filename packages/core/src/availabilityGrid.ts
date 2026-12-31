@@ -46,6 +46,8 @@ export interface AvailabilitySpan {
 export interface AvailabilityBlockLike extends AvailabilitySpan {
     kind?: AvailabilityBlockKind;
     title?: string;
+    /** A second line under the title. */
+    detail?: string;
 }
 
 /**
@@ -702,6 +704,8 @@ export interface AvailabilityEntry {
     start: string | number;
     end: string | number;
     title?: string;
+    /** A block's second line. */
+    detail?: string;
     /** With an axis: the shown day it is first drawn on, 'YYYY-MM-DD'. */
     day?: string;
 }
@@ -734,6 +738,7 @@ export function availabilityRowEntries(
             start: block.start,
             end: block.end,
             ...(block.title ? { title: block.title } : {}),
+            ...(block.detail?.trim() ? { detail: block.detail } : {}),
         })),
         ...(row.closures ?? []).filter(readable).map((span) => ({
             kind: 'closure' as const,
@@ -1261,6 +1266,58 @@ export function availabilityDayBlocks(
             more: crowded ? all.length - (places - 1) : 0,
         };
     });
+}
+
+/**
+ * How many places a row needs in the day columns: what its fullest shown day draws, a day past
+ * `cap` counting as `cap`, and never fewer than two. A row with no blocks, or one that does not
+ * show its calendar, needs two.
+ */
+export function availabilityDayPlaces(
+    row: AvailabilityRowLike,
+    days: readonly string[],
+    hours: readonly [number, number] | undefined,
+    timeZone?: string,
+    cap?: number,
+): number {
+    const places = availabilityDayEntryCap(cap);
+    return availabilityDayBlocks(row, days, hours, timeZone, cap).reduce(
+        (most, day) => Math.max(most, Math.min(places, day.all.length)),
+        2,
+    );
+}
+
+/** The regions whose weekend is not Saturday and Sunday, as weekdays (0 is Sunday); CLDR's data. */
+const WEEKENDS: readonly (readonly [regions: string, days: readonly number[]])[] = [
+    ['BH DZ EG IL IQ JO KW LY OM QA SA SD SY YE', [5, 6]],
+    ['AF', [4, 5]],
+    ['IR', [5]],
+    ['IN UG', [0]],
+];
+const WEEKEND: readonly number[] = [6, 0];
+
+/**
+ * The weekend of a language tag's region, as weekdays (0 is Sunday): the region it names, else the
+ * likely one of its language ('he' is Israel's Friday and Saturday). Saturday and Sunday for every
+ * other region and for a tag that cannot be read. The table is this module's own, because not every
+ * browser says it (`Intl.Locale.prototype.getWeekInfo`), and a server and a browser must agree.
+ */
+export function weekendDays(locale: string | undefined): readonly number[] {
+    if (!locale) return WEEKEND;
+    let region: string | undefined;
+    try {
+        region = new Intl.Locale(locale).maximize().region;
+    } catch {
+        return WEEKEND;
+    }
+    return (
+        WEEKENDS.find(([regions]) => region && regions.split(' ').includes(region))?.[1] ?? WEEKEND
+    );
+}
+
+/** Whether 'YYYY-MM-DD' falls on one of `weekend`'s weekdays (`weekendDays`). */
+export function isWeekendDay(day: string, weekend: readonly number[]): boolean {
+    return weekend.includes(new Date(`${day}T00:00:00Z`).getUTCDay());
 }
 
 /** A block in a bar, as a tap reads it: its box in px from the bar's inline start. */

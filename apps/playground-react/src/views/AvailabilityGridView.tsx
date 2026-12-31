@@ -14,7 +14,9 @@ import {
     availabilityBenchDraft,
     availabilityBenchRows,
     availabilityDay,
+    availabilityDetailRows,
     availabilityDraft,
+    availabilityMonthFittedRows,
     availabilityMonthMarkedRows,
     availabilityMonthRows,
     availabilityNow,
@@ -225,6 +227,58 @@ export function AvailabilityGridView() {
                         <p className="text-muted-foreground mt-1 text-sm">
                             Opened: {labelledOpened}
                         </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A month whose quiet rows stay low"
+                        note="fitDayRows with six places a day: each bench is only as tall as its fullest
+                      day needs. Today, the 10th, has a bar over its head and a faint column; the
+                      weekend is grey in the head and half as grey in the rows of a bench that
+                      works it."
+                    >
+                        <AvailabilityGrid
+                            {...shared}
+                            layout="full"
+                            date={availabilityDay}
+                            rows={availabilityMonthFittedRows}
+                            hours={[8, 18]}
+                            scale="days"
+                            dayEntries={6}
+                            fitDayRows
+                            data-testid="availability-grid-month-fitted"
+                            onBlockPress={(press) => setLabelledOpened(opened(press))}
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A second line on a booking"
+                        note="`detail` stands under the title where the title fits; it is in the block's
+                      words and its tooltip everywhere."
+                    >
+                        <AvailabilityGrid
+                            {...shared}
+                            layout="full"
+                            date={availabilityDay}
+                            rows={availabilityDetailRows}
+                            days={2}
+                            hourWidth={64}
+                            data-testid="availability-grid-detail"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="On a phone, with the names above"
+                        note="compactLayout stacked: the hours take the whole width, and each name's line
+                      stays in view while they scroll."
+                    >
+                        <div className="max-w-[375px]">
+                            <AvailabilityGrid
+                                {...shared}
+                                layout="compact"
+                                compactLayout="stacked"
+                                date={availabilityDay}
+                                rows={availabilityDetailRows}
+                                days={3}
+                                data-testid="availability-grid-stacked"
+                            />
+                        </div>
                     </DemoBlock>
                     <DemoBlock
                         title="On a phone"
