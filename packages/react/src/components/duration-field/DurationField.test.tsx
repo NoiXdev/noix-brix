@@ -107,6 +107,85 @@ describe('DurationField', () => {
         expect(heard.values).toEqual([90]);
     });
 
+    describe('in seconds', () => {
+        it('reads and writes durations with their units, as whole seconds', () => {
+            const { view, input, heard } = mountField({ unit: 'seconds', value: 30 });
+            expect(input.value).toBe('30s');
+            type(input, '90s');
+            expect(unit(view.container).textContent).toBe('= 1m 30s');
+            blur(input);
+            expect(input.value).toBe('1m 30s');
+            expect(heard).toEqual({ values: [90], refusals: [] });
+        });
+
+        it('draws no unit beside the text at rest, and names it for assistive technology', () => {
+            const { view, input } = mountField({ unit: 'seconds', defaultValue: 300 });
+            expect(view.container.querySelector('[data-slot="duration-field-unit"]') !== null).toBe(
+                false,
+            );
+            const described = document.getElementById(input.getAttribute('aria-describedby')!)!;
+            expect(described.textContent).toBe('hours, minutes and seconds');
+            type(input, '5m');
+            expect(view.container.querySelector('[data-slot="duration-field-unit"]') !== null).toBe(
+                false,
+            );
+        });
+
+        it('refuses a number without a unit, and past min and max in its own words', () => {
+            const { input, heard } = mountField({ unit: 'seconds', min: 10, max: 86_400 });
+            for (const text of ['30', '5s', '2d']) {
+                type(input, text);
+                blur(input);
+                expect(input.value).toBe(text);
+            }
+            expect(heard.values).toEqual([]);
+            expect(heard.refusals.filter(Boolean)).toEqual([
+                'Type a duration such as 30s, 1m 30s or 5m.',
+                'At least 10s.',
+                'At most 1d.',
+            ]);
+        });
+
+        it('rounds up to a step in seconds and says the step with its unit', () => {
+            const { view, input, heard } = mountField({ unit: 'seconds', step: 90 });
+            type(input, '2m');
+            blur(input);
+            expect(input.value).toBe('3m');
+            expect(heard.values).toEqual([180]);
+            expect(status(view.container)?.textContent).toBe(
+                'Rounded up to a multiple of 1m 30s (typed 2m).',
+            );
+        });
+
+        it('posts whole seconds', () => {
+            const { view, input } = mountField({ unit: 'seconds', name: 'interval' });
+            type(input, '1m 30s');
+            blur(input);
+            expect(
+                view.container.querySelector<HTMLInputElement>('input[type="hidden"]')!.value,
+            ).toBe('90');
+        });
+
+        it('writes the same number again when the unit changes, but not over typed text', () => {
+            const { input, heard, rerender } = mountField({ value: 90 });
+            expect(input.value).toBe('1:30');
+            rerender({ unit: 'seconds' });
+            expect(input.value).toBe('1m 30s');
+            type(input, '2m');
+            rerender({ unit: 'minutes' });
+            expect(input.value).toBe('2m');
+            expect(heard.values).toEqual([]);
+        });
+
+        it('names its unit in the development warning', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const { input } = mountField({ unit: 'seconds', value: 1.5 });
+            expect(input.value).toBe('');
+            expect(warn.mock.calls.flat().join(' ')).toContain('not a whole number of seconds');
+            warn.mockRestore();
+        });
+    });
+
     it('shows the unit at rest', () => {
         const { view } = mountField({ value: 90 });
         expect(unit(view.container).textContent).toBe('h');

@@ -4,15 +4,20 @@ import type { HTMLAttributes } from 'vue';
 
 export interface DurationFieldProps {
     /**
-     * The duration in whole minutes from 0, `null` when empty. Leave it out and the field
+     * The duration in whole minutes from 0 (seconds with `unit="seconds"`), `null` when empty. Leave it out and the field
      * keeps its own.
      */
     modelValue?: number | null;
-    /** The shortest duration taken, in minutes; a shorter one is refused. */
+    /**
+     * What the value, `min`, `max` and `step` count: `minutes`, read and written as `h:mm`, or
+     * `seconds`, read and written with units (`30s`, `1m 30s`, `5m`, `1h`, `1d`).
+     */
+    unit?: 'minutes' | 'seconds';
+    /** The shortest duration taken, in `unit`; a shorter one is refused. */
     min?: number;
-    /** The longest duration taken, in minutes; a longer one is refused. */
+    /** The longest duration taken, in `unit`; a longer one is refused. */
     max?: number;
-    /** Rounds a reading up to the next multiple of this many minutes, and says so. */
+    /** Rounds a reading up to the next multiple of this many of `unit`, and says so. */
     step?: number;
     /** Shown while the field is empty. */
     placeholder?: string;

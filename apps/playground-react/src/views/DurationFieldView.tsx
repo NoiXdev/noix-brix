@@ -17,6 +17,8 @@ export function DurationFieldView() {
     const [rounded, setRounded] = useState<number | null>(null);
     const [roundedRefusal, setRoundedRefusal] = useState<string | null>(null);
 
+    const [interval, setIntervalValue] = useState<number | null>(90);
+    const [intervalRefusal, setIntervalRefusal] = useState<string | null>(null);
     const [booked, setBooked] = useState<number | null>(45);
     const [bookedRefusal, setBookedRefusal] = useState<string | null>(null);
     const [saved, setSaved] = useState('none yet');
@@ -66,6 +68,35 @@ export function DurationFieldView() {
             }
             states={
                 <>
+                    <DemoBlock
+                        title="Down to the second"
+                        note="It takes whole seconds and reads every number with its unit: 30s, 1m 30s, 5m,
+                      1h or 1d. Type 90s and leave the field, and the text becomes 1m 30s. A bare 30 is
+                      refused, because it does not say what it counts. The value is seconds; here
+                      from ten seconds to a day."
+                    >
+                        <div className="grid max-w-xs">
+                            <FormField
+                                label="Check the compressor every"
+                                error={intervalRefusal ?? undefined}
+                            >
+                                {(field) => (
+                                    <DurationField
+                                        {...field.attrs}
+                                        value={interval}
+                                        onValueChange={setIntervalValue}
+                                        unit="seconds"
+                                        min={10}
+                                        max={86_400}
+                                        onRefusalChange={setIntervalRefusal}
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Interval: {interval === null ? 'empty' : `${interval} seconds`}
+                        </p>
+                    </DemoBlock>
                     <DemoBlock
                         title="Refused and rounded"
                         note="A refusal keeps the text as typed and the value as it was, draws the invalid
@@ -176,7 +207,8 @@ import { formatDuration, parseDuration } from '@noix-dev/brix-core';
     )}
 </FormField>
 
-The value is whole minutes or null. \`min\`, \`max\` and \`step\` are minutes. The parser and the
+The value is whole minutes or null. \`min\`, \`max\` and \`step\` are minutes,
+or all are seconds with \`unit="seconds"\` (\`parseDurationSeconds\`, \`formatDurationSeconds\`). The parser and the
 writer are core's \`parseDuration\` and \`formatDuration\`, for a table cell that writes the same.`}</code>
                     </pre>
                 </DemoBlock>

@@ -15,6 +15,9 @@ const unreadableRefusal = ref<string | null>(null);
 const rounded = ref<number | null>(null);
 const roundedRefusal = ref<string | null>(null);
 
+const interval = ref<number | null>(90);
+const intervalRefusal = ref<string | null>(null);
+
 const booked = ref<number | null>(45);
 const bookedRefusal = ref<string | null>(null);
 const saved = ref('none yet');
@@ -62,6 +65,33 @@ const minutes = (value: number | null) => (value === null ? 'empty' : `${value} 
         </template>
 
         <template #states>
+            <DemoBlock
+                title="Down to the second"
+                note="It takes whole seconds and reads every number with its unit: 30s, 1m 30s, 5m,
+                      1h or 1d. Type 90s and leave the field, and the text becomes 1m 30s. A bare 30 is
+                      refused, because it does not say what it counts. The value is seconds; here
+                      from ten seconds to a day."
+            >
+                <div class="grid max-w-xs">
+                    <FormField
+                        v-slot="{ attrs }"
+                        label="Check the compressor every"
+                        :error="intervalRefusal ?? undefined"
+                    >
+                        <DurationField
+                            v-bind="attrs"
+                            v-model="interval"
+                            unit="seconds"
+                            :min="10"
+                            :max="86_400"
+                            @refusal-change="intervalRefusal = $event"
+                        />
+                    </FormField>
+                </div>
+                <p class="text-muted-foreground mt-2 text-xs">
+                    Interval: {{ interval === null ? 'empty' : `${interval} seconds` }}
+                </p>
+            </DemoBlock>
             <DemoBlock
                 title="Refused and rounded"
                 note="A refusal keeps the text as typed and the value as it was, draws the invalid
@@ -157,7 +187,8 @@ import { formatDuration, parseDuration } from '@noix-dev/brix-core';
     &lt;DurationField v-bind="attrs" v-model="minutes" :max="720" @refusal-change="refusal = $event" /&gt;
 &lt;/FormField&gt;
 
-The value is whole minutes or null. `min`, `max` and `step` are minutes. The parser and the
+The value is whole minutes or null. `min`, `max` and `step` are minutes,
+or all are seconds with `unit="seconds"` (`parseDurationSeconds`, `formatDurationSeconds`). The parser and the
 writer are core's `parseDuration` and `formatDuration`, for a table cell that writes the same.</code></pre>
             </DemoBlock>
         </template>

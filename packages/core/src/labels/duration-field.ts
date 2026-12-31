@@ -11,6 +11,12 @@ const durationField = {
     durationFieldAtMost: 'At most {max} h.',
     durationFieldAtLeast: 'At least {min} h.',
     durationFieldUnreadable: 'Type a duration such as 1:30, 1,5 or 90m.',
+    durationFieldSecondsUnit: 'hours, minutes and seconds',
+    durationFieldSecondsReading: '= {duration}',
+    durationFieldSecondsRounded: 'Rounded up to a multiple of {step} (typed {typed}).',
+    durationFieldSecondsAtMost: 'At most {max}.',
+    durationFieldSecondsAtLeast: 'At least {min}.',
+    durationFieldSecondsUnreadable: 'Type a duration such as 30s, 1m 30s or 5m.',
 } satisfies Partial<UiLabels>;
 
 /** The labels the duration field family reads, with their English defaults. */

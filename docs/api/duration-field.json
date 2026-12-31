@@ -25,7 +25,16 @@
             "type": "number | null",
             "required": false,
             "default": "undefined",
-            "description": "The duration in whole minutes from 0, `null` when empty. Leave it out and the field keeps its own.",
+            "description": "The duration in whole minutes from 0 (seconds with `unit=\"seconds\"`), `null` when empty. Leave it out and the field keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "'minutes' | 'seconds'",
+            "required": false,
+            "default": "'minutes'",
+            "description": "What the value, `min`, `max` and `step` count: `minutes`, read and written as `h:mm`, or `seconds`, read and written with units (`30s`, `1m 30s`, `5m`, `1h`, `1d`).",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +43,7 @@
             "type": "number",
             "required": false,
             "default": "undefined",
-            "description": "The shortest duration taken, in minutes; a shorter one is refused.",
+            "description": "The shortest duration taken, in `unit`; a shorter one is refused.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +52,7 @@
             "type": "number",
             "required": false,
             "default": "undefined",
-            "description": "The longest duration taken, in minutes; a longer one is refused.",
+            "description": "The longest duration taken, in `unit`; a longer one is refused.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +61,7 @@
             "type": "number",
             "required": false,
             "default": "undefined",
-            "description": "Rounds a reading up to the next multiple of this many minutes, and says so.",
+            "description": "Rounds a reading up to the next multiple of this many of `unit`, and says so.",
             "kind": "prop",
             "source": "brix"
           },
@@ -80,7 +89,7 @@
           {
             "name": "update:modelValue",
             "payload": "value: number | null",
-            "description": "Called with the minutes, or `null`, when a blur or Enter writes a new duration.",
+            "description": "Called with the duration in `unit`, or `null`, when a blur or Enter writes a new duration.",
             "source": "brix"
           },
           {
@@ -114,7 +123,7 @@
             "type": "number | null",
             "required": false,
             "default": null,
-            "description": "The duration in whole minutes from 0, `null` when empty. Give it and the caller owns it.",
+            "description": "The duration in whole minutes from 0 (seconds with `unit=\"seconds\"`), `null` when empty. Give it and the caller owns it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -123,7 +132,7 @@
             "type": "number | null",
             "required": false,
             "default": "null",
-            "description": "The minutes the field starts with while it keeps its own.",
+            "description": "The duration the field starts with while it keeps its own.",
             "kind": "prop",
             "source": "brix"
           },
@@ -132,7 +141,7 @@
             "type": "(value: number | null) => void",
             "required": false,
             "default": null,
-            "description": "Called with the minutes, or `null`, when a blur or Enter writes a new duration.",
+            "description": "Called with the duration in `unit`, or `null`, when a blur or Enter writes a new duration.",
             "kind": "callback",
             "source": "brix"
           },
@@ -146,11 +155,20 @@
             "source": "brix"
           },
           {
+            "name": "unit",
+            "type": "'minutes' | 'seconds'",
+            "required": false,
+            "default": "'minutes'",
+            "description": "What the value, `min`, `max` and `step` count: `minutes`, read and written as `h:mm`, or `seconds`, read and written with units (`30s`, `1m 30s`, `5m`, `1h`, `1d`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "min",
             "type": "number",
             "required": false,
             "default": null,
-            "description": "The shortest duration taken, in minutes; a shorter one is refused.",
+            "description": "The shortest duration taken, in `unit`; a shorter one is refused.",
             "kind": "prop",
             "source": "brix"
           },
@@ -159,7 +177,7 @@
             "type": "number",
             "required": false,
             "default": null,
-            "description": "The longest duration taken, in minutes; a longer one is refused.",
+            "description": "The longest duration taken, in `unit`; a longer one is refused.",
             "kind": "prop",
             "source": "brix"
           },
@@ -168,7 +186,7 @@
             "type": "number",
             "required": false,
             "default": null,
-            "description": "Rounds a reading up to the next multiple of this many minutes, and says so.",
+            "description": "Rounds a reading up to the next multiple of this many of `unit`, and says so.",
             "kind": "prop",
             "source": "brix"
           }

@@ -1715,6 +1715,18 @@ export interface UiLabels {
     durationFieldAtLeast: string;
     /** Text a `DurationField` cannot read as a duration, refused. */
     durationFieldUnreadable: string;
+    /** As `durationFieldUnit`, for a `DurationField` whose `unit` is seconds. */
+    durationFieldSecondsUnit: string;
+    /** As `durationFieldReading`, in seconds; `{duration}` carries its units (`1m 30s`). */
+    durationFieldSecondsReading: string;
+    /** As `durationFieldRounded`, in seconds; `{step}` carries its unit (`15s`). */
+    durationFieldSecondsRounded: string;
+    /** As `durationFieldAtMost`, in seconds; `{max}` carries its units. */
+    durationFieldSecondsAtMost: string;
+    /** As `durationFieldAtLeast`, in seconds; `{min}` carries its units. */
+    durationFieldSecondsAtLeast: string;
+    /** As `durationFieldUnreadable`, in seconds. */
+    durationFieldSecondsUnreadable: string;
     /** A negative amount in a `MoneyField` without `allowNegative`, refused. */
     moneyFieldNegative: string;
     /** An amount over `max`, refused; `{amount}` is the limit with its currency mark. */

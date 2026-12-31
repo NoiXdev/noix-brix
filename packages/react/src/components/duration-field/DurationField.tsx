@@ -1,8 +1,10 @@
 import {
     DURATION_FIELD_LABELS,
     formatDuration,
+    formatDurationSeconds,
     formatLabel,
     parseDuration,
+    parseDurationSeconds,
 } from '@noix-dev/brix-core';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, ComponentPropsWithRef, FocusEvent, KeyboardEvent } from 'react';
@@ -19,27 +21,49 @@ export type DurationFieldProps = Omit<
     ComponentPropsWithRef<'input'>,
     'value' | 'defaultValue' | 'type' | 'min' | 'max' | 'step' | 'inputMode' | 'autoComplete'
 > & {
-    /** The duration in whole minutes from 0, `null` when empty. Give it and the caller owns it. */
+    /** The duration in whole minutes from 0 (seconds with `unit="seconds"`), `null` when empty. Give it and the caller owns it. */
     value?: number | null;
-    /** The minutes the field starts with while it keeps its own. */
+    /** The duration the field starts with while it keeps its own. */
     defaultValue?: number | null;
-    /** Called with the minutes, or `null`, when a blur or Enter writes a new duration. */
+    /** Called with the duration in `unit`, or `null`, when a blur or Enter writes a new duration. */
     onValueChange?: (value: number | null) => void;
     /** Called with a refusal's message, and with `null` when the next keystroke clears it. */
     onRefusalChange?: (message: string | null) => void;
-    /** The shortest duration taken, in minutes; a shorter one is refused. */
+    /**
+     * What the value, `min`, `max` and `step` count: `minutes`, read and written as `h:mm`, or
+     * `seconds`, read and written with units (`30s`, `1m 30s`, `5m`, `1h`, `1d`).
+     */
+    unit?: 'minutes' | 'seconds';
+    /** The shortest duration taken, in `unit`; a shorter one is refused. */
     min?: number;
-    /** The longest duration taken, in minutes; a longer one is refused. */
+    /** The longest duration taken, in `unit`; a longer one is refused. */
     max?: number;
-    /** Rounds a reading up to the next multiple of this many minutes, and says so. */
+    /** Rounds a reading up to the next multiple of this many of `unit`, and says so. */
     step?: number;
 };
 
 const holdable = (value: number | null | undefined): value is number =>
     typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-const written = (value: number | null | undefined) =>
-    holdable(value) ? formatDuration(value) : '';
-/** What the hidden input posts: the minutes as a decimal string, else nothing. */
+/** How each unit reads and writes its text: a reading is the number, or why there is none. */
+const FORMS = {
+    minutes: {
+        read(text: string) {
+            const reading = parseDuration(text);
+            return reading.kind === 'minutes' ? reading.minutes : reading.kind;
+        },
+        write: formatDuration,
+    },
+    seconds: {
+        read(text: string) {
+            const reading = parseDurationSeconds(text);
+            return reading.kind === 'seconds' ? reading.seconds : reading.kind;
+        },
+        write: formatDurationSeconds,
+    },
+};
+const written = (value: number | null | undefined, unit: keyof typeof FORMS) =>
+    holdable(value) ? FORMS[unit].write(value) : '';
+/** What the hidden input posts: the number as a decimal string, else nothing. */
 const posted = (value: number | null | undefined) => (holdable(value) ? String(value) : '');
 
 /**
@@ -48,20 +72,26 @@ const posted = (value: number | null | undefined) => (holdable(value) ? String(v
  * (`1:30`, `1,5`, `1.5`, `90m`, `1h 30m`; `1.30` is 78 minutes, because only a colon separates
  * hours from minutes) and writes `h:mm` on blur and on Enter. Hours past 24 stay hours.
  *
+ * With `unit="seconds"` its value, `min`, `max` and `step` are whole seconds. It reads core's
+ * `parseDurationSeconds` forms, every number with its unit (`30s`, `1m 30s`, `1,5 h`, `1d`), and
+ * writes them back (`90s` becomes `1m 30s`); a bare number and `1:30` are refused, because neither
+ * says what it counts. The text carries its units, so nothing is drawn beside it at rest. A `unit`
+ * that changes writes the same number again in the new one; it converts nothing.
+ *
  * While the field has focus and its text reads as a duration it would write differently, the unit
  * beside the text shows the reading (`= 1:30 h`) instead, hidden from assistive technology, which
  * hears the written form after blur. The name carries the unit: a hidden "hours and minutes" is
  * appended to an `aria-labelledby` (a `FormField`'s `attrs` carries one) or else joined to the
  * description.
  *
- * `step` rounds a reading UP to the next multiple of that many minutes, and says so: a status line
+ * `step` rounds a reading UP to the next multiple of that many minutes or seconds, and says so: a status line
  * under the box, joined to the description, until the next edit. Text it cannot read, and a
  * reading past `max` or under `min`, is a refusal: the text stays as typed, the value does not
  * change, the box draws the invalid edge and `onRefusalChange` carries the message, then `null` on
  * the next keystroke, on a new value from the parent (which is shown) and on unmount. The field
  * never draws the message: hand it to a `FormField`'s `error`. While it refuses, the input
  * carries the message as its custom validity, so a native submit is blocked. `name` posts the
- * whole minutes through a hidden input (`90`, or the empty string), never the text; the visible
+ * whole number through a hidden input (`90`, or the empty string), never the text; the visible
  * input carries no `name`, and a `form` attribute goes on both, so a field outside its form posts
  * into it.
  *
@@ -72,7 +102,7 @@ const posted = (value: number | null | undefined) => (holdable(value) ? String(v
  * Only an edit writes: a blur or an Enter after the text was typed in reads it, while tabbing
  * through, or a blur of a read-only field, writes, rounds and refuses nothing. A new value from
  * the parent is shown at once, even over typed text and with focus in the field: the typed text
- * is dropped and a blur writes nothing; only an echo of the field's own last write keeps it. A value that is not a whole number of minutes from 0 (`90.5`, `-5`) is
+ * is dropped and a blur writes nothing; only an echo of the field's own last write keeps it. A value that is not a whole number from 0 (`90.5`, `-5`) is
  * drawn as an empty field with a development warning naming the prop; the field never throws
  * while it renders.
  *
@@ -86,6 +116,7 @@ export function DurationField({
     defaultValue = null,
     onValueChange,
     onRefusalChange,
+    unit = 'minutes',
     min,
     max,
     step,
@@ -101,6 +132,29 @@ export function DurationField({
     ...rest
 }: DurationFieldProps) {
     const labels = useFamilyLabels(DURATION_FIELD_LABELS);
+    const inSeconds = unit === 'seconds';
+    const counted = inSeconds ? 'seconds' : 'minutes';
+    const form = FORMS[counted];
+    // The words of the unit in force.
+    const words = inSeconds
+        ? {
+              unit: labels.durationFieldSecondsUnit,
+              short: '',
+              reading: labels.durationFieldSecondsReading,
+              rounded: labels.durationFieldSecondsRounded,
+              atMost: labels.durationFieldSecondsAtMost,
+              atLeast: labels.durationFieldSecondsAtLeast,
+              unreadable: labels.durationFieldSecondsUnreadable,
+          }
+        : {
+              unit: labels.durationFieldUnit,
+              short: labels.durationFieldUnitShort,
+              reading: labels.durationFieldReading,
+              rounded: labels.durationFieldRounded,
+              atMost: labels.durationFieldAtMost,
+              atLeast: labels.durationFieldAtLeast,
+              unreadable: labels.durationFieldUnreadable,
+          };
     const unitId = useId();
     const statusId = useId();
     const [current, setCurrent] = useControllableState<number | null>({
@@ -109,7 +163,7 @@ export function DurationField({
         onChange: onValueChange,
         latch: true,
     });
-    const [text, setText] = useState(() => written(current));
+    const [text, setText] = useState(() => written(current, counted));
     const [focused, setFocused] = useState(false);
     // Whether the text was typed in since it was last written; only then does a blur read it.
     const [dirty, setDirty] = useState(false);
@@ -136,11 +190,21 @@ export function DurationField({
         if (refusal) {
             setRefusal(null);
             setDirty(false);
-            setText(written(current));
+            setText(written(current, counted));
             setCleared((count) => count + 1);
         } else if (!dirty || lastWritten === null || !Object.is(current, lastWritten.value)) {
             setDirty(false);
-            setText(written(current));
+            setText(written(current, counted));
+        }
+    }
+
+    // The same number in the other unit: text nobody is typing in is written again.
+    const [seenUnit, setSeenUnit] = useState(counted);
+    if (seenUnit !== counted) {
+        setSeenUnit(counted);
+        if (!dirty) {
+            setRounded(null);
+            setText(written(current, counted));
         }
     }
 
@@ -183,10 +247,10 @@ export function DurationField({
         if (process.env.NODE_ENV === 'production') return;
         warned.current = true;
         console.warn(
-            `Warning: a \`DurationField\`'s \`value\` is ${current}, not a whole number of minutes ` +
-                'from 0; the field shows it empty.',
+            `Warning: a \`DurationField\`'s \`value\` is ${current}, not a whole number of ` +
+                `${counted} from 0; the field shows it empty.`,
         );
-    }, [current]);
+    }, [current, counted]);
 
     function setValue(next: number | null): void {
         if (current === next) return;
@@ -198,12 +262,10 @@ export function DurationField({
 
     /** The reading while it differs from the text, as the unit beside the text says it. */
     function readingOf(value: string): string | null {
-        const reading = parseDuration(value);
-        if (reading.kind !== 'minutes') return null;
-        const form = formatDuration(reading.minutes);
-        return form === value.trim()
-            ? null
-            : formatLabel(labels.durationFieldReading, { duration: form });
+        const reading = form.read(value);
+        if (typeof reading !== 'number') return null;
+        const duration = form.write(reading);
+        return duration === value.trim() ? null : formatLabel(words.reading, { duration });
     }
 
     /** Reads the typed text and writes it, or refuses it; on blur and on Enter after an edit. */
@@ -212,37 +274,37 @@ export function DurationField({
         clearTimeout(pause.current);
         setAnnouncement('');
         const typed = text.trim();
-        const reading = parseDuration(typed);
-        if (reading.kind === 'empty') {
+        const reading = form.read(typed);
+        if (reading === 'empty') {
             setDirty(false);
             setText('');
             refuse(null);
             setValue(null);
             return;
         }
-        if (reading.kind === 'unreadable') {
-            refuse(labels.durationFieldUnreadable);
+        if (reading === 'unreadable') {
+            refuse(words.unreadable);
             return;
         }
         const by = step && step > 0 ? step : 1;
-        const next = Math.ceil(reading.minutes / by) * by;
+        const next = Math.ceil(reading / by) * by;
         if (max !== undefined && next > max) {
-            refuse(formatLabel(labels.durationFieldAtMost, { max: formatDuration(max) }));
+            refuse(formatLabel(words.atMost, { max: form.write(max) }));
             return;
         }
         if (min !== undefined && next < min) {
-            refuse(formatLabel(labels.durationFieldAtLeast, { min: formatDuration(min) }));
+            refuse(formatLabel(words.atLeast, { min: form.write(min) }));
             return;
         }
         setDirty(false);
         refuse(null);
         const line =
-            next === reading.minutes
+            next === reading
                 ? null
-                : formatLabel(labels.durationFieldRounded, { step: by, typed });
+                : formatLabel(words.rounded, { step: inSeconds ? form.write(by) : by, typed });
         setRounded(line);
         setAnnouncement(line ?? '');
-        setText(formatDuration(next));
+        setText(form.write(next));
         setValue(next);
     }
 
@@ -271,7 +333,7 @@ export function DurationField({
         if (event.key === 'Enter') commit();
     };
 
-    const adornment = (focused && readingOf(text)) || labels.durationFieldUnitShort;
+    const adornment = (focused && readingOf(text)) || words.short;
 
     const given = rest['aria-invalid'];
     const invalid = Boolean(refusal) || given === 'true' || given === true;
@@ -311,15 +373,17 @@ export function DurationField({
                     onBlur={handleBlur}
                     onKeyDown={handleKeyDown}
                 />
-                <span
-                    data-slot="duration-field-unit"
-                    aria-hidden="true"
-                    className={FIELD_ADORNMENT}
-                >
-                    {adornment}
-                </span>
+                {!inSeconds || adornment ? (
+                    <span
+                        data-slot="duration-field-unit"
+                        aria-hidden="true"
+                        className={FIELD_ADORNMENT}
+                    >
+                        {adornment}
+                    </span>
+                ) : null}
                 <span id={unitId} className="sr-only">
-                    {labels.durationFieldUnit}
+                    {words.unit}
                 </span>
                 <span role="status" aria-live="polite" className="sr-only">
                     {announcement}

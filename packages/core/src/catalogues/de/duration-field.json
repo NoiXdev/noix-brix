@@ -5,5 +5,11 @@
   "durationFieldRounded": "Auf ein Vielfaches von {step} Min. aufgerundet (eingegeben {typed}).",
   "durationFieldAtMost": "Höchstens {max} Std.",
   "durationFieldAtLeast": "Mindestens {min} Std.",
-  "durationFieldUnreadable": "Geben Sie eine Dauer wie 1:30, 1,5 oder 90m ein."
+  "durationFieldUnreadable": "Geben Sie eine Dauer wie 1:30, 1,5 oder 90m ein.",
+  "durationFieldSecondsUnit": "Stunden, Minuten und Sekunden",
+  "durationFieldSecondsReading": "= {duration}",
+  "durationFieldSecondsRounded": "Auf ein Vielfaches von {step} aufgerundet (eingegeben {typed}).",
+  "durationFieldSecondsAtMost": "Höchstens {max}.",
+  "durationFieldSecondsAtLeast": "Mindestens {min}.",
+  "durationFieldSecondsUnreadable": "Geben Sie eine Dauer wie 30s, 1m 30s oder 5m ein."
 }

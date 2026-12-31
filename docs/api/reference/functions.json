@@ -4641,14 +4641,28 @@
             "description": "Writes whole minutes as `h:mm`: `formatDuration(45)` is `'0:45'`, `formatDuration(1575)` is `'26:15'`. The same in every language. Throws a `RangeError` for anything but a whole number of minutes from 0 up to `Number.MAX_SAFE_INTEGER`, which `parseDuration` never returns."
           },
           {
+            "name": "formatDurationSeconds",
+            "kind": "function",
+            "signature": "(seconds: number) => string",
+            "value": null,
+            "description": "Writes whole seconds with their units, the parts that are zero left out: `formatDurationSeconds(30)` is `'30s'`, `formatDurationSeconds(90)` is `'1m 30s'`, `formatDurationSeconds(300)` is `'5m'`, `formatDurationSeconds(90_000)` is `'1d 1h'`, and zero is `'0s'`. The same in every language, and `parseDurationSeconds` reads it back. Throws a `RangeError` for anything but a whole number of seconds from 0 up to `Number.MAX_SAFE_INTEGER`."
+          },
+          {
             "name": "parseDuration",
             "kind": "function",
             "signature": "(text: string) => DurationReading",
             "value": null,
             "description": "Reads a duration. The forms, with surrounding space ignored and the units in any case:"
+          },
+          {
+            "name": "parseDurationSeconds",
+            "kind": "function",
+            "signature": "(text: string) => DurationSecondsReading",
+            "value": null,
+            "description": "Reads a duration down to the second. Every number carries its unit, `d`, `h`, `m` (or `min`) or `s` (or `sec`), in any case and with or without space around it:"
           }
         ],
-        "types": ["DurationReading"]
+        "types": ["DurationReading", "DurationSecondsReading"]
       },
       {
         "id": "file-type",

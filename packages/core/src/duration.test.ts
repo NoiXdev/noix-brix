@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, parseDuration } from './duration';
+import {
+    formatDuration,
+    formatDurationSeconds,
+    parseDuration,
+    parseDurationSeconds,
+} from './duration';
 
 const minutes = (value: number) => ({ kind: 'minutes', minutes: value });
 const unreadable = { kind: 'unreadable' };
@@ -111,5 +116,88 @@ describe('formatDuration', () => {
         expect(() => formatDuration(-1)).toThrow(RangeError);
         expect(() => formatDuration(1.5)).toThrow(RangeError);
         expect(() => formatDuration(Number.NaN)).toThrow(RangeError);
+    });
+});
+
+describe('parseDurationSeconds', () => {
+    const seconds = (value: number) => ({ kind: 'seconds', seconds: value });
+
+    it.each([
+        ['30s', 30],
+        ['30 sec', 30],
+        ['1m 30s', 90],
+        ['1M30S', 90],
+        ['1 min 30 sec', 90],
+        ['5m', 300],
+        ['1h', 3600],
+        ['1h 5s', 3605],
+        ['1d', 86_400],
+        ['1d 12h 30m 15s', 131_415],
+        ['1,5 h', 5400],
+        ['0.5m', 30],
+        ['  45s ', 45],
+        ['0s', 0],
+        // One unit may run past the next; so may the first of several.
+        ['90s', 90],
+        ['36h', 129_600],
+        ['90m 30s', 5430],
+        // A half second rounds up.
+        ['1,5s', 2],
+        ['1.49s', 1],
+    ])('reads "%s" as %d', (text, value) => {
+        expect(parseDurationSeconds(text)).toEqual(seconds(value));
+    });
+
+    it.each([
+        // A bare number and a colon form do not say what they count.
+        '30',
+        '1:30',
+        '1m 30',
+        '1m 60s',
+        '1h 60m',
+        '1d 24h',
+        '30s 1m',
+        '1m 1m',
+        '1,5h 30m',
+        '-30s',
+        '0,4s',
+        '1w',
+        's',
+        'soon',
+        '1234567890123s',
+        '999999999999d',
+    ])('refuses "%s"', (text) => {
+        expect(parseDurationSeconds(text)).toEqual(unreadable);
+    });
+
+    it('reads blank text as empty, never 0', () => {
+        expect(parseDurationSeconds('')).toEqual({ kind: 'empty' });
+        expect(parseDurationSeconds('   ')).toEqual({ kind: 'empty' });
+    });
+
+    it('leaves the hours and minutes forms without a day', () => {
+        expect(parseDuration('1d')).toEqual(unreadable);
+        expect(parseDuration('30s')).toEqual(unreadable);
+    });
+});
+
+describe('formatDurationSeconds', () => {
+    it.each([
+        [0, '0s'],
+        [30, '30s'],
+        [90, '1m 30s'],
+        [300, '5m'],
+        [3600, '1h'],
+        [3605, '1h 5s'],
+        [86_400, '1d'],
+        [90_000, '1d 1h'],
+        [131_415, '1d 12h 30m 15s'],
+    ])('writes %d as %s, which reads back', (value, text) => {
+        expect(formatDurationSeconds(value)).toBe(text);
+        expect(parseDurationSeconds(text)).toEqual({ kind: 'seconds', seconds: value });
+    });
+
+    it.each([-1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])('refuses %d', (value) => {
+        expect(() => formatDurationSeconds(value)).toThrow(RangeError);
     });
 });
