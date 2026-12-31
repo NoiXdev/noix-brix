@@ -13406,6 +13406,13 @@ list (2-A), against the list's last line (2-B); and `ConfirmDialog`'s `pending` 
 with a reason and draws a placeholder in the warning's place (3-A), against the held button alone (3-B).
 No new contrast entry.
 
+As built, where it differs from the page: the path joins its names with " / ", as the flat row's
+does, where the page drew "›", and a `treeIndentLimit` below three prints it earlier; a tree's cards
+are neither dragged nor dropped on, as flat cards are not. While `moreText` is drawn the actions
+stand in a list of their own under the line, always in view. A press on the confirm button within
+half a second of the answer is dropped, so nobody confirms a warning they have not read, and a
+warning given beside `pending` waits until it ends.
+
 ## Editing a link, and a mention list that answers (`issues-326-327-link-and-mentions.html`, 2026-12-31)
 
 **Status: approved by the owner on 2026-12-31 as recommended (1-A, 2-A).** The visible parts of issues #326 and #327, both in
@@ -13413,6 +13420,10 @@ No new contrast entry.
 and has "Remove link" at the start of its footer (1-A), against a bar under the link (1-B); and the
 mention list says "Loading…" after 250 ms and "No one found" in one line of the search select's look
 (2-A), against the loading line alone (2-B). No new contrast entry.
+
+As built, beyond the page: an empty answer to a bare `@` draws no line, because nothing was searched
+for yet; and the panel with no row is plain text rather than a listbox, so Enter and Tab stay the
+text's.
 
 ## Today, weekends, low rows, a second line and a phone's name line (`issues-318-320-month-and-hours.html`, 2026-12-31)
 
