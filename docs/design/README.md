@@ -12775,6 +12775,10 @@ and error states and the summary size; both playground pages have an "An accent 
 usage examples are unchanged, because they set no optional prop. Not seen in a browser: the edge
 against the hover ground and the focus ring, and its place in a right-to-left page.
 
+**Amended on 2026-12-31:** the "tile size only" of E-6 A no longer holds. The `summary` size draws
+`edge` as a bar of its own inside the part (issue 283, "Seven small additions: icons and stat tile
+as built").
+
 ## Tree navigation: a tree that selects, as built (issue 248, no page, 2026-12-26)
 
 **Status: built in both packages on 2026-12-26**, with no page of its own, because it gives the
@@ -13206,7 +13210,7 @@ content into the dialog and back without building it anew, and the rest waits fo
 
 **Status: approved on 2026-12-31.** The owner took every recommendation on the page. `StatTile` draws
 `edge` at the summary size as a 3px bar just inside the part, beside the divider (283-1 A), which
-reopens stage 23's "tile size only". `LogViewer`'s `info` tone is `--syntax-tag` (285-1 A).
+reopens stage 27's "tile size only" (E-6 A). `LogViewer`'s `info` tone is `--syntax-tag` (285-1 A).
 `MultiSelect` chips are dragged without a handle (289-1 A), moved with Alt and ArrowUp or ArrowDown on
 the remove button (289-2 A), with a bar where they land (289-3 A), and a move past the fold opens it
 (289-4 A). `FolderIcon`, `FolderOpenIcon`, `DriveIcon` and `SharedDriveIcon`, and six file type icons,
@@ -13260,3 +13264,22 @@ list of deviating glyphs stays at three. ADR 0013's amendment of 2026-12-31 reco
 component draws are in the set. `FileSpreadsheetIcon` is kept as drawn although its grid is tight at
 16px, where its lines stand about 3px apart; its docblock says to draw it at 20px or more where the
 grid has to be made out. Not seen in a browser beside real text, as the page itself says.
+
+**The stat tile's edge at the summary size (283).** `SUMMARY_EDGE`, restated in both packages beside
+`TILE_EDGE`: `relative` on the part and a `before:` box 5px in from the start side and 8px short of
+the top and the bottom, whose 3px start border carries the tone's fill, as the page draws it. It is
+gated as the tile's edge is (none while the part loads or is in error), added after the interactive
+classes and before a consumer's `class`, and `relative` is in the edge's string alone, so a part
+without `edge` keeps its root string byte for byte. The bar is a border and not a fill, because a
+browser leaves fills out in print and the tile's own edge is a border. The part's text starts 14px
+in, so the bar at 5px to 8px touches neither it nor the divider. A part's own focus ring is drawn
+outside its box, and the end of a neighbour's reaches 4px into it, short of the bar. No contract
+entry arrived: the five fills against `--background` and against `--card` were entries, and each
+names the bar as a site. On a linked part's hover ground, which the gate cannot read, the figures are
+the page's, by hand: 4.70 at worst (danger, kingfisher light).
+
+One thing differs from a part without an edge: `relative` puts the part above its unpositioned
+neighbours, so an edged, linked part under the pointer covers the last 4px of the focus ring of the
+part after it with its hover ground, as every hovered part already covers the ring of the part before
+it. Not seen in a browser: the bar at each place in the strip, on the hover ground, right to left and
+in print. The suites read the class strings and the rules Tailwind compiles from them.

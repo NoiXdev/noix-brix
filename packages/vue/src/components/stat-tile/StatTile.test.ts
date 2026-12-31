@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
+import { compile } from 'tailwindcss';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick } from 'vue';
 import { provideUiLabels } from '../../labels';
@@ -650,16 +651,87 @@ describe('StatTile edge', () => {
         }
     });
 
-    it('draws no edge at the summary size', () => {
-        const classes = tile({ edge: 'danger', size: 'summary' }).classes();
-        expect(classes).not.toContain('border-s-[3px]');
-        expect(classes).not.toContain('border-s-destructive');
-    });
-
     it('drives nothing else: the value keeps the card ink and no state badge is drawn', () => {
         const wrapper = tile({ edge: 'danger' });
         expect(wrapper.find(slot('state')).exists()).toBe(false);
         expect(wrapper.get(slot('value')).classes()).toContain('text-card-foreground');
         expect(wrapper.get(slot('value')).classes()).not.toContain('text-destructive-on-wash');
+    });
+});
+
+describe('StatTile edge at the summary size', () => {
+    const ROOT =
+        'grid min-w-[140px] flex-1 content-start border-s border-border px-3.5 py-2 text-start text-foreground no-underline first:border-s-0';
+    const BAR =
+        'relative before:absolute before:inset-y-2 before:start-[5px] before:rounded-[2px] before:border-s-[3px]';
+    const FILLS = {
+        info: 'before:border-s-info',
+        success: 'before:border-s-success',
+        warning: 'before:border-s-warning',
+        danger: 'before:border-s-destructive',
+        neutral: 'before:border-s-muted-foreground',
+    } as const;
+
+    // Fails if: a part without an edge is drawn otherwise than before, `relative` included.
+    it('leaves a part without the prop exactly as it was', () => {
+        expect(tile({ size: 'summary' }).attributes('class')).toBe(ROOT);
+    });
+
+    // Fails if: the divider goes, the padding moves or a tone takes another fill.
+    for (const [tone, fill] of Object.entries(FILLS)) {
+        it(`draws a bar in the ${tone} dot fill and keeps the divider and the padding`, () => {
+            expect(tile({ size: 'summary', edge: tone }).attributes('class')).toBe(
+                `${ROOT} ${BAR} ${fill}`,
+            );
+        });
+    }
+
+    it('draws a first, a middle and a last part of a strip the same', () => {
+        const wrapper = mount(
+            defineComponent(
+                () => () =>
+                    h(StatSummary, null, () =>
+                        ['Overdue', 'In work', 'Ready'].map((label) =>
+                            h(StatTile, { size: 'summary', label, value: 4, edge: 'danger' }),
+                        ),
+                    ),
+            ),
+        );
+        mounted.push(wrapper);
+        const parts = wrapper
+            .findAll('[data-slot="stat-tile"]')
+            .map((part) => part.attributes('class'));
+        expect(parts).toEqual(Array(3).fill(`${ROOT} ${BAR} ${FILLS.danger}`));
+    });
+
+    it('keeps the hover ground and the focus ring of an interactive part', () => {
+        const root = tile({ size: 'summary', edge: 'warning', onPress: () => {} }).classes();
+        expect(root).toContain('before:border-s-warning');
+        expect(root).toContain('hover:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]');
+        expect(root).toContain('focus-visible:ring-2');
+        expect(root).toContain('focus-visible:ring-offset-2');
+    });
+
+    it('draws no bar while loading or in error', () => {
+        for (const state of [{ loading: true }, { error: 'Could not be loaded' }, { error: '' }]) {
+            const root = tile({ size: 'summary', edge: 'danger', ...state }).classes();
+            expect(root.filter((c) => c === 'relative' || c.startsWith('before:'))).toEqual([]);
+        }
+    });
+
+    // Class names alone say neither: this reads the rules Tailwind writes for them. Fails if: the
+    // bar is a fill, which a browser leaves out in print, or names a physical side.
+    it('compiles to a border on the start side, with no fill', async () => {
+        const compiler = await compile(
+            '@theme { --spacing: 0.25rem; --color-destructive: #b3261e; }\n@tailwind utilities;',
+            { base: '/' },
+        );
+        const css = compiler.build(`${BAR} ${FILLS.danger}`.split(' '));
+        expect(css).toContain('inset-block: calc(var(--spacing) * 2)');
+        expect(css).toContain('inset-inline-start: 5px');
+        expect(css).toContain('border-inline-start-width: 3px');
+        expect(css).toMatch(/border-inline-start-color: [^;]*destructive/);
+        expect(css).toContain('content: var(--tw-content)');
+        expect(css).not.toMatch(/background|\b(left|right)\b/);
     });
 });

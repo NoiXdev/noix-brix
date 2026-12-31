@@ -348,6 +348,100 @@ export function StatTileView() {
                             </div>
                         </div>
                     </DemoBlock>
+
+                    <DemoBlock
+                        title="An edge in a summary strip"
+                        note="An `edge` on a part of the strip is a 3px bar just inside it: the divider stays and
+                      no text moves. A first part, a middle part, a linked part, a strip that wraps
+                      and a right-to-left one."
+                    >
+                        <div className="grid gap-4">
+                            <StatSummary>
+                                <StatTile
+                                    size="summary"
+                                    data-demo="summary-edge-danger"
+                                    label="Overdue"
+                                    value={4}
+                                    detail="repairs"
+                                    edge="danger"
+                                />
+                                <StatTile
+                                    size="summary"
+                                    label="In work"
+                                    value={12}
+                                    detail="repairs"
+                                />
+                                <StatTile
+                                    size="summary"
+                                    data-demo="summary-edge-info"
+                                    label="Booked"
+                                    value={5}
+                                    detail="this week"
+                                    edge="info"
+                                />
+                                <StatTile
+                                    size="summary"
+                                    data-demo="summary-edge-warning"
+                                    label="Waiting for parts"
+                                    value={3}
+                                    detail="since Monday"
+                                    edge="warning"
+                                    to={HERE}
+                                    onNavigate={followRow}
+                                />
+                            </StatSummary>
+                            <StatSummary className="max-w-[320px]">
+                                <StatTile
+                                    size="summary"
+                                    label="Ready"
+                                    value={7}
+                                    detail="to collect"
+                                />
+                                <StatTile
+                                    size="summary"
+                                    data-demo="summary-edge-wrap-warning"
+                                    label="Waiting for parts"
+                                    value={3}
+                                    detail="since Monday"
+                                    edge="warning"
+                                />
+                                <StatTile
+                                    size="summary"
+                                    data-demo="summary-edge-wrap-success"
+                                    label="Paid"
+                                    value={18}
+                                    detail="this week"
+                                    edge="success"
+                                />
+                                <StatTile
+                                    size="summary"
+                                    data-demo="summary-edge-wrap-neutral"
+                                    label="On hold"
+                                    value={2}
+                                    detail="no date"
+                                    edge="neutral"
+                                />
+                            </StatSummary>
+                            <div dir="rtl">
+                                <StatSummary>
+                                    <StatTile
+                                        size="summary"
+                                        data-demo="summary-edge-rtl-danger"
+                                        label="Overdue"
+                                        value={4}
+                                        detail="repairs"
+                                        edge="danger"
+                                    />
+                                    <StatTile
+                                        size="summary"
+                                        label="In work"
+                                        value={12}
+                                        detail="repairs"
+                                    />
+                                </StatSummary>
+                            </div>
+                        </div>
+                    </DemoBlock>
                 </>
             }
             form={

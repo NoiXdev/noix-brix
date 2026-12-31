@@ -26,8 +26,8 @@ export interface StatTileProps {
      */
     valueTone?: boolean;
     /**
-     * A 3px edge on the tile's start side in this tone. None while loading or in error,
-     * and none at the `summary` size.
+     * A 3px edge on the tile's start side in this tone. At the `summary` size, a
+     * 3px bar just inside the part, beside its divider. None while loading or in error.
      */
     edge?: StateTone;
     /** Draws the skeleton and sets `aria-busy`. */

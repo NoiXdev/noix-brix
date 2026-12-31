@@ -29,6 +29,7 @@ describe('the stat tile page', () => {
         expect(text).toContain('States');
         expect(text).toContain('The tile as a link, and as a button');
         expect(text).toContain('The summary size');
+        expect(text).toContain('An edge in a summary strip');
         expect(text).toContain("A summary strip above a job's parts");
         expect(text).toContain('Usage');
     });

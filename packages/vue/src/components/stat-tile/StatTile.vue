@@ -66,8 +66,14 @@ declare const process: { env: { NODE_ENV?: string } };
  * tile beside it. It is a border, so it follows the reading direction and the corner, sits inside
  * the tile's ring and stays at full strength on the hover ground and under focus. A tile that is
  * loading or in error draws none, because there is no value to judge. The tone drives the edge
- * and nothing else: `valueTone` and `state` stay the caller's to set. The `tile` size's only: the
- * `summary` size draws none.
+ * and nothing else: `valueTone` and `state` stay the caller's to set.
+ *
+ * AN EDGE AT THE SUMMARY SIZE. A part of a `StatSummary` has its divider on the start side, so there
+ * `edge` is a 3px bar of its own just inside the part, 5px in and 8px short of the top and the
+ * bottom. The divider stays and no text moves, and the bar never meets the strip's round corner, so
+ * a first, a middle and a wrapped part look the same. The tones and the rules are the tile's; each
+ * fill is held at 3:1 against `--background` as well, where a strip usually sits. The part's words
+ * still have to say the state: an edge is colour, and nothing reads it out.
  *
  * THE AGE OF A VALUE. A recipe, not a part: in the detail, the application's own 12px clock
  * glyph (`aria-hidden`) before a `RelativeTime`, both in an `inline-flex items-center gap-1`
@@ -267,6 +273,21 @@ const TILE_EDGE = {
     danger: 'border-s-[3px] border-s-destructive ps-[13px]',
     neutral: 'border-s-[3px] border-s-muted-foreground ps-[13px]',
 } as const;
+/**
+ * The edge at the `summary` size, by its tone: a 3px bar of its own inside the part, 5px in from the
+ * start side and 8px short of the top and the bottom, clear of the divider, the text and the
+ * strip's round corner. A border and not a fill, so that it prints as the tile's edge does.
+ */
+const SUMMARY_EDGE = {
+    info: 'relative before:absolute before:inset-y-2 before:start-[5px] before:rounded-[2px] before:border-s-[3px] before:border-s-info',
+    success:
+        'relative before:absolute before:inset-y-2 before:start-[5px] before:rounded-[2px] before:border-s-[3px] before:border-s-success',
+    warning:
+        'relative before:absolute before:inset-y-2 before:start-[5px] before:rounded-[2px] before:border-s-[3px] before:border-s-warning',
+    danger: 'relative before:absolute before:inset-y-2 before:start-[5px] before:rounded-[2px] before:border-s-[3px] before:border-s-destructive',
+    neutral:
+        'relative before:absolute before:inset-y-2 before:start-[5px] before:rounded-[2px] before:border-s-[3px] before:border-s-muted-foreground',
+} as const;
 const UNIT = 'text-[13px] font-semibold tracking-normal text-muted-foreground';
 const SUMMARY_UNIT = 'text-xs font-semibold text-muted-foreground';
 const DETAIL = 'flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground';
@@ -296,11 +317,10 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
             cn(
                 props.size === 'summary' ? SUMMARY_ROOT : TILE_ROOT,
                 interactive() && INTERACTIVE,
-                props.size === 'tile' &&
-                    props.edge &&
+                props.edge &&
                     !props.loading &&
                     props.error === undefined &&
-                    TILE_EDGE[props.edge],
+                    (props.size === 'summary' ? SUMMARY_EDGE : TILE_EDGE)[props.edge],
                 props.class,
             )
         "
