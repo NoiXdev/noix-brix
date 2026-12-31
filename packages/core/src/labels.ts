@@ -163,13 +163,14 @@ export interface UiLabels {
     tableSortBy: string;
     /** The sort menu's entry that removes the sort. */
     tableSortClear: string;
-    /** Follows a sort choice's name in the sort menu: the ascending entry. */
+    /** Follows a sort choice's name in the sort menu: the ascending entry. A column's `sortLabels` replace it. */
     tableSortAscending: string;
-    /** Follows a sort choice's name in the sort menu: the descending entry. */
+    /** Follows a sort choice's name in the sort menu: the descending entry. A column's `sortLabels` replace it. */
     tableSortDescending: string;
     /**
      * The name of a card list's sort control while a sort is in force; `{column}` is the sorted
-     * column's words, `{direction}` the direction's (`tableSortAscending` or `tableSortDescending`).
+     * column's words, `{direction}` the direction's (`tableSortAscending` or
+     * `tableSortDescending`, or the column's own `sortLabels`).
      */
     tableSortNamed: string;
     /**

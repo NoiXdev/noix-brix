@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextSort, sortDirections } from './sort';
+import { nextSort, sortDirectionLabel, sortDirections } from './sort';
 import type { DataTableColumn } from './types';
 
 describe('nextSort', () => {
@@ -106,5 +106,33 @@ describe('sortDirections', () => {
     it('takes the column that offers the choice by name, for a head given no other column', () => {
         expect(sortDirections('due', [], { ...DATES, sortFirst: 'desc' })).toEqual(['desc', 'asc']);
         expect(sortDirections('due', [DUE], DATES)).toEqual(['desc', 'asc']);
+    });
+});
+
+describe('sortDirectionLabel', () => {
+    const OLD_NEW = { asc: 'oldest first', desc: 'newest first' };
+    const DUE: DataTableColumn = { key: 'due', label: 'Due', sortable: true, sortLabels: OLD_NEW };
+    const DATES: DataTableColumn = {
+        key: 'dates',
+        label: 'Dates',
+        sortChoices: [
+            { column: 'due', label: 'Due' },
+            { column: 'received', label: 'Received' },
+        ],
+    };
+
+    it("gives the column's own words, and nothing for a column without them", () => {
+        expect(sortDirectionLabel('due', 'asc', [DATES, DUE])).toBe('oldest first');
+        expect(sortDirectionLabel('due', 'desc', [DATES, DUE])).toBe('newest first');
+        expect(sortDirectionLabel('received', 'asc', [DATES, DUE])).toBeUndefined();
+        expect(sortDirectionLabel('unknown', 'asc', [DATES, DUE])).toBeUndefined();
+    });
+
+    // Fails if: the words of the column that offers a choice outrank those of the column it names.
+    it('falls back to the words of the column that offers the choice', () => {
+        const own = { ...DATES, sortLabels: { asc: 'up', desc: 'down' } };
+        expect(sortDirectionLabel('received', 'desc', [own, DUE])).toBe('down');
+        expect(sortDirectionLabel('due', 'desc', [own, DUE])).toBe('newest first');
+        expect(sortDirectionLabel('due', 'desc', [], own)).toBe('down');
     });
 });

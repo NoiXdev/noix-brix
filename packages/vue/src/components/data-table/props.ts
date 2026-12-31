@@ -222,7 +222,7 @@ export interface SortableHeadProps {
     sort: TableSort;
     /**
      * Every column of the table, hidden ones included. A `sortChoices` menu reads from them what
-     * the column a choice names says about its own sort (`sortFirst`); without them, and for a
+     * the column a choice names says about its own sort (`sortFirst`, `sortLabels`); without them, and for a
      * name none of them has, it reads the head's own `column`.
      */
     columns?: readonly DataTableColumn[];

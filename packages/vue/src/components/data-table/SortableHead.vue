@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DATA_TABLE_LABELS, sortDirections } from '@noix-dev/brix-core';
+import { DATA_TABLE_LABELS, sortDirectionLabel, sortDirections } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed } from 'vue';
 import { cn } from '../../lib/cn';
@@ -52,7 +52,7 @@ import { HINT_COPY, HINT_GAP, HINT_LAYER, HINT_LAYERS, HINT_PLAIN } from './hint
  * state they show is carried by `aria-sort` on the head. They are not glyph slots, for the
  * reason `RowActions` gives its kebab: the package has no drawing of its own for them and a
  * character is faithful. The menu's wording comes from the label contract (`tableSortBy`,
- * `tableSortAscending`, `tableSortDescending`, `tableSortClear`).
+ * `tableSortAscending`, `tableSortDescending`, `tableSortClear`); a column's `sortLabels` replace the two directions'.
  *
  * Focus is an inset ring, which deviates from the recipe's gap, and the number is 4px on one
  * axis. An outset ring is `ring-2` outside `ring-offset-2`, so it asks for 4px on every side.
@@ -113,6 +113,14 @@ const indicator = computed(() =>
 );
 
 const isSortable = computed(() => props.column.sortable === true || hasMenu.value);
+
+/** The words an entry writes for its direction: the column's own, else the contract's. */
+function directionWords(column: string, dir: 'asc' | 'desc'): string {
+    return (
+        sortDirectionLabel(column, dir, props.columns ?? [], props.column) ??
+        (dir === 'asc' ? labels.value.tableSortAscending : labels.value.tableSortDescending)
+    );
+}
 
 function isActive(column: string, dir: 'asc' | 'desc'): boolean {
     return props.sort?.column === column && props.sort.direction === dir;
@@ -247,14 +255,7 @@ const BUTTON =
                             "
                             @select="emit('choose', { column: choice.column, direction: dir })"
                         >
-                            <span
-                                >{{ choice.label }}
-                                {{
-                                    dir === 'asc'
-                                        ? labels.tableSortAscending
-                                        : labels.tableSortDescending
-                                }}</span
-                            >
+                            <span>{{ choice.label }} {{ directionWords(choice.column, dir) }}</span>
                             <span aria-hidden="true">{{ dir === 'asc' ? '↑' : '↓' }}</span>
                         </MenuItem>
                     </template>

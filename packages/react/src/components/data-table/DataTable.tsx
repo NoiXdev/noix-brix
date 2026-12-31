@@ -73,6 +73,7 @@ import {
     rowPanelId,
     rowStopKey,
     sortEntries,
+    sortDirectionLabel,
     sortDirections,
     sortEntryLabel,
     treeKeyAction,
@@ -1065,7 +1066,8 @@ type BodyEntry<T> =
  * without a `toolbar`, whose `columnMenu` is then `null`. `sortCycle="asc-desc"` never returns to
  * no sort, and a `sortChoices` menu then has no "Clear sort". A column's `sortFirst: 'desc'` makes
  * descending the first step of its head and the first of its entries in a sort menu, the cards'
- * sort control's too.
+ * sort control's too; its `sortLabels` replace the table-wide direction words there and in the
+ * control's name.
  *
  * ROW IDENTITY AND THE ROW MENU. `rowLabel` names a row's box (`tableSelectRowNamed`), its
  * menu's kebab (`tableRowActionsNamed`) and its carets, a panel's and a tree row's
@@ -3229,15 +3231,19 @@ export function DataTable<T>({
     // The sort control's entries, its words and its name.
     const sortList = sortEntries(visibleColumns);
     const sortColumn = sortEntryLabel(sort, sortList, columns);
+    /** The words for a sort direction: the column's own (`sortLabels`), else the contract's. */
+    function sortWords(column: string, direction: 'asc' | 'desc'): string {
+        return (
+            sortDirectionLabel(column, direction, columns) ??
+            (direction === 'asc' ? labels.tableSortAscending : labels.tableSortDescending)
+        );
+    }
     const sortWord =
         sortColumn === null || sort === null
             ? null
             : {
                   column: sortColumn,
-                  direction:
-                      sort.direction === 'asc'
-                          ? labels.tableSortAscending
-                          : labels.tableSortDescending,
+                  direction: sortWords(sort.column, sort.direction),
               };
     const sortName = sortWord === null ? undefined : formatLabel(labels.tableSortNamed, sortWord);
     function sortActive(column: string, direction: 'asc' | 'desc'): boolean {
@@ -3803,10 +3809,7 @@ export function DataTable<T>({
                                                 }
                                             >
                                                 <span>
-                                                    {entry.label}{' '}
-                                                    {dir === 'asc'
-                                                        ? labels.tableSortAscending
-                                                        : labels.tableSortDescending}
+                                                    {entry.label} {sortWords(entry.column, dir)}
                                                 </span>
                                                 <span aria-hidden="true">
                                                     {dir === 'asc' ? '↑' : '↓'}

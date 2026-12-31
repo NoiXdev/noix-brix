@@ -14,6 +14,14 @@ export interface DataTableColumn {
      * column that offers it.
      */
     sortFirst?: 'asc' | 'desc';
+    /**
+     * The words for the column's two sort directions, such as "oldest first" and "newest first",
+     * in place of the table-wide `tableSortAscending` and `tableSortDescending` labels: in a sort
+     * menu, and on the cards' sort control and in its name. A `sortChoices` entry takes them from
+     * the column it names, else from the column that offers it. `aria-sort` on the head stays
+     * `ascending` or `descending`.
+     */
+    sortLabels?: { asc: string; desc: string };
     align?: 'left' | 'right';
     // Cannot be hidden through the column menu.
     alwaysVisible?: boolean;

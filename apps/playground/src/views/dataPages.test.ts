@@ -389,7 +389,7 @@ describe('the data table page, stage 3 sections', () => {
             ).not.toBeNull();
             expect(
                 section.querySelector('[data-testid="data-table-sort-control"]')?.textContent,
-            ).toContain('Due · A–Z');
+            ).toContain('Due · earliest first');
         } finally {
             vi.unstubAllGlobals();
         }

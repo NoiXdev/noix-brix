@@ -6,7 +6,8 @@ import { installDomShims } from '../../test/dom';
 import { DataTable, type DataTableProps } from './DataTable';
 import { SortableHead } from './SortableHead';
 
-// What a column says about its own sort: its first direction (`sortFirst`). The Vue package's
+// What a column says about its own sort: its first direction (`sortFirst`)
+// and the words of its directions (`sortLabels`). The Vue package's
 // `DataTable.sort.test.ts` holds the same cases by name.
 
 installDomShims();
@@ -148,6 +149,58 @@ describe('DataTable, the first sort direction of a column', () => {
             'due-desc',
             'due-asc',
         ]);
+    });
+});
+
+describe('DataTable, the direction words of a column', () => {
+    const sortLabels = { asc: 'oldest first', desc: 'newest first' };
+    const worded = columns.map((column) =>
+        column.key === 'due' ? { ...column, sortLabels } : column,
+    );
+    const words = (id: string) =>
+        document.querySelector(`[data-testid="${id}"]`)!.textContent!.replace(/\s+/g, ' ').trim();
+
+    // Fails if: the head's menu keeps the table-wide words, or `due`, which is hidden, is missed.
+    it("writes them in a head's sort menu, and the table's own beside them", async () => {
+        mountTable({ columns: worded });
+        await press(head('Dates'));
+        expect(words('sortable-head-choice-due-asc')).toBe('Due oldest first↑');
+        expect(words('sortable-head-choice-due-desc')).toBe('Due newest first↓');
+        expect(words('sortable-head-choice-received-asc')).toBe('Received A–Z↑');
+        expect(words('sortable-head-choice-received-desc')).toBe('Received Z–A↓');
+    });
+
+    // Fails if: the control's text, its name or its menu keeps the table-wide words.
+    it("writes them on the cards' sort control, in its name and in its menu", async () => {
+        stubPhone();
+        mountTable({
+            columns: worded,
+            cardsBelow: '(min-width: 0px)',
+            sort: { column: 'due', direction: 'desc' },
+        });
+        await settle();
+        expect(sortControl().textContent?.trim()).toBe('Due · newest first');
+        expect(sortControl().getAttribute('aria-label')).toBe('Sort by: Due, newest first');
+        await press(sortControl());
+        expect(words('data-table-sort-due-asc')).toBe('Due oldest first↑');
+        expect(words('data-table-sort-job-asc')).toBe('Job A–Z↑');
+    });
+
+    // Fails if: the words are looked up among the drawn columns or the menu's entries only.
+    it('writes them for a sort by a hidden column no menu lists', async () => {
+        stubPhone();
+        mountTable({
+            columns: worded.filter((column) => column.key !== 'dates'),
+            cardsBelow: '(min-width: 0px)',
+            sort: { column: 'due', direction: 'asc' },
+        });
+        await settle();
+        expect(sortControl().textContent?.trim()).toBe('Due · oldest first');
+    });
+
+    it('leaves aria-sort in its own two words', () => {
+        mountTable({ columns: worded, sort: { column: 'due', direction: 'desc' } });
+        expect(head('Dates').closest('th')!.getAttribute('aria-sort')).toBe('descending');
     });
 });
 

@@ -1,5 +1,5 @@
 import type { ComponentProps, CSSProperties } from 'react';
-import { DATA_TABLE_LABELS, sortDirections } from '@noix-dev/brix-core';
+import { DATA_TABLE_LABELS, sortDirectionLabel, sortDirections } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import {
@@ -24,7 +24,7 @@ export type SortableHeadProps = Omit<ComponentProps<'th'>, 'children'> & {
     sort: TableSort;
     /**
      * Every column of the table, hidden ones included. A `sortChoices` menu reads from them what
-     * the column a choice names says about its own sort (`sortFirst`); without them, and for a
+     * the column a choice names says about its own sort (`sortFirst`, `sortLabels`); without them, and for a
      * name none of them has, it reads the head's own `column`.
      */
     columns?: readonly DataTableColumn[];
@@ -90,7 +90,7 @@ const BUTTON =
  * state they show is carried by `aria-sort` on the head. They are not glyph slots, for the
  * reason `RowActions` gives its kebab: the package has no drawing of its own for them and a
  * character is faithful. The menu's wording comes from the label contract (`tableSortBy`,
- * `tableSortAscending`, `tableSortDescending`, `tableSortClear`).
+ * `tableSortAscending`, `tableSortDescending`, `tableSortClear`); a column's `sortLabels` replace the two directions'.
  *
  * Focus is an inset ring, which deviates from the recipe's gap, and the number is 4px on one
  * axis. An outset ring is `ring-2` outside `ring-offset-2`, so it asks for 4px on every side.
@@ -142,6 +142,14 @@ export function SortableHead({
     const indicator = direction === 'asc' ? '▲' : direction === 'desc' ? '▼' : '↕';
 
     const isSortable = column.sortable === true || hasMenu;
+
+    /** The words an entry writes for its direction: the column's own, else the contract's. */
+    function directionWords(choiceColumn: string, dir: 'asc' | 'desc'): string {
+        return (
+            sortDirectionLabel(choiceColumn, dir, columns, column) ??
+            (dir === 'asc' ? labels.tableSortAscending : labels.tableSortDescending)
+        );
+    }
 
     function isActive(choiceColumn: string, dir: 'asc' | 'desc'): boolean {
         return sort?.column === choiceColumn && sort.direction === dir;
@@ -289,10 +297,7 @@ export function SortableHead({
                                         }
                                     >
                                         <span>
-                                            {choice.label}{' '}
-                                            {dir === 'asc'
-                                                ? labels.tableSortAscending
-                                                : labels.tableSortDescending}
+                                            {choice.label} {directionWords(choice.column, dir)}
                                         </span>
                                         <span aria-hidden="true">{dir === 'asc' ? '↑' : '↓'}</span>
                                     </MenuItem>

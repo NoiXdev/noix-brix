@@ -84,6 +84,7 @@ import {
     rowPanelId,
     rowStopKey,
     sortEntries,
+    sortDirectionLabel,
     sortDirections,
     sortEntryLabel,
     treeKeyAction,
@@ -314,7 +315,8 @@ defineOptions({ inheritAttrs: false });
  * nothing. With every column hidden and no menu there is no way back on screen: the caller's
  * choice. `sortCycle="asc-desc"` never returns to no sort, and a `sortChoices` menu then has no
  * "Clear sort". A column's `sortFirst: 'desc'` makes descending the first step of its head and the
- * first of its entries in a sort menu, the cards' sort control's too.
+ * first of its entries in a sort menu, the cards' sort control's too; its `sortLabels` replace the
+ * table-wide direction words there and in the control's name.
  *
  * ROW IDENTITY. `rowLabel` names a row: its selection box reads `tableSelectRowNamed`, its
  * menu's kebab `tableRowActionsNamed`, and its carets, a panel's and a tree row's,
@@ -3073,16 +3075,19 @@ function cardPath(row: T): string {
 // behind a lone v-if: a lone v-if leaves an empty anchor in the server markup of every table, and
 // a table without `cardsBelow` writes exactly the markup it wrote before the cards.
 const sortList = computed(() => sortEntries(visibleColumns.value));
+/** The words for a sort direction: the column's own (`sortLabels`), else the contract's. */
+function sortWords(column: string, direction: 'asc' | 'desc'): string {
+    return (
+        sortDirectionLabel(column, direction, props.columns) ??
+        (direction === 'asc' ? labels.value.tableSortAscending : labels.value.tableSortDescending)
+    );
+}
 const sortWord = computed(() => {
     const column = sortEntryLabel(props.sort, sortList.value, props.columns);
     if (column === null || props.sort === null) {
         return null;
     }
-    const direction =
-        props.sort.direction === 'asc'
-            ? labels.value.tableSortAscending
-            : labels.value.tableSortDescending;
-    return { column, direction };
+    return { column, direction: sortWords(props.sort.column, props.sort.direction) };
 });
 const sortName = computed(() =>
     sortWord.value === null ? undefined : formatLabel(labels.value.tableSortNamed, sortWord.value),
@@ -3752,11 +3757,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     >
                                         <span
                                             >{{ entry.label }}
-                                            {{
-                                                dir === 'asc'
-                                                    ? labels.tableSortAscending
-                                                    : labels.tableSortDescending
-                                            }}</span
+                                            {{ sortWords(entry.column, dir) }}</span
                                         >
                                         <span aria-hidden="true">{{
                                             dir === 'asc' ? '↑' : '↓'

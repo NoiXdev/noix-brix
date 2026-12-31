@@ -4100,6 +4100,13 @@
             "description": "The scrollTop that shows row `index` whole below a sticky header, moving as little as possible."
           },
           {
+            "name": "sortDirectionLabel",
+            "kind": "function",
+            "signature": "(key: string, direction: \"asc\" | \"desc\", columns: readonly DataTableColumn[], owner?: DataTableColumn) => string | undefined",
+            "value": null,
+            "description": "The words a column gives a sort direction in place of the table-wide ones (`sortLabels`), for the sort key `key`, or `undefined` where it gives none and the caller writes the table's. They are looked up as `sortDirections` looks up the first direction: the column of that key among `columns`, else `owner`, the column whose `sortChoices` offer it."
+          },
+          {
             "name": "sortDirections",
             "kind": "function",
             "signature": "(key: string, columns: readonly DataTableColumn[], owner?: DataTableColumn) => (\"asc\" | \"desc\")[]",

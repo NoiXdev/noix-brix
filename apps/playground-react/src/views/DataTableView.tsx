@@ -65,6 +65,9 @@ import {
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
 import { appears, byTestId, goes, need, until } from '../../../playground/src/lib/mediaDrive';
 
+// The direction words of a date column, in place of the table-wide "A–Z" and "Z–A".
+const DATE_WORDS = { asc: 'earliest first', desc: 'latest first' };
+
 /**
  * Ten columns and twelve rows, in a container narrower than the columns, so the table really
  * scrolls sideways and the actions cell is really pinned. Six stages, so there are groups to
@@ -87,8 +90,14 @@ const columns: DataTableColumn[] = [
     { key: 'mechanic', label: 'Mechanic', sortable: true },
     { key: 'hours', label: 'Hours', sortable: true, sortFirst: 'desc', align: 'right' },
     { key: 'total', label: 'Total', sortable: true, sortFirst: 'desc', align: 'right' },
-    { key: 'receivedOn', label: 'Received', sortable: true, defaultVisible: false },
-    { key: 'dueOn', label: 'Due', sortable: true, defaultVisible: false },
+    {
+        key: 'receivedOn',
+        label: 'Received',
+        sortable: true,
+        sortLabels: DATE_WORDS,
+        defaultVisible: false,
+    },
+    { key: 'dueOn', label: 'Due', sortable: true, sortLabels: DATE_WORDS, defaultVisible: false },
 ];
 
 // A job that has left the bench cannot be picked.
@@ -325,7 +334,7 @@ const cardColumns: DataTableColumn[] = [
     { key: 'stage', label: 'Stage' },
     { key: 'service', label: 'Service' },
     { key: 'mechanic', label: 'Mechanic' },
-    { key: 'dueOn', label: 'Due', sortable: true },
+    { key: 'dueOn', label: 'Due', sortable: true, sortLabels: DATE_WORDS },
     { key: 'total', label: 'Total', sortable: true, align: 'right' },
 ];
 function cardRowsFor(by: TableSort): RepairJob[] {
@@ -895,7 +904,7 @@ export function DataTableView() {
                         title="A listing with every part"
                         note="Ten columns in a container that is narrower than they are: scroll it sideways
                       and the actions cell stays on the right, over the cells that pass under it. The
-                      `Dates` head opens a menu with a choice of two sorts; the other sortable heads
+                      `Dates` head opens a menu with a choice of two sorts, in the dates' own words (`sortLabels`); the other sortable heads
                       cycle, Hours and Total from the highest down first (`sortFirst`). `Received` and `Due` are off by default and show as tagged in the column
                       menu. Six stages, so six groups: the whole header row folds its group. The
                       contrast panel read the column menu's `off` tag at 4.34 in kingfisher light until

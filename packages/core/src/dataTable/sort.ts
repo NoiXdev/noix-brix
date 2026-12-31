@@ -40,7 +40,7 @@ export function nextSort(
  * column whose `sortChoices` offer the key (`owner`, else the first such column), so a choice
  * says what the column it names says.
  */
-function sortOption<K extends 'sortFirst'>(
+function sortOption<K extends 'sortFirst' | 'sortLabels'>(
     option: K,
     key: string,
     columns: readonly DataTableColumn[],
@@ -67,4 +67,19 @@ export function sortDirections(
     return sortOption('sortFirst', key, columns, owner) === 'desc'
         ? ['desc', 'asc']
         : ['asc', 'desc'];
+}
+
+/**
+ * The words a column gives a sort direction in place of the table-wide ones (`sortLabels`), for
+ * the sort key `key`, or `undefined` where it gives none and the caller writes the table's. They
+ * are looked up as `sortDirections` looks up the first direction: the column of that key among
+ * `columns`, else `owner`, the column whose `sortChoices` offer it.
+ */
+export function sortDirectionLabel(
+    key: string,
+    direction: 'asc' | 'desc',
+    columns: readonly DataTableColumn[],
+    owner?: DataTableColumn,
+): string | undefined {
+    return sortOption('sortLabels', key, columns, owner)?.[direction];
 }
