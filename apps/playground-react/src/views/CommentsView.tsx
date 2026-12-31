@@ -148,7 +148,10 @@ export function CommentsView() {
     });
 
     function jump(): void {
-        document.getElementById(entryId('answer'))?.focus();
+        const item = document.getElementById(entryId('answer'));
+        item?.focus({ preventScroll: true });
+        // The press asks for the scroll; jsdom has no `scrollIntoView`.
+        item?.scrollIntoView?.({ block: 'nearest' });
         setReached('answer');
         window.clearTimeout(reachedTimer.current);
         reachedTimer.current = window.setTimeout(() => setReached(''), 2000);

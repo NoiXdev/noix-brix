@@ -109,7 +109,10 @@ const entryLabel = ({ entry, answer }: CommentEntryContext): string | undefined 
     entry.kind === 'event' ? undefined : `${answer ? 'Answer' : 'Comment'} by ${entry.author}`;
 
 function jump(): void {
-    document.getElementById(entryId('answer'))?.focus();
+    const item = document.getElementById(entryId('answer'));
+    item?.focus({ preventScroll: true });
+    // The press asks for the scroll; jsdom has no `scrollIntoView`.
+    item?.scrollIntoView?.({ block: 'nearest' });
     reached.value = 'answer';
     window.setTimeout(() => (reached.value = ''), 2000);
 }
