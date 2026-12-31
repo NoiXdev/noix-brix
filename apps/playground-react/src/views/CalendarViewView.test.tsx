@@ -46,6 +46,7 @@ describe('the calendar view page', () => {
             'A press on a day starts a job',
             'Three days of the bench',
             'Three lines: the job, its time and bench, its note',
+            'Taller hours: a one-hour job with its bench',
             'Usage',
         ]) {
             expect(text).toContain(title);
@@ -76,6 +77,7 @@ describe('the calendar view page', () => {
             'month',
             'days',
             'month',
+            'workweek',
         ]);
         expect(container.textContent).toContain('On the bench');
         expect(container.textContent).toContain('Nothing planned');
@@ -268,6 +270,18 @@ describe('the calendar view page', () => {
             '11:30–13:00 · Bench 2',
             'Spokes arrive at 11:00',
         ]);
+    });
+
+    it('gives a one-hour job its bench at 56px an hour and takes it away at 40', () => {
+        const { container, getByTestId } = render(<CalendarViewView />);
+        const job = () =>
+            container.querySelector(
+                '[data-testid="calendar-hour-height"] [data-slot="calendar-view-event"][data-event="brakes"]',
+            )!;
+        expect(job().textContent).toContain('Bench 1');
+        fireEvent.click(getByTestId('calendar-hour-height-40'));
+        expect(job().textContent).toContain('10:00–11:00');
+        expect(job().textContent).not.toContain('Bench 1');
     });
 
     it('edits week 50 by keyboard, keeps the cancelled service still and logs the change', () => {

@@ -8,6 +8,8 @@ import {
     CALENDAR_DAY,
     CALENDAR_DAY_HEADER,
     CALENDAR_HEADING_HEADER,
+    CALENDAR_HOURS_BODY_TALL,
+    CALENDAR_HOUR_TALL,
     CALENDAR_WEEK,
     CALENDAR_WEEK_NUMBER,
     CALENDAR_WEEK_SIX,
@@ -175,6 +177,19 @@ describe('the wall utilities', () => {
         expect(CALENDAR_WALL_DAY.split(' ')).toContain('grid-cols-[minmax(0,1fr)]');
         expect(CALENDAR_WALL_HEADING.split(' ')).toEqual(
             expect.arrayContaining(['flex-wrap', 'min-w-0', 'wrap-anywhere']),
+        );
+    });
+});
+
+describe('the taller hours', () => {
+    it('compiles the hour label and the hour lines from the one property', async () => {
+        const compiler = await compile('@tailwind utilities;', { base: '/' });
+        const css = compiler
+            .build([CALENDAR_HOUR_TALL, CALENDAR_HOURS_BODY_TALL])
+            .replace(/\s+/g, ' ');
+        expect(css).toContain('height: var(--brix-calendar-hour)');
+        expect(css).toContain(
+            'background-image: repeating-linear-gradient(to bottom,transparent 0 calc(var(--brix-calendar-hour,40px) - 1px),var(--border) calc(var(--brix-calendar-hour,40px) - 1px) var(--brix-calendar-hour,40px))',
         );
     });
 });

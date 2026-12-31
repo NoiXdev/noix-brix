@@ -37,6 +37,11 @@ const GROW_VIEWS: CalendarViewName[] = ['workweek', 'month', 'agenda'];
 const noteContent = ({ event, area }: CalendarEventScope) =>
     area === 'note' ? (benchNotes[String(event.id)] ?? '') : event.title;
 const EDIT_HOURS: [number, number] = [7, 19];
+const TALL_VIEWS: CalendarViewName[] = ['day', 'workweek', 'week'];
+const HOUR_HEIGHTS = [
+    { value: '40', label: '40px' },
+    { value: '56', label: '56px' },
+];
 const benches = new Map(benchCalendar.map((booking) => [booking.id, booking.bench]));
 const benchOf = (event: CalendarEvent) => benches.get(String(event.id));
 const linkedLabel = ({ event, name }: { event: CalendarEvent; name: string }) => {
@@ -91,6 +96,9 @@ export function CalendarViewView() {
     const [notesDate, setNotesDate] = useState('2026-12-09');
     const [notesView, setNotesView] = useState<CalendarViewName>('month');
     const [newJob, setNewJob] = useState('none yet');
+    const [tallDate, setTallDate] = useState('2026-12-09');
+    const [tallView, setTallView] = useState<CalendarViewName>('workweek');
+    const [hourHeight, setHourHeight] = useState<'40' | '56'>('56');
     const [editDate, setEditDate] = useState('2026-12-09');
     const [editView, setEditView] = useState<CalendarViewName>('workweek');
     const [editable, setEditable] = useState(true);
@@ -563,6 +571,36 @@ export function CalendarViewView() {
                             eventContent={noteContent}
                             data-testid="calendar-notes"
                         />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Taller hours: a one-hour job with its bench"
+                        note="`hourHeight` is the px of an hour in the hours views, 40 when not given
+                      and never less. At 40 a one-hour block holds its title and its time; at 56 it
+                      holds the bench as well. A change keeps the hour at the top where it was."
+                    >
+                        <div className="grid gap-3">
+                            <SegmentedChoice
+                                value={hourHeight}
+                                options={HOUR_HEIGHTS}
+                                groupLabel="Height of an hour"
+                                testidPrefix="calendar-hour-height"
+                                onValueChange={(value) => setHourHeight(value as '40' | '56')}
+                            />
+                            <CalendarView
+                                date={tallDate}
+                                onDateChange={setTallDate}
+                                view={tallView}
+                                onViewChange={setTallView}
+                                views={TALL_VIEWS}
+                                events={benchCalendarDetails}
+                                now={benchNow}
+                                timeZone={zone}
+                                locale="en-GB"
+                                hours={EDIT_HOURS}
+                                hourHeight={Number(hourHeight)}
+                                data-testid="calendar-hour-height"
+                            />
+                        </div>
                     </DemoBlock>
                     <DemoBlock title="Usage">
                         <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">

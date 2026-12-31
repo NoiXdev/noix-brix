@@ -122,8 +122,11 @@ import {
     CALENDAR_HOUR,
     CALENDAR_HOURS,
     CALENDAR_HOURS_BODY,
+    CALENDAR_HOURS_BODY_TALL,
     CALENDAR_HOURS_HEAD,
     CALENDAR_HOUR_FIRST,
+    CALENDAR_HOUR_HEIGHT,
+    CALENDAR_HOUR_TALL,
     CALENDAR_LABEL,
     CALENDAR_LIFTED,
     CALENDAR_MORE,
@@ -177,9 +180,13 @@ import {
     CALENDAR_WALL_WEEK,
     allDayRowHeight,
     allDayRowTracks,
+    calendarHourHeight,
+    hourHeightStyle,
     hoursHeadHeight,
+    minutesToPx,
     monthWeekTracks,
     ownsStyle,
+    pxToMinutes,
     runOnBox,
     tentativeDotInk,
     toneInk,
@@ -311,6 +318,13 @@ declare const process: { env: { NODE_ENV?: string } };
  * drawn as on one line, and there the slot still takes the title's place. The third line of a block
  * keeps the block's tone ink.
  *
+ * `hourHeight` is the height of an hour in the views drawn in hours (the day, the days, the work
+ * week and the week), in px: 40 when not given and never less. At 40 a one-hour block holds its
+ * title and its time; at 56 it holds the `detail` too, or the third line of `eventLines` 3. The
+ * hour lines, the blocks, the now line, a drag, a resize and a mark all follow it. A new value
+ * while the view is open keeps the hour at the top of the hours where it was. The month, the
+ * agenda, the wall and the compact presentation draw no hours and ignore it.
+ *
  * `eventHref` makes an event a link: an in-app path (one leading `/`) goes to the application's
  * link door, else its `RouterLink`, anything else is a plain anchor. A linked event emits no
  * `event-open`; Enter follows it, Space does not, and a modified or middle press is the browser's.
@@ -382,6 +396,7 @@ const props = withDefaults(
         weekStart: undefined,
         weekNumbers: false,
         hours: () => [0, 24],
+        hourHeight: 40,
         now: undefined,
         titleAs: 'h2',
         showAllEvents: false,
@@ -1238,14 +1253,33 @@ const hourList = computed(() =>
         text.value.hour(firstHour.value + i),
     ),
 );
+/** The px an hour, 40 unless the caller asks for more. */
+const perHour = computed(() => calendarHourHeight(props.hourHeight));
+const tallHours = computed(() => perHour.value !== CALENDAR_HOUR_HEIGHT);
+/** The hour box's height, every shown hour of it. */
+const hoursPx = computed(() => minutesToPx((lastHour.value - firstHour.value) * 60, perHour.value));
+/**
+ * A new height keeps the hour at the top of the hours where it was: the day head is sticky, so the
+ * scroll is the hours' own and grows with them. Read before the new height is drawn, because a
+ * shorter box clamps it, and written once it is, before the browser paints.
+ */
+const hoursScroller = useTemplateRef<HTMLElement>('hoursScroller');
+watch(perHour, (next, last) => {
+    const scroller = hoursScroller.value;
+    if (!scroller) return;
+    const top = (scroller.scrollTop * next) / last;
+    void nextTick(() => {
+        scroller.scrollTop = top;
+    });
+});
 const hourPx = (minutes: number) => {
     const from = firstHour.value * 60;
     const to = lastHour.value * 60;
-    return Math.round(((Math.max(from, Math.min(to, minutes)) - from) * 40) / 60);
+    return Math.round(minutesToPx(Math.max(from, Math.min(to, minutes)) - from, perHour.value));
 };
 /** A block's place in the hour box, at least 14px high and never past its foot. */
 function blockBox(top: number, height: number): { top: number; height: number } {
-    const box = (lastHour.value - firstHour.value) * 40;
+    const box = hoursPx.value;
     const at = Math.min(hourPx(top), box - 14);
     return {
         top: at,
@@ -1322,7 +1356,7 @@ function blockOf(id: string) {
 function minutesAt(day: string, y: number): number | null {
     const body = bodies.get(day);
     if (!body) return null;
-    return firstHour.value * 60 + ((y - body.getBoundingClientRect().top) * 60) / 40;
+    return firstHour.value * 60 + pxToMinutes(y - body.getBoundingClientRect().top, perHour.value);
 }
 
 function propose(state: DragState): void {
@@ -1571,8 +1605,8 @@ function pressHours(event: PointerEvent, day: string): void {
     if (!body || from === null) return;
     markFrom = from;
     const box = body.getBoundingClientRect();
-    const top = box.top + ((from - firstHour.value * 60) * 40) / 60;
-    const height = (editStep.value * 40) / 60;
+    const top = box.top + minutesToPx(from - firstHour.value * 60, perHour.value);
+    const height = minutesToPx(editStep.value, perHour.value);
     drag.press(event, MARK, {
         origin: {
             container: day,
@@ -2562,7 +2596,11 @@ const emptyText = computed(() =>
         </div>
 
         <div v-else-if="hoursView && week" :class="CALENDAR_BOX">
-            <div :class="CALENDAR_WEEK_SCROLL">
+            <div
+                ref="hoursScroller"
+                :class="CALENDAR_WEEK_SCROLL"
+                :style="hourHeightStyle(perHour)"
+            >
                 <div aria-hidden="true" :class="CALENDAR_HOURS">
                     <div :class="CALENDAR_HOURS_HEAD" :style="{ height: hoursHeadHeight(lanes) }">
                         {{ labels.calendarViewAllDay }}
@@ -2570,7 +2608,13 @@ const emptyText = computed(() =>
                     <div
                         v-for="(hour, i) in hourList"
                         :key="hour"
-                        :class="cn(CALENDAR_HOUR, i === 0 && CALENDAR_HOUR_FIRST)"
+                        :class="
+                            cn(
+                                CALENDAR_HOUR,
+                                tallHours && CALENDAR_HOUR_TALL,
+                                i === 0 && CALENDAR_HOUR_FIRST,
+                            )
+                        "
                     >
                         {{ hour }}
                     </div>
@@ -2670,8 +2714,10 @@ const emptyText = computed(() =>
                             </div>
                             <div
                                 :ref="(element) => setBody(day, element)"
-                                :class="CALENDAR_HOURS_BODY"
-                                :style="{ height: `${(lastHour - firstHour) * 40}px` }"
+                                :class="
+                                    cn(CALENDAR_HOURS_BODY, tallHours && CALENDAR_HOURS_BODY_TALL)
+                                "
+                                :style="{ height: `${hoursPx}px` }"
                                 @pointerdown="(event: PointerEvent) => pressHours(event, day)"
                                 @click="(event: MouseEvent) => clickHours(event, day)"
                             >

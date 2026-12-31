@@ -129,6 +129,15 @@
             "source": "brix"
           },
           {
+            "name": "hourHeight",
+            "type": "number",
+            "required": false,
+            "default": "40",
+            "description": "Px an hour of the views drawn in hours (`day`, `days`, `workweek`, `week`), at least 40, which is also the default; at 56 a one-hour block holds its title, its time and its `detail`. The other views and the compact presentation ignore it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "now",
             "type": "number | string",
             "required": false,
@@ -471,6 +480,15 @@
             "required": false,
             "default": "[0, 24]",
             "description": "The week's first and last hour, 0 to 24. Events outside sit at the box's top or foot.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hourHeight",
+            "type": "number",
+            "required": false,
+            "default": "40",
+            "description": "Px an hour of the views drawn in hours (`day`, `days`, `workweek`, `week`), at least 40, which is also the default; at 56 a one-hour block holds its title, its time and its `detail`. The other views and the compact presentation ignore it.",
             "kind": "prop",
             "source": "brix"
           },

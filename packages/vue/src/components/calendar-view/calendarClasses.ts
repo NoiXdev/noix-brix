@@ -331,6 +331,36 @@ export const CALENDAR_HOUR =
     'h-10 -translate-y-1.5 px-1.5 text-end text-[10.5px] text-muted-foreground tabular-nums';
 /** The first hour stays below the head rather than rising into it. */
 export const CALENDAR_HOUR_FIRST = 'translate-y-0';
+/** An hour label while `hourHeight` is over 40: as tall as the hour (`hourHeightStyle`). */
+export const CALENDAR_HOUR_TALL = 'h-(--brix-calendar-hour)';
+
+/** The px an hour of the hours views when the caller sets none, and the least `hourHeight` is held to. */
+export const CALENDAR_HOUR_HEIGHT = 40;
+
+/** The px an hour for a caller's `hourHeight`: never under 40, which NaN and Infinity count as too. */
+export function calendarHourHeight(hourHeight: number | undefined): number {
+    if (hourHeight === undefined || !Number.isFinite(hourHeight)) return CALENDAR_HOUR_HEIGHT;
+    return Math.max(CALENDAR_HOUR_HEIGHT, hourHeight);
+}
+
+/** The px `minutes` take at `hourHeight` px an hour: with its inverse, the only place the two meet. */
+export function minutesToPx(minutes: number, hourHeight: number): number {
+    return (minutes * hourHeight) / 60;
+}
+
+/** The minutes `px` stand for at `hourHeight` px an hour. */
+export function pxToMinutes(px: number, hourHeight: number): number {
+    return (px * 60) / hourHeight;
+}
+
+/**
+ * The hour's height as `--brix-calendar-hour`, which the hour labels and the hour lines read; written
+ * on the scroller that holds both, and only when it is not the 40px their own classes draw.
+ */
+export function hourHeightStyle(hourHeight: number): Record<string, string> | undefined {
+    if (hourHeight === CALENDAR_HOUR_HEIGHT) return undefined;
+    return { '--brix-calendar-hour': `${hourHeight}px` };
+}
 export const CALENDAR_WEEK_GRID =
     'grid min-w-0 flex-1 grid-cols-[repeat(var(--brix-calendar-days,7),minmax(0,1fr))]';
 
@@ -368,6 +398,9 @@ export const CALENDAR_ALL_DAY = 'grid content-start border-b border-border px-1 
 /** The hours of a day column, a line every hour. */
 export const CALENDAR_HOURS_BODY =
     'relative bg-[repeating-linear-gradient(to_bottom,transparent_0_39px,var(--border)_39px_40px)]';
+/** The hour lines while `hourHeight` is over 40, one every `--brix-calendar-hour`. */
+export const CALENDAR_HOURS_BODY_TALL =
+    'bg-[repeating-linear-gradient(to_bottom,transparent_0_calc(var(--brix-calendar-hour,40px)-1px),var(--border)_calc(var(--brix-calendar-hour,40px)-1px)_var(--brix-calendar-hour,40px))]';
 
 /** A timed block of the week; the tone's wash and ink and the start edge follow it. */
 export const CALENDAR_BLOCK =

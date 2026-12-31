@@ -55,6 +55,14 @@ const spanDate = ref('2026-12-09');
 const spanView = ref<CalendarViewName>('days');
 const spanViews: CalendarViewName[] = ['day', 'days', 'week'];
 const newJob = ref('none yet');
+const tallDate = ref('2026-12-09');
+const tallView = ref<CalendarViewName>('workweek');
+const tallViews: CalendarViewName[] = ['day', 'workweek', 'week'];
+const hourHeight = ref<'40' | '56'>('56');
+const hourHeights = [
+    { value: '40', label: '40px' },
+    { value: '56', label: '56px' },
+];
 const editDate = ref('2026-12-09');
 const editView = ref<CalendarViewName>('workweek');
 const editViews: CalendarViewName[] = ['day', 'workweek', 'week'];
@@ -513,6 +521,35 @@ const linkedHref = (event: CalendarEvent) =>
                         area === 'note' ? (benchNotes[String(event.id)] ?? '') : event.title
                     }}</template>
                 </CalendarView>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Taller hours: a one-hour job with its bench"
+                note="`hour-height` is the px of an hour in the hours views, 40 when not given and
+                      never less. At 40 a one-hour block holds its title and its time; at 56 it holds
+                      the bench as well. A change keeps the hour at the top where it was."
+            >
+                <div class="grid gap-3">
+                    <SegmentedChoice
+                        :model-value="hourHeight"
+                        :options="hourHeights"
+                        group-label="Height of an hour"
+                        testid-prefix="calendar-hour-height"
+                        @update:model-value="(value: string) => (hourHeight = value as '40' | '56')"
+                    />
+                    <CalendarView
+                        v-model:date="tallDate"
+                        v-model:view="tallView"
+                        :views="tallViews"
+                        :events="benchCalendarDetails"
+                        :now="benchNow"
+                        :time-zone="zone"
+                        locale="en-GB"
+                        :hours="[7, 19]"
+                        :hour-height="Number(hourHeight)"
+                        data-testid="calendar-hour-height"
+                    />
+                </div>
             </DemoBlock>
 
             <DemoBlock title="Usage">

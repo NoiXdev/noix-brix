@@ -28,6 +28,8 @@ export interface CalendarViewProps {
     weekNumbers?: boolean;
     /** The week's first and last hour, 0 to 24. Events outside sit at the box's top or foot. */
     hours?: [number, number];
+    /** Px an hour of the views drawn in hours (`day`, `days`, `workweek`, `week`), at least 40, which is also the default; at 56 a one-hour block holds its title, its time and its `detail`. The other views and the compact presentation ignore it. */
+    hourHeight?: number;
     /** The instant that is now, for tests and demos; the clock when not given. */
     now?: number | string;
     /** The level of the range title; day headings are one level below. */

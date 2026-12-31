@@ -141,8 +141,11 @@ import {
     CALENDAR_HOUR,
     CALENDAR_HOURS,
     CALENDAR_HOURS_BODY,
+    CALENDAR_HOURS_BODY_TALL,
     CALENDAR_HOURS_HEAD,
     CALENDAR_HOUR_FIRST,
+    CALENDAR_HOUR_HEIGHT,
+    CALENDAR_HOUR_TALL,
     CALENDAR_LABEL,
     CALENDAR_LIFTED,
     CALENDAR_MORE,
@@ -201,9 +204,13 @@ import {
     allDayRowHeight,
     allDayRowTracks,
     blockLines,
+    calendarHourHeight,
+    hourHeightStyle,
     hoursHeadHeight,
     leadWidth,
+    minutesToPx,
     ownsStyle,
+    pxToMinutes,
     runOnBox,
     tentativeDotInk,
     toneInk,
@@ -251,6 +258,12 @@ export type CalendarViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     weekNumbers?: boolean;
     /** The week's first and last hour, 0 to 24. Events outside sit at the box's top or foot. */
     hours?: [number, number];
+    /**
+     * Px an hour of the views drawn in hours (`day`, `days`, `workweek`, `week`), at least 40,
+     * which is also the default; at 56 a one-hour block holds its title, its time and its `detail`.
+     * The other views and the compact presentation ignore it.
+     */
+    hourHeight?: number;
     /** The instant that is now, for tests and demos; the clock when not given. */
     now?: number | string;
     /** The level of the range title; day headings are one level below. */
@@ -955,6 +968,13 @@ const DEFAULT_VIEWS: CalendarViewName[] = ['month', 'week', 'agenda'];
  * and the week's all-day row are drawn as on one line, and there the content still takes the
  * title's place. The third line of a block keeps the block's tone ink.
  *
+ * `hourHeight` is the height of an hour in the views drawn in hours (the day, the days, the work
+ * week and the week), in px: 40 when not given and never less. At 40 a one-hour block holds its
+ * title and its time; at 56 it holds the `detail` too, or the third line of `eventLines` 3. The
+ * hour lines, the blocks, the now line, a drag, a resize and a mark all follow it. A new value
+ * while the view is open keeps the hour at the top of the hours where it was. The month, the
+ * agenda, the wall and the compact presentation draw no hours and ignore it.
+ *
  * `views` lists the views the switch offers, in the order Day, Days, Work week, Week, Month, Agenda
  * whatever order they are given in; one view hides the switch, and a `view` outside them is drawn
  * with no option chosen. The day and the work week draw the week's hours over one column and over
@@ -1052,6 +1072,7 @@ export function CalendarView({
     weekStart,
     weekNumbers = false,
     hours = [0, 24],
+    hourHeight = 40,
     now,
     titleAs = 'h2',
     onEventOpen,
@@ -1752,14 +1773,36 @@ export function CalendarView({
     const hourList = Array.from({ length: lastHour - firstHour }, (_, i) =>
         text.hour(firstHour + i),
     );
+    /** The px an hour, 40 unless the caller asks for more. */
+    const perHour = calendarHourHeight(hourHeight);
+    const tallHours = perHour !== CALENDAR_HOUR_HEIGHT;
+    /** The hour box's height, every shown hour of it. */
+    const hoursPx = minutesToPx((lastHour - firstHour) * 60, perHour);
+    /**
+     * A new height keeps the hour at the top of the hours where it was: the day head is sticky, so
+     * the scroll is the hours' own and grows with them. The scroll is remembered as it happens,
+     * because an effect runs after the new height is drawn and a shorter box has clamped it.
+     */
+    const hoursScroller = useRef<HTMLDivElement>(null);
+    const hoursScrolled = useRef<{ of: HTMLElement; top: number } | null>(null);
+    const lastPerHour = useRef(perHour);
+    useLayoutEffect(() => {
+        const last = lastPerHour.current;
+        lastPerHour.current = perHour;
+        const scroller = hoursScroller.current;
+        const scrolled = hoursScrolled.current;
+        if (last === perHour || !scroller || scrolled?.of !== scroller) return;
+        scroller.scrollTop = (scrolled.top * perHour) / last;
+        scrolled.top = scroller.scrollTop;
+    }, [perHour]);
     const hourPx = (minutes: number) => {
         const from = firstHour * 60;
         const to = lastHour * 60;
-        return Math.round(((Math.max(from, Math.min(to, minutes)) - from) * 40) / 60);
+        return Math.round(minutesToPx(Math.max(from, Math.min(to, minutes)) - from, perHour));
     };
     /** A block's place in the hour box, at least 14px high and never past its foot. */
     const blockBox = (top: number, height: number) => {
-        const box = (lastHour - firstHour) * 40;
+        const box = hoursPx;
         const at = Math.min(hourPx(top), box - 14);
         return {
             top: at,
@@ -1820,7 +1863,7 @@ export function CalendarView({
     const minutesAt = (day: string, y: number): number | null => {
         const body = bodies.current.get(day);
         if (!body) return null;
-        return firstHour * 60 + ((y - body.getBoundingClientRect().top) * 60) / 40;
+        return firstHour * 60 + pxToMinutes(y - body.getBoundingClientRect().top, perHour);
     };
     const propose = (state: DragState) => {
         const id = state.id === null ? null : eventIdOf(state.id);
@@ -2020,8 +2063,8 @@ export function CalendarView({
         if (!body || from === null) return;
         markFrom.current = from;
         const box = body.getBoundingClientRect();
-        const top = box.top + ((from - firstHour * 60) * 40) / 60;
-        const height = (editStep * 40) / 60;
+        const top = box.top + minutesToPx(from - firstHour * 60, perHour);
+        const height = minutesToPx(editStep, perHour);
         drag.press(event, MARK, {
             origin: {
                 container: day,
@@ -3066,7 +3109,15 @@ export function CalendarView({
                 </div>
             ) : hoursView && week ? (
                 <div className={CALENDAR_BOX} onFocus={trackFocus} onBlur={trackBlur}>
-                    <div className={CALENDAR_WEEK_SCROLL}>
+                    <div
+                        ref={hoursScroller}
+                        className={CALENDAR_WEEK_SCROLL}
+                        style={hourHeightStyle(perHour)}
+                        onScroll={(event) => {
+                            const of = event.currentTarget;
+                            hoursScrolled.current = { of, top: of.scrollTop };
+                        }}
+                    >
                         <div aria-hidden="true" className={CALENDAR_HOURS}>
                             <div
                                 className={CALENDAR_HOURS_HEAD}
@@ -3077,7 +3128,11 @@ export function CalendarView({
                             {hourList.map((hour, i) => (
                                 <div
                                     key={hour}
-                                    className={cn(CALENDAR_HOUR, i === 0 && CALENDAR_HOUR_FIRST)}
+                                    className={cn(
+                                        CALENDAR_HOUR,
+                                        tallHours && CALENDAR_HOUR_TALL,
+                                        i === 0 && CALENDAR_HOUR_FIRST,
+                                    )}
                                 >
                                     {hour}
                                 </div>
@@ -3183,10 +3238,11 @@ export function CalendarView({
                                                     if (element) bodies.current.set(day, element);
                                                     else bodies.current.delete(day);
                                                 }}
-                                                className={CALENDAR_HOURS_BODY}
-                                                style={{
-                                                    height: `${(lastHour - firstHour) * 40}px`,
-                                                }}
+                                                className={cn(
+                                                    CALENDAR_HOURS_BODY,
+                                                    tallHours && CALENDAR_HOURS_BODY_TALL,
+                                                )}
+                                                style={{ height: `${hoursPx}px` }}
                                                 onPointerDown={(event) => pressHours(event, day)}
                                                 onClick={(event) => clickHours(event, day)}
                                             >
