@@ -130,6 +130,27 @@ describe('useChipEntry', () => {
         expect(current().entry.announcement).toBe('added 2, refused 0. 3 unread, room for 3');
     });
 
+    it('drops an item held elsewhere from a text and a pick, but takes one moved in', () => {
+        const elsewhere = (part: Part) => (part.id === 'bo' ? 'Bo is over there' : undefined);
+        const { current } = harness({ elsewhere });
+        const bo = { id: 'bo', text: 'Bo' };
+        act(() => {
+            expect(current().entry.commitText('BO', () => {})).toBe(false);
+        });
+        expect(current().entry.status).toBe('Bo is over there');
+        expect(current().entry.marked).toBeNull();
+        act(() => {
+            expect(current().entry.commitItem(bo, () => {})).toBe(false);
+        });
+        act(() => current().entry.commitMany('bo,Cy', '', () => {}));
+        expect(current().value.map((part) => part.text)).toEqual(['Cy']);
+        expect(current().entry.status).toBe('Bo is over there');
+        act(() => {
+            expect(current().entry.commitItem(bo, () => {}, { movedIn: true })).toBe('added');
+        });
+        expect(current().value.map((part) => part.text)).toEqual(['Cy', 'Bo']);
+    });
+
     it('commits an item without judging it, with the duplicate and full checks', () => {
         const { current, judge } = harness({ max: () => 2 });
         const done = vi.fn();

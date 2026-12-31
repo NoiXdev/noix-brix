@@ -496,3 +496,85 @@ describe('RecipientFieldGroup: a group replaced by its members', () => {
         expect(live('to')).toContain('Already in another field: 1');
     });
 });
+
+// Fails if: a typed, pasted or chosen address lands in a second field of the group, or the note
+// does not name the field that holds it (#311). The moves above and the drag below still move it.
+describe('RecipientFieldGroup: an address another field holds', () => {
+    const input = (name: keyof Fields) =>
+        document.querySelector<HTMLInputElement>(`input[data-field="${name}"]`)!;
+    const note = (name: keyof Fields) =>
+        input(name)
+            .closest('[data-slot="recipient-field"]')!
+            .querySelector('[data-slot="recipient-field-status"]')?.textContent;
+    const type = (name: keyof Fields, text: string) =>
+        fireEvent.change(input(name), { target: { value: text } });
+    const key = (name: keyof Fields, pressed: string) =>
+        fireEvent.keyDown(input(name), { key: pressed });
+    const paste = (name: keyof Fields, text: string) =>
+        fireEvent.paste(input(name), { clipboardData: { getData: () => text } });
+
+    it('says where a typed address is already, and adds nothing', async () => {
+        const { models, live } = render({ to: [JONAS] });
+        type('cc', 'JONAS.Brecht@example.test');
+        key('cc', 'Enter');
+        await settle();
+        expect(models.cc.value).toEqual([]);
+        expect(note('cc')).toBe('Jonas Brecht is already in To.');
+        expect(live('cc')).toBe('Jonas Brecht is already in To.');
+        expect(input('cc').value).toBe('JONAS.Brecht@example.test');
+        expect(input('cc').getAttribute('aria-invalid')).toBeNull();
+    });
+
+    it('lets the field name its own duplicate first', async () => {
+        render({ to: [JONAS], cc: [JONAS] });
+        type('cc', 'jonas.brecht@example.test');
+        key('cc', 'Enter');
+        await settle();
+        expect(note('cc')).toBe('Jonas Brecht is already a recipient.');
+    });
+
+    it('drops the parts of a paste another field holds and names the first', async () => {
+        const { models, live } = render({ to: [JONAS], bcc: [MARA] });
+        paste(
+            'cc',
+            'jonas.brecht@example.test, hannah.voss@example.test, mara.linden@example.test',
+        );
+        await settle();
+        expect(models.cc.value).toEqual([{ address: 'hannah.voss@example.test' }]);
+        expect(note('cc')).toBe('Jonas Brecht is already in To.');
+        expect(live('cc')).toBe('Recipients added: 1, refused: 0');
+        expect(input('cc').value).toBe('');
+    });
+
+    it('says the note for a paste another field holds entirely', async () => {
+        const { models, live } = render({ to: [JONAS, MARA] });
+        paste('cc', 'jonas.brecht@example.test, mara.linden@example.test');
+        await settle();
+        expect(models.cc.value).toEqual([]);
+        expect(note('cc')).toBe('Jonas Brecht is already in To.');
+        expect(live('cc')).toBe('Jonas Brecht is already in To.');
+    });
+
+    it('adds no suggestion another field holds', async () => {
+        const { models } = render({ to: [JONAS] }, { cc: { suggestions: [{ ...JONAS }] } });
+        type('cc', 'jo');
+        await settle();
+        key('cc', 'ArrowDown');
+        await settle();
+        key('cc', 'Enter');
+        await settle();
+        expect(models.cc.value).toEqual([]);
+        expect(note('cc')).toBe('Jonas Brecht is already in To.');
+    });
+
+    it('adds the address once the other field has let it go', async () => {
+        const { models, remove } = render({ to: [JONAS] });
+        fireEvent.click(remove('to', 0));
+        await settle();
+        type('cc', 'jonas.brecht@example.test');
+        key('cc', 'Enter');
+        await settle();
+        expect(models.cc.value).toEqual([{ address: 'jonas.brecht@example.test' }]);
+        expect(note('cc')).toBeUndefined();
+    });
+});

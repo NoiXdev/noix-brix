@@ -8,6 +8,7 @@
   "recipientFieldAdded": "Destinatar adăugat: {name}",
   "recipientFieldRemoved": "Destinatar eliminat: {name}",
   "recipientFieldDuplicate": "{name} este deja destinatar.",
+  "recipientFieldDuplicateElsewhere": "{name} este deja în {field}.",
   "recipientFieldPasted": "Destinatari adăugați: {added}, refuzați: {refused}",
   "recipientFieldPasteFull": "Necitiți: {count}. Câmpul conține cel mult {max}.",
   "recipientFieldCount": "Destinatari: {count} din {max}",

@@ -63,6 +63,14 @@ export interface RecipientFieldGroupContext {
     barIn(field: string): number | null;
     /** The addresses the group's other fields hold, so that a field adds none of them again. */
     heldElsewhere(field: string): string[];
+    /**
+     * The first other field, in document order, that holds `recipient`'s address: the recipient as
+     * it is there and the field's name. `undefined` when none does.
+     */
+    holderOf(
+        field: string,
+        recipient: Recipient,
+    ): { recipient: Recipient; label: string } | undefined;
     /** The id of the group's hidden instructions, which every grouped remove button names. */
     instructionsId: string;
 }

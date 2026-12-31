@@ -698,6 +698,7 @@
   "recipientFieldAdded": "Destinataire ajouté : {name}",
   "recipientFieldRemoved": "Destinataire retiré : {name}",
   "recipientFieldDuplicate": "{name} est déjà destinataire.",
+  "recipientFieldDuplicateElsewhere": "{name} est déjà dans {field}.",
   "recipientFieldPasted": "Destinataires ajoutés : {added}, refusés : {refused}",
   "recipientFieldPasteFull": "Non lus : {count}. Le champ contient {max} au maximum.",
   "recipientFieldCount": "Destinataires : {count} sur {max}",

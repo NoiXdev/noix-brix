@@ -7037,6 +7037,11 @@ group chip, in both packages. What it does differently from R5 and from the amen
   Focus follows a moved chip only if it is still where the move left it. Moves wait for any field
   of the group that is committing, a move or its own typed address alike, and a move asked for
   meanwhile is refused without a word.
+- **An address another field holds is not added a second time** (2026-12-31, issue #311). Typed,
+  pasted or picked from the list, it is dropped with the duplicate's note, which names the other
+  field ("Jonas Brecht is already in To."); no chip is marked, because it is in the other field. The
+  field's own duplicate is named first, and a held address's suggestion row stays in the list. A
+  move and Replace with members are as above.
 - **The expand button is named "Show the members of {name}"**, where the page wrote "Show the 4
   members of Workshop team": the label contract has no plural forms (ADR 0035), and the chip's own
   count already says how many.

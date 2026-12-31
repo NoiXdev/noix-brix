@@ -698,6 +698,7 @@
   "recipientFieldAdded": "Dodano odbiorcę {name}",
   "recipientFieldRemoved": "Usunięto odbiorcę {name}",
   "recipientFieldDuplicate": "{name} jest już odbiorcą.",
+  "recipientFieldDuplicateElsewhere": "{name} jest już w polu {field}.",
   "recipientFieldPasted": "Dodani odbiorcy: {added}, odrzuceni: {refused}",
   "recipientFieldPasteFull": "Pominięte: {count}. Pole mieści maksymalnie {max}.",
   "recipientFieldCount": "Odbiorcy: {count} z {max}",

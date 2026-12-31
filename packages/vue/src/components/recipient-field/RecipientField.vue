@@ -129,6 +129,8 @@ import type { RecipientFieldProps } from './props';
  * duplicate is dropped and named in the status line, the parts a full field has no room for are
  * not read, and one announcement counts them. A recipient whose address is already there
  * (ignoring case) is not added: its chip is marked for 1.2 s and the status line says so.
+ * Inside a `RecipientFieldGroup` the same holds for an address another field of the group holds: no
+ * chip is marked, and the line names that field.
  *
  * THE LINE UNDER THE BOX is one element, which the input names in `aria-describedby` while it has
  * words. First the refusal, in `--destructive`: the typed text's while one stands, else the message
@@ -283,6 +285,14 @@ const entry = useChipEntry<Recipient>({
     },
     keepRefused: (parts) => parts.join(', '),
     keepsDuplicates: false,
+    elsewhere: (recipient) => {
+        const holder = group?.holderOf(fieldId, recipient);
+        if (holder === undefined) return undefined;
+        return formatLabel(labels.value.recipientFieldDuplicateElsewhere, {
+            name: name(holder.recipient),
+            field: holder.label,
+        });
+    },
     fullIsUnread: true,
     // A group chip draws an expand button before its remove button.
     removeSelector: '[data-slot="recipient-field-remove"]',
@@ -565,7 +575,7 @@ function highlight(index: number): void {
     });
 }
 
-/** Adds a suggestion as it is: the duplicate and the full check only. */
+/** Adds a suggestion as it is: the duplicate checks and the full check only. */
 function choose(suggestion: RecipientSuggestion): void {
     if (suggestion.disabled) return;
     const recipient: Recipient = { ...suggestion };
@@ -863,7 +873,8 @@ if (group !== null) {
             takes: () => !shut.value && busy.value === null,
             gives: () => removable.value && busy.value === null,
             busy: () => busy.value !== null || waitingGive.value !== null,
-            take: (recipient, at, said, moved) => entry.commitItem(recipient, moved, { at, said }),
+            take: (recipient, at, said, moved) =>
+                entry.commitItem(recipient, moved, { at, said, movedIn: true }),
             give: (index) => {
                 const recipient = props.modelValue[index];
                 if (recipient === undefined) return;

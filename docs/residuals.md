@@ -7072,6 +7072,9 @@ by the suites, and has not been looked at:
 - **A source that leaves while its removal after a move waits** (it is unmounted while its own
   commit is pending) keeps nothing queued, so the recipient stays in both fields and nothing says
   so. Acceptable for a field taken away in the middle of a commit, and not handled.
+- **An address two fields are given at the same time.** A field asks the others for what they hold
+  now, not for what their `commit` is still deciding, so an address typed in Cc while To waits for
+  its own commit of the same address lands in both. A value the caller gives is not judged either.
 - **The members panel lists members as given**, with no limit and no scroller of its own beyond the
   panel's; a large group draws every row.
 

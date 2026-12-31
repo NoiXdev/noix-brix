@@ -64,6 +64,12 @@ export interface ChipEntryOptions<T> {
      * input keeps it, the recipient field drops it and names it in the status line.
      */
     keepsDuplicates: boolean;
+    /**
+     * The note for an item another field already holds, or `undefined` when none does. Such an item
+     * is dropped as a duplicate is, with this note and no chip marked, whatever `keepsDuplicates`
+     * says. Asked after the field's own duplicates and before the full check.
+     */
+    elsewhere?: (item: T) => string | undefined;
     /** Whether the parts a full field has no room for are counted as not read, not as refused. */
     fullIsUnread: boolean;
     max: () => number | undefined;
@@ -103,6 +109,8 @@ export interface ChipPlace {
     at?: number;
     /** What is said once it is reported, in place of `added`. */
     said?: string;
+    /** Moved in from another field, which holds it until then, so `elsewhere` is not asked. */
+    movedIn?: boolean;
 }
 
 /** How long the duplicate's chip stays marked. */
@@ -120,6 +128,7 @@ type Outcome<T> =
     | { kind: 'empty' }
     | { kind: 'refused'; message: string }
     | { kind: 'duplicate'; item: T }
+    | { kind: 'elsewhere'; said: string }
     | { kind: 'full' };
 
 /** A change handed to `commit`, and what reporting or refusing it does. */
@@ -314,9 +323,14 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
         return 'pending';
     }
 
-    /** Judges an item against `count` items whose keys are `keys`: a duplicate, full, or added. */
-    function place(item: T, keys: ReadonlySet<string>, count: number): Outcome<T> {
+    /**
+     * Judges an item against `count` items whose keys are `keys`: a duplicate, held by another
+     * field (unless it moves in from there), full, or added.
+     */
+    function place(item: T, keys: ReadonlySet<string>, count: number, movedIn = false): Outcome<T> {
         if (keys.has(options.key(item))) return { kind: 'duplicate', item };
+        const said = movedIn ? undefined : options.elsewhere?.(item);
+        if (said !== undefined) return { kind: 'elsewhere', said };
         const max = options.max();
         if (max !== undefined && count >= max) return { kind: 'full' };
         return { kind: 'added', item };
@@ -368,6 +382,10 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
             case 'duplicate':
                 showDuplicate(outcome.item);
                 return false;
+            case 'elsewhere':
+                status.value = outcome.said;
+                announce(outcome.said);
+                return false;
             default:
                 return false;
         }
@@ -383,12 +401,12 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
     }
 
     /**
-     * Commits an item as it is, with the duplicate and the full check only (a suggestion, or an
-     * item moved in from another field), at the end or at `place.at`.
+     * Commits an item as it is, with the duplicate, `elsewhere` and the full check only (a
+     * suggestion, or an item moved in from another field), at the end or at `place.at`.
      */
     function commitItem(item: T, done: () => void, at?: ChipPlace): 'added' | 'pending' | false {
         if (shut.value || busy.value !== null) return false;
-        return settleOne(place(item, taken.value, options.value().length), done, at);
+        return settleOne(place(item, taken.value, options.value().length, at?.movedIn), done, at);
     }
 
     /**
@@ -443,7 +461,8 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
         const kept: string[] = [];
         let first: Outcome<T> | undefined;
         let firstRefusal: string | undefined;
-        let firstDuplicate: T | undefined;
+        /** The first part dropped: its note, or the item it repeats, whose words are built later. */
+        let firstDropped: { item: T } | { said: string } | undefined;
         for (const part of parts) {
             if (added === PASTE_MAX) {
                 dropped++;
@@ -460,15 +479,22 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
                 added++;
                 continue;
             }
+            if (outcome.kind === 'elsewhere') {
+                firstDropped ??= { said: outcome.said };
+                continue;
+            }
             first ??= outcome;
             if (outcome.kind === 'refused') firstRefusal ??= outcome.message;
             if (outcome.kind === 'duplicate') {
-                // The item already there, which may have come in earlier in this paste, as drawn.
-                const had = options.key(outcome.item);
-                firstDuplicate ??= items.find((item) => options.key(item) === had) ?? outcome.item;
                 // A duplicate the field drops is named in the status line, not counted as refused:
                 // nothing of it is put back.
-                if (!options.keepsDuplicates) continue;
+                if (!options.keepsDuplicates) {
+                    // The item already there, which may have come in earlier in this paste, as drawn.
+                    const had = options.key(outcome.item);
+                    const there = items.find((item) => options.key(item) === had);
+                    firstDropped ??= { item: there ?? outcome.item };
+                    continue;
+                }
             }
             refused++;
             kept.push(part.trim());
@@ -484,15 +510,20 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
                 }
             } else {
                 if (firstRefusal !== undefined) setRefusal(firstRefusal);
-                if (firstDuplicate !== undefined) {
-                    status.value = words.duplicate(firstDuplicate);
-                    markDuplicate(firstDuplicate);
+                if (firstDropped !== undefined && 'item' in firstDropped) {
+                    markDuplicate(firstDropped.item);
                 }
             }
+            const note =
+                firstDropped === undefined
+                    ? undefined
+                    : 'said' in firstDropped
+                      ? firstDropped.said
+                      : words.duplicate(firstDropped.item);
+            if (note !== undefined) status.value = note;
             if (added + refused === 0 && unread === 0) {
-                // A paste of dropped duplicates only: the live region says what the status line does.
-                if (firstDuplicate !== undefined && !options.keepsDuplicates)
-                    announce(words.duplicate(firstDuplicate));
+                // A paste of dropped parts only: the live region says what the status line does.
+                if (note !== undefined) announce(note);
             } else {
                 const said = [words.pasted(added, refused)];
                 if (unread > 0 && max !== undefined && words.full)

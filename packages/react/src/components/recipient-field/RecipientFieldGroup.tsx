@@ -47,6 +47,11 @@ function parse(id: string): { field: string; key: string } {
  * from, it goes back; over a field that is disabled, read only or full it lands nowhere; over a
  * field that already holds the address, that field keeps its own and marks it, and nothing moves.
  *
+ * An address typed, pasted or picked in one field while another field of the group holds it is not
+ * added, and the status line names that other field ("Jonas Brecht is already in To."). A typed
+ * text stays in the input; a pasted part is dropped and not counted as refused. A value the caller
+ * gives is drawn as given.
+ *
  * On a chip's remove button, Alt+ArrowUp and Alt+ArrowDown move the recipient to the end of the
  * previous or next field that takes it, in document order; the move is said by the field it went
  * to and focus follows the chip. At the first and the last such field nothing happens.
@@ -239,6 +244,15 @@ export function RecipientFieldGroup({
             entries.current
                 .filter((entry) => entry.id !== field)
                 .flatMap((entry) => entry.value().map((recipient) => recipient.address)),
+        holderOf(field, recipient) {
+            const key = recipientKey(recipient);
+            for (const entry of ordered()) {
+                if (entry.id === field) continue;
+                const held = entry.value().find((each) => recipientKey(each) === key);
+                if (held !== undefined) return { recipient: held, label: entry.label() };
+            }
+            return undefined;
+        },
         instructionsId: `${uid}-instructions`,
     };
 

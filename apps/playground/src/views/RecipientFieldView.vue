@@ -244,7 +244,8 @@ const openStates: OpenState[] = [
                 title="To, Cc and Bcc"
                 note="Drag a chip into another field, or press Alt+Arrow Up or Alt+Arrow Down on its
                       remove button. The chevron on the workshop team shows its members, and
-                      Replace with members puts them in its place."
+                      Replace with members puts them in its place. Type
+                      `hannah.voss@example.test` in To: Cc holds her, and the line says so."
             >
                 <RecipientFieldGroup class="grid max-w-md gap-3">
                     <FormField v-slot="{ attrs }" label="To">

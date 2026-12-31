@@ -105,6 +105,21 @@ describe('useChipEntry', () => {
         expect(machine().announcement.value).toBe('added 2, refused 0. 3 unread, room for 3');
     });
 
+    it('drops an item held elsewhere from a text and a pick, but takes one moved in', () => {
+        const elsewhere = (part: Part) => (part.id === 'bo' ? 'Bo is over there' : undefined);
+        const { machine, value } = harness({ elsewhere });
+        const bo = { id: 'bo', text: 'Bo' };
+        expect(machine().commitText('BO', () => {})).toBe(false);
+        expect(machine().status.value).toBe('Bo is over there');
+        expect(machine().marked.value).toBeNull();
+        expect(machine().commitItem(bo, () => {})).toBe(false);
+        machine().commitMany('bo,Cy', '', () => {});
+        expect(value.value.map((part) => part.text)).toEqual(['Cy']);
+        expect(machine().status.value).toBe('Bo is over there');
+        expect(machine().commitItem(bo, () => {}, { movedIn: true })).toBe('added');
+        expect(value.value.map((part) => part.text)).toEqual(['Cy', 'Bo']);
+    });
+
     it('commits an item without judging it, with the duplicate and full checks', () => {
         const { machine, value, judge } = harness({ max: () => 2 });
         const done = vi.fn();

@@ -1430,6 +1430,8 @@ export interface UiLabels {
     recipientFieldRemoved: string;
     /** The line under a recipient field when the text repeats a recipient; also announced. */
     recipientFieldDuplicate: string;
+    /** A recipient field's status line and announcement when another field of its group already holds the address added; `{name}` is the recipient there, `{field}` that field's name. */
+    recipientFieldDuplicateElsewhere: string;
     /** What a recipient field announces after a split paste; `{added}` and `{refused}` count the parts. */
     recipientFieldPasted: string;
     /** Said after that count when a paste held more than the field has room for; `{count}` is how many parts were not read, `{max}` the limit. */

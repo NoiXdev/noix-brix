@@ -698,6 +698,7 @@
   "recipientFieldAdded": "Ontvanger {name} toegevoegd",
   "recipientFieldRemoved": "Ontvanger {name} verwijderd",
   "recipientFieldDuplicate": "{name} is al een ontvanger.",
+  "recipientFieldDuplicateElsewhere": "{name} staat al in {field}.",
   "recipientFieldPasted": "Ontvangers toegevoegd: {added}, geweigerd: {refused}",
   "recipientFieldPasteFull": "Niet gelezen: {count}. Het veld bevat maximaal {max}.",
   "recipientFieldCount": "Ontvangers: {count} van {max}",

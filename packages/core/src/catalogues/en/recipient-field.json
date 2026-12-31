@@ -8,6 +8,7 @@
   "recipientFieldAdded": "Recipient {name} added",
   "recipientFieldRemoved": "Recipient {name} removed",
   "recipientFieldDuplicate": "{name} is already a recipient.",
+  "recipientFieldDuplicateElsewhere": "{name} is already in {field}.",
   "recipientFieldPasted": "Recipients added: {added}, refused: {refused}",
   "recipientFieldPasteFull": "{count} more not read: the field holds at most {max}.",
   "recipientFieldCount": "Recipients: {count} of {max}",
