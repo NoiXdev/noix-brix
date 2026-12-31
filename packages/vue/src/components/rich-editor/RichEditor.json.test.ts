@@ -364,4 +364,42 @@ describe('RichEditor with format="json"', () => {
         editorOf(wrapper)!.commands.insertContent('X');
         expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBe('<p>XRim tape</p>');
     });
+
+    it('keeps a numbered list’s start and a code block’s language under features and preserve', async () => {
+        const list = (attrs: Record<string, unknown>): RichEditorJson => ({
+            type: 'orderedList',
+            attrs,
+            content: [{ type: 'listItem', content: [paragraph(text('True the wheel'))] }],
+        });
+        const code: RichEditorJson = {
+            type: 'codeBlock',
+            attrs: { language: 'yaml' },
+            content: [text('stem: 5')],
+        };
+        for (const lists of [
+            { features: ['bold', 'orderedList', 'codeBlock'] as const },
+            { features: ['bold'] as const, preserve: ['orderedList', 'codeBlock'] as const },
+        ]) {
+            const value = doc(paragraph(text('Order')), list({ start: 4, type: 'a' }), code);
+            const { wrapper, editor } = await mountJson({ modelValue: value, ...lists });
+            editor.commands.insertContentAt(1, 'X');
+            const reported = lastEmitted(wrapper);
+            expect(reported?.content?.slice(1, 3)).toEqual([list({ start: 4 }), code]);
+        }
+    });
+
+    it('keeps neither in HTML under features', async () => {
+        const wrapper = mount(RichEditor, {
+            props: {
+                modelValue:
+                    '<ol start="4"><li><p>True</p></li></ol><pre><code class="language-yaml">stem</code></pre>',
+                features: ['orderedList', 'codeBlock'],
+            },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        await settle();
+        const html = editorOf(wrapper)!.getHTML();
+        expect(html).toContain('<ol><li><p>True</p></li></ol><pre><code>stem</code></pre>');
+    });
 });

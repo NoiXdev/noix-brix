@@ -87,6 +87,10 @@ type PresetRuntime = typeof import('./presetRuntime');
  * `blockquote`, `pre > code`, `hr`, `a`) and no attribute but a link's: `a[href]`, with the fixed
  * `target="_blank"` and `rel="noreferrer noopener"`. A pasted or seeded link's own `target`, `rel`,
  * `class` and `title`, a list's `start` and `type` and a code block's language class are not kept.
+ * With `format="json"` a restricted editor does keep a numbered list's `start` and a code block's
+ * `language`, in the document it binds and so in what `editor.getHTML()` and a copy write
+ * (`ol[start]`, `pre > code[class="language-…"]`): an allowlist for HTML made from a JSON document
+ * takes both.
  * Not restricted: every element above, and the kit's attributes as the library parses them:
  * `a[href,target,rel,class,title]` (the fixed pair only where the content names none),
  * `ol[start,type]` and `pre > code[class="language-…"]`.
@@ -144,7 +148,10 @@ type PresetRuntime = typeof import('./presetRuntime');
  * attribute its schema holds, which HTML may not carry. A value from outside is compared with the
  * document as a structure, read through the schema, never as text: a new object equal to the
  * document (keys in another order, a default attribute left out) changes nothing and leaves the
- * caret where it is. `null` is the empty document. The presets write `mention` (`attrs.id`,
+ * caret where it is. `null` is the empty document. Under `features` the schema holds an attribute
+ * more than in HTML on two nodes, so that a stored document keeps it: `orderedList` its
+ * `attrs.start` and `codeBlock` its `attrs.language`, whether `features` or `preserve` names the
+ * node; a list's `type` is dropped in both. The presets write `mention` (`attrs.id`,
  * `attrs.label`), `image` (`attrs.src`, `attrs.alt`), `table`, `tableRow`, `tableHeader` and
  * `tableCell` (`attrs.colspan`, `attrs.rowspan`) and `mergeField` (`attrs.token`: in JSON a node,
  * never `{{token}}` text, and text that spells one stays text); an upload's block is drawn over
@@ -663,6 +670,7 @@ function build(added: readonly AnyExtension[], editable = true): boolean {
     const extensions = [
         ...editorKit(kitOptions, {
             restricted: features !== undefined,
+            json,
             trailingParagraph: props.trailingParagraph,
         }),
         ...added,

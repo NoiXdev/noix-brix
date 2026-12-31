@@ -211,13 +211,32 @@ const tableMenu = (): HTMLElement | null =>
 
 const SHEET_FEATURES: readonly RichEditorFeature[] = ['bold', 'orderedList', 'codeBlock'];
 
-/** A torque sheet as it is stored: the library's JSON, ending in a code block. */
+/**
+ * A torque sheet as it is stored: the library's JSON, a numbered list that goes on from
+ * step 3, and a code block at the end.
+ */
 const TORQUE_SHEET: RichEditorJson = {
     type: 'doc',
     content: [
         { type: 'paragraph', content: [{ type: 'text', text: 'Torque, cockpit:' }] },
         {
+            type: 'orderedList',
+            attrs: { start: 4 },
+            content: [
+                {
+                    type: 'listItem',
+                    content: [
+                        {
+                            type: 'paragraph',
+                            content: [{ type: 'text', text: 'Set the stem, then the brakes.' }],
+                        },
+                    ],
+                },
+            ],
+        },
+        {
             type: 'codeBlock',
+            attrs: { language: 'yaml' },
             content: [{ type: 'text', text: 'stem   5 Nm\nbrakes 6 Nm' }],
         },
     ],
@@ -713,7 +732,8 @@ export function RichEditorView() {
                       `trailingParagraph` false leaves the document ending where it was left: this
                       sheet ends in a code block, and an edit above it adds no empty paragraph
                       below. ArrowDown at the end of the block, or Enter three times, still starts
-                      a line there."
+                      a line there. The list keeps the number it starts at and the
+                      block its language, which HTML under `features` does not."
                     >
                         <RichEditor
                             format="json"

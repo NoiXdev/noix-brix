@@ -13,13 +13,28 @@ const KEPT_ATTRIBUTES: Readonly<Record<string, readonly string[]>> = {
     link: ['href'],
 };
 
+/**
+ * What a restricted editor keeps besides, with `format="json"`: the number a numbered list starts
+ * at and a code block's language. A stored JSON document holds both as plain attributes, and an
+ * editor that dropped them would renumber a list and forget a language on its first edit, in a
+ * document whose format promises to keep what its schema holds. HTML does not keep them, because
+ * there the attributes are the contract a server's allowlist is written from.
+ */
+const KEPT_IN_JSON: Readonly<Record<string, readonly string[]>> = {
+    orderedList: ['start'],
+    codeBlock: ['language'],
+};
+
 /** The fixed attributes every link carries; the editor writes them, the content never does. */
 const LINK_ATTRIBUTES = { rel: 'noreferrer noopener', target: '_blank' };
 
 /** The extension with only its kept attributes in the schema. A plain extension is untouched. */
-function keepOnly(extension: AnyExtension): AnyExtension {
+function keepOnly(extension: AnyExtension, json: boolean): AnyExtension {
     if (extension.type !== 'node' && extension.type !== 'mark') return extension;
-    const kept = KEPT_ATTRIBUTES[extension.name] ?? [];
+    const kept = [
+        ...(KEPT_ATTRIBUTES[extension.name] ?? []),
+        ...(json ? (KEPT_IN_JSON[extension.name] ?? []) : []),
+    ];
     const config = {
         addAttributes(this: { parent: (() => Record<string, unknown>) | null }) {
             const all = this.parent?.() ?? {};
@@ -79,15 +94,20 @@ function forReading(extension: AnyExtension, preserved: Preserved): AnyExtension
  * today's link, untouched. Restricted: the same, with every node and mark held to the attributes
  * above, so a pasted or seeded link keeps only its `href` (its `rel` and `target` are the fixed
  * ones, its `class` and `title` are dropped), a numbered list keeps no `start` or `type` and a
- * code block no language class. What `preserved` names alone is kept for reading only
- * (`forReading`), and a link it alone keeps is neither made from a typed nor a pasted URL.
+ * code block no language class; with `json` the `start` and the language stay (`KEPT_IN_JSON`).
+ * What `preserved` names alone is kept for reading only (`forReading`), and a link it alone keeps
+ * is neither made from a typed nor a pasted URL.
  *
  * `trailingParagraph` false leaves out the kit's extension that appends an empty paragraph to a
  * document whose last block is not one, on the first transaction after the seed.
  */
 export function editorKit(
     options: RichEditorKitOptions,
-    { restricted, trailingParagraph }: { restricted: boolean; trailingParagraph: boolean },
+    {
+        restricted,
+        json,
+        trailingParagraph,
+    }: { restricted: boolean; json: boolean; trailingParagraph: boolean },
 ): AnyExtension[] {
     const preserved = restricted ? options.preserved : undefined;
     const readOnlyLink = preserved?.link === true;
@@ -102,7 +122,9 @@ export function editorKit(
     const kit = restricted
         ? StarterKit.extend({
               addExtensions() {
-                  const kept = (this.parent?.() ?? []).map(keepOnly);
+                  const kept = (this.parent?.() ?? []).map((extension) =>
+                      keepOnly(extension, json),
+                  );
                   return preserved === undefined
                       ? kept
                       : kept.map((extension) => forReading(extension, preserved));
@@ -115,7 +137,7 @@ export function editorKit(
             ...options.kit,
             ...(trailingParagraph ? {} : { trailingNode: false }),
         } as Partial<StarterKitOptions>),
-        ...(options.link ? [restricted ? keepOnly(link) : link] : []),
+        ...(options.link ? [restricted ? keepOnly(link, json) : link] : []),
     ];
 }
 

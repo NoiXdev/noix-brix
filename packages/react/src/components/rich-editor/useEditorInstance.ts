@@ -229,7 +229,7 @@ export function useEditorInstance(inputs: EditorInputs): {
             // the one seeded.
             const seeded = value === undefined ? defaultValue : value;
             const list = [
-                ...editorKit(kitOptions, { restricted, trailingParagraph }),
+                ...editorKit(kitOptions, { restricted, json, trailingParagraph }),
                 ...added,
                 ...extensions,
             ];

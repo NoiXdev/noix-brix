@@ -437,6 +437,49 @@ describe('RichEditor with format="json"', () => {
         });
         expect(onValueChange).toHaveBeenLastCalledWith('<p>XRim tape</p>');
     });
+
+    it('keeps a numbered list’s start and a code block’s language under features and preserve', async () => {
+        const list = (attrs: Record<string, unknown>): RichEditorJson => ({
+            type: 'orderedList',
+            attrs,
+            content: [{ type: 'listItem', content: [paragraph(text('True the wheel'))] }],
+        });
+        const code: RichEditorJson = {
+            type: 'codeBlock',
+            attrs: { language: 'yaml' },
+            content: [text('stem: 5')],
+        };
+        for (const lists of [
+            { features: ['bold', 'orderedList', 'codeBlock'] as const },
+            { features: ['bold'] as const, preserve: ['orderedList', 'codeBlock'] as const },
+        ]) {
+            const value = doc(paragraph(text('Order')), list({ start: 4, type: 'a' }), code);
+            const onValueChange = vi.fn();
+            const { editor, unmount } = await mountJson({ value, onValueChange, ...lists });
+            act(() => {
+                editor.commands.insertContentAt(1, 'X');
+            });
+            const reported = onValueChange.mock.lastCall?.[0] as RichEditorJson | undefined;
+            unmount();
+            expect(reported?.content?.slice(1, 3)).toEqual([list({ start: 4 }), code]);
+        }
+    });
+
+    it('keeps neither in HTML under features', async () => {
+        const handle: { current: Handle | null } = { current: null };
+        render(
+            <RichEditor
+                ref={handle}
+                defaultValue={
+                    '<ol start="4"><li><p>True</p></li></ol><pre><code class="language-yaml">stem</code></pre>'
+                }
+                features={['orderedList', 'codeBlock']}
+            />,
+        );
+        await settle();
+        const html = handle.current!.editor!.getHTML();
+        expect(html).toContain('<ol><li><p>True</p></li></ol><pre><code>stem</code></pre>');
+    });
 });
 
 /** The value's type follows `format`; never rendered, only type-checked. */
