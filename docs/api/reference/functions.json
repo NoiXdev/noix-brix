@@ -2557,6 +2557,13 @@
             "description": "The control size the document root carries now: 'touch' while `data-brix-control-size` says so, 'normal' otherwise, and 'normal' where there is no document (a server render). It reads the attribute, whoever wrote it: `applyControlSize`, the boot script, or the application's own markup. A size set on a subtree is not the root's and reads as 'normal' here. Call it when a layout decision is made (a panel opening), not while rendering: the attribute is not known to a server, so a render that read it would differ between server and client."
           },
           {
+            "name": "readThemePreference",
+            "kind": "function",
+            "signature": "(storageKey: string) => ThemePreference",
+            "value": null,
+            "description": "The colour-mode preference in force, for a control that shows it: what is stored under `storageKey`, else 'system' while the page follows the system by its default mode (`initAppearance`'s `defaultMode`), else the colour the `dark` class says. The class alone cannot tell 'system' from the colour it resolves to. Needs a document."
+          },
+          {
             "name": "setAppearanceStorage",
             "kind": "function",
             "signature": "(next: AppearanceStorage | null) => void",

@@ -531,6 +531,32 @@ describe('appearance', () => {
             expect(isDark()).toBe(false);
         });
 
+        it('says the preference in force, stored or by default', () => {
+            const media = stubMatchMedia(true);
+            m.initTheme(KEY, 'system');
+            expect(m.readThemePreference(KEY)).toBe('system');
+            media.dispatch(false);
+            expect(m.readThemePreference(KEY)).toBe('system');
+
+            m.initTheme(KEY, 'dark');
+            expect(m.readThemePreference(KEY)).toBe('dark');
+            m.initTheme(KEY, 'light');
+            expect(m.readThemePreference(KEY)).toBe('light');
+
+            // A page nothing was applied to: the class is all there is to read.
+            root().classList.add('dark');
+            expect(m.readThemePreference(KEY)).toBe('dark');
+            localStorage.setItem(KEY, 'sepia');
+            expect(m.readThemePreference(KEY)).toBe('dark');
+            localStorage.setItem(KEY, 'light');
+            expect(m.readThemePreference(KEY)).toBe('light');
+        });
+
+        it('says "system" where the browser cannot be asked for the scheme', () => {
+            m.initTheme(KEY, 'system');
+            expect(m.readThemePreference(KEY)).toBe('system');
+        });
+
         it('does not write back to storage', () => {
             const setItem = vi.spyOn(Storage.prototype, 'setItem');
             localStorage.setItem(KEY, 'dark');

@@ -299,6 +299,19 @@ describe('AppearancePicker', () => {
             expect(checked(mountPicker().container, 'mode')).toEqual(['appearance-mode-system']);
         });
 
+        // Fails if: a page that follows the system by its default mode, with nothing stored, shows
+        // the colour the system resolved to, which reads as a choice pinned to it.
+        it.each([false, true])('shows "system" while a default follows it (dark: %s)', (dark) => {
+            const os = stubMatchMedia(dark);
+            initAppearance('k', 'graphite', THEMES, { defaultMode: 'system' });
+            expect(checked(mountPicker().container, 'mode')).toEqual(['appearance-mode-system']);
+            cleanup();
+
+            initAppearance('k', 'graphite', THEMES, { defaultMode: 'light' });
+            expect(os.listenerCount()).toBe(0);
+            expect(checked(mountPicker().container, 'mode')).toEqual(['appearance-mode-light']);
+        });
+
         // Nothing stored: the `dark` class is what is in force, and showing it is honest
         // where showing 'system' would not be.
         it('falls back to the mode the dark class says, not to a default', () => {

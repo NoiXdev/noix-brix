@@ -457,7 +457,11 @@ function followSystem(): void {
     setDark(systemScheme.matches);
 }
 
+/** Whether 'system' is the preference in force, also where the browser cannot be asked for it. */
+let followsSystem = false;
+
 function setMode(preference: ThemePreference): void {
+    followsSystem = preference === 'system';
     if (preference === 'system') {
         followSystem();
         return;
@@ -471,6 +475,19 @@ export function asThemePreference(value: unknown): ThemePreference {
     return typeof value === 'string' && PREFERENCES.includes(value)
         ? (value as ThemePreference)
         : 'light';
+}
+
+/**
+ * The colour-mode preference in force, for a control that shows it: what is stored under
+ * `storageKey`, else 'system' while the page follows the system by its default mode
+ * (`initAppearance`'s `defaultMode`), else the colour the `dark` class says. The class alone
+ * cannot tell 'system' from the colour it resolves to. Needs a document.
+ */
+export function readThemePreference(storageKey: string): ThemePreference {
+    const stored = readStored(storageKey);
+    if (stored !== null && PREFERENCES.includes(stored)) return stored as ThemePreference;
+    if (followsSystem) return 'system';
+    return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
 }
 
 /**

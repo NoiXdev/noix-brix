@@ -21,6 +21,7 @@ import {
     asThemePreference,
     formatLabel,
     readAppearance,
+    readThemePreference,
     subscribeAppearance,
 } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -196,18 +197,9 @@ function readLiveState(storagePrefix: string, firstOffered: string): string {
     const stored = readStored(`${storagePrefix}.theme`)?.trim() ?? '';
     const theme = applied !== '' ? applied : stored !== '' ? stored : firstOffered;
 
-    // The `dark` class cannot tell 'system' from the colour it resolves to, so the
-    // preference can only come from storage. With nothing stored — or something
-    // unrecognised — the class is the honest answer: it is what is in force, and it is
-    // also what core's own `initTheme` would have applied.
-    const storedMode = readStored(`${storagePrefix}.mode`);
-    const preference = asThemePreference(storedMode);
-    const mode: ThemePreference =
-        storedMode !== null && preference === storedMode
-            ? preference
-            : root.classList.contains('dark')
-              ? 'dark'
-              : 'light';
+    // Core answers: the stored preference, else 'system' while the page follows it by default,
+    // else what the `dark` class says.
+    const mode = readThemePreference(`${storagePrefix}.mode`);
 
     // Both axes write 'normal' as a missing attribute, so the attribute is the whole
     // truth and storage is not consulted.
