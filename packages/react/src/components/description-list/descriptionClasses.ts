@@ -51,6 +51,9 @@ export const DESCRIPTION_VALUE =
 export const DESCRIPTION_VALUE_WRAP =
     'min-w-0 whitespace-normal [overflow-wrap:anywhere] text-foreground';
 
+/** The face of a `mono` value, cut or wrapped, at the list's own size. */
+export const DESCRIPTION_VALUE_MONO = 'font-mono';
+
 /** The mark for an empty value, in the quiet ink. */
 export const DESCRIPTION_EMPTY = 'text-muted-foreground';
 

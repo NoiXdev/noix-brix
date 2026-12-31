@@ -23,7 +23,7 @@ const facts: DescriptionItem[] = [
 
 const columned: DescriptionItem[] = [
     { label: 'Customer', value: 'Mara Linden' },
-    { label: 'Frame number', value: 'WKS-54-7781-0429', copy: true },
+    { label: 'Frame number', value: 'WKS-54-7781-0429', mono: true, copy: true },
     { label: 'Bike', value: BIKE },
     { label: 'Pick-up note', value: null },
 ];
@@ -58,7 +58,7 @@ export function DescriptionListView() {
 
                     <DemoBlock
                         title="Two columns"
-                        note="The label left at 8.5rem, the value right, a hairline between rows. It ignores page density. The list is 24rem wide, over the 22rem the columns need, and the bike is cut there; tab to it."
+                        note="The label left at 8.5rem, the value right, a hairline between rows. It ignores page density. The list is 24rem wide, over the 22rem the columns need, and the bike is cut there; tab to it. The frame number is `mono`, so it takes the monospace face and wraps where it has to."
                     >
                         <Card className="max-w-md">
                             <CardContent>

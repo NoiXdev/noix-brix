@@ -22,6 +22,7 @@ import {
     DESCRIPTION_STACKED_ITEM,
     DESCRIPTION_STACKED_TERM,
     DESCRIPTION_VALUE,
+    DESCRIPTION_VALUE_MONO,
     DESCRIPTION_VALUE_WRAP,
 } from './descriptionClasses';
 import { valueText, type DescriptionItem } from './descriptionItem';
@@ -50,7 +51,7 @@ export type DescriptionListProps = Omit<ComponentPropsWithRef<'div'>, 'children'
  * measures after every commit (the text may change at the same width) and whenever the element's
  * size changes.
  */
-function Value({ text }: { text: string }) {
+function Value({ text, mono }: { text: string; mono?: boolean }) {
     const [el, setEl] = useState<HTMLSpanElement | null>(null);
     const [cut, setCut] = useState(false);
     const ref = useCallback((node: HTMLSpanElement | null) => setEl(node), []);
@@ -74,7 +75,7 @@ function Value({ text }: { text: string }) {
                     ref={ref}
                     data-slot="description-value"
                     tabIndex={cut ? 0 : undefined}
-                    className={DESCRIPTION_VALUE}
+                    className={cn(DESCRIPTION_VALUE, mono && DESCRIPTION_VALUE_MONO)}
                 >
                     {text}
                 </span>
@@ -110,6 +111,10 @@ function Value({ text }: { text: string }) {
  * is no tab stop; its row aligns to the start, so the copy button stays beside the first line. It
  * carries `data-wrap`, which the touch size reads to centre a one-line value on its copy button as
  * the unwrapped value is. A render-prop value is left as the caller drew it.
+ *
+ * `mono` on an item draws its text in the monospace face, for an identifier or a path, and wraps it
+ * as `wrap` does; `wrap: false` beside it keeps one line, cut. The size stays the list's own, so the
+ * page density still reaches it.
  *
  * `copy` draws a copy button after a value that is drawn as text (also beside a render-prop
  * value), named from the label ("Copy frame number"); `copyValue` is what it copies instead of the
@@ -149,7 +154,7 @@ export function DescriptionList({
                     const custom = renderValue?.(item, index);
                     const text = valueText(item.value);
                     const drawn = hasContent(custom);
-                    const wrapped = !drawn && text !== null && (item.wrap ?? wrap);
+                    const wrapped = !drawn && text !== null && (item.wrap ?? (item.mono || wrap));
                     return (
                         <div
                             key={item.key ?? `${index}-${item.label}`}
@@ -186,12 +191,15 @@ export function DescriptionList({
                                     <span
                                         data-slot="description-value"
                                         data-wrap=""
-                                        className={DESCRIPTION_VALUE_WRAP}
+                                        className={cn(
+                                            DESCRIPTION_VALUE_WRAP,
+                                            item.mono && DESCRIPTION_VALUE_MONO,
+                                        )}
                                     >
                                         {text}
                                     </span>
                                 ) : (
-                                    <Value text={text} />
+                                    <Value text={text} mono={item.mono} />
                                 )}
                                 {item.copy && text !== null ? (
                                     <CopyButton

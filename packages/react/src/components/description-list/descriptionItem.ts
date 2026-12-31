@@ -17,6 +17,12 @@ export interface DescriptionItem {
      * the list's `wrap` in both directions. A value drawn by the caller is left as it is drawn.
      */
     wrap?: boolean;
+    /**
+     * Draws a value drawn as text in the monospace face, for an identifier or a path. It wraps,
+     * anywhere, on as many lines as it needs; `wrap: false` keeps it on one line, cut. A value
+     * drawn by the caller, and the empty mark, are left as they are drawn.
+     */
+    mono?: boolean;
     /** Stable identity of the item. Defaults to its index and label. */
     key?: string;
 }

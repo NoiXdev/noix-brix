@@ -616,3 +616,48 @@ describe('DescriptionList with wrap', () => {
         expect(markup()).toBe(before);
     });
 });
+
+describe('DescriptionList with a mono value', () => {
+    const NUMBER = 'WKS-54-7781-0429-XL-2026-12';
+
+    it('draws the face and wraps, beside a copy button that still copies', async () => {
+        mountList({
+            items: [
+                { label: 'Frame number', value: NUMBER, mono: true, copy: true },
+                { label: 'Bike', value: 'Gravel 700c' },
+            ],
+        });
+        await settle();
+        const [mono, plain] = values();
+        expect(mono!.className).toBe(
+            'min-w-0 whitespace-normal [overflow-wrap:anywhere] text-foreground font-mono',
+        );
+        expect(mono!.getAttribute('data-wrap')).toBe('');
+        expect(mono!.closest('dd')!.className).toContain('items-start');
+        expect(mono!.nextElementSibling!.getAttribute('data-slot')).toBe('copy-button');
+        expect(plain!.className).not.toContain('font-mono');
+        expect(plain!.className).toContain('truncate');
+    });
+
+    it('stays one cut line where the item turns wrap off, whatever the list says', async () => {
+        widths.scroll = 300;
+        widths.client = 120;
+        mountList({
+            wrap: true,
+            items: [{ label: 'Frame number', value: NUMBER, mono: true, wrap: false }],
+        });
+        await settle();
+        const value = values()[0]!;
+        expect(value.className).toContain('truncate');
+        expect(value.className).toContain('font-mono');
+        expect(value.getAttribute('tabindex')).toBe('0');
+    });
+
+    it('leaves the empty mark in the body face', async () => {
+        mountList({ items: [{ label: 'Frame number', value: null, mono: true }] });
+        await settle();
+        expect(document.querySelector('[data-slot="description-empty"]')!.className).toBe(
+            'text-muted-foreground',
+        );
+    });
+});

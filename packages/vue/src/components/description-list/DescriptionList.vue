@@ -23,6 +23,7 @@ import {
     DESCRIPTION_STACKED_ITEM,
     DESCRIPTION_STACKED_TERM,
     DESCRIPTION_VALUE,
+    DESCRIPTION_VALUE_MONO,
     DESCRIPTION_VALUE_WRAP,
 } from './descriptionClasses';
 import { valueText, type DescriptionItem } from './descriptionItem';
@@ -55,6 +56,10 @@ import type { DescriptionListProps } from './props';
  * is no tab stop; its row aligns to the start, so the copy button stays beside the first line. It
  * carries `data-wrap`, which the touch size reads to centre a one-line value on its copy button as
  * the unwrapped value is. A slot value is left as the caller drew it.
+ *
+ * `mono` on an item draws its text in the monospace face, for an identifier or a path, and wraps it
+ * as `wrap` does; `wrap: false` beside it keeps one line, cut. The size stays the list's own, so the
+ * page density still reaches it.
  *
  * `copy` draws a copy button after a value that is drawn as text (also beside a slot value),
  * named from the label ("Copy frame number"); `copyValue` is what it copies instead of the drawn
@@ -104,7 +109,7 @@ const rows = () =>
         key: keyOf(item, index),
         nodes: custom(item, index),
         text: valueText(item.value),
-        wrap: item.wrap ?? props.wrap,
+        wrap: item.wrap ?? (item.mono || props.wrap),
     }));
 
 // Which values are cut. The elements are found by ref callbacks and watched by one observer, so
@@ -201,7 +206,7 @@ onBeforeUnmount(() => observer?.disconnect());
                         v-else-if="row.wrap"
                         data-slot="description-value"
                         data-wrap=""
-                        :class="DESCRIPTION_VALUE_WRAP"
+                        :class="cn(DESCRIPTION_VALUE_WRAP, row.item.mono && DESCRIPTION_VALUE_MONO)"
                         >{{ row.text }}</span
                     >
                     <Tooltip
@@ -214,7 +219,9 @@ onBeforeUnmount(() => observer?.disconnect());
                                 :ref="(el) => track(row.key, el)"
                                 data-slot="description-value"
                                 :tabindex="cut.has(row.key) ? 0 : undefined"
-                                :class="DESCRIPTION_VALUE"
+                                :class="
+                                    cn(DESCRIPTION_VALUE, row.item.mono && DESCRIPTION_VALUE_MONO)
+                                "
                                 >{{ row.text }}</span
                             >
                         </template>
