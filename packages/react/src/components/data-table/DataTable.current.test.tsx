@@ -139,12 +139,12 @@ describe('DataTable, a table without currentKey', () => {
         }
         expect(drawn).toMatchInlineSnapshot(`
           {
-            "activatable": "0a9c84f13d60d1df",
-            "activatable server": "6dbbdbf1202522ee",
+            "activatable": "96027d583c740d38",
+            "activatable server": "298c27db5800f5c5",
             "cards": "10b6a47a683df77f",
             "cards server": "9ad8a48f317f27c4",
-            "flush": "ab251ee2d12510e8",
-            "flush server": "a9b7b88460481ff2",
+            "flush": "00cf6b9517cd316b",
+            "flush server": "0eb4b4857b684519",
             "flushCards": "4cbd89a4652fbd2f",
             "flushCards server": "0272190907c0d64f",
             "plain": "35ab11a09709e586",

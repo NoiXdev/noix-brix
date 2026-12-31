@@ -168,8 +168,8 @@ describe('DataTable, a table without wrap', () => {
           {
             "cards": "3ab8484ca53f567a",
             "cards server": "c67d3588108bb800",
-            "flush": "691c2483c94b970c",
-            "flush server": "e654ce5446d4c0ad",
+            "flush": "a66456138230cb7b",
+            "flush server": "7d3956b2857cfc36",
             "path": "b86b986af64081e9",
             "path server": "b86b986af64081e9",
             "plain": "3c8b56d7f388e477",
