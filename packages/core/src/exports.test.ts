@@ -295,6 +295,23 @@ describe('package exports', () => {
         expect(barrel.SELECTION_BAR_LABELS.selectionBarLabel).toBe('Selection');
     });
 
+    it('offers the rules of a stack of panels from the barrel', async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'panelStackLayout',
+            'panelStackOrder',
+            'panelStackNext',
+            'createPanelStackSession',
+            'moveContent',
+            'readContentPlace',
+            'restoreContentScroll',
+            'restoreContentFocus',
+        ] as const) {
+            expect(typeof barrel[name], name).toBe('function');
+        }
+        expect(barrel.PANEL_STACK_METRICS.panel).toBe(380);
+    });
+
     it('offers the file type helpers from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.fileTypeLabel).toBe('function');

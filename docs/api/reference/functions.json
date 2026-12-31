@@ -6971,6 +6971,96 @@
         "types": ["MessageDateOptions", "MessageListItem", "MessageListKey"]
       },
       {
+        "id": "moved-content",
+        "title": "Moved content",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "moveContent",
+            "kind": "function",
+            "signature": "(content: HTMLElement, slot: HTMLElement) => void",
+            "value": null,
+            "description": "Makes `content` the last child of `slot`, keeping its focus and its scroll positions. Does nothing when it is there already."
+          },
+          {
+            "name": "readContentPlace",
+            "kind": "function",
+            "signature": "(content: HTMLElement) => ContentPlace",
+            "value": null,
+            "description": "Reads the focus, a text field's selection and every scroll position inside `content`."
+          },
+          {
+            "name": "restoreContentFocus",
+            "kind": "function",
+            "signature": "(place: ContentPlace) => boolean",
+            "value": null,
+            "description": "Puts the focus and a text field's selection back; false when the focus did not take."
+          },
+          {
+            "name": "restoreContentScroll",
+            "kind": "function",
+            "signature": "(place: ContentPlace) => void",
+            "value": null,
+            "description": "Puts the scroll positions back."
+          }
+        ],
+        "types": ["ContentPlace"]
+      },
+      {
+        "id": "panel-stack",
+        "title": "Panel stack",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "PANEL_STACK_METRICS",
+            "kind": "constant",
+            "signature": "Readonly<PanelStackMetrics>",
+            "value": null,
+            "description": "The approved widths: a 380px panel, bars down to 140px, a 56px \"+N\", 12px apart."
+          },
+          {
+            "name": "panelStackLayout",
+            "kind": "function",
+            "signature": "({ order, minimised, enlarged, room, phone, metrics }: PanelStackInput) => PanelStackLayout",
+            "value": null,
+            "description": "Lays a stack out. As many panels as fit stand, the newest at the end; without room the one open longest folds, never the enlarged one and never the last. Bars take what the panels leave, and the oldest go into the \"+N\" menu. With nothing measured the newest panel stands and the rest are bars."
+          },
+          {
+            "name": "panelStackNext",
+            "kind": "function",
+            "signature": "(layout: PanelStackLayout, id: string) => PanelStackStop[]",
+            "value": null,
+            "description": "Where the focus goes when `id` is closed, best first, read from the layout before it went. From a panel: the next panel towards the end, the one before, the nearest bar, the \"+N\" menu. From a bar: the next bar, the one before, the \"+N\" menu, a panel. A bar in the menu stands for the \"+N\" button. With nothing left the list is empty, and the focus belongs to the opener."
+          },
+          {
+            "name": "panelStackOrder",
+            "kind": "function",
+            "signature": "(order: readonly string[], ids: readonly string[], wasMinimised: readonly string[], minimised: readonly string[]) => string[]",
+            "value": null,
+            "description": "The order after a change: ids that are gone leave, new ones join at the end in the caller's order, and one that was a bar and is asked to be open again moves to the end as the newest."
+          }
+        ],
+        "types": ["PanelStackInput", "PanelStackLayout", "PanelStackMetrics", "PanelStackStop"]
+      },
+      {
+        "id": "panel-stack-session",
+        "title": "Panel stack session",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "createPanelStackSession",
+            "kind": "function",
+            "signature": "() => PanelStackSession",
+            "value": null,
+            "description": "Makes the session of one stack."
+          }
+        ],
+        "types": ["PanelStackSession"]
+      },
+      {
         "id": "selection-bar",
         "title": "Selection bar",
         "family": null,
