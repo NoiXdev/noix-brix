@@ -81,7 +81,7 @@
             "type": "string | number",
             "required": false,
             "default": null,
-            "description": "The field's text. Give it and the caller owns it; leave it out and the field keeps its own.",
+            "description": "The field's text. Give it and the caller owns it; leave it out and the field keeps its own, in the DOM as a native field does.",
             "kind": "prop",
             "source": "brix"
           },
@@ -90,7 +90,7 @@
             "type": "string | number",
             "required": false,
             "default": null,
-            "description": "The text the field starts with while it keeps its own.",
+            "description": "The text the field starts with while it keeps its own, and a form's reset puts back.",
             "kind": "prop",
             "source": "brix"
           },

@@ -81,6 +81,10 @@ function setRef<T>(ref: Ref<T> | undefined, value: T | null): void {
  * `onKeyDown` sees it already cancelled. A key held down, and a key pressed while an input method
  * composes, does nothing; text composed by an input method is searched once it is done.
  *
+ * The field keeps its text as state even where the caller gives no `value`, unlike `Input`: the
+ * clear button, the debounce and the refusal above all read it. So a form library that writes the
+ * text through the `ref` is not seen; give it `value` and `onValueChange`.
+ *
  * `className` and `style` land on the box; every other prop lands on the input, so a
  * `FormField`'s `attrs` (`id`, `aria-describedby`, `aria-invalid`, `disabled`) reach the control
  * they describe, and the `ref` is the input's. `aria-invalid` is also put on the box, which draws

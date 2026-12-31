@@ -1,6 +1,6 @@
 import type { ChangeEvent, ComponentPropsWithRef } from 'react';
 import { cn } from '../../lib/cn';
-import { useControllableState } from '../../lib/useControllableState';
+import { useFieldText } from '../../lib/useFieldText';
 
 /**
  * The props of `Input`. `T` mirrors the Vue package's `InputProps<T>`, so `InputProps<number>`
@@ -15,10 +15,11 @@ export type InputProps<_T extends string | number = string | number> = Omit<
     'size' | 'value' | 'defaultValue'
 > & {
     /**
-     * The field's text. Give it and the caller owns it; leave it out and the field keeps its own.
+     * The field's text. Give it and the caller owns it; leave it out and the field keeps its own,
+     * in the DOM as a native field does.
      */
     value?: string | number;
-    /** The text the field starts with while it keeps its own. */
+    /** The text the field starts with while it keeps its own, and a form's reset puts back. */
     defaultValue?: string | number;
     /** Called with the field's text after every change, beside a consumer's own `onChange`. */
     onValueChange?: (value: string) => void;
@@ -33,7 +34,16 @@ export type InputProps<_T extends string | number = string | number> = Omit<
     size?: 'sm' | 'default' | 'lg';
 };
 
-/** A single-line text field. */
+/**
+ * A single-line text field.
+ *
+ * Without `value` it is a native uncontrolled field: the text lives in the DOM. So a form library
+ * that registers a field by its `ref` and writes `ref.value` works with it as with a plain
+ * `<input>`: spread what it gives on the field (`<Input {...register('customer')} />`) and leave
+ * `value` out. `onValueChange` still says what a person typed, never what a script wrote. Give a
+ * `value` from the start or never: one that arrives later takes the field over, with React's own
+ * development warning.
+ */
 export function Input({
     value,
     defaultValue,
@@ -43,23 +53,19 @@ export function Input({
     className,
     ...rest
 }: InputProps) {
-    const [current, setCurrent] = useControllableState<string | number>({
-        value,
-        defaultValue: defaultValue ?? '',
-        onChange: (next) => onValueChange?.(String(next)),
-    });
+    const [text, setText] = useFieldText({ value, defaultValue, onValueChange });
 
-    // A native controlled `<input value onChange>`: React restores the parent's value when the
+    // With a `value`, a native controlled `<input value onChange>`: React restores the parent's value when the
     // parent refuses a change, and leaves the caret alone when it accepts one.
     const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
         onChange?.(event);
-        setCurrent(event.target.value);
+        setText(event.target.value);
     };
 
     return (
         <input
             {...rest}
-            value={current}
+            {...text}
             onChange={handleChange}
             data-slot="input"
             data-size={size === 'default' ? undefined : size}

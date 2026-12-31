@@ -1,13 +1,14 @@
 import type { ChangeEvent, ComponentPropsWithRef } from 'react';
 import { cn } from '../../lib/cn';
-import { useControllableState } from '../../lib/useControllableState';
+import { useFieldText } from '../../lib/useFieldText';
 
 export type TextareaProps = Omit<ComponentPropsWithRef<'textarea'>, 'value' | 'defaultValue'> & {
     /**
-     * The field's text. Give it and the caller owns it; leave it out and the field keeps its own.
+     * The field's text. Give it and the caller owns it; leave it out and the field keeps its own,
+     * in the DOM as a native field does.
      */
     value?: string | number;
-    /** The text the field starts with while it keeps its own. */
+    /** The text the field starts with while it keeps its own, and a form's reset puts back. */
     defaultValue?: string | number;
     /** Called with the field's text after every change, beside a consumer's own `onChange`. */
     onValueChange?: (value: string) => void;
@@ -24,7 +25,13 @@ export type TextareaProps = Omit<ComponentPropsWithRef<'textarea'>, 'value' | 'd
  * hook is here so a later rule — padding, or the font size the compact and dense axes give
  * the fields beside it — has something to address.
  */
-/** A multi-line text field that grows with its content. */
+/**
+ * A multi-line text field that grows with its content.
+ *
+ * Without `value` it is a native uncontrolled field, as `Input` is: a form library that writes the
+ * text through the `ref` works with it, and a `value` that arrives later takes the field over.
+ * `LimitedTextarea` counts its text and so keeps it as state: give it `value` and `onValueChange`.
+ */
 export function Textarea({
     value,
     defaultValue,
@@ -33,23 +40,19 @@ export function Textarea({
     className,
     ...rest
 }: TextareaProps) {
-    const [current, setCurrent] = useControllableState<string | number>({
-        value,
-        defaultValue: defaultValue ?? '',
-        onChange: (next) => onValueChange?.(String(next)),
-    });
+    const [text, setText] = useFieldText({ value, defaultValue, onValueChange });
 
-    // A native controlled `<textarea value onChange>`: React restores the parent's value when
+    // With a `value`, a native controlled `<textarea value onChange>`: React restores the parent's value when
     // the parent refuses a change, and leaves the caret alone when it accepts one.
     const handleChange = (event: ChangeEvent<HTMLTextAreaElement>) => {
         onChange?.(event);
-        setCurrent(event.target.value);
+        setText(event.target.value);
     };
 
     return (
         <textarea
             {...rest}
-            value={current}
+            {...text}
             onChange={handleChange}
             data-slot="textarea"
             className={cn(

@@ -413,6 +413,28 @@ goes to the document: add `@import 'leaflet/dist/leaflet.css';` to the file the 
 `LocationField`'s `map` render prop, pass `value`, `update` as `onValueChange`, and `disabled`,
 `readOnly`, `layout` and `label` on.
 
+## Register a React field with a form library
+
+`Input` and `Textarea` keep their text in the DOM while you give no `value`, as a native field
+does. A form library that registers a field, keeps its `ref` and writes the text there works with
+them as with a plain `<input>`: spread what it gives you and leave `value` out.
+
+```tsx
+<FormField label="Customer">
+  {({ attrs }) => <Input {...attrs} {...register('customer')} />}
+</FormField>
+```
+
+- `onValueChange` says what a person typed, never what the library wrote.
+- A form's reset puts the first `defaultValue` back.
+- Give a `value` from the start or never: one that arrives later takes the field over, and React
+  says so in development.
+- `SearchField` and `LimitedTextarea` read their own text (the clear button, the counter), so give
+  them `value` and `onValueChange` through the library's controlled form instead.
+
+In Vue bind the field with `v-model`. A text written into the DOM behind a field's back is replaced
+by the model's the next time the field is drawn.
+
 ## Hand a route object to the router's link
 
 A link door hands its component the destination in one prop, `prop` (`to` when left out). A
