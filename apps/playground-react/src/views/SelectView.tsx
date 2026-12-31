@@ -27,6 +27,14 @@ const frameSizes = [
     { value: 'l', label: 'Large' },
     { value: 'xl', label: 'XL', disabled: true },
 ];
+const jobKinds = [
+    { value: 'service', label: 'Full service', group: 'Workshop' },
+    { value: 'repair', label: 'Repair', group: 'Workshop' },
+    { value: 'warranty', label: 'Warranty repair', group: 'Workshop' },
+    { value: 'sale', label: 'Part sale', group: 'Shop' },
+    { value: 'order', label: 'Part order', group: 'Shop' },
+    { value: 'note', label: 'Counter note' },
+];
 const partCategories = [
     { value: 'tyres', label: 'Tyres' },
     { value: 'brakes', label: 'Brakes' },
@@ -131,6 +139,7 @@ export function SelectView() {
     const [frame, setFrame] = useState('');
     const [frameChecked, setFrameChecked] = useState('');
     const [category, setCategory] = useState<string | null>(null);
+    const [kind, setKind] = useState<string | null>(null);
     const [chosenBike, setChosenBike] = useState('');
     const [ownScroll, setOwnScroll] = useState('');
     const [keep, setKeep] = useState(true);
@@ -294,6 +303,26 @@ export function SelectView() {
                                         aria-describedby={describedBy}
                                         emptyLabel="All"
                                         options={partCategories}
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Groups"
+                        note="An option's `group` puts it under a heading. Counter note belongs to no group and
+                      is drawn where it first stands."
+                    >
+                        <div className="grid max-w-xs gap-4">
+                            <FormField label="Kind of job">
+                                {({ id, describedBy }) => (
+                                    <SelectField
+                                        id={id}
+                                        value={kind}
+                                        onValueChange={setKind}
+                                        aria-describedby={describedBy}
+                                        emptyLabel="All"
+                                        options={jobKinds}
                                     />
                                 )}
                             </FormField>

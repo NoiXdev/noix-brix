@@ -40,6 +40,24 @@ async function choose(name: string): Promise<void> {
     await settle();
 }
 
+const kinds: readonly SelectFieldOption[] = [
+    { value: 'service', label: 'Full service', group: 'Workshop' },
+    { value: 'note', label: 'Counter note' },
+    { value: 'sale', label: 'Part sale', group: 'Shop' },
+    { value: 'repair', label: 'Repair', group: 'Workshop' },
+    { value: 'call', label: 'Phone call', group: '' },
+    { value: '', label: 'Never drawn', group: 'Nothing' },
+];
+
+/** The open list as its runs: each heading (or `null`) with its rows. */
+const runs = () => {
+    const runOf = (row: HTMLElement) => row.parentElement!;
+    return [...new Set(options().map(runOf))].map((run) => ({
+        heading: run.querySelector('[data-slot="select-label"]')?.textContent?.trim() ?? null,
+        rows: [...run.querySelectorAll('[role="option"]')].map((o) => o.textContent?.trim()),
+    }));
+};
+
 describe('SelectField', () => {
     it('draws one tag as a full-width select', () => {
         render(<SelectField options={sizes} />);
@@ -53,6 +71,77 @@ describe('SelectField', () => {
         render(<SelectField options={sizes} onValueChange={onValueChange} />);
         await choose('Medium');
         expect(onValueChange.mock.calls).toEqual([['m']]);
+    });
+
+    describe('groups', () => {
+        it('draws one labelled group per heading, and the rest as one run', async () => {
+            render(<SelectField options={kinds} />);
+            await open();
+            expect(runs()).toEqual([
+                { heading: 'Workshop', rows: ['Full service', 'Repair'] },
+                { heading: null, rows: ['Counter note', 'Phone call'] },
+                { heading: 'Shop', rows: ['Part sale'] },
+            ]);
+            const groups = [...document.body.querySelectorAll('[role="group"]')];
+            expect(
+                groups.map(
+                    (g) => document.getElementById(g.getAttribute('aria-labelledby')!)?.textContent,
+                ),
+            ).toEqual(['Workshop', 'Shop']);
+        });
+
+        it('draws no group and no wrapper where no option has one', async () => {
+            render(<SelectField options={sizes} />);
+            await open();
+            expect(document.body.querySelector('[role="group"]')).toBeNull();
+            expect(options()[0]!.parentElement!.hasAttribute('data-position')).toBe(true);
+        });
+
+        it('keeps the empty entry first, beside a leading group and in a leading run', async () => {
+            render(<SelectField options={kinds} emptyLabel="All" />);
+            await open();
+            expect(options()[0]!.textContent?.trim()).toBe('All');
+            expect(runs()[0]).toEqual({ heading: null, rows: ['All'] });
+        });
+
+        it('puts the empty entry into a leading run', async () => {
+            render(<SelectField options={[kinds[1]!, kinds[0]!]} emptyLabel="All" />);
+            await open();
+            expect(runs()[0]).toEqual({ heading: null, rows: ['All', 'Counter note'] });
+        });
+
+        it('walks and types ahead over the list as it is drawn', async () => {
+            render(<SelectField options={kinds} />);
+            await open();
+            const press = async (key: string) => {
+                document.activeElement!.dispatchEvent(
+                    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+                );
+                await settle();
+                return document.activeElement?.textContent?.trim();
+            };
+            expect(await press('Home')).toBe('Full service');
+            expect(await press('ArrowDown')).toBe('Repair');
+            expect(await press('ArrowDown')).toBe('Counter note');
+            expect(await press('p')).toBe('Phone call');
+        });
+
+        it('chooses an option of a group and submits it with a form', async () => {
+            const onValueChange = vi.fn();
+            render(
+                <SelectField
+                    options={kinds}
+                    emptyLabel="All"
+                    name="kind"
+                    onValueChange={onValueChange}
+                />,
+            );
+            await choose('Repair');
+            expect(onValueChange.mock.calls).toEqual([['repair']]);
+            const native = document.body.querySelector<HTMLSelectElement>('select[name="kind"]')!;
+            expect(native.value).toBe('repair');
+            expect(trigger().textContent?.trim()).toBe('Repair');
+        });
     });
 
     it("shows the chosen option's current words after a rename under the same value", async () => {

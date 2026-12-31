@@ -30,6 +30,15 @@ const keep = ref(true);
 const frame = ref('');
 const frameChecked = ref('');
 const category = ref<string | null>(null);
+const kind = ref<string | null>(null);
+const jobKinds = [
+    { value: 'service', label: 'Full service', group: 'Workshop' },
+    { value: 'repair', label: 'Repair', group: 'Workshop' },
+    { value: 'warranty', label: 'Warranty repair', group: 'Workshop' },
+    { value: 'sale', label: 'Part sale', group: 'Shop' },
+    { value: 'order', label: 'Part order', group: 'Shop' },
+    { value: 'note', label: 'Counter note' },
+];
 
 const frameSizes = [
     { value: 's', label: 'Small' },
@@ -253,6 +262,25 @@ const openStates: OpenState[] = [
                                 :aria-describedby="describedBy"
                                 empty-label="All"
                                 :options="partCategories"
+                            />
+                        </template>
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Groups"
+                note="An option's `group` puts it under a heading. Counter note belongs to no group and
+                      is drawn where it first stands."
+            >
+                <div class="grid max-w-xs gap-4">
+                    <FormField label="Kind of job">
+                        <template #default="{ id, describedBy }">
+                            <SelectField
+                                :id="id"
+                                v-model="kind"
+                                :aria-describedby="describedBy"
+                                empty-label="All"
+                                :options="jobKinds"
                             />
                         </template>
                     </FormField>

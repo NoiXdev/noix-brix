@@ -483,7 +483,7 @@
             "type": "readonly SelectFieldOption[]",
             "required": true,
             "default": null,
-            "description": "The options, drawn in this order.",
+            "description": "The options, drawn in this order, or by group where one has a `group`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1367,7 +1367,7 @@
             "type": "readonly SelectFieldOption[]",
             "required": true,
             "default": null,
-            "description": "The options, drawn in this order.",
+            "description": "The options, drawn in this order, or by group where one has a `group`.",
             "kind": "prop",
             "source": "brix"
           },

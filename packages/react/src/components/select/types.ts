@@ -10,6 +10,12 @@ export interface SelectFieldOption {
     label: string;
     /** Drawn, but cannot be chosen. */
     disabled?: boolean;
+    /**
+     * The heading of the group the option is drawn under. Options of one group are drawn together
+     * wherever they stand in the array, the groups in the order of their first option, and the
+     * options without a group (or with an empty one) as one run at the place of the first of them.
+     */
+    group?: string;
 }
 
 /**

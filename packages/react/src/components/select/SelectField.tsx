@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { SELECT_LABELS } from '@noix-dev/brix-core';
+import { SELECT_LABELS, optionSections } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Select } from './Select';
 import { SelectContent } from './SelectContent';
+import { SelectGroup } from './SelectGroup';
 import { SelectItem } from './SelectItem';
+import { SelectLabel } from './SelectLabel';
 import { SelectTrigger, type SelectTriggerProps } from './SelectTrigger';
 import { SelectValue } from './SelectValue';
 import type { SelectFieldModel, SelectFieldOption } from './types';
@@ -29,7 +31,7 @@ export type SelectFieldProps<
     defaultValue?: SelectFieldModel<T, E>;
     /** Called with the value of the option a person chose, or `null` for the `emptyLabel` entry. */
     onValueChange?: (value: SelectFieldModel<T, E>) => void;
-    /** The options, drawn in this order. */
+    /** The options, drawn in this order, or by group where one has a `group`. */
     options: readonly SelectFieldOption[];
     /** The trigger's text while nothing is chosen. Defaults to the label contract's. */
     placeholder?: string;
@@ -57,6 +59,9 @@ const EMPTY_ENTRY = '__brix-select-empty-entry__';
 const isEmpty = (value: unknown): boolean => value === undefined || value === null || value === '';
 const hasEmptyLabel = (label: string | undefined): boolean =>
     label !== undefined && label.trim() !== '';
+
+/** An unheaded run beside groups: the group's inset, so that every row starts on one line. */
+const RUN_CLASS = 'p-1';
 
 /** Stops what the engine's own hidden select announces from leaving the field. */
 const stop = (event: Event): void => event.stopPropagation();
@@ -87,6 +92,11 @@ const stop = (event: Event): void => event.stopPropagation();
  * value and still takes a later one the parent passes, as a wrapper forwarding an optional `value`
  * does. `SelectFieldModel<T, E>` is the value's type. A caller that names `T` names `E` too, and
  * `<T, string>` is what lets it pass `emptyLabel` (`E` defaults to `undefined`).
+ *
+ * An option's `group` draws it in a `SelectGroup` under one `SelectLabel`, as `SearchSelect` groups
+ * its rows (core's `optionSections`): the list then follows the groups rather than the array, and
+ * the arrows and the type-ahead follow the list. The `emptyLabel` entry stays first. Without a
+ * group nothing changes.
  *
  * A value the options do not hold is
  * kept and never rewritten, and the trigger shows the placeholder's words for it, as the Vue
@@ -220,11 +230,42 @@ export function SelectField<T extends string = string, E extends string | undefi
             </SelectValue>
         </SelectTrigger>
     );
-    const optionNodes = drawn.map((option) => (
-        <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
-            {option.label}
-        </SelectItem>
-    ));
+    const optionNodes = (list: readonly SelectFieldOption[]) =>
+        list.map((option) => (
+            <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
+                {option.label}
+            </SelectItem>
+        ));
+    const emptyNode = withEmpty ? <SelectItem value={EMPTY_ENTRY}>{emptyLabel}</SelectItem> : null;
+    const sections = optionSections(drawn);
+    // The empty row leads the first run when that one has no heading, and is a run of its own
+    // otherwise.
+    const runs =
+        withEmpty && sections[0]?.heading !== undefined
+            ? [{ key: 'empty', heading: undefined, options: [] }, ...sections]
+            : sections;
+    const listNodes = sections.some((section) => section.heading !== undefined) ? (
+        <>
+            {runs.map((run, index) =>
+                run.heading !== undefined ? (
+                    <SelectGroup key={run.key}>
+                        <SelectLabel>{run.heading}</SelectLabel>
+                        {optionNodes(run.options)}
+                    </SelectGroup>
+                ) : (
+                    <div key={run.key} className={RUN_CLASS}>
+                        {index === 0 ? emptyNode : null}
+                        {optionNodes(run.options)}
+                    </div>
+                ),
+            )}
+        </>
+    ) : (
+        <>
+            {emptyNode}
+            {optionNodes(drawn)}
+        </>
+    );
 
     if (!withEmpty) {
         // Without `emptyLabel` the engine is handed what it was before; a `null` it cannot take
@@ -239,7 +280,7 @@ export function SelectField<T extends string = string, E extends string | undefi
                 required={required}
             >
                 {triggerNode}
-                <SelectContent>{optionNodes}</SelectContent>
+                <SelectContent>{listNodes}</SelectContent>
             </Select>
         );
     }
@@ -254,10 +295,7 @@ export function SelectField<T extends string = string, E extends string | undefi
                     required={required}
                 >
                     {triggerNode}
-                    <SelectContent>
-                        <SelectItem value={EMPTY_ENTRY}>{emptyLabel}</SelectItem>
-                        {optionNodes}
-                    </SelectContent>
+                    <SelectContent>{listNodes}</SelectContent>
                 </Select>
             </span>
             {/* With `emptyLabel` the engine holds a sentinel while empty, so the form is given

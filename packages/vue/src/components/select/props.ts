@@ -41,7 +41,7 @@ export interface SelectFieldProps<
      * `emptyLabel`) is the empty entry.
      */
     modelValue?: E extends string ? T | null : T;
-    /** The options, drawn in this order. */
+    /** The options, drawn in this order, or by group where one has a `group`. */
     options: readonly SelectFieldOption[];
     /** The trigger's text while nothing is chosen. Defaults to the label contract's. */
     placeholder?: string;

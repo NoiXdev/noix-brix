@@ -11,12 +11,14 @@ declare const process: { env: { NODE_ENV?: string } };
 >
 import type { PlainButtonPassThrough } from '../../lib/passThrough';
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { SELECT_LABELS } from '@noix-dev/brix-core';
+import { SELECT_LABELS, optionSections } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import Select from './Select.vue';
 import SelectContent from './SelectContent.vue';
+import SelectGroup from './SelectGroup.vue';
 import SelectItem from './SelectItem.vue';
+import SelectLabel from './SelectLabel.vue';
 import SelectTrigger from './SelectTrigger.vue';
 import SelectValue from './SelectValue.vue';
 import type { SelectFieldModel } from './types';
@@ -51,6 +53,11 @@ import type { SelectFieldProps } from './props';
  *
  * The trigger shows the chosen option's `label` as it is now, so an option renamed under the
  * same value renames the trigger, whether the list is open or shut.
+ *
+ * An option's `group` draws it in a `SelectGroup` under one `SelectLabel`, as `SearchSelect` groups
+ * its rows (core's `optionSections`): the list then follows the groups rather than the array, and
+ * the arrows and the type-ahead follow the list. The `emptyLabel` entry stays first. Without a
+ * group nothing changes.
  *
  * A value the options do not hold is
  * kept and never rewritten, and the trigger shows the placeholder's words for it, as the React
@@ -145,6 +152,18 @@ const nativeValue = computed(() => (isEmpty(held.value) ? '' : (held.value as st
 // while empty, so the form is given that select instead of the engine's: it submits `''` for the
 // empty entry.
 const emptyRow = computed(() => (withEmpty ? [props.emptyLabel as string] : []));
+/**
+ * The runs of a grouped list, or `null` while no option has a group. The empty row leads the first
+ * run when that one has no heading, and is a run of its own otherwise.
+ */
+const runs = computed(() => {
+    const sections = optionSections(drawn.value);
+    if (!sections.some((section) => section.heading !== undefined)) return null;
+    if (sections[0]!.heading === undefined || !withEmpty) return sections;
+    return [{ key: 'empty', heading: undefined, options: [] }, ...sections];
+});
+/** An unheaded run beside groups: the group's inset, so that every row starts on one line. */
+const RUN_CLASS = 'p-1';
 const native = computed(() => (withEmpty && props.name !== undefined ? [props.name] : []));
 const nativeElement = ref<HTMLSelectElement[]>([]);
 
@@ -210,17 +229,51 @@ onBeforeUnmount(() => resetForm?.removeEventListener('reset', onReset));
             </SelectValue>
         </SelectTrigger>
         <SelectContent>
-            <SelectItem v-for="label in emptyRow" :key="label" :value="EMPTY_ENTRY">
-                {{ label }}
-            </SelectItem>
-            <SelectItem
-                v-for="option in drawn"
-                :key="option.value"
-                :value="option.value"
-                :disabled="option.disabled"
-            >
-                {{ option.label }}
-            </SelectItem>
+            <template v-if="runs">
+                <template v-for="(run, index) in runs" :key="run.key">
+                    <SelectGroup v-if="run.heading !== undefined">
+                        <SelectLabel>{{ run.heading }}</SelectLabel>
+                        <SelectItem
+                            v-for="option in run.options"
+                            :key="option.value"
+                            :value="option.value"
+                            :disabled="option.disabled"
+                        >
+                            {{ option.label }}
+                        </SelectItem>
+                    </SelectGroup>
+                    <div v-else :class="RUN_CLASS">
+                        <SelectItem
+                            v-for="label in index === 0 ? emptyRow : []"
+                            :key="label"
+                            :value="EMPTY_ENTRY"
+                        >
+                            {{ label }}
+                        </SelectItem>
+                        <SelectItem
+                            v-for="option in run.options"
+                            :key="option.value"
+                            :value="option.value"
+                            :disabled="option.disabled"
+                        >
+                            {{ option.label }}
+                        </SelectItem>
+                    </div>
+                </template>
+            </template>
+            <template v-else>
+                <SelectItem v-for="label in emptyRow" :key="label" :value="EMPTY_ENTRY">
+                    {{ label }}
+                </SelectItem>
+                <SelectItem
+                    v-for="option in drawn"
+                    :key="option.value"
+                    :value="option.value"
+                    :disabled="option.disabled"
+                >
+                    {{ option.label }}
+                </SelectItem>
+            </template>
         </SelectContent>
         <select
             v-for="nativeName in native"
