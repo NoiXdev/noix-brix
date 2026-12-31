@@ -730,6 +730,15 @@
             "source": "brix"
           },
           {
+            "name": "columns",
+            "type": "readonly DataTableColumn[]",
+            "required": false,
+            "default": null,
+            "description": "Every column of the table, hidden ones included. A `sortChoices` menu reads from them what the column a choice names says about its own sort (`sortFirst`); without them, and for a name none of them has, it reads the head's own `column`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "clearable",
             "type": "boolean",
             "required": false,
@@ -1829,6 +1838,15 @@
             "required": true,
             "default": null,
             "description": "The table's whole sort; the head shows its own part of it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columns",
+            "type": "readonly DataTableColumn[]",
+            "required": false,
+            "default": "[]",
+            "description": "Every column of the table, hidden ones included. A `sortChoices` menu reads from them what the column a choice names says about its own sort (`sortFirst`); without them, and for a name none of them has, it reads the head's own `column`.",
             "kind": "prop",
             "source": "brix"
           },

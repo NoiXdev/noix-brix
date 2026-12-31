@@ -1011,9 +1011,9 @@
           {
             "name": "nextSort",
             "kind": "function",
-            "signature": "(sort: TableSort, key: string, cycle?: SortCycle) => TableSort",
+            "signature": "(sort: TableSort, key: string, cycle?: SortCycle, first?: \"asc\" | \"desc\") => TableSort",
             "value": null,
-            "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
+            "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc, or at `first`, the direction the column starts in. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
           },
           {
             "name": "opensRowMenu",
@@ -2185,9 +2185,9 @@
           {
             "name": "nextSort",
             "kind": "function",
-            "signature": "(sort: TableSort, key: string, cycle?: SortCycle) => TableSort",
+            "signature": "(sort: TableSort, key: string, cycle?: SortCycle, first?: \"asc\" | \"desc\") => TableSort",
             "value": null,
-            "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
+            "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc, or at `first`, the direction the column starts in. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
           },
           {
             "name": "opensRowMenu",
@@ -4018,9 +4018,9 @@
           {
             "name": "nextSort",
             "kind": "function",
-            "signature": "(sort: TableSort, key: string, cycle?: SortCycle) => TableSort",
+            "signature": "(sort: TableSort, key: string, cycle?: SortCycle, first?: \"asc\" | \"desc\") => TableSort",
             "value": null,
-            "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
+            "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc, or at `first`, the direction the column starts in. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
           },
           {
             "name": "opensRowMenu",
@@ -4098,6 +4098,13 @@
             "signature": "(input: { index: number; rowHeight: number; scrollTop: number; viewportHeight: number; offset: number; stickyHeight: number; }) => number",
             "value": null,
             "description": "The scrollTop that shows row `index` whole below a sticky header, moving as little as possible."
+          },
+          {
+            "name": "sortDirections",
+            "kind": "function",
+            "signature": "(key: string, columns: readonly DataTableColumn[], owner?: DataTableColumn) => (\"asc\" | \"desc\")[]",
+            "value": null,
+            "description": "The two directions a sort menu lists for the sort key `key`, the first one first: the `sortFirst` of the column of that key among `columns`, else of `owner`, the column whose `sortChoices` offer it (without `owner`, the first of `columns` that does), else ascending. `columns` is every column of the table, hidden ones included, because a choice usually names a column that is not drawn."
           },
           {
             "name": "sortEntries",

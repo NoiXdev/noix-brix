@@ -221,6 +221,12 @@ export interface SortableHeadProps {
     /** The table's whole sort; the head shows its own part of it. */
     sort: TableSort;
     /**
+     * Every column of the table, hidden ones included. A `sortChoices` menu reads from them what
+     * the column a choice names says about its own sort (`sortFirst`); without them, and for a
+     * name none of them has, it reads the head's own `column`.
+     */
+    columns?: readonly DataTableColumn[];
+    /**
      * Whether a `sortChoices` menu offers "Clear sort". `false` draws neither that entry nor
      * the separator before it, for a table whose rows always have an order.
      */

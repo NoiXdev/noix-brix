@@ -1,5 +1,5 @@
 import type { ComponentProps, CSSProperties } from 'react';
-import { DATA_TABLE_LABELS } from '@noix-dev/brix-core';
+import { DATA_TABLE_LABELS, sortDirections } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import {
@@ -22,6 +22,12 @@ export type SortableHeadProps = Omit<ComponentProps<'th'>, 'children'> & {
     column: DataTableColumn;
     /** The table's whole sort; the head shows its own part of it. */
     sort: TableSort;
+    /**
+     * Every column of the table, hidden ones included. A `sortChoices` menu reads from them what
+     * the column a choice names says about its own sort (`sortFirst`); without them, and for a
+     * name none of them has, it reads the head's own `column`.
+     */
+    columns?: readonly DataTableColumn[];
     /** "Advance this column": carries the column's own `key`, never its `sortKey`. */
     onCycle?: (key: string) => void;
     /** The exact sort a menu entry picked, or `null` for "clear sort". */
@@ -45,6 +51,8 @@ function headStyle(column: DataTableColumn): CSSProperties {
     };
 }
 
+const NO_COLUMNS: readonly DataTableColumn[] = [];
+
 const BUTTON =
     'hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring flex h-8 w-full items-center gap-1 rounded-sm px-2.5 uppercase transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset';
 
@@ -64,7 +72,8 @@ const BUTTON =
  * with no button and no `aria-sort`.
  *
  * EVENTS. `onCycle(key)` carries the column's own `key` (never `sortKey`) and means "advance this
- * column": the caller answers with `nextSort(sort, key)` and writes the result back.
+ * column": the caller answers with `nextSort(sort, key)` and writes the result back, handing on the
+ * column's `sortFirst` as the fourth argument where it has one.
  * `onChoose(sort)` carries the exact sort the menu picked, or `null` for "clear sort", and is
  * written back as it is. Nothing here keeps state, so a caller that never writes back sees a
  * head that never moves.
@@ -104,6 +113,7 @@ const BUTTON =
 export function SortableHead({
     column,
     sort,
+    columns = NO_COLUMNS,
     onCycle,
     onChoose,
     clearable = true,
@@ -262,7 +272,7 @@ export function SortableHead({
                         <MenuGroup>
                             <MenuLabel className={menuLabelClass}>{labels.tableSortBy}</MenuLabel>
                             {choices.map((choice) =>
-                                (['asc', 'desc'] as const).map((dir) => (
+                                sortDirections(choice.column, columns, column).map((dir) => (
                                     <MenuItem
                                         key={`${choice.column}-${dir}`}
                                         data-testid={`sortable-head-choice-${choice.column}-${dir}`}

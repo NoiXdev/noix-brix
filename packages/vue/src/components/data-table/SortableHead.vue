@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DATA_TABLE_LABELS } from '@noix-dev/brix-core';
+import { DATA_TABLE_LABELS, sortDirections } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed } from 'vue';
 import { cn } from '../../lib/cn';
@@ -36,7 +36,8 @@ import { HINT_COPY, HINT_GAP, HINT_LAYER, HINT_LAYERS, HINT_PLAIN } from './hint
  * with no button and no `aria-sort`.
  *
  * EVENTS. `cycle(key)` carries the column's own `key` (never `sortKey`) and means "advance this
- * column": the caller answers with `nextSort(sort, key)` and writes the result back. `choose(sort)`
+ * column": the caller answers with `nextSort(sort, key)` and writes the result back, handing on the
+ * column's `sortFirst` as the fourth argument where it has one. `choose(sort)`
  * carries the exact sort the menu picked, or `null` for "clear sort", and is written back as it
  * is. Nothing here keeps state, so a caller that never writes back sees a head that never moves.
  *
@@ -237,7 +238,7 @@ const BUTTON =
                     <MenuLabel :class="menuLabelClass">{{ labels.tableSortBy }}</MenuLabel>
                     <template v-for="choice in choices" :key="choice.column">
                         <MenuItem
-                            v-for="dir in ['asc', 'desc'] as const"
+                            v-for="dir in sortDirections(choice.column, columns ?? [], column)"
                             :key="dir"
                             :data-testid="`sortable-head-choice-${choice.column}-${dir}`"
                             :data-active="isActive(choice.column, dir) || undefined"

@@ -85,8 +85,8 @@ const columns: DataTableColumn[] = [
         ],
     },
     { key: 'mechanic', label: 'Mechanic', sortable: true },
-    { key: 'hours', label: 'Hours', sortable: true, align: 'right' },
-    { key: 'total', label: 'Total', sortable: true, align: 'right' },
+    { key: 'hours', label: 'Hours', sortable: true, sortFirst: 'desc', align: 'right' },
+    { key: 'total', label: 'Total', sortable: true, sortFirst: 'desc', align: 'right' },
     { key: 'receivedOn', label: 'Received', sortable: true, defaultVisible: false },
     { key: 'dueOn', label: 'Due', sortable: true, defaultVisible: false },
 ];
@@ -896,7 +896,7 @@ export function DataTableView() {
                         note="Ten columns in a container that is narrower than they are: scroll it sideways
                       and the actions cell stays on the right, over the cells that pass under it. The
                       `Dates` head opens a menu with a choice of two sorts; the other sortable heads
-                      cycle. `Received` and `Due` are off by default and show as tagged in the column
+                      cycle, Hours and Total from the highest down first (`sortFirst`). `Received` and `Due` are off by default and show as tagged in the column
                       menu. Six stages, so six groups: the whole header row folds its group. The
                       contrast panel read the column menu's `off` tag at 4.34 in kingfisher light until
                       the owner's palette decision of 2026-12-25 darkened that ink: it reads 5.05

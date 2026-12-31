@@ -84,6 +84,7 @@ import {
     rowPanelId,
     rowStopKey,
     sortEntries,
+    sortDirections,
     sortEntryLabel,
     treeKeyAction,
     treeRows,
@@ -312,7 +313,8 @@ defineOptions({ inheritAttrs: false });
  * column menu, and no toolbar row unless a `toolbar` slot is given, whose `columnMenu` then draws
  * nothing. With every column hidden and no menu there is no way back on screen: the caller's
  * choice. `sortCycle="asc-desc"` never returns to no sort, and a `sortChoices` menu then has no
- * "Clear sort".
+ * "Clear sort". A column's `sortFirst: 'desc'` makes descending the first step of its head and the
+ * first of its entries in a sort menu, the cards' sort control's too.
  *
  * ROW IDENTITY. `rowLabel` names a row: its selection box reads `tableSelectRowNamed`, its
  * menu's kebab `tableRowActionsNamed`, and its carets, a panel's and a tree row's,
@@ -1349,7 +1351,8 @@ function selectPage(on: boolean): void {
 }
 
 function cycleSort(key: string): void {
-    emit('update:sort', nextSort(props.sort, key, props.sortCycle));
+    const first = props.columns.find((column) => column.key === key)?.sortFirst;
+    emit('update:sort', nextSort(props.sort, key, props.sortCycle, first));
 }
 
 // Reset restores the default-visible set; always-visible columns stay in it.
@@ -3732,7 +3735,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                 }}</MenuLabel>
                                 <template v-for="entry in sortList" :key="entry.column">
                                     <MenuItem
-                                        v-for="dir in ['asc', 'desc'] as const"
+                                        v-for="dir in sortDirections(entry.column, columns)"
                                         :key="dir"
                                         :data-testid="`data-table-sort-${entry.column}-${dir}`"
                                         :data-active="sortActive(entry.column, dir) || undefined"
@@ -3837,6 +3840,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                         v-for="column in visibleColumns"
                         :key="column.key"
                         :column="headColumn(column)"
+                        :columns="columns"
                         :class="stickyHead"
                         :sort="sort"
                         :clearable="sortCycle !== 'asc-desc'"

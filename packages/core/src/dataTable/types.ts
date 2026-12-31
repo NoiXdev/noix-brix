@@ -6,6 +6,14 @@ export interface DataTableColumn {
     // The sort key a caller wants back when it differs from `key`. The table never reads it:
     // a click emits `key`, and what the caller does with `sortKey` is the caller's business.
     sortKey?: string;
+    /**
+     * The direction a press on the head sorts by first, `'asc'` unless given. With `'desc'` the
+     * head steps descending, ascending, none (or descending, ascending, descending under a data
+     * table's `sortCycle="asc-desc"`), and a sort menu lists the column's descending entry before
+     * its ascending one. A `sortChoices` entry takes it from the column it names, else from the
+     * column that offers it.
+     */
+    sortFirst?: 'asc' | 'desc';
     align?: 'left' | 'right';
     // Cannot be hidden through the column menu.
     alwaysVisible?: boolean;

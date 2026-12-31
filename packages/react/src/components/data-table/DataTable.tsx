@@ -73,6 +73,7 @@ import {
     rowPanelId,
     rowStopKey,
     sortEntries,
+    sortDirections,
     sortEntryLabel,
     treeKeyAction,
     treeRows,
@@ -1062,7 +1063,9 @@ type BodyEntry<T> =
  * `visibleKeys` the table holds the visible columns itself, seeded from `defaultVisible`, and
  * still calls `onVisibleKeysChange`. `columnMenu={false}` draws no column menu, and no toolbar row
  * without a `toolbar`, whose `columnMenu` is then `null`. `sortCycle="asc-desc"` never returns to
- * no sort, and a `sortChoices` menu then has no "Clear sort".
+ * no sort, and a `sortChoices` menu then has no "Clear sort". A column's `sortFirst: 'desc'` makes
+ * descending the first step of its head and the first of its entries in a sort menu, the cards'
+ * sort control's too.
  *
  * ROW IDENTITY AND THE ROW MENU. `rowLabel` names a row's box (`tableSelectRowNamed`), its
  * menu's kebab (`tableRowActionsNamed`) and its carets, a panel's and a tree row's
@@ -2030,7 +2033,8 @@ export function DataTable<T>({
     }
 
     function cycleSort(key: string): void {
-        onSortChange?.(nextSort(sort, key, sortCycle));
+        const first = columns.find((column) => column.key === key)?.sortFirst;
+        onSortChange?.(nextSort(sort, key, sortCycle, first));
     }
 
     // Reset restores the default-visible set; always-visible columns stay in it.
@@ -3777,7 +3781,7 @@ export function DataTable<T>({
                                         {labels.tableSortBy}
                                     </MenuLabel>
                                     {sortList.map((entry) =>
-                                        (['asc', 'desc'] as const).map((dir) => (
+                                        sortDirections(entry.column, columns).map((dir) => (
                                             <MenuItem
                                                 key={`${entry.column}-${dir}`}
                                                 data-testid={`data-table-sort-${entry.column}-${dir}`}
@@ -3913,6 +3917,7 @@ export function DataTable<T>({
                                 <SortableHead
                                     key={column.key}
                                     column={headColumn(column)}
+                                    columns={columns}
                                     className={cn(
                                         stickyHeadClass(sticky, surfaceSticky, stickySurface),
                                     )}

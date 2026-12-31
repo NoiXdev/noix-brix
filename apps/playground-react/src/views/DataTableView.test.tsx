@@ -461,6 +461,17 @@ describe('the table built by hand', () => {
         ).toBe('descending');
     });
 
+    // Fails if: the page's Hours column stops saying `sortFirst`, or the table stops reading it.
+    it('sorts the hours from the highest down on the first press', () => {
+        render(<DataTableView />);
+        const head = () =>
+            [...document.querySelectorAll('[data-testid="datatable-main"] th[aria-sort]')].find(
+                (th) => th.textContent?.trim().startsWith('Hours'),
+            )!;
+        fireEvent.click(head().querySelector('button')!);
+        expect(head().getAttribute('aria-sort')).toBe('descending');
+    });
+
     // Fails if: a row link stops handing its in-app route to the page.
     it('shows the route a row link handed over', () => {
         const { container } = render(<DataTableView />);
