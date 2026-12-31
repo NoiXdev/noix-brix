@@ -62,11 +62,11 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `issue-267-column-hint.html`                                         | a hint on a data table's column head and card field (#267): approved 2026-12-28                         | —    |
 | `issue-269-current-row.html`                                         | the current row of a data table and its card (#269): approved 2026-12-28                                | —    |
 | `issue-275-compact-search-trigger.html`                              | a compact form for the search trigger (#275): approved 2026-12-29                                       | —    |
-| `issues-290-291-tile-view-selection-bar.html`                        | a tile view for collections (#290) and a selection bar for any view (#291): proposed 2026-12-31         | —    |
+| `issues-290-291-tile-view-selection-bar.html`                        | a tile view for collections (#290) and a selection bar for any view (#291): approved 2026-12-31         | —    |
 | `issue-260-combo-chart.html`                                         | bars and lines over the same categories, an incomplete period (#260): approved 2026-12-28               | —    |
 | `issue-272-timer-chip.html`                                          | the timer chip's full label, a stop that takes time and a stop hint (#272): approved 2026-12-29         | —    |
-| `issues-283-304-small-additions.html`                                | seven small additions (#283, #285, #289, #296, #301, #302, #304): proposed 2026-12-31                   | —    |
-| `issue-306-panel-stack.html`                                         | panels at the foot of the page that leave it usable, and their bars (#306): proposed 2026-12-31         | —    |
+| `issues-283-304-small-additions.html`                                | seven small additions (#283, #285, #289, #296, #301, #302, #304): approved 2026-12-31                   | —    |
+| `issue-306-panel-stack.html`                                         | panels at the foot of the page that leave it usable, and their bars (#306): approved 2026-12-31         | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                               | —    |
@@ -12934,7 +12934,7 @@ class files, and core's `availabilityGrid.ts`):
 
 ## A tile view and a selection bar (`issues-290-291-tile-view-selection-bar.html`, 2026-12-31)
 
-**Status: proposed on 2026-12-31.** Nothing is built. The page asks nine questions and recommends:
+**Status: approved on 2026-12-31.** The owner took every recommendation on the page:
 `TileGrid` with the data table's prop names (1 A), the picture set in by 8px so that no edge lies on
 a photo (2 A), a box always shown on an opaque plate (3 A), a 2px `--primary` edge on a chosen tile
 (4 A), a press that opens (5 A), `SelectionBar` in the place of the whole toolbar (6 A), folding by
@@ -13142,9 +13142,9 @@ thinnest. Both were drawn already and not measured.
 
 ## A stack of panels at the foot of the page (`issue-306-panel-stack.html`, 2026-12-31)
 
-**Status: proposed on 2026-12-31, nothing is built.** Panels that do not lock the page, side by side
+**Status: approved on 2026-12-31.** The owner took every recommendation on the page. Panels that do not lock the page, side by side
 at its bottom end, each to minimise, enlarge and close; what does not fit is a bar, and what the bars
-cannot hold is in a "+N" menu that opens upward. The page asks nine things:
+cannot hold is in a "+N" menu that opens upward. The nine decisions:
 
 - **1** One part, `PanelStack`: the caller's list says which panels exist, the stack how they stand.
 - **2** A plain header with a rule under it.
@@ -13162,4 +13162,19 @@ issue or by a house rule. The recommendations need no new contract entry: the st
 pairs 24, 42, 68 and 75 and of indicators 46, 49, 84, 86 and 147.
 
 The page was checked by a script only: its rows add up, its live window follows the rules in a test
-DOM. Nobody has seen it in a browser.
+DOM. It was looked at in a browser in samples only. The build starts with a trial of moving a panel's
+content into the dialog and back without building it anew, and the rest waits for its result.
+
+## Seven small additions (`issues-283-304-small-additions.html`, 2026-12-31)
+
+**Status: approved on 2026-12-31.** The owner took every recommendation on the page. `StatTile` draws
+`edge` at the summary size as a 3px bar just inside the part, beside the divider (283-1 A), which
+reopens stage 23's "tile size only". `LogViewer`'s `info` tone is `--syntax-tag` (285-1 A).
+`MultiSelect` chips are dragged without a handle (289-1 A), moved with Alt and ArrowUp or ArrowDown on
+the remove button (289-2 A), with a bar where they land (289-3 A), and a move past the fold opens it
+(289-4 A). `FolderIcon`, `FolderOpenIcon`, `DriveIcon` and `SharedDriveIcon`, and six file type icons,
+arrive together (296-1 A to 296-4 A). `RepeatableRows` shows its label on top in the form label's look
+(301-1 A, 301-2 A) and stacks a narrow field's rows, measured on its own width, each in a border, with
+the handle and number above the fields and move and remove below (302-1 A to 302-3 A).
+`DescriptionList layout="inline"` puts space alone between pairs and cuts a long value (304-1 A,
+304-2 A).
