@@ -52,7 +52,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "What is tracked, in the chip and in its name: \"Job #1042\".",
+            "description": "What is tracked, in the chip, in its name and in its controls' names: \"Job #1042\".",
             "kind": "prop",
             "source": "brix"
           },
@@ -171,7 +171,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "What is tracked, in the chip and in its name: \"Job #1042\".",
+            "description": "What is tracked, in the chip, in its name and in its controls' names: \"Job #1042\".",
             "kind": "prop",
             "source": "brix"
           },

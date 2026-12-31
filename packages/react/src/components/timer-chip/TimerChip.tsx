@@ -38,7 +38,7 @@ export type TimerChipProps = Omit<
     startedAt?: Date | number;
     /** Milliseconds from earlier running spans. Default 0. */
     elapsed?: number;
-    /** What is tracked, in the chip and in its name: "Job #1042". */
+    /** What is tracked, in the chip, in its name and in its controls' names: "Job #1042". */
     label?: string;
     /** Makes the label a link to this destination, a path or a route object. */
     to?: LinkTarget;
@@ -72,6 +72,9 @@ export type TimerChipProps = Omit<
     /** The stop button was pressed (running or paused). The button is drawn only with this. */
     onStop?: () => void;
 };
+
+/** The plain name of a control; `…For` beside it is the one that takes the label. */
+type ControlLabel = 'timerChipPause' | 'timerChipResume' | 'timerChipStop';
 
 const ROOT = 'inline-flex max-w-full';
 const CHIP =
@@ -194,6 +197,13 @@ function ControlButton({
  * provided language, else the `<html lang>` locale (German when it is empty or a tag `Intl`
  * refuses, as the sparkline's number format and the date components do). After a resume that is
  * when the last span began.
+ *
+ * CONTROL NAMES. On a chip with a `label` the pause, resume and stop buttons name it, in their name
+ * and their tooltip ("Stop the timer for Job #1042", the `timerChip…For` labels); without one they
+ * keep the plain words (`timerChipStop` and its siblings). An application that worded a plain one
+ * and left its `…For` at the default keeps its own words on a labelled chip too, one button at a
+ * time, until it words the `…For`; one that lays its own plain word over a whole catalogue gets the
+ * catalogue's `…For`, and words that as well.
  *
  * LABEL. It is cut at 16 characters' width. While it is cut, and only then, a tooltip shows all of
  * it on hover and on keyboard focus: a plain label is then a tab stop and a tap opens the tooltip,
@@ -333,9 +343,22 @@ export function TimerChip({
     const showToggle = state === 'running' ? !!onPause : state === 'paused' ? !!onResume : false;
     const showStop = state !== 'idle' && !!onStop;
     const hasControls = showToggle || showStop;
-    const toggleName = state === 'running' ? labels.timerChipPause : labels.timerChipResume;
+    /**
+     * What a control is called: with a `label` the words that name it, unless the application
+     * worded only the plain ones, whose wording is then kept.
+     */
+    const controlName = (plain: ControlLabel): string => {
+        const named = `${plain}For` as const;
+        const plainOnly =
+            labels[plain] !== TIMER_CHIP_LABELS[plain] &&
+            labels[named] === TIMER_CHIP_LABELS[named];
+        return label && !plainOnly ? formatLabel(labels[named], { label }) : labels[plain];
+    };
+    /** What pause and resume are called, in their name and their tooltip. */
+    const toggleName = controlName(state === 'running' ? 'timerChipPause' : 'timerChipResume');
+    const stopName = controlName('timerChipStop');
     /** The first line of stop's tooltip. */
-    const stopTip = stoppingNow ? labels.timerChipStopping : labels.timerChipStop;
+    const stopTip = stoppingNow ? labels.timerChipStopping : stopName;
 
     // The control the keyboard last rested on, so a swap that removes it can hand the focus on.
     // Cleared when focus leaves the chip; removing a focused element fires no such event.
@@ -473,7 +496,7 @@ export function TimerChip({
                                         trigger={
                                             <ControlButton
                                                 data-slot="timer-chip-stop"
-                                                aria-label={labels.timerChipStop}
+                                                aria-label={stopName}
                                                 describedBy={hint === null ? undefined : hintId}
                                                 pointer={pointer}
                                                 refused={stoppingNow}

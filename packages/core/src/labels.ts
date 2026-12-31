@@ -724,12 +724,27 @@ export interface UiLabels {
     timerChipPausedWord: string;
     /** The start button of a timer chip that is not running. */
     timerChipStart: string;
-    /** The name of a timer chip's pause button. */
+    /** The name of a timer chip's pause button on a chip with no label. */
     timerChipPause: string;
-    /** The name of a timer chip's resume button. */
+    /**
+     * The name of a timer chip's pause button on a chip with a label. Takes `{label}`. While only
+     * `timerChipPause` is worded otherwise than its default, that wording is used in its place.
+     */
+    timerChipPauseFor: string;
+    /** The name of a timer chip's resume button on a chip with no label. */
     timerChipResume: string;
-    /** The name of a timer chip's stop button. */
+    /**
+     * The name of a timer chip's resume button on a chip with a label. Takes `{label}`. While only
+     * `timerChipResume` is worded otherwise than its default, that wording is used in its place.
+     */
+    timerChipResumeFor: string;
+    /** The name of a timer chip's stop button on a chip with no label. */
     timerChipStop: string;
+    /**
+     * The name of a timer chip's stop button on a chip with a label. Takes `{label}`. While only
+     * `timerChipStop` is worded otherwise than its default, that wording is used in its place.
+     */
+    timerChipStopFor: string;
     /**
      * What a timer chip says while a stop is under way: in its status region, on its stop button's
      * tooltip and, under reduced motion, in the chip.

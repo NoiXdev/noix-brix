@@ -1,3 +1,5 @@
+import german from '@noix-dev/brix-core/catalogues/de.json';
+import type { UiLabels } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef, StrictMode, useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -294,8 +296,10 @@ describe('TimerChip', () => {
     it('names the controls from the labels', () => {
         const noop = () => undefined;
         const { root } = chip(running({ onPause: noop, onStop: noop }));
-        expect(slot(root, 'pause')!.getAttribute('aria-label')).toBe('Pause the timer');
-        expect(slot(root, 'stop')!.getAttribute('aria-label')).toBe('Stop the timer');
+        expect(slot(root, 'pause')!.getAttribute('aria-label')).toBe(
+            'Pause the timer for Job #1042',
+        );
+        expect(slot(root, 'stop')!.getAttribute('aria-label')).toBe('Stop the timer for Job #1042');
         const paused = chip({ state: 'paused', elapsed: 1000, onResume: noop, onStop: noop }).root;
         expect(slot(paused, 'resume')!.getAttribute('aria-label')).toBe('Resume the timer');
         const idle = chip({ state: 'idle', onStart: noop }).root;
@@ -680,7 +684,7 @@ describe('TimerChip', () => {
                 view.rerender(<TimerChip {...running(ALL)} />);
                 await settle(20);
                 expect(document.activeElement).toBe(slot(root, 'pause'));
-                expect(tipText()).toBe('Pause the timer');
+                expect(tipText()).toBe('Pause the timer for Job #1042');
                 await blur();
             }
         });
@@ -783,6 +787,77 @@ describe('TimerChip', () => {
         });
     });
 
+    describe('the control names of a labelled chip', () => {
+        const noop = () => undefined;
+        const names = (labels: Partial<UiLabels>, label?: string) => {
+            const read = (part: string) =>
+                [...document.querySelectorAll(`[data-slot="timer-chip-${part}"]`)].map((el) =>
+                    el.getAttribute('aria-label'),
+                );
+            draw(labels, label);
+            return [...read('pause'), ...read('resume'), ...read('stop')];
+        };
+        function draw(labels: Partial<UiLabels>, label?: string): void {
+            const all = { startedAt: START, label, onPause: noop, onResume: noop, onStop: noop };
+            cleanup();
+            render(
+                <UiLabelsProvider labels={labels}>
+                    <TimerChip {...all} state="running" />
+                    <TimerChip {...all} state="paused" />
+                </UiLabelsProvider>,
+            );
+        }
+        // Fails if: a control's name leaves the label out, or a chip without one gains a gap.
+        it('name the label, and only where there is one', () => {
+            expect(names({}, 'Job #1042')).toEqual([
+                'Pause the timer for Job #1042',
+                'Resume the timer for Job #1042',
+                'Stop the timer for Job #1042',
+                'Stop the timer for Job #1042',
+            ]);
+            expect(names({})).toEqual([
+                'Pause the timer',
+                'Resume the timer',
+                'Stop the timer',
+                'Stop the timer',
+            ]);
+            expect(names({}, '')).toEqual(names({}));
+        });
+
+        it('take the words of a whole catalogue', () => {
+            expect(names(german, 'Job #1042')).toEqual([
+                'Zeit für Job #1042 pausieren',
+                'Zeit für Job #1042 fortsetzen',
+                'Zeit für Job #1042 stoppen',
+                'Zeit für Job #1042 stoppen',
+            ]);
+        });
+
+        // Fails if: an application that worded the plain name before the labelled one existed
+        // loses its words on a chip with a label.
+        it('keep an application wording of the plain name until it words the labelled one', () => {
+            expect(names({ timerChipStop: 'Clock off' }, 'Job #1042')).toEqual([
+                'Pause the timer for Job #1042',
+                'Resume the timer for Job #1042',
+                'Clock off',
+                'Clock off',
+            ]);
+            expect(
+                names(
+                    { timerChipStop: 'Clock off', timerChipStopFor: 'Clock off {label}' },
+                    'Job #1042',
+                ).slice(2),
+            ).toEqual(['Clock off Job #1042', 'Clock off Job #1042']);
+        });
+
+        // The one case the rule cannot tell apart: the catalogue words the labelled name itself.
+        it('take the labelled name of a catalogue under a plain wording laid over it', () => {
+            expect(names({ ...german, timerChipStop: 'Feierabend' }, 'Job #1042')[2]).toBe(
+                'Zeit für Job #1042 stoppen',
+            );
+        });
+    });
+
     describe('the control tooltips', () => {
         const noop = () => undefined;
         const HINT = 'Logs the time on the job';
@@ -792,8 +867,8 @@ describe('TimerChip', () => {
             const ALL = running({ onPause: noop, onResume: noop, onStop: noop });
             const { root, view } = chip(ALL);
             for (const [name, words] of [
-                ['pause', 'Pause the timer'],
-                ['stop', 'Stop the timer'],
+                ['pause', 'Pause the timer for Job #1042'],
+                ['stop', 'Stop the timer for Job #1042'],
             ] as const) {
                 const control = slot(root, name)!;
                 await focus(control);
@@ -805,7 +880,7 @@ describe('TimerChip', () => {
             }
             view.rerender(<TimerChip {...ALL} state="paused" elapsed={1000} />);
             await hover(slot(root, 'resume')!);
-            expect(tipText()).toBe('Resume the timer');
+            expect(tipText()).toBe('Resume the timer for Job #1042');
             expect(slot(root, 'resume')!.hasAttribute('aria-describedby')).toBe(false);
         });
 
@@ -816,11 +891,13 @@ describe('TimerChip', () => {
             expect(described(stop)).toEqual([HINT]);
             expect(slot(root, 'stop-hint')!.hidden).toBe(true);
             await focus(stop);
-            expect(tipText()).toBe(`Stop the timer ${HINT}`);
-            expect(tip()!.querySelector('.font-bold')!.textContent).toBe('Stop the timer');
+            expect(tipText()).toBe(`Stop the timer for Job #1042 ${HINT}`);
+            expect(tip()!.querySelector('.font-bold')!.textContent).toBe(
+                'Stop the timer for Job #1042',
+            );
             expect(tip()!.querySelector('.font-normal')!.textContent).toBe(HINT);
             expect(described(stop)).toEqual([HINT]);
-            expect(stop.getAttribute('aria-label')).toBe('Stop the timer');
+            expect(stop.getAttribute('aria-label')).toBe('Stop the timer for Job #1042');
             expect(stop.hasAttribute('aria-labelledby')).toBe(false);
             await blur();
             expect(tip()).toBeNull();
@@ -832,7 +909,7 @@ describe('TimerChip', () => {
             expect(slot(root, 'stop-hint')).toBeNull();
             expect(slot(root, 'stop')!.hasAttribute('aria-describedby')).toBe(false);
             await focus(slot(root, 'stop')!);
-            expect(tipText()).toBe('Stop the timer');
+            expect(tipText()).toBe('Stop the timer for Job #1042');
         });
 
         it('say "Stopping…" on stop while a stop is under way, over the same hint', async () => {
@@ -841,11 +918,13 @@ describe('TimerChip', () => {
             );
             await focus(slot(root, 'stop')!);
             expect(tipText()).toBe(`Stopping… ${HINT}`);
-            expect(slot(root, 'stop')!.getAttribute('aria-label')).toBe('Stop the timer');
+            expect(slot(root, 'stop')!.getAttribute('aria-label')).toBe(
+                'Stop the timer for Job #1042',
+            );
             expect(described(slot(root, 'stop')!)).toEqual([HINT]);
             await blur();
             await focus(slot(root, 'pause')!);
-            expect(tipText()).toBe('Pause the timer');
+            expect(tipText()).toBe('Pause the timer for Job #1042');
         });
     });
 

@@ -11,7 +11,7 @@ export interface TimerChipProps {
     startedAt?: Date | number;
     /** Milliseconds from earlier running spans. */
     elapsed?: number;
-    /** What is tracked, in the chip and in its name: "Job #1042". */
+    /** What is tracked, in the chip, in its name and in its controls' names: "Job #1042". */
     label?: string;
     /**
      * Makes the label a link to this destination, a path or a route object, drawn through the
