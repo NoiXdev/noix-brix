@@ -8,6 +8,7 @@ import {
     CommentThread,
     FilePreview,
     type CommentEntryContext,
+    type CommentLevel,
     type CommentNode,
     type CommentThreadEntry,
 } from '@noix-dev/brix-react';
@@ -24,6 +25,34 @@ import { FamilyPage } from '../components/FamilyPage';
 const single: CommentNode[] = [jobComments[0]!];
 
 const emptyThread: CommentNode[] = [];
+
+/**
+ * A note only the workshop may read, marked in the theme's warning role. `orange` would follow the
+ * theme's second brand colour, which may be green.
+ */
+const noteLevels: CommentLevel[] = [
+    { key: 'note', label: 'Workshop only', reach: 0, tone: 'warning' },
+    { key: 'customer', label: 'Customer', reach: 1, external: true, tone: 'info' },
+];
+const noteThread: CommentNode[] = [
+    {
+        id: 'note',
+        author: 'Mara Linden',
+        role: 'Workshop',
+        levelKey: 'note',
+        timestamp: '08:50',
+        body: '<p>Call before you order: the last quote was refused.</p>',
+    },
+    {
+        id: 'reply',
+        author: 'Hannah Voss',
+        role: 'Overdue',
+        roleTone: 'danger',
+        levelKey: 'customer',
+        timestamp: '09:15',
+        body: '<p>Is the bike ready on Friday?</p>',
+    },
+];
 
 /** A thread whose first comment carries a photo and whose answer carries nothing. The Vue page's. */
 const attachedThread: CommentNode[] = [
@@ -249,6 +278,15 @@ export function CommentsView() {
                             levels={commentLevels}
                             density="row"
                         />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="A level in the theme's warning tone"
+                        note="A level and a role pill take `info`, `success`, `warning` and `danger`, each on the
+                      theme's own role, beside the badge's hues. `orange` and `teal` follow the
+                      theme's brand colours, so a mark that has to warn takes `warning`."
+                    >
+                        <CommentThread comments={noteThread} levels={noteLevels} />
                     </DemoBlock>
 
                     <DemoBlock

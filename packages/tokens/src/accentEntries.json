@@ -202,7 +202,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under an info state, plain on the card. Unbound, --info-on-wash reads as --primary-on-wash, so this is the plain --primary-on-wash on --card entry's figure; calendar-view/calendarClasses.ts — a tentative info block's or bar's title and time, which drop the wash, on a card"
+      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under an info state, plain on the card. Unbound, --info-on-wash reads as --primary-on-wash, so this is the plain --primary-on-wash on --card entry's figure; calendar-view/calendarClasses.ts — a tentative info block's or bar's title and time, which drop the wash, on a card; comments/ — the composer's line that a level leaves the organisation, and its bar, and a message's 3px level edge, in the info tone, plain on a card"
     },
     {
       "index": 85,
@@ -301,6 +301,14 @@
       "mix": 0.1,
       "min": 4.5,
       "site": "timer-chip/TimerChip.vue — the running chip in a header on the --sidebar ground: its time, label, controls, stop spinner and \"Stopping…\", in the info tone's ink on its 10% --info wash; 7.59 9.80 7.71 5.50 4.78 6.36 in house order, 4.78 at worst (noix light)"
+    },
+    {
+      "index": 127,
+      "text": "--info-on-wash",
+      "on": "--background",
+      "over": "--background",
+      "min": 4.5,
+      "site": "comments/ — the composer's line that a level leaves the organisation, and its bar, and a message's 3px level edge, in the info tone, plain on the page"
     }
   ],
   "indicators": [

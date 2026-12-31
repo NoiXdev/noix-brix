@@ -903,21 +903,21 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a warning state, plain on the card; chart/LineChart.vue — a threshold label off its band; calendar-view/calendarClasses.ts — a tentative warning block's or bar's title and time, which drop the wash, on a card"
+      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a warning state, plain on the card; chart/LineChart.vue — a threshold label off its band; calendar-view/calendarClasses.ts — a tentative warning block's or bar's title and time, which drop the wash, on a card; comments/ — the composer's line that a level leaves the organisation, and its bar, and a message's 3px level edge, in the warning tone, plain on a card"
     },
     {
       "text": "--destructive-on-wash",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a danger state, plain on the card; chart/LineChart.vue — a threshold label off its band; calendar-view/calendarClasses.ts — a tentative danger block's or bar's title and time, which drop the wash, on a card"
+      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a danger state, plain on the card; chart/LineChart.vue — a threshold label off its band; calendar-view/calendarClasses.ts — a tentative danger block's or bar's title and time, which drop the wash, on a card; comments/ — the composer's line that a level leaves the organisation, and its bar, and a message's 3px level edge, in the danger tone, plain on a card"
     },
     {
       "text": "--success-on-wash",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a success state, plain on the card; pin-field/ — the line under the second row that says the codes match, and its tick, on a card; calendar-view/calendarClasses.ts — a tentative success block's or bar's title and time, which drop the wash, on a card"
+      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under a success state, plain on the card; pin-field/ — the line under the second row that says the codes match, and its tick, on a card; calendar-view/calendarClasses.ts — a tentative success block's or bar's title and time, which drop the wash, on a card; comments/ — the composer's line that a level leaves the organisation, and its bar, and a message's 3px level edge, in the success tone, plain on a card"
     },
     {
       "text": "--foreground",
@@ -948,7 +948,7 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "pin-field/ — the line under the second row that says the codes match, and its tick, plain on the page; availability-grid/availabilityGridClasses.ts — the suggestion's line in the toolbar, on the page"
+      "site": "pin-field/ — the line under the second row that says the codes match, and its tick, plain on the page; availability-grid/availabilityGridClasses.ts — the suggestion's line in the toolbar, on the page; comments/ — the composer's line that a level leaves the organisation, and its bar, and a message's 3px level edge, in the success tone, plain on the page"
     },
     {
       "text": "--success-on-wash",
@@ -993,7 +993,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under an info state, plain on the card. Unbound, --info-on-wash reads as --primary-on-wash, so this is the plain --primary-on-wash on --card entry's figure; calendar-view/calendarClasses.ts — a tentative info block's or bar's title and time, which drop the wash, on a card"
+      "site": "stat-tile/StatTile.vue — a tile's value with valueTone under an info state, plain on the card. Unbound, --info-on-wash reads as --primary-on-wash, so this is the plain --primary-on-wash on --card entry's figure; calendar-view/calendarClasses.ts — a tentative info block's or bar's title and time, which drop the wash, on a card; comments/ — the composer's line that a level leaves the organisation, and its bar, and a message's 3px level edge, in the info tone, plain on a card"
     },
     {
       "text": "--foreground",
@@ -1396,6 +1396,27 @@
       "mix": 0.4,
       "min": 4.5,
       "site": "timer-chip/TimerChip.vue — the paused chip's time in a header on the --sidebar ground, on its 40% --muted wash; 18.64 16.15 16.60 13.34 16.27 13.82 in house order, 13.34 at worst (graphite dark)"
+    },
+    {
+      "text": "--info-on-wash",
+      "on": "--background",
+      "over": "--background",
+      "min": 4.5,
+      "site": "comments/ — the composer's line that a level leaves the organisation, and its bar, and a message's 3px level edge, in the info tone, plain on the page"
+    },
+    {
+      "text": "--warning-on-wash",
+      "on": "--background",
+      "over": "--background",
+      "min": 4.5,
+      "site": "comments/ — the composer's line that a level leaves the organisation, and its bar, and a message's 3px level edge, in the warning tone, plain on the page"
+    },
+    {
+      "text": "--destructive-on-wash",
+      "on": "--background",
+      "over": "--background",
+      "min": 4.5,
+      "site": "comments/ — the composer's line that a level leaves the organisation, and its bar, and a message's 3px level edge, in the danger tone, plain on the page"
     }
   ],
   "indicators": [

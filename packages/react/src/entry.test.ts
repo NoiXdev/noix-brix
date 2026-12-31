@@ -273,6 +273,7 @@ describe('the root barrel', () => {
             'textLength',
             'textLimitFieldClass',
             'textLimitState',
+            'toneBadge',
             'toneClasses',
             'toneInk',
             'useBreakpoint',

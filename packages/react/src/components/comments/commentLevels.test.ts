@@ -5,6 +5,7 @@ import {
     levelOptions,
     levelTone,
     narrowestLevel,
+    toneBadge,
     toneInk,
     type CommentLevel,
 } from './commentLevels';
@@ -154,6 +155,30 @@ describe('toneInk', () => {
                 .split(/\s+/)
                 .filter((one) => one.startsWith('dark:')),
         ).toHaveLength(1);
+    });
+});
+
+describe('the semantic tones', () => {
+    // Fails if: a semantic tone reads its ink from the hues, where it has none, or if the ink
+    // stops being the one the badge beside the edge draws.
+    it.each([
+        ['info', 'text-info-on-wash'],
+        ['success', 'text-success-on-wash'],
+        ['warning', 'text-warning-on-wash'],
+        ['danger', 'text-destructive-on-wash'],
+    ] as const)('inks %s in the role of the theme', (tone, ink) => {
+        expect(toneInk(tone)).toBe(ink);
+        expect(toneBadge(tone)).toEqual({ tone });
+        expect(levelTone(LEVELS, { ...LEVELS[0]!, tone })).toBe(tone);
+    });
+
+    // Fails if: `neutral`, a name both of the badge's maps hold, moves to the semantic one, which
+    // would redraw every role pill that says it today.
+    it('keeps neutral, and every hue, a hue', () => {
+        expect(toneInk('neutral')).toBe('text-muted-foreground');
+        expect(toneBadge('neutral')).toEqual({ hue: 'neutral' });
+        expect(toneBadge('orange')).toEqual({ hue: 'orange' });
+        expect(toneBadge(undefined)).toEqual({ hue: undefined });
     });
 });
 

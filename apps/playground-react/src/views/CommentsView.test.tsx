@@ -182,6 +182,15 @@ describe('the comments page', () => {
         expect(alone[0]!.querySelector('[role="status"]')?.textContent).toBe('');
     });
 
+    it('marks a note in the warning tone of the theme', () => {
+        const { container } = render(<CommentsView />);
+        const badge = [...container.querySelectorAll('[data-testid="comment-level"]')].find(
+            (one) =>
+                one.textContent === 'Workshop only' && one.getAttribute('data-tone') === 'warning',
+        );
+        expect(badge).toBeDefined();
+    });
+
     it('jumps to the named answer and rings its item', () => {
         const { container } = render(<CommentsView />);
         const item = container.querySelector<HTMLElement>('#jump-answer')!;

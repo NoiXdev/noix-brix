@@ -1,7 +1,6 @@
 // The props types of the family's components, apart from the components so that a module
 // that names one never names a `.vue` file for a type.
-import type { Tone } from '../badge';
-import type { CommentLevel } from './commentLevels';
+import type { CommentLevel, CommentTone } from './commentLevels';
 import type { LiHTMLAttributes } from 'vue';
 import type { CommentEntryContext, CommentThreadEntry } from './commentNode';
 
@@ -69,8 +68,11 @@ export interface CommentMessageProps {
     role?: string;
     // This file keeps no second copy of `Badge`'s default.
 
-    /** The role pill's tone. Left out, `Badge`'s own default stands. */
-    roleTone?: Tone;
+    /**
+     * The role pill's tone: a hue, or `info`, `success`, `warning` or `danger` on the theme's role.
+     * Left out, `Badge`'s own default stands.
+     */
+    roleTone?: CommentTone;
     /** Drawn as a 3px edge in the level's tone, plus a badge carrying its label. */
     level?: CommentLevel;
     /** The list the fallback tone is positioned in; only needed when `level.tone` is absent. */

@@ -3,9 +3,15 @@ import type { ComponentProps, ReactNode } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent, nodeOr } from '../../lib/slotContent';
-import { Badge, type Tone } from '../badge';
+import { Badge } from '../badge';
 import { RecordAvatar } from '../record-avatar';
-import { levelTone, toneInk, type CommentLevel } from './commentLevels';
+import {
+    levelTone,
+    toneBadge,
+    toneInk,
+    type CommentLevel,
+    type CommentTone,
+} from './commentLevels';
 
 export type CommentMessageProps = Omit<ComponentProps<'div'>, 'children' | 'role'> & {
     /** Who wrote it. Also the source of the initials, unless `initials` is given. */
@@ -35,8 +41,11 @@ export type CommentMessageProps = Omit<ComponentProps<'div'>, 'children' | 'role
     role?: string;
     // This file keeps no second copy of `Badge`'s default.
 
-    /** The role pill's tone. Left out, `Badge`'s own default stands. */
-    roleTone?: Tone;
+    /**
+     * The role pill's tone: a hue, or `info`, `success`, `warning` or `danger` on the theme's role.
+     * Left out, `Badge`'s own default stands.
+     */
+    roleTone?: CommentTone;
     /** Drawn as a 3px edge in the level's tone, plus a badge carrying its label. */
     level?: CommentLevel;
     /** The list the fallback tone is positioned in; only needed when `level.tone` is absent. */
@@ -258,12 +267,12 @@ export function CommentMessage({
                         {author}
                     </span>
                     {role !== undefined ? (
-                        <Badge data-testid="comment-role" hue={roleTone}>
+                        <Badge data-testid="comment-role" {...toneBadge(roleTone)}>
                             {role}
                         </Badge>
                     ) : null}
                     {level !== undefined && tone !== undefined ? (
-                        <Badge data-testid="comment-level" hue={tone}>
+                        <Badge data-testid="comment-level" {...toneBadge(tone)}>
                             <span
                                 className="size-1.5 shrink-0 rounded-full bg-current"
                                 aria-hidden="true"

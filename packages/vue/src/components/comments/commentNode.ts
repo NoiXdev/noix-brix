@@ -1,4 +1,5 @@
-import type { StateTone, Tone } from '../badge';
+import type { StateTone } from '../badge';
+import type { CommentTone } from './commentLevels';
 
 /**
  * One comment as a consumer hands it over, with at most one level of answers.
@@ -21,7 +22,8 @@ export interface CommentNode {
     /** The machine value for `<time datetime>`. */
     datetime?: string;
     role?: string;
-    roleTone?: Tone;
+    /** The role pill's tone: a hue, or `info`, `success`, `warning` or `danger`. */
+    roleTone?: CommentTone;
     /**
      * The key of a level in the thread's `levels`. A key that is not in that list draws no
      * marker at all: the server offered the level once and the consumer's list has moved on,

@@ -6,7 +6,7 @@ import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { Badge } from '../badge';
 import { RecordAvatar } from '../record-avatar';
-import { levelTone, toneInk } from './commentLevels';
+import { levelTone, toneBadge, toneInk } from './commentLevels';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import type { CommentMessageProps } from './props';
 
@@ -185,13 +185,13 @@ const tone = computed(() =>
                 <Badge
                     v-if="props.role !== undefined"
                     data-testid="comment-role"
-                    :hue="props.roleTone"
+                    v-bind="toneBadge(props.roleTone)"
                     >{{ props.role }}</Badge
                 >
                 <Badge
                     v-if="props.level !== undefined && tone !== undefined"
                     data-testid="comment-level"
-                    :hue="tone"
+                    v-bind="toneBadge(tone)"
                 >
                     <span class="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
                     {{ props.level.label }}

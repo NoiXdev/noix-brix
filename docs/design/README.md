@@ -13338,3 +13338,13 @@ popover, for the drop bar inside a dialog, enforced at 3:1 and reading 9.34 10.7
 
 None of it was looked at in a browser: the drag, the wrapped lines and right to left were driven in
 jsdom with injected boxes.
+
+## Comment levels in the semantic tones as built (issue 315, 2026-12-31)
+
+`CommentLevel.tone` and `roleTone` take `info`, `success`, `warning` and `danger` beside the badge's
+hues, in both packages (`CommentTone`). The look is the shipped badge's semantic tone, and the 3px
+edge and the composer's warning line draw that badge's ink, so nothing new was drawn and no page was
+made. `neutral` is a name in both of the badge's maps and stays the hue, because it is what a role
+pill draws today. `toneBadge(tone)` gives the badge prop for a tone, for a caller that draws its own
+badge with `levelTone`, whose result a `hue` no longer takes alone. The fallback by position is
+unchanged. Three `pairs` entries arrived, for the composer's line plain on the page.

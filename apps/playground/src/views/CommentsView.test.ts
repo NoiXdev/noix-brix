@@ -124,6 +124,17 @@ describe('the comments page', () => {
         expect(alone[0]!.get('[role="status"]').text()).toBe('');
     });
 
+    it('marks a note in the warning tone of the theme', async () => {
+        const view = await page();
+        const badge = view
+            .findAll('[data-testid="comment-level"]')
+            .find(
+                (one) =>
+                    one.text() === 'Workshop only' && one.attributes('data-tone') === 'warning',
+            );
+        expect(badge).toBeDefined();
+    });
+
     it('jumps to the named answer and rings its item', async () => {
         const view = await page();
         const item = view.get('#jump-answer');

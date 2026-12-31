@@ -1023,7 +1023,7 @@
           {
             "name": "levelTone",
             "kind": "function",
-            "signature": "(levels: readonly CommentLevel[], level: CommentLevel) => Tone",
+            "signature": "(levels: readonly CommentLevel[], level: CommentLevel) => CommentTone",
             "value": null,
             "description": "The tone a level's marker draws. A declared `tone` wins. Otherwise it follows position in reach order: the narrowest is `purple`, the widest is `green`, everything between is `blue`, and a single level is `purple` — it is the narrowest, and nothing is wider than it."
           },
@@ -1035,9 +1035,16 @@
             "description": "The narrowest level: the lowest `reach`, and on a tie the earliest declared."
           },
           {
+            "name": "toneBadge",
+            "kind": "function",
+            "signature": "(tone: CommentTone | undefined) => { hue: Tone | undefined; } | { tone: StateTone; }",
+            "value": null,
+            "description": "The `Badge` prop that draws a tone: `hue` for a hue and for none, `tone` for a semantic one."
+          },
+          {
             "name": "toneInk",
             "kind": "function",
-            "signature": "(tone: Tone) => string",
+            "signature": "(tone: CommentTone) => string",
             "value": null,
             "description": "A tone's text utilities, so an edge can draw the same ink as the badge beside it with `bg-current` instead of restating a colour."
           }
@@ -2267,7 +2274,7 @@
           {
             "name": "levelTone",
             "kind": "function",
-            "signature": "(levels: readonly CommentLevel[], level: CommentLevel) => Tone",
+            "signature": "(levels: readonly CommentLevel[], level: CommentLevel) => CommentTone",
             "value": null,
             "description": "The tone a level's marker draws. A declared `tone` wins. Otherwise it follows position in reach order: the narrowest is `purple`, the widest is `green`, everything between is `blue`, and a single level is `purple` — it is the narrowest, and nothing is wider than it."
           },
@@ -2279,9 +2286,16 @@
             "description": "The narrowest level: the lowest `reach`, and on a tie the earliest declared."
           },
           {
+            "name": "toneBadge",
+            "kind": "function",
+            "signature": "(tone: CommentTone | undefined) => { hue: Tone | undefined; } | { tone: StateTone; }",
+            "value": null,
+            "description": "The `Badge` prop that draws a tone: `hue` for a hue and for none, `tone` for a semantic one."
+          },
+          {
             "name": "toneInk",
             "kind": "function",
-            "signature": "(tone: Tone) => string",
+            "signature": "(tone: CommentTone) => string",
             "value": null,
             "description": "A tone's text utilities, so an edge can draw the same ink as the badge beside it with `bg-current` instead of restating a colour."
           }

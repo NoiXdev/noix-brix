@@ -359,6 +359,7 @@ export {
     levelOptions,
     levelTone,
     narrowestLevel,
+    toneBadge,
     toneInk,
     type CommentAttachmentProps,
     type CommentAttachmentsProps,
@@ -372,6 +373,7 @@ export type {
     CommentLevel,
     CommentNode,
     CommentThreadEntry,
+    CommentTone,
 } from './components/comments';
 export { NotificationList, type NotificationListProps } from './components/notification-list';
 export type { Notification, NotificationFilter } from './components/notification-list';

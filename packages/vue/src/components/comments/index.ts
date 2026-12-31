@@ -36,7 +36,9 @@ export {
     levelOptions,
     levelTone,
     narrowestLevel,
+    toneBadge,
     toneInk,
     type CommentLevel,
+    type CommentTone,
 } from './commentLevels';
 export { isBlankBody } from './commentBody';

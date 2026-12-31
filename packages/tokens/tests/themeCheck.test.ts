@@ -383,15 +383,11 @@ describe('optional roles', () => {
 
     it('a theme that binds all three in both modes is read at its own values', () => {
         const css = `${renamed('harbor')}\n${infoBlue}`;
-        const shape = { on: '--background', over: '--background', min: 4.5 };
-        const report = withPair({ text: '--info-on-wash', ...shape }, () =>
-            checkTheme(css, { theme: 'harbor' }),
-        );
+        // The contract holds the plain ink on the page (comments/), so the check reads it itself.
+        const report = checkTheme(css, { theme: 'harbor' });
         expect(report.ok).toBe(true);
         expect(report.partialOptionalRoles).toEqual([]);
-        const fallback = withPair({ text: '--info-on-wash', ...shape }, () =>
-            checkTheme(renamed('harbor'), { theme: 'harbor' }),
-        );
+        const fallback = checkTheme(renamed('harbor'), { theme: 'harbor' });
         const value = (r: typeof report): number[] =>
             r.readings
                 .filter((reading) => reading.label === '--info-on-wash on --background')

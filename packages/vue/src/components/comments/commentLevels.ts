@@ -1,5 +1,16 @@
-import { toneClasses, type Tone } from '../badge';
+import { stateToneClasses, toneClasses, type StateTone, type Tone } from '../badge';
 import type { SegmentedOption } from '../segmented-choice';
+
+/**
+ * What a level and a role pill may be coloured with: one of `Badge`'s hues, or one of its semantic
+ * tones, drawn on the theme's own role: `info`, `success`, `warning` and `danger`. `neutral` is the
+ * hue of that name, `Badge`'s default, never the semantic tone.
+ *
+ * Two hues follow the theme's brand rather than their name: `orange` is the theme's second brand
+ * colour, which may be green, and `teal` is its primary. A mark that has to read as a warning in
+ * every theme takes `warning`.
+ */
+export type CommentTone = Tone | Exclude<StateTone, 'neutral'>;
 
 /**
  * The visibility-level model: the mechanics the family owns, over a vocabulary the consumer
@@ -23,8 +34,12 @@ export interface CommentLevel {
     reach: number;
     /** True where the level leaves the organisation. This drives the warning — not the name. */
     external?: boolean;
-    /** The marker's badge tone. Without one the family picks by position; see `levelTone`. */
-    tone?: Tone;
+    /**
+     * The marker's badge tone: a hue, or `info`, `success`, `warning` or `danger` on the theme's
+     * role. `orange` and `teal` follow the theme's brand colours. Without one the family picks by
+     * position; see `levelTone`.
+     */
+    tone?: CommentTone;
 }
 
 /**
@@ -68,7 +83,7 @@ export function levelByKey(
  * its widest level to look like the end of the row. Where the two disagree, `tone` is the
  * consumer's override.
  */
-export function levelTone(levels: readonly CommentLevel[], level: CommentLevel): Tone {
+export function levelTone(levels: readonly CommentLevel[], level: CommentLevel): CommentTone {
     if (level.tone !== undefined) {
         return level.tone;
     }
@@ -84,17 +99,29 @@ export function levelTone(levels: readonly CommentLevel[], level: CommentLevel):
     return level.reach === highest ? 'green' : 'blue';
 }
 
+/** Whether a tone is one of the hues; `neutral` is. */
+function isHue(tone: CommentTone): tone is Tone {
+    return tone in toneClasses;
+}
+
+/** The `Badge` prop that draws a tone: `hue` for a hue and for none, `tone` for a semantic one. */
+export function toneBadge(
+    tone: CommentTone | undefined,
+): { hue: Tone | undefined } | { tone: StateTone } {
+    return tone === undefined || isHue(tone) ? { hue: tone } : { tone };
+}
+
 /**
  * A tone's text utilities, so an edge can draw the same ink as the badge beside it with
  * `bg-current` instead of restating a colour.
  *
- * It reads `badge/index.ts`'s shipped map rather than holding a second copy: a tone added there
+ * It reads `badge/index.ts`'s shipped maps rather than holding a second copy: a tone added there
  * cannot leave a level edge with no colour, and a palette change moves both at once. The classes
  * themselves are written literally in that file, which is what makes Tailwind compile them — a
  * class this function returned but nobody wrote would resolve to nothing.
  */
-export function toneInk(tone: Tone): string {
-    return toneClasses[tone]
+export function toneInk(tone: CommentTone): string {
+    return (isHue(tone) ? toneClasses[tone] : stateToneClasses[tone])
         .split(/\s+/)
         .filter((token) => {
             const utility = token.slice(token.lastIndexOf(':') + 1);

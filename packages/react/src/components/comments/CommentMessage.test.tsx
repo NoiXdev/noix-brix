@@ -199,6 +199,28 @@ describe('CommentMessage', () => {
         );
     });
 
+    // Fails if: a semantic tone reaches the badge as a hue, which it is not and which would draw it
+    // without a colour, or the edge and the badge stop sharing their ink.
+    it('draws a level and a role pill in the warning tone of the theme', () => {
+        const root = at({
+            level: { ...LEVELS[0]!, tone: 'warning' },
+            levels: LEVELS,
+            role: 'Team',
+            roleTone: 'warning',
+        });
+
+        for (const id of ['comment-level', 'comment-role']) {
+            const badge = get(root, `[data-testid="${id}"]`);
+            expect(badge.getAttribute('data-tone')).toBe('warning');
+            expect(classesOf(badge)).toEqual(
+                expect.arrayContaining(['bg-warning/10', 'text-warning-on-wash']),
+            );
+        }
+        expect(classesOf(get(root, '[data-slot="comment-level-edge"]'))).toContain(
+            'text-warning-on-wash',
+        );
+    });
+
     // Fails if: the edge's ink stops coming from the shipped tone map, so a tone added to Badge
     // leaves an edge with no colour at all. Walks the whole map, not the three the record draws.
     it('draws an edge with ink for every tone the badge map holds', () => {
