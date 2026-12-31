@@ -340,6 +340,7 @@ export {
     type SectionNavScroller,
     type SectionNavProps,
 } from './components/section-nav';
+export { PanelStack, type PanelStackPanel, type PanelStackProps } from './components/panel-stack';
 export { SelectionBar, type SelectionBarProps } from './components/selection-bar';
 export { TileGrid, type TileGridProps } from './components/tile-grid';
 export {

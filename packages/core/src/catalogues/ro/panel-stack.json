@@ -1,0 +1,7 @@
+{
+  "panelStackLabel": "Panouri deschise",
+  "panelStackMinimise": "Minimizați {title}",
+  "panelStackClose": "Închideți {title}",
+  "panelStackMore": "Mai multe panouri: {count}",
+  "panelStackFolded": "{title} a fost minimizat pentru a face loc"
+}

@@ -121,6 +121,7 @@ import {
     NumericKeypad,
     PageHeader,
     Pagination,
+    PanelStack,
     PieChart,
     PinField,
     PopoverPanel,
@@ -1379,6 +1380,10 @@ function noop(): void {}
     <Pagination v-bind="need(Pagination)" title="x" />
     <Pagination v-bind="need(Pagination)" @click="noop" />
     <Pagination v-bind="need(Pagination)" @focus="noop" />
+    <PanelStack v-bind="need(PanelStack)" id="x" />
+    <PanelStack v-bind="need(PanelStack)" title="x" />
+    <PanelStack v-bind="need(PanelStack)" @click="noop" />
+    <PanelStack v-bind="need(PanelStack)" @focus="noop" />
     <PieChart v-bind="need(PieChart)" id="x" />
     <PieChart v-bind="need(PieChart)" title="x" />
     <PieChart v-bind="need(PieChart)" @click="noop" />

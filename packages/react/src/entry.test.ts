@@ -134,6 +134,7 @@ describe('the root barrel', () => {
             'PINNED_CELL_WASH',
             'PageHeader',
             'Pagination',
+            'PanelStack',
             'PieChart',
             'PinField',
             'PopoverPanel',

@@ -1,0 +1,7 @@
+{
+  "panelStackLabel": "Open vensters",
+  "panelStackMinimise": "{title} minimaliseren",
+  "panelStackClose": "{title} sluiten",
+  "panelStackMore": "Meer vensters: {count}",
+  "panelStackFolded": "{title} geminimaliseerd om ruimte te maken"
+}

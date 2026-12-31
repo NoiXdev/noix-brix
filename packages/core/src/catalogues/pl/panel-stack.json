@@ -1,0 +1,7 @@
+{
+  "panelStackLabel": "Otwarte panele",
+  "panelStackMinimise": "Zminimalizuj: {title}",
+  "panelStackClose": "Zamknij: {title}",
+  "panelStackMore": "Więcej paneli: {count}",
+  "panelStackFolded": "Zminimalizowano, aby zrobić miejsce: {title}"
+}

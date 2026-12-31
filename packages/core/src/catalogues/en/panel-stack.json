@@ -1,0 +1,7 @@
+{
+  "panelStackLabel": "Open panels",
+  "panelStackMinimise": "Minimise {title}",
+  "panelStackClose": "Close {title}",
+  "panelStackMore": "More panels: {count}",
+  "panelStackFolded": "{title} minimised to make room"
+}

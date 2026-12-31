@@ -96,11 +96,11 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 136 families, 309478 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 137 families, 310478 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `availability-grid`, `badge`, `blocking-screen`, `board`, `breadcrumbs`, `build-stamp`, `button`, `calendar-view`, `callout`, `card`, `change-diff`, `chart`, `chat`, `checkbox`, `chip`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `context-menu`, `copy`, `cron-field`, `dashboard-grid`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `detail-layout`, `dialog`, `diff-view`,
 `disclosure`, `distribution-chart`, `drop-area`, `dropdown`, `duration-field`, `empty-state`, `file-preview`, `file-upload`, `filter-bar`, `filter-check-menu`, `form-field`, `frames`, `funnel-chart`, `gantt-chart`, `heatmap`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `json-viewer`,
-`keycap`, `label`, `location-field`, `location-map`, `log-viewer`, `menu`, `message-list`, `message-reader`, `meter`, `money-field`, `month-navigator`, `morph-select`, `multi-select`, `nav`, `network-graph`, `notification-list`, `numeric-keypad`, `page-header`, `pagination`, `pie-chart`, `pin-field`, `point-map`, `popover-panel`, `presence`, `progress-bar`, `prose`, `qr-code`, `radar-chart`, `radio-group`, `rating`, `recipient-field`,
+`keycap`, `label`, `location-field`, `location-map`, `log-viewer`, `menu`, `message-list`, `message-reader`, `meter`, `money-field`, `month-navigator`, `morph-select`, `multi-select`, `nav`, `network-graph`, `notification-list`, `numeric-keypad`, `page-header`, `pagination`, `panel-stack`, `pie-chart`, `pin-field`, `point-map`, `popover-panel`, `presence`, `progress-bar`, `prose`, `qr-code`, `radar-chart`, `radio-group`, `rating`, `recipient-field`,
 `record-avatar`, `recurrence-field`, `relative-time`, `repeatable-rows`, `result-window`, `rich-editor`, `row-actions`, `rule-builder`, `save-bar`, `search-field`, `search-select`, `section-nav`, `segmented-bar`, `segmented-choice`, `select`, `selection-bar`, `session`, `settings`,
 `slider`, `sortable-list`, `sortable-tree`, `sparkline`, `spinner`, `split-button`, `stat-tile`, `status-dot`, `stepper`, `switch`, `table`, `tabs`, `tag-input`, `task-list`, `textarea`, `tile-grid`, `time-picker`, `time-zone-select`, `timeline`, `timeline-rows`, `timer-chip`,
 `toast`, `tooltip`, `tree-diagram`, `tree-nav`, `update-notice`, `user-menu`, `waterfall-chart`, `workflow-builder`.

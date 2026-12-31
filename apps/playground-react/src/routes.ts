@@ -134,6 +134,7 @@ import { UserMenuView } from './views/UserMenuView';
 import { SectionNavView } from './views/SectionNavView';
 import { DetailLayoutView } from './views/DetailLayoutView';
 import { PageHeaderView } from './views/PageHeaderView';
+import { PanelStackView } from './views/PanelStackView';
 import { SettingsView } from './views/SettingsView';
 import { SaveBarView } from './views/SaveBarView';
 import { SelectionBarView } from './views/SelectionBarView';
@@ -174,6 +175,7 @@ export const routes: FamilyRoute[] = [
     { path: '/section-nav', family: 'section-nav', view: SectionNavView },
     { path: '/detail-layout', family: 'detail-layout', view: DetailLayoutView },
     { path: '/page-header', family: 'page-header', view: PageHeaderView },
+    { path: '/panel-stack', family: 'panel-stack', view: PanelStackView },
     { path: '/button', family: 'button', view: ButtonView },
     { path: '/build-stamp', family: 'build-stamp', view: BuildStampView },
     { path: '/status-dot', family: 'status-dot', view: StatusDotView },

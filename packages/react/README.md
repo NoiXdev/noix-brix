@@ -972,6 +972,11 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `clearIcon` replaces the glyph on the clear button. `id`, `aria-describedby` and the other
   attributes land on the type trigger, `aria-invalid` on both halves, `className` and `style` on
   the outer box.
+- `PanelStack`: panels side by side at the foot of the page, which stays in use beside them. `panels`
+  (`{ id, title }`) says which there are, `renderPanel` draws one's content, and `onClose` reports a
+  cross; the order, the folding, the bars, the "+N" menu and the focus are the stack's. Which are bars
+  is `minimised`, controlled or not. `--brix-panel-stack-start` and `--brix-panel-stack-bottom` keep
+  room beside and under it.
 - `Pagination`: the strip under a list. It shows the range on screen and the page position from
   `currentPage`, `lastPage`, `total` and `perPage`, and calls `onPageChange` with the page an
   arrow asks for. A page past the last is shown as the last, and asked for once when the inputs

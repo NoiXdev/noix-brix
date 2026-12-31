@@ -69,6 +69,7 @@ import { ROW_ACTIONS_LABELS } from './labels/row-actions';
 import { SAVE_BAR_LABELS } from './labels/save-bar';
 import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
+import { PANEL_STACK_LABELS } from './labels/panel-stack';
 import { SELECTION_BAR_LABELS } from './labels/selection-bar';
 import { SECTION_NAV_LABELS } from './labels/section-nav';
 import { SEGMENTED_BAR_LABELS } from './labels/segmented-bar';
@@ -1831,6 +1832,16 @@ export interface UiLabels {
      * placeholder is dropped, so keep it at an edge of the wording.
      */
     selectionBarSelectAll: string;
+    /** The name of the region that holds a stack of panels. */
+    panelStackLabel: string;
+    /** The name of a panel's minimise button; takes `{title}`. */
+    panelStackMinimise: string;
+    /** The name of the cross of a panel and of its bar; takes `{title}`. */
+    panelStackClose: string;
+    /** The name of the menu of bars that have no room; takes `{count}`, one wording for every number. */
+    panelStackMore: string;
+    /** Said when a panel folds to a bar because there is no room; takes `{title}`. */
+    panelStackFolded: string;
     /** A save bar's name, and its status while a form has unsaved changes. */
     saveBarLabel: string;
     /** A save bar's status while the form is being saved. */
@@ -3328,6 +3339,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...BREADCRUMBS_LABELS,
     ...SECTION_NAV_LABELS,
     ...SELECTION_BAR_LABELS,
+    ...PANEL_STACK_LABELS,
     ...SAVE_BAR_LABELS,
     ...BUILD_STAMP_LABELS,
     ...ADDRESS_FIELD_LABELS,

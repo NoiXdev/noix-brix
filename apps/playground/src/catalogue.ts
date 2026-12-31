@@ -117,6 +117,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Section nav', 'section-nav'),
             shipped('Detail layout', 'detail-layout'),
             shipped('Page header', 'page-header'),
+            shipped('Panel stack', 'panel-stack'),
         ],
     },
     {

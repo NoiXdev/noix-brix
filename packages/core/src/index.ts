@@ -119,6 +119,7 @@ export * from './labels/save-bar';
 export * from './labels/search-field';
 export * from './labels/search-select';
 export * from './labels/section-nav';
+export * from './labels/panel-stack';
 export * from './labels/selection-bar';
 export * from './labels/segmented-bar';
 export * from './labels/select';

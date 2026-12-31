@@ -475,6 +475,12 @@ export const routes = [
         component: () => import('./views/PageHeaderView.vue'),
     },
     {
+        path: '/panel-stack',
+        name: 'panel-stack',
+        meta: { nav: 'Panel stack' },
+        component: () => import('./views/PanelStackView.vue'),
+    },
+    {
         path: '/dialog',
         name: 'dialog',
         meta: { nav: 'Dialog' },

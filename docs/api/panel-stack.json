@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "family": "panel-stack",
+  "title": "Panel stack",
+  "group": "Structure & overlays",
+  "summary": "Panels side by side at the foot of the page, which stays in use: each to minimise, enlarge and close.",
+  "playground": {
+    "vue": "/panel-stack",
+    "react": "/panel-stack"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "PanelStack",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Panels side by side at the bottom end of the page, which stays in use beside them: a note to a customer, written while the job list is looked at. Each has a header with its title and buttons to minimise and close it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "panels",
+            "type": "readonly T[]",
+            "required": true,
+            "default": null,
+            "description": "The panels there are. The caller adds one to open it and takes it away to close it; how they stand is the stack's, so the list's own order counts only for panels that arrive together.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the stack is drawn: a selector, an element, or `null` for in place.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minimised",
+            "type": "string[]",
+            "required": false,
+            "default": "[]",
+            "description": "The ids of the panels that are bars, also of one that folded for want of room.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:minimised"],
+        "events": [
+          {
+            "name": "close",
+            "payload": "id: string",
+            "description": "A panel's cross was pressed. The stack does nothing else: take the panel out of `panels`, or ask first and take it out then.",
+            "source": "brix"
+          },
+          {
+            "name": "update:minimised",
+            "payload": "value: string[]",
+            "description": "Emitted with the new value when `minimised` changes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "panel",
+            "props": "{ panel: T }",
+            "description": "A panel's content, below the stack's own header; drawn once per panel."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["PanelStackPanel", "PanelStackProps"],
+    "example": "<script setup lang=\"ts\">\nimport { Button, FormField, PanelStack, Textarea, type PanelStackPanel } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst customers = ['Ida Brandt', 'Otto Lind'];\nconst notes = ref<PanelStackPanel[]>([]);\n\nfunction write(name: string): void {\n    const others = notes.value.filter((note) => note.id !== name);\n    notes.value = [...others, { id: name, title: `Note to ${name}` }];\n}\n// Ask here first when the note has a draft.\nfunction close(id: string): void {\n    notes.value = notes.value.filter((note) => note.id !== id);\n}\n</script>\n\n<template>\n    <Button v-for=\"name in customers\" :key=\"name\" @click=\"write(name)\">Write to {{ name }}</Button>\n    <PanelStack :panels=\"notes\" @close=\"close\">\n        <template #panel=\"{ panel }\">\n            <FormField v-slot=\"{ attrs }\" label=\"Message\">\n                <Textarea v-bind=\"attrs\" :default-value=\"`Dear ${panel.id},`\" />\n            </FormField>\n        </template>\n    </PanelStack>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "PanelStack",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Panels side by side at the bottom end of the page, which stays in use beside them: a note to a customer, written while the job list is looked at. Each has a header with its title and buttons to minimise and close it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "panels",
+            "type": "readonly T[]",
+            "required": true,
+            "default": null,
+            "description": "The panels there are. The caller adds one to open it and takes it away to close it; how they stand is the stack's, so the list's own order counts only for panels that arrive together.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "renderPanel",
+            "type": "(panel: T) => ReactNode",
+            "required": true,
+            "default": null,
+            "description": "Draws a panel's content, below the stack's own header.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "onClose",
+            "type": "(id: string) => void",
+            "required": true,
+            "default": null,
+            "description": "A panel's cross was pressed. The stack does nothing else: take the panel out of `panels`, or ask first and take it out then.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "minimised",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The ids of the panels that are bars, controlled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultMinimised",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The bars at the start, uncontrolled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onMinimisedChange",
+            "type": "(ids: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "Which panels are bars has changed, also because one folded for want of room.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "portalTarget",
+            "type": "PortalTarget",
+            "required": false,
+            "default": null,
+            "description": "Where the stack is drawn: a selector, an element, or `null` for in place.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["PanelStackPanel", "PanelStackProps"],
+    "example": "import {\n    Button,\n    FormField,\n    PanelStack,\n    Textarea,\n    type PanelStackPanel,\n} from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst customers = ['Ida Brandt', 'Otto Lind'];\n\nexport function Example() {\n    const [notes, setNotes] = useState<PanelStackPanel[]>([]);\n\n    const without = (id: string) => notes.filter((note) => note.id !== id);\n    const write = (id: string) => setNotes([...without(id), { id, title: `Note to ${id}` }]);\n    // Ask here first when the note has a draft.\n    const close = (id: string) => setNotes(without(id));\n\n    return (\n        <>\n            {customers.map((name) => (\n                <Button key={name} onClick={() => write(name)}>\n                    Write to {name}\n                </Button>\n            ))}\n            <PanelStack\n                panels={notes}\n                onClose={close}\n                renderPanel={(note) => (\n                    <FormField label=\"Message\">\n                        {({ id }) => <Textarea id={id} defaultValue={`Dear ${note.id},`} />}\n                    </FormField>\n                )}\n            />\n        </>\n    );\n}\n"
+  }
+}

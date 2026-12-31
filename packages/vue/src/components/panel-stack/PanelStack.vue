@@ -1,0 +1,298 @@
+<script setup lang="ts" generic="T extends PanelStackPanel = PanelStackPanel">
+import type { ElementPassThrough } from '../../lib/passThrough';
+import {
+    createPanelStackSession,
+    formatLabel,
+    holdFocusReturn,
+    PANEL_STACK_LABELS,
+    panelStackLayout,
+    panelStackOrder,
+    setFocusSuccessor,
+} from '@noix-dev/brix-core';
+import {
+    computed,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    shallowRef,
+    useAttrs,
+    useTemplateRef,
+    watch,
+} from 'vue';
+import { cn } from '../../lib/cn';
+import { consumerFirst } from '../../lib/consumerFirst';
+import { holdEscape } from '../../lib/escapeHold';
+import { useFamilyLabels } from '../../lib/familyLabels';
+import { usePortalBinding } from '../../lib/portalTarget';
+import { Button } from '../button';
+import { XIcon } from '../icon';
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../menu';
+import type { PanelStackPanel, PanelStackProps } from './props';
+import {
+    PANEL_STACK,
+    PANEL_STACK_BAR,
+    PANEL_STACK_BAR_NAME,
+    PANEL_STACK_CONTROL,
+    PANEL_STACK_MENU,
+    PANEL_STACK_MENU_TITLE,
+    PANEL_STACK_MORE,
+} from './panelStackClasses';
+import StackPanel from './StackPanel.vue';
+
+/**
+ * Panels side by side at the bottom end of the page, which stays in use beside them: a note to a
+ * customer, written while the job list is looked at. Each has a header with its title and buttons
+ * to minimise and close it.
+ *
+ * WHO OWNS WHAT. The caller's `panels` say which panels exist; the order, what folds, the bars, the
+ * "+N" menu and the focus are the stack's. A panel that arrives stands at the end, and one that is
+ * opened again counts as the newest. Keep the stack on the page while it is empty: a panel that is
+ * there when the stack first appears takes no focus.
+ *
+ * WHAT FITS. The stack measures its own box. As many panels stand as fit, 380px each; for a
+ * further one, the panel open longest folds to a bar and stays one until someone opens it. Bars
+ * take what the panels leave, and the oldest go into the "+N" menu. Until the first measurement,
+ * and wherever nothing can be measured, the newest panel stands.
+ *
+ * CLOSING asks nothing. `close` reports the id, and a caller with a draft asks its own question
+ * first; the focus goes on to the next panel whichever way the panel leaves.
+ *
+ * KEYBOARD. Tab goes through the menu, the bars and the panels and on. Escape in a panel minimises
+ * it, after anything open inside it; it never closes one. Opening goes to the panel's first
+ * field, or to the field that had the focus before; minimising goes to the bar; closing goes to the
+ * next panel, then the bars, then the control that opened it.
+ *
+ * WHAT A PANEL KEEPS. Its content is built once and stays on the page while it is a bar: what is
+ * typed, a rich editor's undo history and how far a list is scrolled stay. Opening a bar again can
+ * move it to the end of the row, which ends the browser's own undo history of plain text fields;
+ * in a browser without `Element.moveBefore` an embedded page then loads again too.
+ *
+ * ON THE PAGE. It stands on layer 40, under every dialog and menu. `--brix-panel-stack-start` and
+ * `--brix-panel-stack-bottom`, lengths set on the page, keep room at its start and under it for what
+ * else is there. It is not printed. A server draws it only in place (`:portal-target="null"`);
+ * elsewhere it appears once the application has mounted.
+ *
+ * @slot panel { panel: T } - A panel's content, below the stack's own header; drawn once per panel.
+ */
+defineOptions({ inheritAttrs: false });
+
+const props = defineProps<PanelStackProps<T> & /* @vue-ignore */ ElementPassThrough>();
+const emit = defineEmits<{
+    /**
+     * A panel's cross was pressed. The stack does nothing else: take the panel out of `panels`, or
+     * ask first and take it out then.
+     */
+    close: [id: string];
+}>();
+defineSlots<{ panel?(props: { panel: T }): unknown }>();
+
+/** The ids of the panels that are bars, also of one that folded for want of room. */
+const minimised = defineModel<string[]>('minimised', { default: () => [] });
+
+const attrs = useAttrs();
+const labels = useFamilyLabels(PANEL_STACK_LABELS);
+const portal = usePortalBinding(() => props.portalTarget);
+const session = createPanelStackSession();
+
+const ids = computed(() => props.panels.map((panel) => panel.id));
+const byId = computed(() => new Map(props.panels.map((panel) => [panel.id, panel])));
+const titleOf = (id: string): string => byId.value.get(id)?.title ?? '';
+
+// The order is the stack's own, kept from the last lists it saw.
+const order = ref(ids.value);
+const room = ref<number | null>(null);
+const wanted = computed(() =>
+    panelStackLayout({ order: order.value, minimised: minimised.value, room: room.value }),
+);
+const drawn = shallowRef(wanted.value);
+
+// All of it runs before the render, while the page still shows the layout before.
+watch([ids, minimised], ([now, asked], [, was]) => {
+    order.value = panelStackOrder(order.value, now, was, asked);
+});
+function redraw(): void {
+    const next = session.next(drawn.value, wanted.value, redraw);
+    if (next === drawn.value) return;
+    session.beforeDraw(drawn.value, next);
+    drawn.value = next;
+}
+watch(wanted, redraw);
+watch(drawn, (layout) => session.afterDraw(layout), { flush: 'post' });
+
+const onPage = ref(false);
+const park = useTemplateRef<HTMLElement>('park');
+let observer: ResizeObserver | undefined;
+let stop: (() => void) | undefined;
+watch(
+    park,
+    (element) => {
+        observer?.disconnect();
+        const root = element?.parentElement ?? null;
+        session.attach(root, element);
+        if (root === null) return;
+        session.afterDraw(drawn.value);
+        const measure = (): void => {
+            // A stack that is not laid out now, as on paper, keeps its last answer.
+            if (root.clientWidth > 0) room.value = root.clientWidth;
+        };
+        measure();
+        if (typeof ResizeObserver === 'undefined') return;
+        observer = new ResizeObserver(measure);
+        observer.observe(root);
+    },
+    { flush: 'post' },
+);
+onMounted(() => {
+    onPage.value = true;
+    stop = session.listen();
+});
+onBeforeUnmount(() => {
+    observer?.disconnect();
+    stop?.();
+});
+
+// Reports what folded for want of room, once each, and forgets the panels that are gone.
+const status = ref('');
+let known = { ids: ids.value, folded: [] as string[] };
+watch(
+    [drawn, ids],
+    () => {
+        const folded = drawn.value.certain ? drawn.value.folded : [];
+        const fresh = folded.filter((id) => !known.folded.includes(id));
+        const gone = known.ids.filter((id) => !ids.value.includes(id));
+        known = { ids: ids.value, folded };
+        if (fresh.length > 0) {
+            status.value = fresh
+                .map((id) => formatLabel(labels.value.panelStackFolded, { title: titleOf(id) }))
+                .join(' ');
+        }
+        const now = minimised.value;
+        const next = [
+            ...now.filter((id) => !gone.includes(id)),
+            ...fresh.filter((id) => !now.includes(id)),
+        ];
+        if (next.length !== now.length || next.some((id, index) => id !== now[index])) {
+            minimised.value = next;
+        }
+    },
+    { flush: 'post' },
+);
+
+function minimise(id: string): void {
+    if (!minimised.value.includes(id)) minimised.value = [...minimised.value, id];
+}
+function reopen(id: string): void {
+    // Also for one that only folded, which no list calls minimised.
+    order.value = [...order.value.filter((other) => other !== id), id];
+    if (minimised.value.includes(id)) {
+        minimised.value = minimised.value.filter((other) => other !== id);
+    }
+}
+function close(id: string, button: HTMLElement): void {
+    // A question the caller asks first returns the focus to the cross, or on from it.
+    setFocusSuccessor(button, () => session.successor(id));
+    holdFocusReturn(button);
+    emit('close', id);
+}
+function onKeydown(event: Event): void {
+    const id = session.escape(event as KeyboardEvent);
+    if (id === null) return;
+    holdEscape();
+    minimise(id);
+}
+
+let chosen = false;
+function choose(id: string): void {
+    chosen = true;
+    reopen(id);
+}
+function onMenuClosed(event: Event): void {
+    if (chosen) session.settle(event);
+    chosen = false;
+}
+</script>
+
+<template>
+    <Teleport
+        v-if="onPage || portal.disabled"
+        :to="portal.to ?? 'body'"
+        :disabled="portal.disabled"
+        :defer="portal.defer"
+    >
+        <div
+            :role="panels.length > 0 ? 'region' : undefined"
+            :aria-label="panels.length > 0 ? labels.panelStackLabel : undefined"
+            v-bind="consumerFirst({ ...attrs, class: undefined }, { onKeydown })"
+            data-slot="panel-stack"
+            :class="cn(PANEL_STACK, props.class)"
+        >
+            <div ref="park" hidden />
+            <span role="status" class="sr-only">{{ status }}</span>
+            <MenuRoot v-if="drawn.more.length > 0">
+                <MenuTrigger as-child>
+                    <button
+                        type="button"
+                        data-slot="panel-stack-more"
+                        :aria-label="
+                            formatLabel(labels.panelStackMore, { count: drawn.more.length })
+                        "
+                        :class="PANEL_STACK_MORE"
+                    >
+                        +{{ drawn.more.length }}
+                    </button>
+                </MenuTrigger>
+                <MenuContent
+                    side="top"
+                    align="start"
+                    :class="PANEL_STACK_MENU"
+                    @close-auto-focus="onMenuClosed"
+                >
+                    <MenuItem v-for="id in drawn.more" :key="id" @select="choose(id)">
+                        <span :class="PANEL_STACK_MENU_TITLE">{{ titleOf(id) }}</span>
+                    </MenuItem>
+                </MenuContent>
+            </MenuRoot>
+            <div
+                v-for="id in drawn.bars"
+                :key="id"
+                data-slot="panel-stack-bar"
+                :data-panel="id"
+                :class="PANEL_STACK_BAR"
+            >
+                <button
+                    type="button"
+                    aria-expanded="false"
+                    :class="PANEL_STACK_BAR_NAME"
+                    @click="reopen(id)"
+                >
+                    {{ titleOf(id) }}
+                </button>
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    tooltip
+                    :aria-label="formatLabel(labels.panelStackClose, { title: titleOf(id) })"
+                    data-testid="panel-stack-close"
+                    :class="PANEL_STACK_CONTROL"
+                    @click="(event: MouseEvent) => close(id, event.currentTarget as HTMLElement)"
+                >
+                    <XIcon />
+                </Button>
+            </div>
+            <template v-for="id in drawn.order" :key="id">
+                <StackPanel
+                    v-if="byId.has(id)"
+                    :id="id"
+                    :title="titleOf(id)"
+                    :open="drawn.open.includes(id)"
+                    :session="session"
+                    :labels="labels"
+                    @minimise="minimise(id)"
+                    @close="(button: HTMLElement) => close(id, button)"
+                >
+                    <slot name="panel" :panel="byId.get(id)!" />
+                </StackPanel>
+            </template>
+        </div>
+    </Teleport>
+</template>

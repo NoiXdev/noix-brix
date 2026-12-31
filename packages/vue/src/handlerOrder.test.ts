@@ -153,6 +153,7 @@ import SettingsList from './components/settings/SettingsList.vue';
 import SettingsListItem from './components/settings/SettingsListItem.vue';
 import SettingsBlock from './components/settings/SettingsBlock.vue';
 import PageHeader from './components/page-header/PageHeader.vue';
+import PanelStack from './components/panel-stack/PanelStack.vue';
 import DetailLayout from './components/detail-layout/DetailLayout.vue';
 import SectionNav from './components/section-nav/SectionNav.vue';
 import SelectionBar from './components/selection-bar/SelectionBar.vue';
@@ -285,7 +286,8 @@ type Row = {
     /**
      * `guard`: a part brix draws that stands down on a veto (`Label`'s double-click guard, a link
      * door's `navigate`, the data table's and the breadcrumbs' drop targets, the search select's
-     * type-ahead on its trigger, and the tile grid's presses, keys and drop targets).
+     * type-ahead on its trigger, the tile grid's presses, keys and drop targets, and the panel
+     * stack's Escape).
      */
     veto?: 'engine' | 'none' | 'guard';
     /** Brings the part to the state the event needs (an open list); runs after the mount. */
@@ -2031,6 +2033,22 @@ const ROWS: Row[] = [
         applied: (root) =>
             document.activeElement === root.querySelectorAll('[data-slot="sortable-tree-row"]')[1],
         veto: 'none',
+    },
+    {
+        family: 'panel-stack',
+        part: 'the root',
+        mount: () =>
+            h(PanelStack, {
+                panels: [{ id: 'ida', title: 'Note to Ida' }],
+                portalTarget: null,
+                ...on('keydown'),
+            } as never),
+        target: (root) => $(root, '[data-slot="panel-stack-panel"]'),
+        event: 'keydown',
+        init: { key: 'Escape' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) => root.querySelector('[data-slot="panel-stack-bar"]') !== null,
+        veto: 'guard',
     },
     {
         family: 'tree-diagram',
@@ -3874,6 +3892,7 @@ describe('the families', () => {
             'tree-nav: the root, keydown',
             'tree-nav: the root, dragover',
             'sortable-tree: the root, keydown',
+            'panel-stack: the root, keydown',
             'tree-diagram: the root, keydown',
             'network-graph: the root, keydown',
             'gantt-chart: the root, keydown',
