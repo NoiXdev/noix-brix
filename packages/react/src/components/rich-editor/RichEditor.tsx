@@ -47,6 +47,7 @@ import { RichEditorLinkDialog } from './RichEditorLinkDialog';
 import { RichEditorNodeViews } from './RichEditorNodeViews';
 import {
     createMentionBridge,
+    showsRows,
     type RichEditorMentions,
     type RichEditorMergeFields,
     type RichEditorUpload,
@@ -810,7 +811,9 @@ export function RichEditor({
         current?.view.dispatch(current.state.tr.setMeta('brixListAria', true));
     });
     const [mentionBridge] = useState(() =>
-        mentions === undefined ? undefined : createMentionBridge(refreshListAria),
+        mentions === undefined
+            ? undefined
+            : createMentionBridge(refreshListAria, { answers: true }),
     );
     // The characters that open the field list; none without the preset or with `trigger` off.
     const [fieldTrigger] = useState(() =>
@@ -869,6 +872,8 @@ export function RichEditor({
         onKeyDown: (view, event) => {
             if (event.isComposing || view.composing || event.keyCode === 229) return false;
             const listOpen = anyListOpen();
+            // A panel with no row takes Escape and leaves Enter to the text, and so to `submit`.
+            const choosing = showsRows(mentionBridge) || showsRows(fieldBridge);
             if (event.key === 'Escape') {
                 if (!listOpen && !linkOpen) onEscape?.(event);
                 return false;
@@ -878,7 +883,7 @@ export function RichEditor({
                 (event.ctrlKey || event.metaKey) &&
                 !event.altKey &&
                 !event.shiftKey &&
-                !listOpen
+                !choosing
             ) {
                 onSubmit?.(event);
                 return true;
@@ -890,7 +895,7 @@ export function RichEditor({
                 !event.metaKey &&
                 !event.altKey &&
                 !event.shiftKey &&
-                !listOpen &&
+                !choosing &&
                 !enterStaysInBlock(view)
             ) {
                 onSubmit?.(event);
@@ -903,7 +908,7 @@ export function RichEditor({
                 !event.ctrlKey &&
                 !event.metaKey &&
                 !event.altKey &&
-                !listOpen &&
+                !choosing &&
                 inCodeBlock(view)
             ) {
                 // The library's hard break would leave the block; a code block takes the key as a line.

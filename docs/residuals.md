@@ -5442,6 +5442,16 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   engine walks them in reading order with ArrowDown and ArrowUp; ArrowLeft and ArrowRight are the
   menu's own (leave and enter a sub-panel). Each cell is named "3 by 2", and the default size has
   a row of its own, so a keyboard user never needs the grid.
+- **A bare trigger whose answer is empty draws nothing.** "No one found" is said of a typed query
+  only: an application that searches from the first letter on answers `@` with nothing, and that is
+  no search that failed. A rejected query shuts the panel too, and nothing says why; the caller
+  reports its own failure.
+- **Links: a rule that refuses more than it did leaves the document alone.** `isAllowedLink` is not
+  asked about the value, an upload's answer or a command run on the `editor`, so a stored link it
+  would refuse stays until a person edits or removes it. A link cut and pasted inside the editor is
+  pasted HTML and is asked about; one dragged inside it is moved and is not.
+- **No playground page draws a node of the consumer's own** (`richEditorNodeView`): the playgrounds
+  depend on no package of the editor library, and a node needs its `Node`. The suites draw one.
 - **The mention list's count is a number, not the names.** The polite region says "Suggestions:
   3" once as the list opens and again when the count changes; the names are read through
   `aria-activedescendant` as the arrows move.

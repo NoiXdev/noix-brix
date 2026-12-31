@@ -170,10 +170,12 @@ const MECHANICS: readonly RichEditorMentionItem[] = [
 const MENTIONS = {
     items: (query: string, { signal }: { signal: AbortSignal }) =>
         new Promise<readonly RichEditorMentionItem[]>((resolve) => {
+            const wanted = query.toLowerCase();
+            // A name asked for from its T takes long, so the list says that it is loading.
+            const wait = wanted.startsWith('t') ? 1200 : 120;
             const timer = setTimeout(() => {
-                const wanted = query.toLowerCase();
                 resolve(MECHANICS.filter((item) => item.label.toLowerCase().includes(wanted)));
-            }, 120);
+            }, wait);
             signal.addEventListener('abort', () => clearTimeout(timer));
         }),
 };
@@ -599,7 +601,9 @@ export function RichEditorView() {
                       move through the list and stop at both ends, Enter or Tab inserts the name as
                       one atom in the info tone, Escape closes the list and leaves what was typed.
                       The list is a listbox the text names through `aria-activedescendant`, and its
-                      count is said once in a polite region."
+                      count is said once in a polite region. A query that takes longer than a quarter
+                      of a second says “Loading…” (type @t), and one that matches no one “No one
+                      found” (type @xy) until the space."
                     >
                         <RichEditor
                             value={handover}

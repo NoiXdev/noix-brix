@@ -253,6 +253,7 @@
   "editorMentionList": "Suggestions",
   "editorMentionHint": "↑ ↓ pour choisir · Entrée pour insérer",
   "editorMentionCount": "Suggestions : {count}",
+  "editorMentionEmpty": "Personne n’a été trouvé",
   "editorTable": "Tableau",
   "editorTableInsert": "Insérer un tableau",
   "editorTableInsertDefault": "Insérer un tableau, {columns} × {rows}",

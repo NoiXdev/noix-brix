@@ -1,4 +1,5 @@
 {
+  "loadingResults": "Loading…",
   "editorToolbar": "Formatting",
   "editorBold": "Bold",
   "editorItalic": "Italic",
@@ -26,6 +27,7 @@
   "editorMentionList": "Suggestions",
   "editorMentionHint": "↑ ↓ to choose · Enter to insert",
   "editorMentionCount": "Suggestions: {count}",
+  "editorMentionEmpty": "No one found",
   "editorTable": "Table",
   "editorTableInsert": "Insert table",
   "editorTableInsertDefault": "Insert table, {columns} by {rows}",

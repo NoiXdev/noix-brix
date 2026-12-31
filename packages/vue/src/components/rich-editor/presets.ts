@@ -34,6 +34,10 @@ export interface RichEditorMentions {
      * that keeps its identity while its source does: a function written anew on every render has
      * each query asked again after the edit that typed it. A query is asked three times at the
      * most; the third answer is drawn whatever was given since.
+     *
+     * An answer that takes longer than a quarter of a second draws "Loading…" under the caret,
+     * and an empty one to a typed query "No one found"; Enter and the arrows are the text's while
+     * either stands. An empty answer to the bare trigger, and a rejection, draw nothing.
      */
     items: (
         query: string,
@@ -102,8 +106,14 @@ export function initialsOf(label: string): string {
 
 /** What the mention list draws, read by the component that draws it. */
 export interface MentionListState {
-    /** Whether the list is on screen: a query is typed and its items have arrived, at least one. */
+    /** Whether the panel is on screen: with rows, or with the line that stands in for them. */
     open: boolean;
+    /**
+     * What the panel says while it has no row: a query that takes its time, or one that found
+     * nothing. Only for a bridge made with `answers`. There is nothing to choose then, so the panel
+     * holds no listbox and takes no key but Escape. Tab leaves the text and shuts it.
+     */
+    line?: 'loading' | 'empty';
     items: readonly RichEditorMentionItem[];
     /** The highlighted row. */
     active: number;
@@ -137,6 +147,10 @@ export interface MentionBridge {
 /** The id of one option of the list. */
 export const optionId = (listId: string, index: number) => `${listId}-option-${index}`;
 
+/** Whether a bridge's panel shows rows, so that Enter chooses one of them. */
+export const showsRows = (bridge: MentionBridge | undefined): boolean =>
+    bridge !== undefined && bridge.state().open && bridge.state().line === undefined;
+
 /** Where the suggestion plugin's positioning puts the list. */
 interface Position {
     x: number;
@@ -154,6 +168,8 @@ interface SuggestionProps {
         };
     };
     items: readonly RichEditorMentionItem[];
+    /** The text after the trigger. */
+    query?: string;
     command: (item: { id: string; label: string }) => void;
     mount: (
         element: HTMLElement,
@@ -163,10 +179,20 @@ interface SuggestionProps {
 
 const CLOSED: MentionListState = { open: false, items: [], active: 0, busy: false };
 
+/** How long a query runs before the panel says so: a quick answer never flickers. */
+const LOADING_DELAY = 250;
+
 let bridges = 0;
 
-/** A bridge with nothing typed yet. `refresh` re-reads the editable's attributes. */
-export function createMentionBridge(refresh: () => void): MentionBridge & {
+/**
+ * A bridge with nothing typed yet. `refresh` re-reads the editable's attributes. With `answers`
+ * the panel also opens without a row, to say that a query is running or found nothing; without it
+ * the panel is shut until there is a row (the merge fields, whose list is at hand).
+ */
+export function createMentionBridge(
+    refresh: () => void,
+    { answers = false }: { answers?: boolean } = {},
+): MentionBridge & {
     /** The suggestion plugin's renderer. */
     renderer: () => {
         onStart: (props: SuggestionProps) => void;
@@ -178,6 +204,11 @@ export function createMentionBridge(refresh: () => void): MentionBridge & {
     attributes: () => Record<string, string>;
     /** The suggestion plugin's key, which `dismiss` closes the list through. */
     setPluginKey: (key: unknown) => void;
+    /**
+     * The running query was rejected. The plugin reports that as an empty answer, which is no
+     * answer: the panel shuts instead of saying that nothing was found.
+     */
+    failed: () => void;
 } {
     bridges += 1;
     const listId = `brix-mention-list-${bridges}`;
@@ -186,6 +217,8 @@ export function createMentionBridge(refresh: () => void): MentionBridge & {
     let element: HTMLElement | null = null;
     let unmount: (() => void) | undefined;
     let pluginKey: unknown;
+    let rejected = false;
+    let waiting: ReturnType<typeof setTimeout> | undefined;
     const listeners = new Set<() => void>();
 
     const place = () => {
@@ -212,12 +245,26 @@ export function createMentionBridge(refresh: () => void): MentionBridge & {
             next.open !== current.open ||
             next.active !== current.active ||
             next.items !== current.items ||
-            next.busy !== current.busy;
+            next.busy !== current.busy ||
+            next.line !== current.line;
         current = next;
         if (!changed) return;
         place();
         listeners.forEach((listener) => listener());
         refresh();
+    };
+    const say = (line: 'loading' | 'empty') => set({ ...CLOSED, open: true, line });
+    const stopWaiting = () => {
+        clearTimeout(waiting);
+        waiting = undefined;
+    };
+    const dismiss = () => {
+        // The plugin's own way out, which Escape takes too: the query stays as text. A query still
+        // waiting to say that it loads ends as well, or its line would open over the other list.
+        if (!current.open && waiting === undefined) return;
+        if (props === undefined || pluginKey === undefined) return;
+        const { view } = props.editor;
+        view.dispatch(view.state.tr.setMeta(pluginKey, { exit: true }));
     };
     const choose = (index: number) => {
         const item = current.items[index];
@@ -240,14 +287,12 @@ export function createMentionBridge(refresh: () => void): MentionBridge & {
             element = next;
             place();
         },
-        dismiss() {
-            // The plugin's own way out, which Escape takes too: the query stays as text.
-            if (!current.open || props === undefined || pluginKey === undefined) return;
-            const { view } = props.editor;
-            view.dispatch(view.state.tr.setMeta(pluginKey, { exit: true }));
-        },
+        dismiss,
         setPluginKey(key) {
             pluginKey = key;
+        },
+        failed() {
+            rejected = true;
         },
         renderer: () => ({
             onStart(next) {
@@ -260,18 +305,39 @@ export function createMentionBridge(refresh: () => void): MentionBridge & {
                 // and is busy, so the older answer's rows insert nothing over the newer query.
                 // The plugin drops an answer that arrives after a newer query was asked.
                 if ((next as { loading?: boolean }).loading === true) {
-                    if (current.open) set({ ...current, busy: true });
+                    rejected = false;
+                    stopWaiting();
+                    if (current.open && current.line === undefined) {
+                        set({ ...current, busy: true });
+                    } else if (answers) {
+                        // A line already drawn stays until this query is answered or takes long.
+                        waiting = setTimeout(() => {
+                            waiting = undefined;
+                            say('loading');
+                        }, LOADING_DELAY);
+                    }
                     return;
                 }
+                stopWaiting();
                 const items = next.items;
-                set({ open: items.length > 0, items, active: 0, busy: false });
+                if (items.length > 0) set({ open: true, items, active: 0, busy: false });
+                // The bare trigger asks for nothing yet, so nothing was not found.
+                else if (answers && !rejected && (next.query ?? '') !== '') say('empty');
+                else set(CLOSED);
             },
             onExit() {
+                stopWaiting();
                 props = undefined;
                 set(CLOSED);
             },
             onKeyDown({ event }) {
+                // With no row every key is the text's: Enter breaks the line, as without a list.
                 if (!current.open) return false;
+                if (current.line !== undefined) {
+                    // Tab leaves the text, and the panel does not stay behind.
+                    if (event.key === 'Tab') dismiss();
+                    return false;
+                }
                 const last = current.items.length - 1;
                 switch (event.key) {
                     case 'ArrowDown':
@@ -293,7 +359,8 @@ export function createMentionBridge(refresh: () => void): MentionBridge & {
             },
         }),
         attributes: (): Record<string, string> =>
-            current.open
+            // A panel without a row is no listbox to be expanded, controlled or active in.
+            current.open && current.line === undefined
                 ? {
                       'aria-autocomplete': 'list',
                       'aria-controls': listId,

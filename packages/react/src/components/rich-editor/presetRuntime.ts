@@ -263,7 +263,10 @@ export async function loadPresets(
                     pluginKey,
                     decorationClass: mentionQueryClass,
                     items: ({ query, signal }: { query: string; signal: AbortSignal }) =>
-                        askLive(items, query, signal),
+                        askLive(items, query, signal).catch((error: unknown) => {
+                            if (!signal.aborted) bridge.failed();
+                            throw error;
+                        }),
                     render: bridge.renderer,
                     // `flip` is the plugin's default; the shift keeps the panel off the side edges.
                     floatingUi: { middleware: [keepInViewport()] },

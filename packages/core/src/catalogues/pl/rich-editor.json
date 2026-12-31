@@ -1,4 +1,5 @@
 {
+  "loadingResults": "Wczytywanie…",
   "editorToolbar": "Formatowanie",
   "editorBold": "Pogrubienie",
   "editorItalic": "Kursywa",
@@ -26,6 +27,7 @@
   "editorMentionList": "Sugestie",
   "editorMentionHint": "↑ ↓ – wybór · Enter – wstawienie",
   "editorMentionCount": "Sugestie: {count}",
+  "editorMentionEmpty": "Nikogo nie znaleziono",
   "editorTable": "Tabela",
   "editorTableInsert": "Wstaw tabelę",
   "editorTableInsertDefault": "Wstaw tabelę {columns} × {rows}",

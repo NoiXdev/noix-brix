@@ -39,7 +39,7 @@ import type { ElementPassThrough } from '../../lib/passThrough';
 import { changeLink, currentLink } from './links';
 import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
 import RichEditorNodeViews from './RichEditorNodeViews.vue';
-import { createMentionBridge } from './presets';
+import { createMentionBridge, showsRows } from './presets';
 import type { UploadController } from './richEditorUpload';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
 import {
@@ -400,6 +400,8 @@ function inCodeBlock(view: KeyView): boolean {
 function reportKey(view: KeyView, event: KeyboardEvent): boolean {
     if (event.isComposing || view.composing || event.keyCode === 229) return false;
     const listOpen = anyListOpen();
+    // A panel with no row takes Escape and leaves Enter to the text, and so to `submit`.
+    const choosing = showsRows(mentionBridge) || showsRows(fieldBridge);
     if (event.key === 'Escape') {
         if (!listOpen && !linkOpen.value) emit('escape', event);
         return false;
@@ -409,7 +411,7 @@ function reportKey(view: KeyView, event: KeyboardEvent): boolean {
         (event.ctrlKey || event.metaKey) &&
         !event.altKey &&
         !event.shiftKey &&
-        !listOpen
+        !choosing
     ) {
         emit('submit', event);
         return true;
@@ -421,7 +423,7 @@ function reportKey(view: KeyView, event: KeyboardEvent): boolean {
         !event.metaKey &&
         !event.altKey &&
         !event.shiftKey &&
-        !listOpen &&
+        !choosing &&
         !enterStaysInBlock(view)
     ) {
         emit('submit', event);
@@ -434,7 +436,7 @@ function reportKey(view: KeyView, event: KeyboardEvent): boolean {
         !event.ctrlKey &&
         !event.metaKey &&
         !event.altKey &&
-        !listOpen &&
+        !choosing &&
         inCodeBlock(view)
     ) {
         // The library's hard break would leave the block; a code block takes the key as a line.
@@ -609,7 +611,8 @@ function refreshListAria(): void {
     const current = running();
     current?.view.dispatch(current.state.tr.setMeta('brixListAria', true));
 }
-const mentionBridge = mentions === undefined ? undefined : createMentionBridge(refreshListAria);
+const mentionBridge =
+    mentions === undefined ? undefined : createMentionBridge(refreshListAria, { answers: true });
 /** The characters that open the field list; none without the preset or with `trigger` off. */
 const fieldTrigger =
     mergeFields === undefined

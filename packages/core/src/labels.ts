@@ -1785,6 +1785,8 @@ export interface UiLabels {
     editorMentionHint: string;
     /** Announced politely when the mention list opens or its count changes. Carries `{count}`. */
     editorMentionCount: string;
+    /** The line in the mention list's place when a typed name matches no one; announced politely. */
+    editorMentionEmpty: string;
     /** The table button of the rich editor's toolbar, which opens the table menu, and that menu's name. */
     editorTable: string;
     /** The table menu's row that opens the size grid. */

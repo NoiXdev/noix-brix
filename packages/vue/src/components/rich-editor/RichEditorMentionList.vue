@@ -7,6 +7,7 @@ import { usePortalBinding } from '../../lib/portalTarget';
 import { menuItemHintClass, menuPanelClass, menuRowClass } from '../menu/menuClasses';
 import { BracesIcon } from '../icon';
 import { RecordAvatar } from '../record-avatar';
+import { OPTION_EMPTY, OPTION_LOADING } from '../search-select/optionRowClasses';
 import { initialsOf, type MentionBridge, type MentionListState, optionId } from './presets';
 
 /**
@@ -33,6 +34,12 @@ import { initialsOf, type MentionBridge, type MentionListState, optionId } from 
  *
  * The count is announced through `announce`, once when the list opens and again when its count
  * changes, never per row.
+ *
+ * With no row to show, the mentions' panel holds one line in the search select's status look:
+ * "Loading…" for a query that takes its time, "No one found" for one that found nothing. **It is
+ * then no listbox**: a listbox without an option is invalid, and there is nothing to choose, so
+ * the text names no popup (`aria-expanded` is false) and the line is plain text. It is announced
+ * once through the same `announce`, and is no live region of its own, which would say it twice.
  *
  * The merge fields' list is this list with `glyph="field"`: each row draws a braces tile in place of
  * the avatar, its second line is the `{{token}}` in a monospace hint, and the option is named
@@ -81,8 +88,11 @@ watch(
             ?.scrollIntoView?.({ block: 'nearest' });
     },
 );
-watch(count, (next) => {
-    if (next > 0) props.announce(formatLabel(labels.value.editorMentionCount, { count: next }));
+watch([() => state.value.line, count] as const, ([line, next]) => {
+    if (line === 'loading') props.announce(labels.value.loadingResults);
+    else if (line === 'empty') props.announce(labels.value.editorMentionEmpty);
+    else if (next > 0)
+        props.announce(formatLabel(labels.value.editorMentionCount, { count: next }));
 });
 
 /** The panel's element, handed to the plugin's positioning while it is drawn. */
@@ -100,52 +110,67 @@ function place(element: unknown): void {
             data-dismissable-layer
             :class="cn(menuPanelClass, 'pointer-events-auto absolute top-0 left-0 w-64 min-w-0')"
         >
-            <div
-                :id="props.bridge.listId"
-                role="listbox"
-                :aria-label="labels.editorMentionList"
-                :aria-busy="state.busy ? 'true' : undefined"
-                class="max-h-64 overflow-y-auto"
-            >
+            <template v-if="state.line === undefined">
                 <div
-                    v-for="(item, index) in state.items"
-                    :id="optionId(props.bridge.listId, index)"
-                    :key="item.id"
-                    role="option"
-                    :aria-selected="index === state.active ? 'true' : 'false'"
-                    :aria-label="fieldRows ? `${item.label}, ${item.secondary ?? ''}` : undefined"
-                    :data-highlighted="index === state.active ? '' : undefined"
-                    :class="cn(menuRowClass, 'gap-2.5 whitespace-nowrap')"
-                    @mousedown.prevent
-                    @pointermove="props.bridge.highlight(index)"
-                    @click="props.bridge.choose(index)"
+                    :id="props.bridge.listId"
+                    role="listbox"
+                    :aria-label="labels.editorMentionList"
+                    :aria-busy="state.busy ? 'true' : undefined"
+                    class="max-h-64 overflow-y-auto"
                 >
-                    <span
-                        v-if="fieldRows"
-                        data-slot="rich-editor-field-tile"
-                        aria-hidden="true"
-                        :class="FIELD_TILE"
-                        ><BracesIcon
-                    /></span>
-                    <RecordAvatar
-                        v-else
-                        shape="round"
-                        :src="item.avatarUrl"
-                        :initials="initialsOf(item.label)"
-                        class="size-[22px] text-[9px]"
-                    />
-                    <span class="grid min-w-0 gap-px">
-                        <span class="truncate">{{ item.label }}</span>
-                        <small
-                            v-if="item.secondary"
-                            :class="cn(menuItemHintClass, fieldRows && 'font-mono', 'truncate')"
-                            >{{ item.secondary }}</small
-                        >
-                    </span>
+                    <div
+                        v-for="(item, index) in state.items"
+                        :id="optionId(props.bridge.listId, index)"
+                        :key="item.id"
+                        role="option"
+                        :aria-selected="index === state.active ? 'true' : 'false'"
+                        :aria-label="
+                            fieldRows ? `${item.label}, ${item.secondary ?? ''}` : undefined
+                        "
+                        :data-highlighted="index === state.active ? '' : undefined"
+                        :class="cn(menuRowClass, 'gap-2.5 whitespace-nowrap')"
+                        @mousedown.prevent
+                        @pointermove="props.bridge.highlight(index)"
+                        @click="props.bridge.choose(index)"
+                    >
+                        <span
+                            v-if="fieldRows"
+                            data-slot="rich-editor-field-tile"
+                            aria-hidden="true"
+                            :class="FIELD_TILE"
+                            ><BracesIcon
+                        /></span>
+                        <RecordAvatar
+                            v-else
+                            shape="round"
+                            :src="item.avatarUrl"
+                            :initials="initialsOf(item.label)"
+                            class="size-[22px] text-[9px]"
+                        />
+                        <span class="grid min-w-0 gap-px">
+                            <span class="truncate">{{ item.label }}</span>
+                            <small
+                                v-if="item.secondary"
+                                :class="cn(menuItemHintClass, fieldRows && 'font-mono', 'truncate')"
+                                >{{ item.secondary }}</small
+                            >
+                        </span>
+                    </div>
                 </div>
-            </div>
-            <div aria-hidden="true" class="text-muted-foreground px-2.5 pt-1.5 pb-1 text-[11px]">
-                {{ labels.editorMentionHint }}
+                <div
+                    aria-hidden="true"
+                    class="text-muted-foreground px-2.5 pt-1.5 pb-1 text-[11px]"
+                >
+                    {{ labels.editorMentionHint }}
+                </div>
+            </template>
+            <div
+                v-else
+                data-slot="rich-editor-mention-line"
+                :class="state.line === 'loading' ? OPTION_LOADING : OPTION_EMPTY"
+                @mousedown.prevent
+            >
+                {{ state.line === 'loading' ? labels.loadingResults : labels.editorMentionEmpty }}
             </div>
         </div>
     </Teleport>

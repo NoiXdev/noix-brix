@@ -7,6 +7,7 @@ import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget'
 import { menuItemHintClass, menuPanelClass, menuRowClass } from '../menu/menuClasses';
 import { BracesIcon } from '../icon';
 import { RecordAvatar } from '../record-avatar';
+import { OPTION_EMPTY, OPTION_LOADING } from '../search-select/optionRowClasses';
 import { initialsOf, type MentionBridge, optionId } from './presets';
 
 /**
@@ -40,6 +41,12 @@ const FIELD_TILE =
  * The count is announced through `announce`, once when the list opens and again when its count
  * changes, never per row.
  *
+ * With no row to show, the mentions' panel holds one line in the search select's status look:
+ * "Loading…" for a query that takes its time, "No one found" for one that found nothing. **It is
+ * then no listbox**: a listbox without an option is invalid, and there is nothing to choose, so
+ * the text names no popup (`aria-expanded` is false) and the line is plain text. It is announced
+ * once through the same `announce`, and is no live region of its own, which would say it twice.
+ *
  * The merge fields' list is this list with `glyph="field"`: each row draws a braces tile in place of
  * the avatar, its second line is the `{{token}}` in a monospace hint, and the option is named
  * "Total, {{total}}" (the label, then the token).
@@ -59,13 +66,16 @@ export function RichEditorMentionList({
     const labels = useFamilyLabels(RICH_EDITOR_LABELS);
     const state = useSyncExternalStore(bridge.subscribe, bridge.state, bridge.state);
     const count = state.open ? state.items.length : 0;
-    const said = useRef(0);
+    const said = useRef<number | 'loading' | 'empty'>(0);
 
     useEffect(() => {
-        if (count === said.current) return;
-        said.current = count;
-        if (count > 0) announce(formatLabel(labels.editorMentionCount, { count }));
-    }, [count, announce, labels]);
+        const next = state.line ?? count;
+        if (next === said.current) return;
+        said.current = next;
+        if (next === 'loading') announce(labels.loadingResults);
+        else if (next === 'empty') announce(labels.editorMentionEmpty);
+        else if (next > 0) announce(formatLabel(labels.editorMentionCount, { count: next }));
+    }, [state.line, count, announce, labels]);
 
     useEffect(() => () => bridge.setListElement(null), [bridge]);
 
@@ -94,67 +104,79 @@ export function RichEditorMentionList({
             className={cn(menuPanelClass, 'pointer-events-auto absolute top-0 left-0 w-64 min-w-0')}
             {...boundaryFor(portal)}
         >
-            <div
-                id={bridge.listId}
-                role="listbox"
-                aria-label={labels.editorMentionList}
-                aria-busy={state.busy ? 'true' : undefined}
-                className="max-h-64 overflow-y-auto"
-            >
-                {state.items.map((item, index) => (
+            {state.line === undefined ? (
+                <>
                     <div
-                        id={optionId(bridge.listId, index)}
-                        key={item.id}
-                        role="option"
-                        aria-selected={index === state.active ? 'true' : 'false'}
-                        aria-label={
-                            fieldRows ? `${item.label}, ${item.secondary ?? ''}` : undefined
-                        }
-                        data-highlighted={index === state.active ? '' : undefined}
-                        className={cn(menuRowClass, 'gap-2.5 whitespace-nowrap')}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onPointerMove={() => bridge.highlight(index)}
-                        onClick={() => bridge.choose(index)}
+                        id={bridge.listId}
+                        role="listbox"
+                        aria-label={labels.editorMentionList}
+                        aria-busy={state.busy ? 'true' : undefined}
+                        className="max-h-64 overflow-y-auto"
                     >
-                        {fieldRows ? (
-                            <span
-                                data-slot="rich-editor-field-tile"
-                                aria-hidden="true"
-                                className={FIELD_TILE}
+                        {state.items.map((item, index) => (
+                            <div
+                                id={optionId(bridge.listId, index)}
+                                key={item.id}
+                                role="option"
+                                aria-selected={index === state.active ? 'true' : 'false'}
+                                aria-label={
+                                    fieldRows ? `${item.label}, ${item.secondary ?? ''}` : undefined
+                                }
+                                data-highlighted={index === state.active ? '' : undefined}
+                                className={cn(menuRowClass, 'gap-2.5 whitespace-nowrap')}
+                                onMouseDown={(event) => event.preventDefault()}
+                                onPointerMove={() => bridge.highlight(index)}
+                                onClick={() => bridge.choose(index)}
                             >
-                                <BracesIcon />
-                            </span>
-                        ) : (
-                            <RecordAvatar
-                                shape="round"
-                                src={item.avatarUrl}
-                                initials={initialsOf(item.label)}
-                                className="size-[22px] text-[9px]"
-                            />
-                        )}
-                        <span className="grid min-w-0 gap-px">
-                            <span className="truncate">{item.label}</span>
-                            {item.secondary ? (
-                                <small
-                                    className={cn(
-                                        menuItemHintClass,
-                                        fieldRows && 'font-mono',
-                                        'truncate',
-                                    )}
-                                >
-                                    {item.secondary}
-                                </small>
-                            ) : null}
-                        </span>
+                                {fieldRows ? (
+                                    <span
+                                        data-slot="rich-editor-field-tile"
+                                        aria-hidden="true"
+                                        className={FIELD_TILE}
+                                    >
+                                        <BracesIcon />
+                                    </span>
+                                ) : (
+                                    <RecordAvatar
+                                        shape="round"
+                                        src={item.avatarUrl}
+                                        initials={initialsOf(item.label)}
+                                        className="size-[22px] text-[9px]"
+                                    />
+                                )}
+                                <span className="grid min-w-0 gap-px">
+                                    <span className="truncate">{item.label}</span>
+                                    {item.secondary ? (
+                                        <small
+                                            className={cn(
+                                                menuItemHintClass,
+                                                fieldRows && 'font-mono',
+                                                'truncate',
+                                            )}
+                                        >
+                                            {item.secondary}
+                                        </small>
+                                    ) : null}
+                                </span>
+                            </div>
+                        ))}
                     </div>
-                ))}
-            </div>
-            <div
-                aria-hidden="true"
-                className="text-muted-foreground px-2.5 pt-1.5 pb-1 text-[11px]"
-            >
-                {labels.editorMentionHint}
-            </div>
+                    <div
+                        aria-hidden="true"
+                        className="text-muted-foreground px-2.5 pt-1.5 pb-1 text-[11px]"
+                    >
+                        {labels.editorMentionHint}
+                    </div>
+                </>
+            ) : (
+                <div
+                    data-slot="rich-editor-mention-line"
+                    className={state.line === 'loading' ? OPTION_LOADING : OPTION_EMPTY}
+                    onMouseDown={(event) => event.preventDefault()}
+                >
+                    {state.line === 'loading' ? labels.loadingResults : labels.editorMentionEmpty}
+                </div>
+            )}
         </div>
     );
     return drawPortal(portal, list, (container) => createPortal(list, container ?? document.body));

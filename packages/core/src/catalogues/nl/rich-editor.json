@@ -1,4 +1,5 @@
 {
+  "loadingResults": "Laden…",
   "editorToolbar": "Opmaak",
   "editorBold": "Vet",
   "editorItalic": "Cursief",
@@ -26,6 +27,7 @@
   "editorMentionList": "Suggesties",
   "editorMentionHint": "↑ ↓ om te kiezen · Enter om in te voegen",
   "editorMentionCount": "Suggesties: {count}",
+  "editorMentionEmpty": "Niemand gevonden",
   "editorTable": "Tabel",
   "editorTableInsert": "Tabel invoegen",
   "editorTableInsertDefault": "Tabel invoegen, {columns} bij {rows}",

@@ -253,6 +253,7 @@
   "editorMentionList": "Sugestii",
   "editorMentionHint": "↑ ↓ pentru a alege · Enter pentru a insera",
   "editorMentionCount": "Sugestii: {count}",
+  "editorMentionEmpty": "Nu a fost găsit nimeni",
   "editorTable": "Tabel",
   "editorTableInsert": "Inserați un tabel",
   "editorTableInsertDefault": "Inserați un tabel, coloane: {columns}, rânduri: {rows}",

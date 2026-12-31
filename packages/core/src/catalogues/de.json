@@ -253,6 +253,7 @@
   "editorMentionList": "Vorschläge",
   "editorMentionHint": "↑ ↓ zum Wählen · Enter zum Einfügen",
   "editorMentionCount": "Vorschläge: {count}",
+  "editorMentionEmpty": "Niemand gefunden",
   "editorTable": "Tabelle",
   "editorTableInsert": "Tabelle einfügen",
   "editorTableInsertDefault": "Tabelle einfügen, {columns} mal {rows}",

@@ -246,6 +246,18 @@ describe('RichEditor, isAllowedLink', () => {
         );
     });
 
+    it('holds under a feature list as well', async () => {
+        const box = await at({ defaultValue: '', features: ['link'], isAllowedLink: secure });
+        await box.write('http://example.com/a ');
+        await box.pasteHTML(
+            '<p><a href="http://example.com">one</a> <a href="https://example.com">two</a></p>',
+        );
+        expect(box.html()).toContain(
+            'http://example.com/a one <a href="https://example.com">two</a>',
+        );
+        expect(box.html()).not.toContain('href="http:');
+    });
+
     it('takes the refused links out of pasted HTML, and keeps their text', async () => {
         const pasted =
             '<p><a href="http://example.com">one</a> <a href="https://example.com">two</a></p>';

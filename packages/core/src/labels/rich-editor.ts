@@ -1,7 +1,7 @@
 // Type-only on purpose: a family's module graph must not reach the module that holds the whole
 // table of defaults.
 import type { UiLabels } from '../labels';
-import { mergeFieldName, mergeFieldUnknown } from './common';
+import { loadingResults, mergeFieldName, mergeFieldUnknown } from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const richEditor = {
@@ -32,6 +32,8 @@ const richEditor = {
     editorMentionList: 'Suggestions',
     editorMentionHint: '↑ ↓ to choose · Enter to insert',
     editorMentionCount: 'Suggestions: {count}',
+    editorMentionEmpty: 'No one found',
+    loadingResults,
     editorTable: 'Table',
     editorTableInsert: 'Insert table',
     editorTableInsertDefault: 'Insert table, {columns} by {rows}',
