@@ -3245,7 +3245,7 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
 - **A radio-group-shaped control wraps**, which is what the ARIA radio group pattern asks
   for. `SegmentedChoice`, `RadioGroup` and `ChoiceCards` wrap, in both packages, and so do the `Radio`s of a `RadioGroup` drawn from free content, in document order across the rows that hold them. The two radio
   families leave an arrow pressed with Alt, Ctrl or Meta to the browser; `SegmentedChoice` still
-  takes it. `Tabs` wraps too, and its arrows land on a disabled tab without selecting it.
+  takes it. `Tabs` wraps too, and its arrows land on a disabled tab without selecting it. An Enter or Space that changed the tab is cancelled, in both packages, so the same key cannot press what the change moved the focus to; a link tab's never is.
 - **A navigation tree's chain nests: its own axis neither wraps nor clamps.** `ArrowRight` on a
   row that has children opens its panel and enters it; `ArrowLeft` closes one link and returns
   to the trigger that opened it; `Escape` closes every link at once, never one of them, and
@@ -3637,7 +3637,7 @@ code:
   hears it, as a Vue listener above an in-place overlay does (ADR 0030). A new shell that portals
   draws through `drawPortal` and `usePortalPlace` from the same module, never `document.body`
   directly, or the portal target passes it by. The menu's sub-panel and the navigation flyout
-  are never drawn in place (ADR 0030) and keep `portalBoundaryProps`.
+  are never drawn in place (ADR 0030) and keep `portalBoundaryProps`. A consumer's own overlay reads the nearest provider with `usePortalTarget()`, exported by both packages.
 - **Focus return and the confirm guard are shared helpers, not per-family code.** A menu row
   holds the menu's trigger with core's `holdFocusReturn` as it is chosen, and `DialogSurface`
   takes it as it opens and returns the focus there when its opener has left the document
@@ -3693,16 +3693,16 @@ code:
   ref when the chart draws) and a `useLayoutEffect` writes the ref and calls `draw()`; in Vue it
   reads a computed and a post-flush `watch` draws. A
   Vue `defineExpose` becomes a `ref` filled with `useImperativeHandle`. Its type is exported
-  only where the Vue family exports a name for it, and under that name (autofill's
+  only where the Vue family exports a name for it, and under that name (the code editor's `CodeEditorHandle`, which both doors export; autofill's
   `AutoFillDialogHandle`; the rich editor's `RichEditorExposed`, because its generic Vue
   component has no instance type); `parity:check` compares type exports too. Otherwise a caller
-  types the ref as `ComponentProps<typeof CodeEditor>['ref']`. Props that depend on a prop's
+  types the ref as `ComponentProps<typeof PointMap>['ref']`. Props that depend on a prop's
   value (the rich editor's `value` and `onValueChange` on `format`) are typed with overloads, the
   default form last, because `ComponentProps` reads the last signature. A Vue `v-model` that is required becomes the fixed
   translation all the same, so `value` is optional on both editors and the comment composer. A
   parent that stops giving it leaves the text as it is, on all three: the code editor and the
   composer take `keepOnRelease` from `lib/useControllableState.ts` for it, and the rich editor
-  stops re-seeding (`docs/residuals.md`).
+  stops re-seeding (`docs/residuals.md`). A new outside text is no step of the code editor's undo history, in both packages, and `clearHistory()` on its handle empties the history without a new peer (`code-editor/undoHistory.ts`). React's `Input` and `Textarea` are natively uncontrolled until a `value` is given (`lib/useFieldText.ts`), so a form library may write through the ref; `SearchField` and `LimitedTextarea` read their own text and stay controlled.
 - **The date families' calendar is React Aria's hooks, and its wording is the label contract's**
   (ADR 0026). `components/date-picker/CalendarPanel.tsx` is the one file that imports
   `react-aria`, `react-stately` or `@internationalized/date`, the first two by subpath only, and
