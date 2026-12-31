@@ -105,6 +105,13 @@ describe('TimelineRows, a label above its row', () => {
         expect(content.className).toBe('min-w-[max(100%,var(--brix-timeline-axis-min,0px))]');
     });
 
+    it('leaves the axis its height under the label, which flex-1 would replace', () => {
+        const axes = (wrapper: VueWrapper) =>
+            wrapper.findAll('[data-slot="timeline-rows-axis"]').map((axis) => axis.classes());
+        expect(axes(draw({ layout: 'compact' }))[0]).toEqual(['relative']);
+        expect(axes(draw())[0]).toEqual(['relative', 'flex-1']);
+    });
+
     it('keeps the names, the ids and the tab stops of the wide layout', async () => {
         const wide = draw({ readonly: true });
         const compact = draw({ readonly: true, layout: 'compact' });

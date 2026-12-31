@@ -68,6 +68,7 @@ import { Keycap } from '../keycap';
 import { Tooltip } from '../tooltip';
 import {
     TIMELINE_ROWS_AXIS,
+    TIMELINE_ROWS_AXIS_UNDER,
     TIMELINE_ROWS_BLOCK,
     TIMELINE_ROWS_BLOCK_GHOST,
     TIMELINE_ROWS_BLOCK_HIT,
@@ -1373,7 +1374,11 @@ export function TimelineRows<T extends TimelineTime = string>({
                                             }}
                                             data-slot="timeline-rows-axis"
                                             className={
-                                                run ? TIMELINE_ROWS_TIMELINE : TIMELINE_ROWS_AXIS
+                                                run
+                                                    ? TIMELINE_ROWS_TIMELINE
+                                                    : compact
+                                                      ? TIMELINE_ROWS_AXIS_UNDER
+                                                      : TIMELINE_ROWS_AXIS
                                             }
                                             style={
                                                 {

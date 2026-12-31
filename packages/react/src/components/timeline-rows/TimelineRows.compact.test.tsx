@@ -98,6 +98,14 @@ describe('TimelineRows, a label above its row', () => {
         expect(content.className).toBe('min-w-[max(100%,var(--brix-timeline-axis-min,0px))]');
     });
 
+    it('leaves the axis its height under the label, which flex-1 would replace', () => {
+        const axis = (root: Element) =>
+            root.querySelector('[data-slot="timeline-rows-axis"]')!.className;
+        expect(axis(draw({ layout: 'compact' }))).toBe('relative');
+        cleanup();
+        expect(axis(draw())).toBe('relative flex-1');
+    });
+
     it('keeps the names, the ids and the tab stops of the wide layout', () => {
         const wide = draw({ readonly: true });
         const compact = draw({ readonly: true, layout: 'compact' });

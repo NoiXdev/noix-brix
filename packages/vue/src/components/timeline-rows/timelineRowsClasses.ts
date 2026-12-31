@@ -89,6 +89,13 @@ export const TIMELINE_ROWS_DAYS_SCROLL_COMPACT =
 export const TIMELINE_ROWS_HEAD_AXIS = 'relative flex-1';
 export const TIMELINE_ROWS_AXIS = 'relative flex-1';
 
+/**
+ * A row's axis under its label (`TIMELINE_ROWS_ROW_COMPACT`), without `flex-1`: in a column its
+ * `flex-basis: 0%` replaces the height written on the axis, and its blocks are absolute, so nothing
+ * else would hold the row open.
+ */
+export const TIMELINE_ROWS_AXIS_UNDER = 'relative';
+
 /** An hour's label in the head, `aria-hidden`: the availability grid's. */
 export const TIMELINE_ROWS_HOUR_LABEL =
     'pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums';

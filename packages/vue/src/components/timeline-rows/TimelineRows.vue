@@ -71,6 +71,7 @@ import { Keycap } from '../keycap';
 import Tooltip from '../tooltip/Tooltip.vue';
 import {
     TIMELINE_ROWS_AXIS,
+    TIMELINE_ROWS_AXIS_UNDER,
     TIMELINE_ROWS_BLOCK,
     TIMELINE_ROWS_BLOCK_GHOST,
     TIMELINE_ROWS_BLOCK_HIT,
@@ -1262,7 +1263,13 @@ const rootClass = computed(() => cn(TIMELINE_ROWS_ROOT, props.class));
                             <div
                                 :ref="(element) => setAxis(entry.row.id, element)"
                                 data-slot="timeline-rows-axis"
-                                :class="run ? TIMELINE_ROWS_TIMELINE : TIMELINE_ROWS_AXIS"
+                                :class="
+                                    run
+                                        ? TIMELINE_ROWS_TIMELINE
+                                        : compact
+                                          ? TIMELINE_ROWS_AXIS_UNDER
+                                          : TIMELINE_ROWS_AXIS
+                                "
                                 :style="{
                                     height: `${entry.height}px`,
                                     width: timelineWidth,
