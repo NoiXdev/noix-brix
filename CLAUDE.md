@@ -3063,7 +3063,9 @@ proposal B, `docs/design/README.md`, Stage 5). The fade is keyed on the reason, 
 every contrast floor, which is what unavailable means, and is no contract entry. `SplitButton`
 with `disabledReason` gives it to both parts: the main part is that `Button`, and the arrow takes
 the same attributes and the default variant's half, is described by a hidden copy of the reason,
-draws no tooltip of its own and does not open its menu.
+draws no tooltip of its own and does not open its menu. `ConfirmDialog` with `pending` holds
+its confirm button by the same reason while the consequences load, and drops a press on it for
+`CONFIRM_GUARD_MS` after the answer lands; `busy` beside it wins.
 
 `loading` and busy are the named exception: a busy control is working, not unavailable, so it stays
 at full strength with `aria-disabled` and ignores its presses and the keys that would start one
@@ -3155,7 +3157,8 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   and Alt with a plain letter or digit stay shortcuts, while a character AltGr or Option types
   opens it; a repeat, a composing key, or any key while `disabled` or `loading` opens nothing.
   The combobox, the multi-select and the tag input need none: their closed control is the text
-  field itself. `ResultWindow` clamps as well, in both packages; it always highlights a
+  field itself. The line `SearchSelect` draws for `moreText` is no option: the arrows pass it by,
+  and a polite region says it with the number of options, once per answer. `ResultWindow` clamps as well, in both packages; it always highlights a
   row while it shows rows, so it has no arrival from nothing. Enter pressed before its
   answer is there, in the debounce or while `pending`, is held and opens the answer's selected row,
   unless the person types on, the answer failed or found nothing, or `holdEnter` is false. `MultiSelect` and the tag input's
@@ -3404,7 +3407,9 @@ panel, as Tab always does there), `DashboardGrid`'s move handle and an editable 
 `editable`, in both packages. The grid's second axis is a second dimension: the
 four arrows move one cell (ArrowLeft and ArrowRight in the reading direction), Home and End go to
 the first and the last column the widget fits, ArrowDown stops one row below the lowest other
-widget, and what the widget would overlap is pushed down; its resize handle is a second carry whose
+widget, and what the widget would overlap is pushed down (with `compact="vertical"`
+every widget rises into a gap above it, so ArrowDown goes to the next row the widget can stay in and
+says the row it ends in); its resize handle is a second carry whose
 arrows change the size and stop at its limits. Space or Enter on the handle (a board card is its own
 handle, and carries a grip button too) picks the item up; the arrows clamp at the ends and at a
 fixed item, the board's ArrowLeft and ArrowRight follow the reading direction; Space or Enter drops;
