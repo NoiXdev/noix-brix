@@ -96,6 +96,12 @@ export const sortableListHintCancel: UiLabels['sortableListHintCancel'] = 'cance
 /** The `sortableListKeySpace` label's English default. */
 export const sortableListKeySpace: UiLabels['sortableListKeySpace'] = 'Space';
 
+/** The `tableSelectedCount` label's English default. */
+export const tableSelectedCount: UiLabels['tableSelectedCount'] = 'Selected: {count} of {total}';
+
+/** The `tableClearSelection` label's English default. */
+export const tableClearSelection: UiLabels['tableClearSelection'] = 'Clear selection';
+
 /** The `moreActions` label's English default. */
 export const moreActions: UiLabels['moreActions'] = 'More actions';
 

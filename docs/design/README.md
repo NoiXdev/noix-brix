@@ -12984,6 +12984,30 @@ windowing that includes group headings (9 A). The recommendations need one new c
 indicator at 3:1: `--primary` against a 50% `--muted` wash over `--card`, 5.57 at worst (noix
 light). The page was checked by script and has not been looked at in a browser.
 
+**Deviations of the shipped `SelectionBar`** (both packages):
+
+- **The place is always 44px high at least**, with or without a selection, and as high as the taller
+  of the two where the toolbar is higher. The toolbar and the bar share one grid cell; the toolbar is
+  `invisible` and `inert` while covered, so it keeps its state and its height.
+- **Without a toolbar nothing is reserved.** A caller that puts nothing in the bar has no place that
+  could stay still, so the bar appears where it stands.
+- **The bar's own width decides, never the window's.** Under 800px of it Clear is a glyph and
+  "Select all" is the first row of "More actions". The page's 900px was its frame, padding included.
+- **The fold stands still while one of the bar's menus is open**, and is measured again as it shuts.
+- **The first paint of a server's markup folds everything** into "More actions": a server cannot
+  measure, and the buttons follow as the client does.
+- **An action with a `hint` that is not disabled shows it in a tooltip**; folded, as the row's hint.
+- **A docked bar stands above a drawn `NavTabBar`**, by that bar's measured height. The page draws a
+  phone without one.
+- **A folded reason stands below the row's label**, not at its end, in this menu alone; a row's own
+  menu keeps its hint at the end.
+- **The table's own selection group draws the same count and Clear** (`SelectionCount`, private), so
+  the two cannot part. Its markup is unchanged.
+
+`busy` is on the action type itself, so a row menu and a context menu draw it too: the spinner in the
+glyph's place, `aria-busy` and `aria-disabled`, in the path of the arrows, and refused with the menu
+left open.
+
 ## A compact search trigger (`issue-275-compact-search-trigger.html`, 2026-12-29)
 
 **Status: approved on 2026-12-29.** The owner took every recommendation on the page, and

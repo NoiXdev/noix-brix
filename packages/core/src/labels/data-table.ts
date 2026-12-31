@@ -21,7 +21,9 @@ import {
     sortableListPickedUp,
     sortableListRemoved,
     tableActions,
+    tableClearSelection,
     tableLoading,
+    tableSelectedCount,
 } from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
@@ -72,8 +74,8 @@ const dataTable = {
     tableSortAscending: 'A–Z',
     tableSortDescending: 'Z–A',
     tableSortNamed: 'Sort by: {column}, {direction}',
-    tableSelectedCount: 'Selected: {count} of {total}',
-    tableClearSelection: 'Clear selection',
+    tableSelectedCount,
+    tableClearSelection,
     tableBackToTop: 'Back to top',
     dataTableDragCount: 'Items: {count}',
 } satisfies Partial<UiLabels>;

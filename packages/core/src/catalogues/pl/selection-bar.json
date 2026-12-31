@@ -1,0 +1,8 @@
+{
+  "moreActions": "Więcej działań",
+  "tableSelectedCount": "Zaznaczone: {count} z {total}",
+  "tableClearSelection": "Wyczyść zaznaczenie",
+  "selectionBarLabel": "Zaznaczenie",
+  "selectionBarCount": "Zaznaczone: {count}",
+  "selectionBarSelectAll": "Zaznacz wszystko: {total}"
+}

@@ -4735,7 +4735,14 @@
             "kind": "function",
             "signature": "(targets: readonly (Element | null | undefined)[]) => HTMLElement | null",
             "value": null,
-            "description": "Focuses the first target that is still in the document and takes the focus, and returns it; `null` when none does. A detached element is never focused, and an element that cannot hold the focus (a plain `span`, a disabled button) is passed over for the next."
+            "description": "Focuses the first target that is still in the document and takes the focus, and returns it; `null` when none does. A detached element is never focused; its successor (`setFocusSuccessor`), where it has one, is tried in its place. An element that cannot hold the focus (a plain `span`, a disabled button) is passed over for the next."
+          },
+          {
+            "name": "setFocusSuccessor",
+            "kind": "function",
+            "signature": "(element: Element | null | undefined, successor: () => Element | null | undefined) => void",
+            "value": null,
+            "description": "Names where the focus goes in place of `element` once it has left the document, for a layer that recorded it as the place to return to. A selection bar's buttons are such elements: a dialog opened from one empties the selection, the bar leaves, and the focus belongs in the collection. Asked only when the return happens and only for a detached element. The last one named wins."
           },
           {
             "name": "takeFocusReturn",
@@ -6287,6 +6294,13 @@
             "description": "The labels the select family reads, with their English defaults."
           },
           {
+            "name": "SELECTION_BAR_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the selection bar reads, with their English defaults."
+          },
+          {
             "name": "SESSION_LABELS",
             "kind": "constant",
             "signature": null,
@@ -6551,6 +6565,7 @@
           "SearchSelectLabels",
           "SectionNavLabels",
           "SegmentedBarLabels",
+          "SelectionBarLabels",
           "SelectLabels",
           "SessionLabels",
           "SliderLabels",
@@ -6932,6 +6947,78 @@
           }
         ],
         "types": ["MessageDateOptions", "MessageListItem", "MessageListKey"]
+      },
+      {
+        "id": "selection-bar",
+        "title": "Selection bar",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "actionsThatFit",
+            "kind": "function",
+            "signature": "(widths: readonly number[], room: number, { more, gap, always }: { more: number; gap?: number; always?: boolean; }) => number",
+            "value": null,
+            "description": "How many of a bar's actions fit in `room`, counted from the first: the caller's order is kept and the last ones fold first. `widths` are the drawn widths of every action, `more` the width of the button that opens the rest and `gap` the space between two of them. While everything fits the button is not needed and takes no room; once one action folds its room is kept free, so 0 is an answer. `always` says the button is drawn whatever fits, because its menu holds a row that is no action (\"Select all\"). Widths are rounded up by the caller or given as measured: a sum within half a pixel of the room counts as fitting, because a browser lays out in fractions of a pixel."
+          },
+          {
+            "name": "collectionStop",
+            "kind": "function",
+            "signature": "(element: Element | null | undefined) => HTMLElement | null",
+            "value": null,
+            "description": "The first tab stop inside a collection, for a bar that hands the focus back: the element itself when it is a stop, else the first control in it that Tab reaches, else the element, which takes the focus with a `tabindex` of -1 where it has none. `null` for no element, or one that has left the document."
+          },
+          {
+            "name": "dockedActions",
+            "kind": "function",
+            "signature": "<T extends { icon?: unknown; }>(actions: readonly T[], count?: number) => { shown: T[]; folded: T[]; }",
+            "value": null,
+            "description": "The actions a docked bar draws as glyphs, and the ones its menu holds: the first `count` that have an `icon` are glyphs, and every other one, an action without an icon included, stays in the menu in the caller's order."
+          },
+          {
+            "name": "selectAllWords",
+            "kind": "function",
+            "signature": "(template: string, total: string | null) => string",
+            "value": null,
+            "description": "The words of \"Select all\" with its number filled in, or, with no total known, the wording without the placeholder and the colon or space before it."
+          },
+          {
+            "name": "SELECTION_BAR_COMPACT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "800",
+            "description": "The bar's own width, in pixels, under which Clear is a glyph and \"Select all\" is in the menu."
+          },
+          {
+            "name": "SELECTION_BAR_DOCKED_ACTIONS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "How many actions a docked bar draws as glyphs."
+          },
+          {
+            "name": "SELECTION_BAR_GAP",
+            "kind": "constant",
+            "signature": "number",
+            "value": "8",
+            "description": "The gap between two parts of the bar, in pixels."
+          },
+          {
+            "name": "SELECTION_BAR_REST_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "500",
+            "description": "How long a selection rests before the bar's status line says its count, in milliseconds."
+          },
+          {
+            "name": "tabBarInset",
+            "kind": "function",
+            "signature": "(page: Document) => number",
+            "value": null,
+            "description": "How many pixels of the window's foot a phone's tab bar takes, which a docked bar stands above: the height from the top of the drawn `NavTabBar` that reaches the foot, or 0 with none (it is hidden on a wide screen, or there is no tab bar). Reads the page, so call it once mounted."
+          }
+        ],
+        "types": []
       },
       {
         "id": "chat",

@@ -39,7 +39,7 @@ import { useLanguageOrRuntime } from '../../lib/pageLanguage';
 import { useAnchorDoor, type DrawnLink } from '../../lib/routerLink';
 import { Button } from '../button';
 import { Checkbox } from '../checkbox';
-import { ArrowUpIcon, ChevronDownIcon, ChevronsUpDownIcon, XIcon } from '../icon';
+import { ArrowUpIcon, ChevronDownIcon, ChevronsUpDownIcon } from '../icon';
 import {
     MenuContent,
     MenuGroup,
@@ -51,6 +51,7 @@ import {
     menuLabelClass,
 } from '../menu';
 import RowActionsMenu from '../row-actions/RowActionsMenu.vue';
+import SelectionCount from '../selection-bar/SelectionCount.vue';
 import type { RowMenuAction } from '../row-actions/rowActions';
 import {
     Table,
@@ -138,8 +139,6 @@ import {
     PLACEHOLDER_END,
     PLACEHOLDER_ROW,
     PLACEHOLDER_WIDTHS,
-    SELECTION_COUNT,
-    SELECTION_GROUP,
     SELECTION_SPACER,
     SELECTION_REST_MS,
     TABLE_STATUS,
@@ -810,23 +809,14 @@ function clearSelection(): void {
  */
 const CountLine: FunctionalComponent = () =>
     countShown.value
-        ? h('span', { 'data-slot': 'data-table-selection', class: SELECTION_GROUP }, [
-              h(
-                  'span',
-                  { 'data-slot': 'data-table-selection-count', class: SELECTION_COUNT },
-                  countWords.value,
-              ),
-              h(
-                  Button,
-                  {
-                      variant: 'ghost',
-                      size: 'xs',
-                      'data-testid': 'data-table-clear-selection',
-                      onClick: clearSelection,
-                  },
-                  () => [h(XIcon), labels.value.tableClearSelection],
-              ),
-          ])
+        ? h(SelectionCount, {
+              slotName: 'data-table-selection',
+              words: countWords.value,
+              clearLabel: labels.value.tableClearSelection,
+              size: 'xs',
+              clearTestid: 'data-table-clear-selection',
+              onClear: clearSelection,
+          })
         : null;
 
 /**

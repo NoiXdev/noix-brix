@@ -1,0 +1,8 @@
+{
+  "moreActions": "Mai multe acțiuni",
+  "tableSelectedCount": "Selectate: {count} din {total}",
+  "tableClearSelection": "Ștergeți selecția",
+  "selectionBarLabel": "Selecție",
+  "selectionBarCount": "Selectate: {count}",
+  "selectionBarSelectAll": "Selectați tot: {total}"
+}

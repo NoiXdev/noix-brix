@@ -46,6 +46,7 @@ import {
     NotificationList,
     PinField,
     RadioGroup,
+    SelectionBar,
     RowActions,
     SearchField,
     SearchSelect,
@@ -2621,5 +2622,28 @@ describe('the touch size reaches the rich editor', () => {
                 new Set(['min-height', 'font-size']),
             );
         });
+    });
+});
+
+describe('the touch size reaches the selection bar', () => {
+    it("its place, its count and its buttons, which are the button's own size", () => {
+        const root = touch(
+            <SelectionBar
+                count={3}
+                actions={[{ label: 'Print', handler: () => {} }]}
+                onClear={() => {}}
+            >
+                <input />
+            </SelectionBar>,
+        );
+        expect(declared(one(root, '[data-slot="selection-bar-toolbar"]'))).toEqual(
+            new Set(['min-height']),
+        );
+        expect(declared(one(root, '[data-slot="selection-bar-selection-count"]'))).toEqual(
+            new Set(['font-size']),
+        );
+        for (const button of root.querySelectorAll('[role="group"] button')) {
+            expect(button.getAttribute('data-slot')).toBe('button');
+        }
     });
 });

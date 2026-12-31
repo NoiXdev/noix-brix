@@ -261,6 +261,21 @@ describe('package exports', () => {
         expect(typeof barrel.returnFocusTo).toBe('function');
     });
 
+    it('offers the selection bar rules from the barrel', async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'actionsThatFit',
+            'dockedActions',
+            'tabBarInset',
+            'selectAllWords',
+            'collectionStop',
+            'setFocusSuccessor',
+        ] as const) {
+            expect(typeof barrel[name], name).toBe('function');
+        }
+        expect(barrel.SELECTION_BAR_LABELS.selectionBarLabel).toBe('Selection');
+    });
+
     it('offers the file type helpers from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.fileTypeLabel).toBe('function');

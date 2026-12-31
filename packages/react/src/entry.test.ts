@@ -183,6 +183,7 @@ describe('the root barrel', () => {
             'SelectSeparator',
             'SelectTrigger',
             'SelectValue',
+            'SelectionBar',
             'SessionDialogs',
             'SettingsBlock',
             'SettingsCard',

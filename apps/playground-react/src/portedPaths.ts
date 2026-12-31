@@ -85,6 +85,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/form-field', family: 'form-field' },
     { path: '/settings', family: 'settings' },
     { path: '/save-bar', family: 'save-bar' },
+    { path: '/selection-bar', family: 'selection-bar' },
     { path: '/frame-centred' },
     { path: '/frame-sidebar' },
     { path: '/frame-list-detail' },

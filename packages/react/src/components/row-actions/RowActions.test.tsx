@@ -2153,3 +2153,61 @@ describe('RowActions: a submenu row', () => {
         expect(body.querySelector('[data-testid="shop"]')).toBeNull();
     });
 });
+
+describe('a busy row', () => {
+    const Glyph = () => <svg data-testid="glyph" />;
+    const spinner = (testid: string) => item(testid).querySelector('[data-slot="spinner"]');
+
+    it('shows a spinner for its glyph, stays in the path of the arrows and is refused', async () => {
+        const handler = vi.fn();
+        await mountRow([
+            { label: 'Print', testid: 'print', busy: true, icon: Glyph, handler },
+            { label: 'Rename', testid: 'rename', handler },
+        ]);
+        await openKebab();
+        expect(focusedTestid()).toBe('print');
+        expect(item('print').getAttribute('aria-busy')).toBe('true');
+        expect(item('print').getAttribute('aria-disabled')).toBe('true');
+        expect(item('print').hasAttribute('data-disabled')).toBe(false);
+        expect(spinner('print')).not.toBeNull();
+        expect(item('print').querySelector('[data-testid="glyph"]')).toBeNull();
+        expect(spinner('rename')).toBeNull();
+
+        await click(item('print'));
+        await press(item('print'), 'Enter');
+        expect(handler).not.toHaveBeenCalled();
+        expect(menuOf()).not.toBeNull();
+    });
+
+    it('is an ordinary row again once it is done, and disabled wins over it', async () => {
+        const handler = vi.fn();
+        const row = (busy: boolean): RowMenuAction[] => [
+            { label: 'Print', testid: 'print', busy, handler },
+            { label: 'Delete', testid: 'delete', busy: true, disabled: true, handler },
+        ];
+        const { rerender } = await mountRow(row(true));
+        await openKebab();
+        expect(spinner('delete')).toBeNull();
+        expect(item('delete').hasAttribute('data-disabled')).toBe(true);
+        rerender(<RowActions actions={row(false)}>Courier bike</RowActions>);
+        expect(item('print').hasAttribute('aria-disabled')).toBe(false);
+        expect(item('print').hasAttribute('aria-busy')).toBe(false);
+        await click(item('print'));
+        expect(handler).toHaveBeenCalledOnce();
+    });
+
+    it('shows on the row of the submenu that holds it, which still opens', async () => {
+        await mountRow([
+            {
+                label: 'Move',
+                testid: 'move',
+                children: [{ label: 'Shelf A', testid: 'a', busy: true, handler: vi.fn() }],
+            },
+        ]);
+        await openKebab();
+        expect(spinner('move')).not.toBeNull();
+        expect(item('move').hasAttribute('aria-disabled')).toBe(false);
+        await press(item('move'), 'ArrowRight');
+        expect(item('a').getAttribute('aria-disabled')).toBe('true');
+    });
+});

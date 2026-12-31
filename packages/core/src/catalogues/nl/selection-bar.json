@@ -1,0 +1,8 @@
+{
+  "moreActions": "Meer acties",
+  "tableSelectedCount": "Geselecteerd: {count} van {total}",
+  "tableClearSelection": "Selectie wissen",
+  "selectionBarLabel": "Selectie",
+  "selectionBarCount": "Geselecteerd: {count}",
+  "selectionBarSelectAll": "Alles selecteren: {total}"
+}

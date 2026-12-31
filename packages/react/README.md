@@ -427,6 +427,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
 - `SaveBar`: the docked bar at a form's foot, by `state` (`dirty`, `saving`, `saved` for `savedFor` ms,
   `error` with its reason): Discard (`onDiscard`), and Save, Save and close and Try again as submits
   named `intent`. The polite status line is always mounted.
+- `SelectionBar`: what is selected in any view, in the place of the view's toolbar (`children`), which
+  keeps its height and its state and cannot be reached meanwhile. It draws the `count` (of `total`),
+  Clear (`onClear`), "Select all" where `onSelectAll` is given, and `actions`, the row actions' type;
+  what does not fit is folded into "More actions", and an action that is `busy` keeps its focus. Below
+  `dockBelow` (`sm`) it is one line at the foot of the window. `returnFocus` is the collection the
+  focus goes to when the bar leaves with it.
 - `SectionNav`, with the type `SectionNavEntry`: links to the sections of one long page, marking
   the section in view with `aria-current="location"`. The sections are data (`{ id, label, badge?
 }`); following a link scrolls there, focuses the section's heading and replaces the hash.

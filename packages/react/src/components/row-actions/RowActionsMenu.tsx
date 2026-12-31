@@ -8,6 +8,7 @@ import {
     type ComponentType,
     type CSSProperties,
     type MouseEvent,
+    type ReactElement,
     type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -37,8 +38,10 @@ import {
     MenuTrigger,
     menuItemHintClass,
 } from '../menu';
+import { Spinner } from '../spinner';
 import { Tooltip } from '../tooltip';
 import {
+    isBusyAction,
     isLinkAction,
     isSubmenuAction,
     submenuRows,
@@ -90,11 +93,31 @@ export type RowActionsMenuProps = {
      */
     kebabTooltip?: boolean;
     /**
+     * An element drawn as the menu's trigger in place of the kebab: the selection bar's
+     * "More actions" button. It carries its own name; give `returnFocus` with it.
+     */
+    trigger?: ReactElement;
+    /**
+     * Draws a disabled row's hint under its label rather than beside it: the reason, as the
+     * selection bar's menu says it.
+     */
+    reasonBelow?: boolean;
+    /**
      * The reading direction the menu's arrow keys follow, a submenu's included. Defaults to the
      * computed direction of the element the menu belongs to, read as it opens (SUBMENUS).
      */
     dir?: 'ltr' | 'rtl';
 };
+
+/**
+ * What a running row says to assistive technology (BUSY). The library writes `aria-disabled` from
+ * its own `disabled`, which would fade the row and take it out of the arrows' path, and the menu
+ * row takes the name off a caller's props, so it is written on the element once it is there.
+ */
+function markBusy(row: HTMLElement | null) {
+    row?.setAttribute('aria-disabled', 'true');
+    return () => row?.removeAttribute('aria-disabled');
+}
 
 /** The direction an element is read in, for the menu engine's arrow keys (SUBMENUS). */
 function directionOf(el: Element | null): 'ltr' | 'rtl' {
@@ -189,6 +212,11 @@ function focusPlacedElsewhere(): boolean {
  * label beside it in one group so the row's `justify-between` still puts a hint at the end. A row
  * without one is drawn as it was.
  *
+ * BUSY. A command with `busy` shows a spinner in its glyph's place, at full strength, and says
+ * `aria-busy` and `aria-disabled`. It stays in the arrows' path; choosing it calls nothing and
+ * leaves the menu open. A submenu's row shows the spinner while one of its rows is running, and
+ * still opens.
+ *
  * THE SECOND RIGHT-CLICK. A right press outside the open panel, aimed at another registered
  * target (a row of `RowActions`, a table row, a `ContextMenu` target), does not dismiss the menu:
  * the `contextmenu` that follows switches it there in one gesture (`@noix-dev/brix-core`'s
@@ -218,6 +246,8 @@ export function RowActionsMenu({
     kebabIcon,
     kebab = true,
     kebabTooltip = false,
+    trigger,
+    reasonBelow = false,
     dir,
 }: RowActionsMenuProps) {
     const labels = useFamilyLabels(ROW_ACTIONS_LABELS);
@@ -469,17 +499,60 @@ export function RowActionsMenu({
     function labelOf(action: RowMenuAction, id: string | undefined): ReactNode {
         const Icon = action.icon as
             ComponentType<{ className?: string; 'aria-hidden'?: 'true' }> | undefined;
-        if (Icon === undefined) {
+        const busy = isBusyAction(action);
+        if (Icon === undefined && !busy) {
             return <span id={id}>{action.label}</span>;
         }
         return (
             // The glyph at 14px, a little quieter than the label's ink; glyph and label as one
             // group, 10px apart, so a hint still goes to the row's end.
             <span id={id} className="flex items-center gap-2.5">
-                <Icon className="size-3.5 shrink-0 opacity-80" aria-hidden="true" />
+                {busy || Icon === undefined ? (
+                    <Spinner size="sm" />
+                ) : (
+                    <Icon className="size-3.5 shrink-0 opacity-80" aria-hidden="true" />
+                )}
                 <span>{action.label}</span>
             </span>
         );
+    }
+
+    /** A row's label and its hint: beside each other, or a disabled row's reason under its label. */
+    function rowWords(action: RowAction | RowLinkAction, where: number | string): ReactNode {
+        if (action.hint === undefined) return labelOf(action, undefined);
+        const words = (
+            <>
+                {labelOf(action, labelId(where))}
+                <span id={hintId(where)} className={hintClass(action)}>
+                    {action.hint}
+                </span>
+            </>
+        );
+        return reasonBelow && action.disabled === true ? (
+            <span className="flex flex-col">{words}</span>
+        ) : (
+            words
+        );
+    }
+
+    /** What a running command adds to its row (BUSY), and what choosing a command does. */
+    function commandProps(action: RowAction) {
+        if (isBusyAction(action)) {
+            return {
+                ref: markBusy,
+                'aria-busy': true,
+                onSelect: (event: Event) => event.preventDefault(),
+            };
+        }
+        return {
+            onSelect: () => {
+                // The caller's element, else the kebab: the first hold in a task wins (FOCUS
+                // BACK). The cursor path's trigger is the hidden anchor, which cannot take the
+                // focus back from a dialog the action opens.
+                holdFocusReturn(returnTarget());
+                action.handler();
+            },
+        };
     }
 
     /** A command row at the top level. */
@@ -495,20 +568,9 @@ export function RowActionsMenu({
                 aria-labelledby={labelledBy}
                 aria-describedby={describedBy}
                 tone={toneOf(action)}
-                onSelect={() => {
-                    // The caller's element, else the kebab: the first hold in a task wins (FOCUS
-                    // BACK). The cursor path's trigger is the hidden anchor, which cannot take the
-                    // focus back from a dialog the action opens.
-                    holdFocusReturn(returnTarget());
-                    action.handler();
-                }}
+                {...commandProps(action)}
             >
-                {labelOf(action, labelledBy)}
-                {action.hint !== undefined && (
-                    <span id={hintId(index)} className={hintClass(action)}>
-                        {action.hint}
-                    </span>
-                )}
+                {rowWords(action, index)}
             </MenuItem>
         );
     }
@@ -540,17 +602,9 @@ export function RowActionsMenu({
                                     aria-labelledby={hinted ? labelId(where) : undefined}
                                     aria-describedby={hinted ? hintId(where) : undefined}
                                     tone={toneOf(child)}
-                                    onSelect={() => {
-                                        holdFocusReturn(returnTarget());
-                                        child.handler();
-                                    }}
+                                    {...commandProps(child)}
                                 >
-                                    {labelOf(child, hinted ? labelId(where) : undefined)}
-                                    {hinted && (
-                                        <span id={hintId(where)} className={hintClass(child)}>
-                                            {child.hint}
-                                        </span>
-                                    )}
+                                    {rowWords(child, where)}
                                 </MenuItem>
                             );
                         })}
@@ -591,12 +645,7 @@ export function RowActionsMenu({
                         download={live ? action.download : undefined}
                         onClick={link ? linkPress(link) : undefined}
                     >
-                        {labelOf(action, labelledBy)}
-                        {action.hint !== undefined && (
-                            <span id={hintId(index)} className={hintClass(action)}>
-                                {action.hint}
-                            </span>
-                        )}
+                        {rowWords(action, index)}
                     </Row>
                 </MenuItem>
             );
@@ -649,7 +698,9 @@ export function RowActionsMenu({
                     onOpenChange={onKebabOpenChange}
                     dir={menuDir}
                 >
-                    {kebabTooltip ? (
+                    {trigger !== undefined ? (
+                        <MenuTrigger asChild>{trigger}</MenuTrigger>
+                    ) : kebabTooltip ? (
                         <Tooltip as="label" trigger={kebabButton} content={label} />
                     ) : (
                         kebabButton

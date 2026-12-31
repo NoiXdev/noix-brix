@@ -27,7 +27,7 @@ import type { LinkNavigate } from '../../lib/linkPress';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { Button } from '../button';
 import { Checkbox } from '../checkbox';
-import { ArrowUpIcon, ChevronDownIcon, ChevronsUpDownIcon, XIcon } from '../icon';
+import { ArrowUpIcon, ChevronDownIcon, ChevronsUpDownIcon } from '../icon';
 import { useUiLanguage } from '../../language';
 import {
     MenuContent,
@@ -41,6 +41,7 @@ import {
 } from '../menu';
 import { RowActionsMenu, type RowMenuPoint } from '../row-actions/RowActionsMenu';
 import type { RowMenuAction } from '../row-actions/rowAction';
+import { SelectionCount } from '../selection-bar/SelectionCount';
 import {
     Table,
     TableBody,
@@ -132,8 +133,6 @@ import {
     PLACEHOLDER_END,
     PLACEHOLDER_ROW,
     PLACEHOLDER_WIDTHS,
-    SELECTION_COUNT,
-    SELECTION_GROUP,
     SELECTION_SPACER,
     SELECTION_REST_MS,
     TABLE_STATUS,
@@ -3738,23 +3737,14 @@ export function DataTable<T>({
                 >
                     {/* The count and Clear selection lead; a spacer sends the rest to the end. */}
                     {countShown ? (
-                        <span data-slot="data-table-selection" className={SELECTION_GROUP}>
-                            <span
-                                data-slot="data-table-selection-count"
-                                className={SELECTION_COUNT}
-                            >
-                                {countWords}
-                            </span>
-                            <Button
-                                variant="ghost"
-                                size="xs"
-                                data-testid="data-table-clear-selection"
-                                onClick={clearSelection}
-                            >
-                                <XIcon />
-                                {labels.tableClearSelection}
-                            </Button>
-                        </span>
+                        <SelectionCount
+                            slot="data-table-selection"
+                            words={countWords}
+                            clearLabel={labels.tableClearSelection}
+                            onClear={clearSelection}
+                            size="xs"
+                            clearTestid="data-table-clear-selection"
+                        />
                     ) : null}
                     {/* The heads' sort, as one control: an outline button opening the heads' menu. */}
                     {drawsSort ? (

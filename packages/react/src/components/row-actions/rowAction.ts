@@ -22,6 +22,12 @@ export interface RowAction {
     /** Renders the item greyed out and non-interactive; its `handler` is never invoked. */
     disabled?: boolean;
     /**
+     * The action is running. The row shows a spinner in its glyph's place at full strength, says
+     * `aria-busy` and `aria-disabled`, stays in the arrows' path and calls no `handler`; choosing
+     * it leaves the menu open. Left out, the row is what it was. `disabled` wins over it.
+     */
+    busy?: boolean;
+    /**
      * A short reason drawn on the row beside its label, typically explaining why the action is
      * disabled, and referenced by the row's `aria-describedby`. It is not a tooltip: a disabled
      * row is never focusable, so a `title` on it reaches a pointer and nobody else.
@@ -105,6 +111,15 @@ export function isSubmenuAction(action: RowMenuAction): action is RowSubmenuActi
         !('handler' in action) &&
         !('href' in action)
     );
+}
+
+/**
+ * Whether an action is running: a command that says `busy`, or a submenu with such a command among
+ * its rows. A disabled command is not. Private to the package.
+ */
+export function isBusyAction(action: RowMenuAction): boolean {
+    if (isSubmenuAction(action)) return submenuRows(action).some(isBusyAction);
+    return !isLinkAction(action) && action.busy === true && action.disabled !== true;
 }
 
 /**

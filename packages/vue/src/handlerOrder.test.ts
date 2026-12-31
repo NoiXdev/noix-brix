@@ -155,6 +155,7 @@ import SettingsBlock from './components/settings/SettingsBlock.vue';
 import PageHeader from './components/page-header/PageHeader.vue';
 import DetailLayout from './components/detail-layout/DetailLayout.vue';
 import SectionNav from './components/section-nav/SectionNav.vue';
+import SelectionBar from './components/selection-bar/SelectionBar.vue';
 import CalendarView from './components/calendar-view/CalendarView.vue';
 import AvailabilityGrid from './components/availability-grid/AvailabilityGrid.vue';
 import MonthNavigator from './components/month-navigator/MonthNavigator.vue';
@@ -3030,6 +3031,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
         "The root is a bare group: a consumer listener lands there alone. The axes' focus and pointerenter, their group's keydown, focusout and pointerleave, the legend's buttons, the Chart and Table choice and the retry button are on internal elements no consumer listener reaches.",
     'timeline-rows':
         "The root is a bare div: a consumer listener lands there alone. The blocks' keydown, keyup, focus, focusout, pointerdown, click and dblclick are on internal buttons no consumer listener reaches, and their hit areas' pointerdown, click and dblclick on internal spans beside them; the pointer engine guards the box inside the root, and a drag's and a carry's own listeners are on the window.",
+    'selection-bar':
+        "The root is a bare div: a consumer listener lands there alone. The bar's own Escape is on the group inside it, which takes that key before the root hears it, and its buttons, links and menus are private.",
     'section-nav':
         "A consumer's listener lands on the nav, which has none of its own: the links' and the narrow trigger's are inside it.",
     settings:
@@ -3247,6 +3250,14 @@ describe('where a part has no own handler', () => {
         },
         'record-avatar': {
             avatar: () => h(RecordAvatar, { initials: 'AB', ...onAll(NO_OWN_EVENTS) }),
+        },
+        'selection-bar': {
+            bar: () =>
+                h(
+                    SelectionBar,
+                    { count: 3, ...onAll(NO_OWN_EVENTS) },
+                    { default: () => 'Toolbar' },
+                ),
         },
         'save-bar': { bar: () => h(SaveBar, { state: 'dirty', ...onAll(NO_OWN_EVENTS) }) },
         'result-window': {
@@ -3952,6 +3963,7 @@ describe('the families', () => {
             'save-bar',
             'section-nav',
             'segmented-bar',
+            'selection-bar',
             'session',
             'settings',
             'sparkline',

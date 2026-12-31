@@ -165,6 +165,7 @@ import {
     SelectSeparator,
     SelectTrigger,
     SelectValue,
+    SelectionBar,
     SessionDialogs,
     SettingsBlock,
     SettingsCard,
@@ -1572,6 +1573,10 @@ function noop(): void {}
     <SelectValue v-bind="need(SelectValue)" title="x" />
     <SelectValue v-bind="need(SelectValue)" @click="noop" />
     <SelectValue v-bind="need(SelectValue)" @focus="noop" />
+    <SelectionBar v-bind="need(SelectionBar)" id="x" />
+    <SelectionBar v-bind="need(SelectionBar)" title="x" />
+    <SelectionBar v-bind="need(SelectionBar)" @click="noop" />
+    <SelectionBar v-bind="need(SelectionBar)" @focus="noop" />
     <IdleTimer v-bind="need(IdleTimer)" id="x" />
     <IdleTimer v-bind="need(IdleTimer)" title="x" />
     <IdleTimer v-bind="need(IdleTimer)" @click="noop" />

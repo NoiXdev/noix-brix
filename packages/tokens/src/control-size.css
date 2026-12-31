@@ -1662,3 +1662,11 @@
 [data-brix-control-size='touch'] [data-slot='funnel-chart-step'] {
     min-height: 2.75rem;
 }
+/* The selection bar takes its toolbar's place, so that place keeps the 48px its buttons take before
+   and after; its count is 16px. The buttons are the button's own touch size. */
+[data-brix-control-size='touch'] [data-slot='selection-bar-toolbar'] {
+    min-height: 3rem;
+}
+[data-brix-control-size='touch'] [data-slot='selection-bar-selection-count'] {
+    font-size: 1rem;
+}

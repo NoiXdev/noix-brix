@@ -1,0 +1,8 @@
+{
+  "moreActions": "Plus d’actions",
+  "tableSelectedCount": "Sélection : {count} sur {total}",
+  "tableClearSelection": "Effacer la sélection",
+  "selectionBarLabel": "Sélection",
+  "selectionBarCount": "Sélection : {count}",
+  "selectionBarSelectAll": "Tout sélectionner : {total}"
+}

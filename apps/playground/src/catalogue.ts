@@ -65,6 +65,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Cron field', 'cron-field'),
             shipped('Settings', 'settings'),
             shipped('Save bar', 'save-bar'),
+            shipped('Selection bar', 'selection-bar'),
         ],
     },
     {

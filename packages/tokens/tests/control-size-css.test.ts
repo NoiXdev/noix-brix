@@ -969,6 +969,18 @@ describe('control size CSS beside a page density', () => {
         expect(css.includes("[data-slot='message-list-row']")).toBe(false);
     });
 
+    it("keeps the selection bar's place at its buttons' 48px, and sets its count at 16px", () => {
+        const declared = (selector: string) =>
+            rules
+                .filter((rule) => rule.selectors.includes(selector))
+                .flatMap((rule) => rule.declarations.map((d) => `${d.property}: ${d.value}`));
+        const T = "[data-brix-control-size='touch'] ";
+        expect(declared(`${T}[data-slot='selection-bar-toolbar']`)).toEqual(['min-height: 3rem']);
+        expect(declared(`${T}[data-slot='selection-bar-selection-count']`)).toEqual([
+            'font-size: 1rem',
+        ]);
+    });
+
     it("gives the message header's recipient toggle a 48px hit area", () => {
         const declared = (selector: string) =>
             Object.fromEntries(

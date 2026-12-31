@@ -25,6 +25,9 @@ import { useEffect, useRef, type RefObject } from 'react';
  * field's sake. An Escape pressed while an input method composes is the input method's, and is
  * left alone.
  *
+ * `above`, where given, is asked first: while it says a layer is open over the element (a tooltip
+ * of one of its controls), the Escape is that layer's and the guard leaves it alone.
+ *
  * THE COST: while `active`, every handler inside the element, a consumer's `onKeyDown` included,
  * sees that Escape already cancelled and after the action. A field that is not `active` leaves
  * Escape to whatever encloses it.
@@ -33,10 +36,13 @@ export function useEscapeGuard(
     ref: RefObject<Element | null>,
     active: boolean,
     close: (event: KeyboardEvent) => void,
+    above?: () => boolean,
 ): void {
     const latest = useRef(close);
+    const covered = useRef(above);
     useEffect(() => {
         latest.current = close;
+        covered.current = above;
     });
     // The guard took the Escape that is held down now.
     const held = useRef(false);
@@ -54,6 +60,7 @@ export function useEscapeGuard(
             }
             held.current = false;
             if (!active || event.isComposing || event.keyCode === 229) return;
+            if (covered.current?.()) return;
             event.preventDefault();
             held.current = true;
             holdEscape();

@@ -496,6 +496,9 @@ const NOT_A_TARGET = new Set([
     "[data-slot='description-value'][data-wrap]:has(+ [data-slot='copy-button'])",
     "[data-slot='checkbox-indicator'] svg",
     "[data-slot='message-list-check'] svg",
+    // The selection bar's place keeps its buttons' 48px, and its count is read, not pressed.
+    "[data-slot='selection-bar-toolbar']",
+    "[data-slot='selection-bar-selection-count']",
     // The twins that keep the touch type beside a page density (control-size-css.test.ts).
     `${FIELD} [data-slot='input'][data-slot]`,
     `${FIELD} [data-slot='select-trigger'][data-slot]`,

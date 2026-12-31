@@ -340,6 +340,7 @@ export {
     type SectionNavScroller,
     type SectionNavProps,
 } from './components/section-nav';
+export { SelectionBar, type SelectionBarProps } from './components/selection-bar';
 export {
     SettingsBlock,
     SettingsCard,

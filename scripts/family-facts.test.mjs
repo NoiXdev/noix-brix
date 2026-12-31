@@ -146,6 +146,7 @@ describe('familyFacts, over the real tree', () => {
             'segmented-bar',
             'segmented-choice',
             'select',
+            'selection-bar',
             'session',
             'settings',
             'slider',

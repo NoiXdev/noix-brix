@@ -1,0 +1,200 @@
+{
+  "schema": 1,
+  "family": "selection-bar",
+  "title": "Selection bar",
+  "group": "Controls",
+  "summary": "A bar for what is selected in any view: the count, clear, and the actions that fit, in the toolbar's place.",
+  "playground": {
+    "vue": "/selection-bar",
+    "react": "/selection-bar"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "SelectionBar",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A bar for what is selected, in any view: the count, Clear, an optional \"Select all\" and the caller's actions. Put the view's toolbar inside it: while something is selected the bar stands in the toolbar's place.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "count",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "How many are selected. At 0 the resting toolbar is drawn, above it the bar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "total",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "How many there are in all: \"Selected: 3 of 214\". Left out, the count stands alone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "RowMenuAction[]",
+            "required": false,
+            "default": "() => []",
+            "description": "What can be done with the selection, in the order it is drawn; the last ones fold first.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "returnFocus",
+            "type": "| HTMLElement | ComponentPublicInstance | null | (() => HTMLElement | ComponentPublicInstance | null | undefined)",
+            "required": false,
+            "default": "undefined",
+            "description": "The collection the selection is in: a template ref's value (an element, or a component whose root it is), or a function that returns one. When the bar leaves while it holds the focus, the focus goes to the first tab stop inside this element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dockBelow",
+            "type": "BreakpointName | false",
+            "required": false,
+            "default": "'sm'",
+            "description": "Below this breakpoint the bar stands at the foot of the window, and the toolbar stays where it is. `false` keeps the bar in the toolbar's place at every width.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "clear",
+            "payload": "",
+            "description": "Clear selection was pressed, or Escape inside the bar: let the selection go.",
+            "source": "brix"
+          },
+          {
+            "name": "select-all",
+            "payload": "",
+            "description": "\"Select all {total}\" was pressed. The button is drawn only when this is listened for and `count` is under `total`; knowing every key, loaded or not, is the caller's.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The resting toolbar, which the bar replaces at the same height."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["SelectionBarProps"],
+    "example": "<script setup lang=\"ts\">\nimport { Button, CheckboxField, SelectionBar, type RowMenuAction } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst jobs = ['Courier bike', 'City bike', 'Cargo bike'];\nconst chosen = ref<string[]>([jobs[0]!]);\nconst list = ref<HTMLElement | null>(null);\n\nconst actions: RowMenuAction[] = [\n    { label: 'Print job cards', handler: () => {} },\n    { label: 'Delete', danger: true, handler: () => (chosen.value = []) },\n];\n\nfunction toggle(job: string, on: boolean): void {\n    chosen.value = on ? [...chosen.value, job] : chosen.value.filter((name) => name !== job);\n}\n</script>\n\n<template>\n    <SelectionBar\n        :count=\"chosen.length\"\n        :actions=\"actions\"\n        :return-focus=\"list\"\n        @clear=\"chosen = []\"\n        @select-all=\"chosen = [...jobs]\"\n    >\n        <Button>New job</Button>\n    </SelectionBar>\n    <div ref=\"list\">\n        <CheckboxField\n            v-for=\"job in jobs\"\n            :key=\"job\"\n            :label=\"job\"\n            :model-value=\"chosen.includes(job)\"\n            @update:model-value=\"toggle(job, $event === true)\"\n        />\n    </div>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "SelectionBar",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A bar for what is selected, in any view: the count, Clear, an optional \"Select all\" and the caller's actions. Put the view's toolbar inside it: while something is selected the bar stands in the toolbar's place.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "count",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "How many are selected. At 0 the resting toolbar is drawn, above it the bar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "total",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How many there are in all: \"Selected: 3 of 214\". Left out, the count stands alone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "RowMenuAction[]",
+            "required": false,
+            "default": "[]",
+            "description": "What can be done with the selection, in the order it is drawn; the last ones fold first.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onClear",
+            "type": "() => void",
+            "required": true,
+            "default": null,
+            "description": "Clear selection was pressed, or Escape inside the bar: let the selection go.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onSelectAll",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "\"Select all {total}\" was pressed. The button is drawn only when this is given and `count` is under `total`; knowing every key, loaded or not, is the caller's.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "returnFocus",
+            "type": "RefObject<HTMLElement | null>",
+            "required": false,
+            "default": null,
+            "description": "The collection the selection is in. When the bar leaves while it holds the focus, the focus goes to the first tab stop inside this element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dockBelow",
+            "type": "BreakpointName | false",
+            "required": false,
+            "default": "'sm'",
+            "description": "Below this breakpoint the bar stands at the foot of the window, and the toolbar stays where it is. `false` keeps the bar in the toolbar's place at every width.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Routes a plain press on an action that links to an in-app path; cancel the event and route.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The resting toolbar, which the bar replaces at the same height while something is selected.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["SelectionBarProps"],
+    "example": "import { Button, CheckboxField, SelectionBar, type RowMenuAction } from '@noix-dev/brix-react';\nimport { useRef, useState } from 'react';\n\nconst jobs = ['Courier bike', 'City bike', 'Cargo bike'];\n\nexport function Example() {\n    const [chosen, setChosen] = useState([jobs[0]!]);\n    const list = useRef<HTMLDivElement>(null);\n    const actions: RowMenuAction[] = [\n        { label: 'Print job cards', handler: () => {} },\n        { label: 'Delete', danger: true, handler: () => setChosen([]) },\n    ];\n\n    const toggle = (job: string) =>\n        setChosen(jobs.filter((name) => chosen.includes(name) !== (name === job)));\n\n    return (\n        <>\n            <SelectionBar\n                count={chosen.length}\n                actions={actions}\n                returnFocus={list}\n                onClear={() => setChosen([])}\n                onSelectAll={() => setChosen(jobs)}\n            >\n                <Button>New job</Button>\n            </SelectionBar>\n            <div ref={list}>\n                {jobs.map((job) => (\n                    <CheckboxField\n                        key={job}\n                        label={job}\n                        value={chosen.includes(job)}\n                        onValueChange={() => toggle(job)}\n                    />\n                ))}\n            </div>\n        </>\n    );\n}\n"
+  }
+}

@@ -135,6 +135,7 @@ import { DetailLayoutView } from './views/DetailLayoutView';
 import { PageHeaderView } from './views/PageHeaderView';
 import { SettingsView } from './views/SettingsView';
 import { SaveBarView } from './views/SaveBarView';
+import { SelectionBarView } from './views/SelectionBarView';
 import { WorkflowBuilderView } from './views/WorkflowBuilderView';
 
 /**
@@ -236,6 +237,7 @@ export const routes: FamilyRoute[] = [
     { path: '/form-field', family: 'form-field', view: FormFieldView },
     { path: '/settings', family: 'settings', view: SettingsView },
     { path: '/save-bar', family: 'save-bar', view: SaveBarView },
+    { path: '/selection-bar', family: 'selection-bar', view: SelectionBarView },
     { path: '/frame-centred', view: FrameCentredView, bleed: true },
     { path: '/frame-sidebar', view: FrameSidebarView, bleed: true },
     { path: '/frame-list-detail', view: FrameListDetailView, bleed: true },

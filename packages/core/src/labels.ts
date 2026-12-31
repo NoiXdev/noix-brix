@@ -69,6 +69,7 @@ import { ROW_ACTIONS_LABELS } from './labels/row-actions';
 import { SAVE_BAR_LABELS } from './labels/save-bar';
 import { SEARCH_FIELD_LABELS } from './labels/search-field';
 import { SEARCH_SELECT_LABELS } from './labels/search-select';
+import { SELECTION_BAR_LABELS } from './labels/selection-bar';
 import { SECTION_NAV_LABELS } from './labels/section-nav';
 import { SEGMENTED_BAR_LABELS } from './labels/segmented-bar';
 import { PIE_CHART_LABELS } from './labels/pie-chart';
@@ -1820,6 +1821,15 @@ export interface UiLabels {
     sectionNavLabel: string;
     /** The narrow in-page navigation's button; `{section}` is the section in view. */
     sectionNavCurrent: string;
+    /** The name of the selection bar's group. */
+    selectionBarLabel: string;
+    /** The selection bar's count while no total is known, and a docked bar's; takes `{count}`. */
+    selectionBarCount: string;
+    /**
+     * The selection bar's button that chooses everything; takes `{total}`. With no total known the
+     * placeholder is dropped, so keep it at an edge of the wording.
+     */
+    selectionBarSelectAll: string;
     /** A save bar's name, and its status while a form has unsaved changes. */
     saveBarLabel: string;
     /** A save bar's status while the form is being saved. */
@@ -3315,6 +3325,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...USER_MENU_LABELS,
     ...BREADCRUMBS_LABELS,
     ...SECTION_NAV_LABELS,
+    ...SELECTION_BAR_LABELS,
     ...SAVE_BAR_LABELS,
     ...BUILD_STAMP_LABELS,
     ...ADDRESS_FIELD_LABELS,

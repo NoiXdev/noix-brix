@@ -158,6 +158,7 @@ const SWITCHES_ON_A_BREAKPOINT = [
     'detail-layout',
     'filter-bar',
     'section-nav',
+    'selection-bar',
 ];
 
 describe('usage examples hydrated at a phone width', () => {

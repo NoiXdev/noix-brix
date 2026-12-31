@@ -10,7 +10,17 @@ import {
     scrollClosesRowMenu,
 } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
-import { computed, h, onBeforeUnmount, ref, useId, watch, type FunctionalComponent } from 'vue';
+import {
+    computed,
+    createCommentVNode,
+    h,
+    onBeforeUnmount,
+    ref,
+    useId,
+    watch,
+    type FunctionalComponent,
+    type VNode,
+} from 'vue';
 import { useAnchorDoor, type DrawnLink } from '../../lib/routerLink';
 import {
     MenuContent,
@@ -22,8 +32,10 @@ import {
     MenuTrigger,
     menuItemHintClass,
 } from '../menu';
+import { Spinner } from '../spinner';
 import { Tooltip } from '../tooltip';
 import {
+    isBusyAction,
     isLinkAction,
     isSubmenuAction,
     submenuRows,
@@ -74,6 +86,11 @@ defineOptions({ inheritAttrs: false });
  * label beside it in one group so the row's `justify-between` still puts a hint at the end. A row
  * without one is drawn as it was.
  *
+ * BUSY. A command with `busy` shows a spinner in its glyph's place, at full strength, and says
+ * `aria-busy` and `aria-disabled`. It stays in the arrows' path; choosing it calls nothing and
+ * leaves the menu open. A submenu's row shows the spinner while one of its rows is running, and
+ * still opens.
+ *
  * THE SECOND RIGHT-CLICK. A right press outside the open panel, aimed at another registered
  * target (a row of `RowActions`, a table row, a `ContextMenu` target), does not dismiss the menu:
  * the `contextmenu` that follows switches it there in one gesture (`@noix-dev/brix-core`'s
@@ -116,6 +133,11 @@ const props = withDefaults(
          */
         kebabTooltip?: boolean;
         /**
+         * Draws a disabled row's hint under its label rather than beside it: the reason, as the
+         * selection bar's menu says it.
+         */
+        reasonBelow?: boolean;
+        /**
          * The reading direction the menu's arrow keys follow, a submenu's included. Defaults to the
          * computed direction of the element the menu belongs to, read as it opens (SUBMENUS).
          */
@@ -128,6 +150,7 @@ const props = withDefaults(
         scrollAnchor: undefined,
         kebab: true,
         kebabTooltip: false,
+        reasonBelow: false,
         dir: undefined,
     },
 );
@@ -137,9 +160,14 @@ const open = defineModel<boolean>('open', { default: false });
 /** Where the menu opens: `null` under the kebab, a point at that point of the window. */
 const point = defineModel<{ x: number; y: number } | null>('point', { default: null });
 
-defineSlots<{
+const slots = defineSlots<{
     /** The character on the kebab. Defaults to `⋮`. */
     'kebab-icon'?: () => unknown;
+    /**
+     * One element drawn as the menu's trigger in place of the kebab: the selection bar's
+     * "More actions" button. It carries its own name; give `returnFocus` with it.
+     */
+    trigger?: () => unknown;
 }>();
 
 const labels = useFamilyLabels(ROW_ACTIONS_LABELS);
@@ -374,13 +402,16 @@ function hintClass(action: RowAction | RowLinkAction): string {
 const ActionLabel: FunctionalComponent<{ action: RowMenuAction; id?: string }> = ({
     action,
     id,
-}) =>
-    action.icon === undefined
-        ? h('span', { id }, action.label)
-        : h('span', { id, class: 'flex items-center gap-2.5' }, [
-              h(action.icon, { class: 'size-3.5 shrink-0 opacity-80', 'aria-hidden': 'true' }),
-              h('span', action.label),
-          ]);
+}) => {
+    const busy = isBusyAction(action);
+    if (action.icon === undefined && !busy) return h('span', { id }, action.label);
+    return h('span', { id, class: 'flex items-center gap-2.5' }, [
+        busy || action.icon === undefined
+            ? h(Spinner, { size: 'sm' })
+            : h(action.icon, { class: 'size-3.5 shrink-0 opacity-80', 'aria-hidden': 'true' }),
+        h('span', action.label),
+    ]);
+};
 ActionLabel.props = ['action', 'id'];
 
 /** A hint's own id, so the row can point `aria-describedby` at it. */
@@ -394,6 +425,43 @@ function hintId(index: number | string): string {
  */
 function labelId(index: number | string): string {
     return `${uid}-label-${index}`;
+}
+
+/** A row's label and its hint: beside each other, or a disabled row's reason under its label. */
+const RowWords: FunctionalComponent<{
+    action: RowAction | RowLinkAction;
+    where: number | string;
+}> = ({ action, where }) => {
+    // The empty place a hint would take, which the row's markup has always had.
+    if (action.hint === undefined) {
+        return [h(ActionLabel, { action }), createCommentVNode('v-if')];
+    }
+    const words = [
+        h(ActionLabel, { action, id: labelId(where) }),
+        h('span', { id: hintId(where), class: hintClass(action) }, action.hint),
+    ];
+    return props.reasonBelow && action.disabled === true
+        ? h('span', { class: 'flex flex-col' }, words)
+        : words;
+};
+RowWords.props = ['action', 'where'];
+
+/**
+ * What a running row says to assistive technology (BUSY). The engine writes `aria-disabled` from
+ * its own `disabled`, which would fade the row and take it out of the arrows' path, and its value
+ * wins over a caller's, `undefined` included, so it is written on the element once it is there.
+ */
+function markBusy(node: VNode, action: RowAction): void {
+    const row = node.el;
+    if (!(row instanceof Element) || action.disabled === true) return;
+    if (isBusyAction(action)) row.setAttribute('aria-disabled', 'true');
+    else row.removeAttribute('aria-disabled');
+}
+
+/** Choosing a command: a running one keeps the menu open and calls nothing. */
+function select(event: Event, action: RowAction): void {
+    if (isBusyAction(action)) event.preventDefault();
+    else choose(action.handler);
 }
 
 /** The kebab's name, the contract's word unless the caller gives one. */
@@ -414,7 +482,8 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
 
 <template>
     <MenuRoot :open="open" :dir="menuDir" @update:open="onUpdateOpen">
-        <component :is="props.kebabTooltip ? KebabTip : Bare" v-if="props.kebab">
+        <MenuTrigger v-if="slots.trigger" as-child><slot name="trigger" /></MenuTrigger>
+        <component :is="props.kebabTooltip ? KebabTip : Bare" v-else-if="props.kebab">
             <MenuTrigger as-child>
                 <button
                     ref="kebabEl"
@@ -465,20 +534,12 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
                                 child.hint === undefined ? undefined : hintId(`${index}-${at}`)
                             "
                             :tone="toneOf(child)"
-                            @select="choose(child.handler)"
+                            :aria-busy="isBusyAction(child) ? 'true' : undefined"
+                            @vue:mounted="markBusy($event, child)"
+                            @vue:updated="markBusy($event, child)"
+                            @select="select($event, child)"
                         >
-                            <ActionLabel
-                                :id="
-                                    child.hint === undefined ? undefined : labelId(`${index}-${at}`)
-                                "
-                                :action="child"
-                            />
-                            <span
-                                v-if="child.hint !== undefined"
-                                :id="hintId(`${index}-${at}`)"
-                                :class="hintClass(child)"
-                                >{{ child.hint }}</span
-                            >
+                            <RowWords :action="child" :where="`${index}-${at}`" />
                         </MenuItem>
                     </MenuSubContent>
                 </MenuSub>
@@ -495,16 +556,7 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
                         :is="linkDoor(action).is"
                         v-bind="{ ...linkDoor(action).bind, ...linkDoor(action).on }"
                     >
-                        <ActionLabel
-                            :id="action.hint === undefined ? undefined : labelId(index)"
-                            :action="action"
-                        />
-                        <span
-                            v-if="action.hint !== undefined"
-                            :id="hintId(index)"
-                            :class="hintClass(action)"
-                            >{{ action.hint }}</span
-                        >
+                        <RowWords :action="action" :where="index" />
                     </component>
                 </MenuItem>
                 <MenuItem
@@ -514,18 +566,12 @@ const Bare: FunctionalComponent = (_own, { slots }) => slots.default?.();
                     :aria-labelledby="action.hint === undefined ? undefined : labelId(index)"
                     :aria-describedby="action.hint === undefined ? undefined : hintId(index)"
                     :tone="toneOf(action)"
-                    @select="choose(action.handler)"
+                    :aria-busy="isBusyAction(action) ? 'true' : undefined"
+                    @vue:mounted="markBusy($event, action)"
+                    @vue:updated="markBusy($event, action)"
+                    @select="select($event, action)"
                 >
-                    <ActionLabel
-                        :id="action.hint === undefined ? undefined : labelId(index)"
-                        :action="action"
-                    />
-                    <span
-                        v-if="action.hint !== undefined"
-                        :id="hintId(index)"
-                        :class="hintClass(action)"
-                        >{{ action.hint }}</span
-                    >
+                    <RowWords :action="action" :where="index" />
                 </MenuItem>
             </template>
         </MenuContent>

@@ -96,12 +96,12 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 134 families, 305278 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 135 families, 306683 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `availability-grid`, `badge`, `blocking-screen`, `board`, `breadcrumbs`, `build-stamp`, `button`, `calendar-view`, `callout`, `card`, `change-diff`, `chart`, `chat`, `checkbox`, `chip`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `context-menu`, `copy`, `cron-field`, `dashboard-grid`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `detail-layout`, `dialog`, `diff-view`,
 `disclosure`, `distribution-chart`, `drop-area`, `dropdown`, `duration-field`, `empty-state`, `file-preview`, `file-upload`, `filter-bar`, `filter-check-menu`, `form-field`, `frames`, `funnel-chart`, `gantt-chart`, `heatmap`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `json-viewer`,
 `keycap`, `label`, `location-field`, `location-map`, `log-viewer`, `menu`, `message-list`, `message-reader`, `meter`, `money-field`, `month-navigator`, `morph-select`, `multi-select`, `nav`, `network-graph`, `notification-list`, `numeric-keypad`, `page-header`, `pagination`, `pie-chart`, `pin-field`, `point-map`, `popover-panel`, `presence`, `progress-bar`, `prose`, `qr-code`, `radar-chart`, `radio-group`, `rating`, `recipient-field`,
-`record-avatar`, `recurrence-field`, `relative-time`, `repeatable-rows`, `result-window`, `rich-editor`, `row-actions`, `rule-builder`, `save-bar`, `search-field`, `search-select`, `section-nav`, `segmented-bar`, `segmented-choice`, `select`, `session`, `settings`,
+`record-avatar`, `recurrence-field`, `relative-time`, `repeatable-rows`, `result-window`, `rich-editor`, `row-actions`, `rule-builder`, `save-bar`, `search-field`, `search-select`, `section-nav`, `segmented-bar`, `segmented-choice`, `select`, `selection-bar`, `session`, `settings`,
 `slider`, `sortable-list`, `sortable-tree`, `sparkline`, `spinner`, `split-button`, `stat-tile`, `status-dot`, `stepper`, `switch`, `table`, `tabs`, `tag-input`, `task-list`, `textarea`, `time-picker`, `time-zone-select`, `timeline`, `timeline-rows`, `timer-chip`,
 `toast`, `tooltip`, `tree-diagram`, `tree-nav`, `update-notice`, `user-menu`, `waterfall-chart`, `workflow-builder`.
 Beside them, 3,351 lines in the one internal directory no family owns and the facts bar
@@ -205,8 +205,8 @@ that drifts.
 that falls back to `--background`, named by every solid destructive fill that
 carries text; see ADR 0031's amendment of 2026-12-24.)
 
-**Total: 134 families. Shipped: 134. To build: 0.** The total is the catalogue's entries outside
-its page groups; shipped is the families that have generated facts (134), which the catalogue's
+**Total: 135 families. Shipped: 135. To build: 0.** The total is the catalogue's entries outside
+its page groups; shipped is the families that have generated facts (135), which the catalogue's
 shipped entries also number; to build is what remains of the total, whether it is to be built or
 ported. Nothing remains: the last one, `autofill`, was application-shaped with existing source.
 It was a straight port: it already took every string as a prop and knows nothing about where its

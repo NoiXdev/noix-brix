@@ -223,6 +223,12 @@ export const routes = [
         component: () => import('./views/SaveBarView.vue'),
     },
     {
+        path: '/selection-bar',
+        name: 'selection-bar',
+        meta: { nav: 'Selection bar' },
+        component: () => import('./views/SelectionBarView.vue'),
+    },
+    {
         path: '/checkbox',
         name: 'checkbox',
         meta: { nav: 'Checkbox' },

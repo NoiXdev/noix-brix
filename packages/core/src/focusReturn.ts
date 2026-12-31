@@ -60,15 +60,32 @@ export function takeFocusReturn(): HTMLElement | null {
     return element;
 }
 
+const successors = new WeakMap<Element, () => Element | null | undefined>();
+
+/**
+ * Names where the focus goes in place of `element` once it has left the document, for a layer that
+ * recorded it as the place to return to. A selection bar's buttons are such elements: a dialog
+ * opened from one empties the selection, the bar leaves, and the focus belongs in the collection.
+ * Asked only when the return happens and only for a detached element. The last one named wins.
+ */
+export function setFocusSuccessor(
+    element: Element | null | undefined,
+    successor: () => Element | null | undefined,
+): void {
+    if (element) successors.set(element, successor);
+}
+
 /**
  * Focuses the first target that is still in the document and takes the focus, and returns it;
- * `null` when none does. A detached element is never focused, and an element that cannot hold the
+ * `null` when none does. A detached element is never focused; its successor
+ * (`setFocusSuccessor`), where it has one, is tried in its place. An element that cannot hold the
  * focus (a plain `span`, a disabled button) is passed over for the next.
  */
 export function returnFocusTo(
     targets: readonly (Element | null | undefined)[],
 ): HTMLElement | null {
-    for (const target of targets) {
+    for (const given of targets) {
+        const target = given && !given.isConnected ? successors.get(given)?.() : given;
         if (!(target instanceof HTMLElement) || !target.isConnected) {
             continue;
         }

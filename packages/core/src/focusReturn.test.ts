@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { holdFocusReturn, returnFocusTo, takeFocusReturn } from './focusReturn';
+import { holdFocusReturn, returnFocusTo, setFocusSuccessor, takeFocusReturn } from './focusReturn';
 
 // The module's promises, from its docblock: a hold is taken once, the first hold in a task wins,
 // whatever nobody took is gone by the next task, and the return walks its targets past a
@@ -100,5 +100,34 @@ describe('returnFocusTo', () => {
         const before = document.activeElement;
         expect(returnFocusTo([null, undefined, detached])).toBeNull();
         expect(document.activeElement).toBe(before);
+    });
+});
+
+describe('setFocusSuccessor', () => {
+    it('sends the focus to the successor of an element that has left', () => {
+        const opener = button('Delete');
+        const list = button('List');
+        setFocusSuccessor(opener, () => list);
+        opener.remove();
+        expect(returnFocusTo([opener])).toBe(list);
+        expect(document.activeElement).toBe(list);
+    });
+
+    it('is not asked while the element is in the document', () => {
+        const opener = button('Delete');
+        const successor = vi.fn(() => button('List'));
+        setFocusSuccessor(opener, successor);
+        expect(returnFocusTo([opener])).toBe(opener);
+        expect(successor).not.toHaveBeenCalled();
+    });
+
+    it('goes on to the next target when the successor is gone too', () => {
+        const opener = button('Delete');
+        const gone = button('List');
+        const page = button('Page');
+        setFocusSuccessor(opener, () => gone);
+        opener.remove();
+        gone.remove();
+        expect(returnFocusTo([opener, page])).toBe(page);
     });
 });

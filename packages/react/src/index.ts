@@ -495,6 +495,7 @@ export {
 export { BlockingScreen, type BlockingScreenProps } from './components/blocking-screen';
 export { SectionNav, type SectionNavProps } from './components/section-nav';
 export type { SectionNavEntry, SectionNavScroller } from './components/section-nav';
+export { SelectionBar, type SelectionBarProps } from './components/selection-bar';
 export {
     SettingsBlock,
     SettingsCard,
