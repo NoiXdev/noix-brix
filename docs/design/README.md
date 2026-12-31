@@ -13283,3 +13283,34 @@ neighbours, so an edged, linked part under the pointer covers the last 4px of th
 part after it with its hover ground, as every hovered part already covers the ring of the part before
 it. Not seen in a browser: the bar at each place in the strip, on the hover ground, right to left and
 in print. The suites read the class strings and the rules Tailwind compiles from them.
+
+## Seven small additions: fields as built (`issues-283-304-small-additions.html`, 2026-12-31)
+
+`LogViewer`'s `info` tone (285-1 A), `DescriptionList layout="inline"` (304-1 A, 304-2 A) and
+`MultiSelect reorder` (289-1 A to 289-4 A), in both packages. One contract entry arrives, the
+hundred-and-fifty-seventh of `indicators`: `--primary` against the field box's ground over a
+popover, for the drop bar inside a dialog, enforced at 3:1 and reading 9.34 10.75 9.65 5.81 5.79
+6.56 in house order, the page's own figures.
+
+**Deviations of the shipped parts:**
+
+- **`MultiSelect`: the bar between two lines is drawn at the end of the first.** The end of a line
+  and the start of the next are one place in the order; the bar stands in the flow, as the
+  recipient field's does, and its net width of nothing keeps it on the line that still has room.
+- **No bar over the chip's own place.** The dashed outline already says where it would land, and a
+  drop there reports no change; the live region still says the position.
+- **A drag that begins shuts an open list**, which would otherwise lie over the lines it opens.
+- **A drag has no reach limit**, as in the sortable list: a release anywhere takes the nearest
+  place, and Escape puts the chip back.
+- **The remove button's chevron specimen at the touch size is a drawing error of the page** and is
+  not built: the chevron stays at the box's end. The bar keeps its 22px beside a 48px chip, as the
+  recipient field's does.
+- **`Chip` takes `removeDescribedBy`**, an id that describes its remove button; the page did not
+  name the prop the described button needs.
+- **`DescriptionList`: the inline list's root is no size container.** The other layouts' root is
+  `@container`, which takes no width from its content, so in a header that shrinks to fit the facts
+  would have had no width at all. The rows of a wrapped line stand 4px apart.
+- **`LogViewer`: nothing.** The tone is drawn as the page draws it.
+
+None of it was looked at in a browser: the drag, the wrapped lines and right to left were driven in
+jsdom with injected boxes.

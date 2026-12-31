@@ -683,6 +683,7 @@
   "multiSelectAdded": "{label} toegevoegd. Gekozen: {count}.",
   "multiSelectRemoved": "{label} verwijderd. Gekozen: {count}.",
   "multiSelectUnfolded": "Alle gekozen worden getoond: {count}. Nog een keer Backspace verwijdert {label}.",
+  "multiSelectMoveHint": "Alt+Pijl omhoog en Alt+Pijl omlaag verplaatsen het item één plaats naar voren of naar achteren.",
   "tagInputListLabel": "Tags",
   "tagInputRemove": "Tag {tag} verwijderen",
   "tagInputAdded": "Tag {tag} toegevoegd",

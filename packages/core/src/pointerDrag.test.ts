@@ -444,6 +444,92 @@ describe('createPointerDrag', () => {
         });
     });
 
+    describe('a wrapped flow', () => {
+        /** Chips a to e, 60 wide and 4 apart, three to a line of 26 from top 100, lines 30 apart. */
+        const chips = (dir: 'ltr' | 'rtl' = 'ltr') => {
+            const wrapped = build({ list: ['a', 'b', 'c', 'd', 'e'] }, 'horizontal');
+            const container = wrapped.containers[0]!;
+            container.flow = 'wrap';
+            container.dir = dir;
+            wrapped.rects.set(container.element, rect(0, 100, 188, 56));
+            container.items.forEach((item, index) => {
+                const start = (index % 3) * 64;
+                const left = dir === 'ltr' ? start : 188 - 60 - start;
+                wrapped.rects.set(
+                    item.element,
+                    rect(left, 100 + Math.floor(index / 3) * 30, 60, 26),
+                );
+            });
+            return wrapped;
+        };
+        const target = (id: string, from: [number, number], to: [number, number], dir?: 'rtl') => {
+            fixture.root.remove();
+            fixture = chips(dir);
+            const { drag, press, move } = setup(fixture, { axis: 'both' });
+            press(id, ...from);
+            move(...to);
+            return drag.state.target;
+        };
+
+        it('finds the place in the line under the pointer', () => {
+            // Before b, on the first line.
+            expect(target('e', [90, 140], [70, 110])).toMatchObject({ index: 1, before: 'b' });
+            // Before e, on the second one, at the same distance along the line.
+            expect(target('a', [10, 110], [70, 140])).toMatchObject({ index: 3, before: 'e' });
+        });
+
+        it('takes the end of a line as after its last item', () => {
+            expect(target('e', [90, 140], [180, 110])).toMatchObject({ index: 3, before: 'd' });
+            expect(target('a', [10, 110], [180, 140])).toMatchObject({ index: 4, before: null });
+        });
+
+        it('keeps an item over its own place where it is, also when it is alone on its line', () => {
+            expect(target('b', [70, 110], [120, 112])).toMatchObject({ index: 1 });
+            fixture.root.remove();
+            fixture = chips();
+            const container = fixture.containers[0]!;
+            container.items = container.items.slice(0, 4);
+            const { drag, press, move } = setup(fixture, { axis: 'both' });
+            press('d', 10, 140);
+            move(20, 142);
+            expect(drag.state.target).toMatchObject({ index: 3, before: null });
+        });
+
+        it('takes the nearest line between two and beyond them', () => {
+            expect(target('a', [10, 110], [70, 300])).toMatchObject({ index: 3, before: 'e' });
+            expect(target('e', [90, 140], [70, 20])).toMatchObject({ index: 1, before: 'b' });
+        });
+
+        it('reads the lines from the right in a right-to-left container', () => {
+            // a sits at 128..188, b at 64..124, c at 0..60; d and e below a and b.
+            expect(target('e', [90, 140], [118, 110], 'rtl')).toMatchObject({
+                index: 1,
+                before: 'b',
+            });
+            expect(target('a', [180, 110], [5, 140], 'rtl')).toMatchObject({
+                index: 4,
+                before: null,
+            });
+        });
+
+        it('takes an item from another container into its lines', () => {
+            fixture.root.remove();
+            fixture = chips();
+            const other = build({ rest: ['x'] });
+            const rest = other.containers[0]!;
+            other.rects.set(rest.element, rect(400, 100, 60, 26));
+            other.rects.set(rest.items[0]!.element, rect(400, 100, 60, 26));
+            other.rects.forEach((box, element) => fixture.rects.set(element, box));
+            fixture.handles.set('x', other.handles.get('x')!);
+            fixture.containers.push(rest);
+            const { drag, press, move } = setup(fixture, { axis: 'both' });
+            press('x', 410, 110);
+            move(70, 140);
+            expect(drag.state.target).toMatchObject({ container: 'list', index: 4, before: 'e' });
+            other.root.remove();
+        });
+    });
+
     describe('across containers', () => {
         beforeEach(() => {
             fixture = build({ waiting: ['a', 'b'], bench: ['c', 'd', 'e'], parts: [] });

@@ -683,6 +683,7 @@
   "multiSelectAdded": "{label} hinzugefügt. {count} ausgewählt.",
   "multiSelectRemoved": "{label} entfernt. {count} ausgewählt.",
   "multiSelectUnfolded": "Alle ausgewählten werden gezeigt: {count}. Noch einmal Rücktaste entfernt {label}.",
+  "multiSelectMoveHint": "Alt+Pfeil nach oben und Alt+Pfeil nach unten verschieben den Eintrag um einen Platz nach vorn oder hinten.",
   "tagInputListLabel": "Schlagwörter",
   "tagInputRemove": "Schlagwort {tag} entfernen",
   "tagInputAdded": "Schlagwort {tag} hinzugefügt",

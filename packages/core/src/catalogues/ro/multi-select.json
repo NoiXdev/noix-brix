@@ -12,5 +12,9 @@
   "multiSelectLimitReached": "Limită atinsă",
   "multiSelectAdded": "Adăugat: {label}. Alese: {count}.",
   "multiSelectRemoved": "Eliminat: {label}. Alese: {count}.",
-  "multiSelectUnfolded": "Se afișează toate cele alese: {count}. Încă o apăsare pe Backspace elimină {label}."
+  "multiSelectUnfolded": "Se afișează toate cele alese: {count}. Încă o apăsare pe Backspace elimină {label}.",
+  "multiSelectMoveHint": "Alt+Săgeată sus și Alt+Săgeată jos mută elementul cu un loc mai devreme sau mai târziu.",
+  "sortableListMoved": "Poziția {position} din {count}.",
+  "sortableListDropped": "Plasat: {label}, poziția {position} din {count}.",
+  "sortableListCancelled": "Anulat. {label} este din nou pe poziția {position} din {count}."
 }

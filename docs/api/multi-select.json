@@ -129,6 +129,15 @@
             "source": "brix"
           },
           {
+            "name": "reorder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets a person change the order of the chips: a chip is dragged by itself, or moved with Alt+ArrowUp and Alt+ArrowDown on its remove button. The value is emitted in the new order, once per step or drop.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "placeholder",
             "type": "string",
             "required": false,
@@ -355,6 +364,15 @@
             "required": false,
             "default": null,
             "description": "How many chips are drawn before a \"+N more\" chip folds the rest away.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "reorder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets a person change the order of the chips: a chip is dragged by itself, or moved with Alt+ArrowUp and Alt+ArrowDown on its remove button. The value is reported in the new order, once per step or drop.",
             "kind": "prop",
             "source": "brix"
           },

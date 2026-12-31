@@ -33,6 +33,33 @@ export const MULTI_CHIPS = 'contents';
 /** One chip's list item. */
 export const MULTI_CHIP_ITEM = 'flex max-w-full min-w-0';
 
+/** The root while a chip is dragged: the copy under the pointer is placed against it. */
+export const MULTI_DRAGGING = 'relative';
+
+/**
+ * A chip that can be dragged, with `reorder`: the grab cursor is all that shows it. No text
+ * selection and no callout under a finger's hold, and no double-tap zoom, as every pointer-drag
+ * source (ADR 0028).
+ */
+export const MULTI_CHIP_DRAGGABLE =
+    'cursor-grab touch-manipulation select-none [-webkit-touch-callout:none]';
+
+/** The dragged chip's old place, left where it was: its width, as a dashed `--border` outline. */
+export const MULTI_CHIP_GHOST =
+    'border-dashed border-border bg-transparent text-transparent [&_*]:invisible';
+
+/**
+ * Where the dragged chip lands: the recipient field's bar, 2px of `--primary` on the field box's
+ * ground, over the page, a card and a dialog's panel (enforced indicators). 3px taken off each side
+ * of its 2px width leaves -4px, which cancels the box's 4px gap, so no chip moves.
+ */
+export const MULTI_DROP =
+    'pointer-events-none -mx-[3px] h-[22px] w-0.5 shrink-0 rounded-[1px] bg-primary';
+
+/** The copy under the pointer: the sortable list's lifted look, round as the chip is. */
+export const MULTI_COPY =
+    'pointer-events-none absolute z-10 flex rounded-full ring-2 ring-primary shadow-[0_8px_20px_color-mix(in_oklab,var(--foreground)_18%,transparent)]';
+
 /** A chip whose value the options do not hold. */
 export const MULTI_CHIP_MISSING = 'italic';
 

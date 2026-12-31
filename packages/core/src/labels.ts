@@ -1401,6 +1401,11 @@ export interface UiLabels {
     multiSelectRemoved: string;
     /** What a multi-select announces when Backspace unfolds the chips instead of removing one; `{count}` is how many are chosen, `{label}` the chip the next Backspace removes. */
     multiSelectUnfolded: string;
+    /**
+     * Describes the remove button of a chip that can be moved with the keyboard: the keys that
+     * move it.
+     */
+    multiSelectMoveHint: string;
     /** What a tag input's chips are called in the chip list's name, unless the caller names them. */
     tagInputListLabel: string;
     /** A tag's remove button; `{tag}` is the tag. */

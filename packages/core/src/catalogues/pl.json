@@ -683,6 +683,7 @@
   "multiSelectAdded": "Dodano: {label}. Wybrane: {count}.",
   "multiSelectRemoved": "Usunięto: {label}. Wybrane: {count}.",
   "multiSelectUnfolded": "Wyświetlane są wszystkie wybrane: {count}. Ponowne naciśnięcie Backspace usunie: {label}.",
+  "multiSelectMoveHint": "Alt+Strzałka w górę i Alt+Strzałka w dół przesuwają element o jedno miejsce wcześniej lub później.",
   "tagInputListLabel": "Tagi",
   "tagInputRemove": "Usuń tag {tag}",
   "tagInputAdded": "Dodano tag {tag}",

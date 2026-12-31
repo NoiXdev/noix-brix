@@ -93,6 +93,15 @@
             "source": "brix"
           },
           {
+            "name": "removeDescribedBy",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The id of an element that describes the remove button, such as the hint naming the keys that move the chip.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "busy",
             "type": "boolean",
             "required": false,
@@ -248,6 +257,15 @@
             "required": false,
             "default": null,
             "description": "The remove button's whole name, in place of \"Remove {label}\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "removeDescribedBy",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The id of an element that describes the remove button, such as the hint naming the keys that move the chip.",
             "kind": "prop",
             "source": "brix"
           },

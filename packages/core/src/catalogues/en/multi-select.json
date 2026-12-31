@@ -12,5 +12,9 @@
   "multiSelectLimitReached": "Limit reached",
   "multiSelectAdded": "{label} added. {count} chosen.",
   "multiSelectRemoved": "{label} removed. {count} chosen.",
-  "multiSelectUnfolded": "All chosen are shown: {count}. Backspace again removes {label}."
+  "multiSelectUnfolded": "All chosen are shown: {count}. Backspace again removes {label}.",
+  "multiSelectMoveHint": "Alt+Arrow Up and Alt+Arrow Down move it one place earlier or later.",
+  "sortableListMoved": "Position {position} of {count}.",
+  "sortableListDropped": "{label} dropped at position {position} of {count}.",
+  "sortableListCancelled": "Cancelled. {label} is back at position {position} of {count}."
 }

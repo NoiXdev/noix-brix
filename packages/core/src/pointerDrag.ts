@@ -22,6 +22,8 @@
  * `move(from, to)` the family owns, the keyboard on a drop key and `onDrop` here.
  */
 
+import { wrappedIndex } from './wrappedIndex';
+
 /** A rect in viewport coordinates, the subset of `DOMRect` the engine reads. */
 export interface DragRect {
     left: number;
@@ -57,9 +59,17 @@ export interface DragContainer {
     element: Element;
     /** Its items in their order, the dragged one included while it is in this container. */
     items: readonly DragItem[];
-    /** How its items run: `vertical` (the default) or `horizontal`. */
-    flow?: 'vertical' | 'horizontal';
-    /** The reading direction of a horizontal flow; read from the element's style when absent. */
+    /**
+     * How its items run: `vertical` (the default), `horizontal`, or `wrap` for items that run in
+     * the reading direction and go on in the next line, as chips in a field do. A wrapped
+     * container finds the line under the pointer first and then the place in it, so give the
+     * engine `axis: 'both'`: a pointer locked to one axis never leaves its line.
+     */
+    flow?: 'vertical' | 'horizontal' | 'wrap';
+    /**
+     * The reading direction of a horizontal or a wrapped flow; read from the element's style when
+     * absent.
+     */
     dir?: 'ltr' | 'rtl';
 }
 
@@ -358,6 +368,11 @@ interface Measured {
     rtl: boolean;
     /** The items with the dragged one left out, each with the midpoint on the flow's axis. */
     items: { id: string; middle: number }[];
+    /**
+     * A wrapped flow's boxes, the dragged one included at `own` (-1 when it is not here). It is
+     * left in, because its place is still drawn: alone on a line, it is that line.
+     */
+    wrapped: { rects: DragRect[]; own: number } | null;
 }
 
 /** Whether the point lies inside the container's span across its flow (a column's left..right). */
@@ -486,7 +501,8 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
     const measure = () => {
         const id = state.id;
         measured = options.containers().map((container) => {
-            const horizontal = container.flow === 'horizontal';
+            const wraps = container.flow === 'wrap';
+            const horizontal = wraps || container.flow === 'horizontal';
             const dir =
                 container.dir ??
                 (horizontal && typeof getComputedStyle === 'function'
@@ -497,6 +513,12 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
                 rect: rectOf(container.element),
                 horizontal,
                 rtl: horizontal && dir === 'rtl',
+                wrapped: wraps
+                    ? {
+                          rects: container.items.map((item) => rectOf(item.element)),
+                          own: container.items.findIndex((item) => item.id === id),
+                      }
+                    : null,
                 items: container.items
                     .filter((item) => item.id !== id)
                     .map((item) => {
@@ -517,6 +539,18 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
         return { container: entry.container.id, index: at, before: entry.items[at]?.id ?? null };
     };
 
+    /** The insertion index under `probe` among the entry's items, the dragged one left out. */
+    const indexIn = (entry: Measured, probe: DragPoint): number => {
+        if (entry.wrapped) {
+            const { rects, own } = entry.wrapped;
+            const at = wrappedIndex(probe, rects, entry.rtl ? 'rtl' : 'ltr');
+            return own >= 0 && at > own ? at - 1 : at;
+        }
+        const along = entry.horizontal ? probe.x : probe.y;
+        return entry.items.filter((item) => (entry.rtl ? item.middle > along : item.middle < along))
+            .length;
+    };
+
     const targetAt = (point: DragPoint): DragTarget | null => {
         refused = false;
         const probe = locked(point);
@@ -533,11 +567,7 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
             }
         }
         if (!best || bestDistance > reach) return null;
-        const along = best.horizontal ? probe.x : probe.y;
-        const index = best.items.filter((item) =>
-            best.rtl ? item.middle > along : item.middle < along,
-        ).length;
-        const target = placeIn(best, index);
+        const target = placeIn(best, indexIn(best, probe));
         if (!options.constrain || !state.id || !state.from) return target;
         const place = options.constrain(target, state.id, state.from);
         const entry = place && measured.find((each) => each.container.id === place.container);

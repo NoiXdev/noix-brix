@@ -16,11 +16,13 @@ describe('the multi select page', () => {
             'Mechanics on the job',
             'At the limit',
             'A value the options do not hold, and +N more',
+            'An order of its own',
+            'Server search',
             'Disabled and read only',
             'Required and invalid',
         ])
             expect(text).toContain(title);
-        expect(page.findAll('[data-slot="multi-select"]')).toHaveLength(6);
+        expect(page.findAll('[data-slot="multi-select"]')).toHaveLength(8);
         expect(text).toContain('Up to 3. Remove one to choose another.');
         expect(text).toContain('Chain, 10-speed (no longer stocked)');
     });

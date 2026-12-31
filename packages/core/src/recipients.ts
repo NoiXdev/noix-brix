@@ -1,3 +1,5 @@
+import { wrappedIndex } from './wrappedIndex';
+
 /**
  * One recipient of a message: an address, which is its identity, and what a field shows for it.
  * Two recipients are the same when their addresses are equal ignoring case (`recipientKey`).
@@ -270,32 +272,5 @@ export function recipientDropIndex(
     rects: readonly RecipientChipRect[],
     dir: 'ltr' | 'rtl' = 'ltr',
 ): number {
-    if (rects.length === 0) return 0;
-    // The lines, in order: a chip starts a new line when it sits below the previous one's middle.
-    const lines: { from: number; to: number; top: number; bottom: number }[] = [];
-    rects.forEach((rect, index) => {
-        const line = lines.at(-1);
-        if (line !== undefined && rect.top < (line.top + line.bottom) / 2) {
-            line.to = index;
-            line.top = Math.min(line.top, rect.top);
-            line.bottom = Math.max(line.bottom, rect.bottom);
-        } else {
-            lines.push({ from: index, to: index, top: rect.top, bottom: rect.bottom });
-        }
-    });
-    let nearest = lines[0]!;
-    let gap = Infinity;
-    for (const line of lines) {
-        const away = Math.max(line.top - point.y, 0, point.y - line.bottom);
-        if (away < gap) {
-            gap = away;
-            nearest = line;
-        }
-    }
-    for (let index = nearest.from; index <= nearest.to; index++) {
-        const rect = rects[index]!;
-        const middle = (rect.left + rect.right) / 2;
-        if (dir === 'rtl' ? point.x > middle : point.x < middle) return index;
-    }
-    return nearest.to + 1;
+    return wrappedIndex(point, rects, dir);
 }

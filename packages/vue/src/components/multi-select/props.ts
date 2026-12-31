@@ -35,6 +35,12 @@ export interface MultiSelectProps {
     missingLabel?: (id: string) => string;
     /** How many chips are drawn before a "+N more" chip folds the rest away. */
     maxVisible?: number;
+    /**
+     * Lets a person change the order of the chips: a chip is dragged by itself, or moved with
+     * Alt+ArrowUp and Alt+ArrowDown on its remove button. The value is emitted in the new
+     * order, once per step or drop.
+     */
+    reorder?: boolean;
     /** The query input's placeholder; the label contract's `search` when not given. */
     placeholder?: string;
     /** Overrides the label contract's `noMatches` for the empty list. */

@@ -51,10 +51,19 @@ const parts: MultiSelectOption[] = [
     { value: 'it-28', label: 'Inner tube, 28 inch', hint: 'IT-28' },
     { value: 'sp-292', label: 'Spoke, 292 mm', hint: 'SP-292' },
 ];
+const steps: MultiSelectOption[] = [
+    { value: 'wash', label: 'Wash' },
+    { value: 'strip', label: 'Strip the wheels' },
+    { value: 'true', label: 'True the wheels' },
+    { value: 'brakes', label: 'Set the brakes' },
+    { value: 'gears', label: 'Index the gears' },
+    { value: 'ride', label: 'Test ride' },
+];
 
 const onTheJob = ref<string[]>(['mara', 'hannah', 'pavel']);
 const atLimit = ref<string[]>(['mara', 'hannah', 'pavel']);
 const fitted = ref<string[]>(['bp-204', 'ch-10', 'rt-160', 'ch-110', 'it-28', 'sp-292']);
+const plan = ref<string[]>(['wash', 'true', 'brakes', 'gears', 'ride']);
 const shut = ref<string[]>(['mara']);
 const ordered = ref<string[]>(['bp-204', 'ch-110']);
 /** What the last search found; the page stands in for the server. */
@@ -175,6 +184,26 @@ const openStates: OpenState[] = [
                             :max-visible="2"
                             :missing-label="noLongerStocked"
                             placeholder="Search parts"
+                        />
+                    </FormField>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="An order of its own"
+                note="The steps run in the order of the chips. Drag a chip, or press Alt with an arrow up
+                      or down on its remove button. A bar shows where it lands. A move past the last
+                      drawn chip, and a drag, open the fold."
+            >
+                <div class="max-w-md">
+                    <FormField v-slot="{ attrs }" label="Service steps">
+                        <MultiSelect
+                            v-bind="attrs"
+                            v-model="plan"
+                            reorder
+                            :options="steps"
+                            :max-visible="3"
+                            placeholder="Add a step"
                         />
                     </FormField>
                 </div>

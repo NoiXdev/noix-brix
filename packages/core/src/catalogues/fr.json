@@ -683,6 +683,7 @@
   "multiSelectAdded": "Ajout : {label}. Sélection : {count}.",
   "multiSelectRemoved": "Retrait : {label}. Sélection : {count}.",
   "multiSelectUnfolded": "Toute la sélection est affichée : {count}. Un nouveau Retour arrière retire {label}.",
+  "multiSelectMoveHint": "Alt+Flèche haut et Alt+Flèche bas déplacent l’élément d’une place vers l’avant ou l’arrière.",
   "tagInputListLabel": "Étiquettes",
   "tagInputRemove": "Retirer l’étiquette {tag}",
   "tagInputAdded": "Étiquette {tag} ajoutée",

@@ -51,6 +51,14 @@ const parts: MultiSelectOption[] = [
     { value: 'it-28', label: 'Inner tube, 28 inch', hint: 'IT-28' },
     { value: 'sp-292', label: 'Spoke, 292 mm', hint: 'SP-292' },
 ];
+const steps: MultiSelectOption[] = [
+    { value: 'wash', label: 'Wash' },
+    { value: 'strip', label: 'Strip the wheels' },
+    { value: 'true', label: 'True the wheels' },
+    { value: 'brakes', label: 'Set the brakes' },
+    { value: 'gears', label: 'Index the gears' },
+    { value: 'ride', label: 'Test ride' },
+];
 
 /** A part the shelf no longer stocks keeps its chip, labelled by the page. */
 function noLongerStocked(id: string): string {
@@ -111,6 +119,7 @@ export function MultiSelectView() {
         'it-28',
         'sp-292',
     ]);
+    const [plan, setPlan] = useState<string[]>(['wash', 'true', 'brakes', 'gears', 'ride']);
     const [shut, setShut] = useState<string[]>(['mara']);
     const [readOnly, setReadOnly] = useState<string[]>(['mara', 'pavel']);
     const [crew, setCrew] = useState<string[]>([]);
@@ -188,6 +197,28 @@ export function MultiSelectView() {
                                         maxVisible={2}
                                         missingLabel={noLongerStocked}
                                         placeholder="Search parts"
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="An order of its own"
+                        note="The steps run in the order of the chips. Drag a chip, or press Alt with an arrow up
+                      or down on its remove button. A bar shows where it lands. A move past the last
+                      drawn chip, and a drag, open the fold."
+                    >
+                        <div className="max-w-md">
+                            <FormField label="Service steps">
+                                {({ attrs }) => (
+                                    <MultiSelect
+                                        {...attrs}
+                                        reorder
+                                        value={plan}
+                                        onValueChange={setPlan}
+                                        options={steps}
+                                        maxVisible={3}
+                                        placeholder="Add a step"
                                     />
                                 )}
                             </FormField>

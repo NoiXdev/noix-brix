@@ -12,5 +12,9 @@
   "multiSelectLimitReached": "Limiet bereikt",
   "multiSelectAdded": "{label} toegevoegd. Gekozen: {count}.",
   "multiSelectRemoved": "{label} verwijderd. Gekozen: {count}.",
-  "multiSelectUnfolded": "Alle gekozen worden getoond: {count}. Nog een keer Backspace verwijdert {label}."
+  "multiSelectUnfolded": "Alle gekozen worden getoond: {count}. Nog een keer Backspace verwijdert {label}.",
+  "multiSelectMoveHint": "Alt+Pijl omhoog en Alt+Pijl omlaag verplaatsen het item één plaats naar voren of naar achteren.",
+  "sortableListMoved": "Positie {position} van {count}.",
+  "sortableListDropped": "{label} neergezet op positie {position} van {count}.",
+  "sortableListCancelled": "Geannuleerd. {label} staat weer op positie {position} van {count}."
 }

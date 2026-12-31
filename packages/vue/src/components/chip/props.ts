@@ -35,6 +35,11 @@ export interface ChipProps {
     /** The remove button's whole name, in place of "Remove {label}". */
     removeLabel?: string;
     /**
+     * The id of an element that describes the remove button, such as the hint naming the keys that
+     * move the chip.
+     */
+    removeDescribedBy?: string;
+    /**
      * A removal under way. The remove button stays, and keeps focus, but draws an 11px spinner
      * in place of its cross, is `aria-disabled` and ignores its presses. Nothing fades: busy
      * is not unavailable. Removable chips only.

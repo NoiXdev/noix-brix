@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import {
     MULTI_SELECT_LABELS,
+    dragCopyOf,
     foldSearch,
     formatLabel,
     matchesOption,
+    moveItem,
     optionSections,
 } from '@noix-dev/brix-core';
 import { createReusableTemplate, onClickOutside, useDebounceFn } from '@vueuse/core';
@@ -13,6 +15,7 @@ import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { takeListEscape } from '../../lib/escapeHold';
+import { usePointerDrag } from '../../lib/pointerDrag';
 import { useTextFieldModel } from '../../lib/textFieldModel';
 import { Chip } from '../chip';
 import { CheckIcon, ChevronDownIcon } from '../icon';
@@ -37,8 +40,13 @@ import {
     MULTI_BOX_READONLY,
     MULTI_CHEVRON,
     MULTI_CHIPS,
+    MULTI_CHIP_DRAGGABLE,
+    MULTI_CHIP_GHOST,
     MULTI_CHIP_ITEM,
     MULTI_CHIP_MISSING,
+    MULTI_COPY,
+    MULTI_DRAGGING,
+    MULTI_DROP,
     MULTI_INPUT,
     MULTI_LIST_NAME,
     MULTI_LIVE,
@@ -101,6 +109,15 @@ import type { MultiSelectProps } from './props';
  * only the current results, so give the chosen options in `selectedOptions` as well: they are
  * drawn as ordinary chips and never listed.
  *
+ * With `reorder` the chips can be put in another order. A chip has no handle: a mouse drags it after
+ * 4px, a finger after holding it still for 250 ms, and a press that does not drag does what it did.
+ * The other chips stand still: the old place is a dashed outline, a copy follows the pointer and a
+ * bar shows where it lands; Escape puts it back. On a chip's remove button Alt+ArrowUp and
+ * Alt+ArrowDown move it one place earlier or later, once per press however long it is held; the
+ * focus stays on the button, and the ends stop it. A move past the last drawn chip, and a drag as
+ * it begins, open the fold behind "+N more". Each step says "Position 2 of 4." and a drop where the
+ * chip landed. Nothing moves while the field is disabled or read only, or with one chip.
+ *
  * While the suggestion list is open, a press anywhere in the control but the input keeps the focus
  * where it is, and focus that leaves the control by any other means (a script, a focus trap,
  * another field) closes the list and stays where it went.
@@ -131,6 +148,7 @@ const props = withDefaults(
         readonly: false,
         missingLabel: undefined,
         maxVisible: undefined,
+        reorder: false,
         placeholder: undefined,
         emptyText: undefined,
         loading: false,
@@ -158,6 +176,7 @@ const baseId = useId();
 const listId = `${baseId}-list`;
 const nameId = `${baseId}-name`;
 const reasonId = `${baseId}-reason`;
+const moveHintId = `${baseId}-move`;
 
 const root = ref<HTMLElement | null>(null);
 const boxEl = ref<HTMLElement | null>(null);
@@ -489,6 +508,144 @@ function removeFromChip(index: number): void {
     });
 }
 
+// ---- Another order: `reorder` ----
+
+const reorderable = computed(() => props.reorder && removable.value && chips.value.length > 1);
+
+/** The chips' list items in order, without the drop bar's. */
+function chipItems(): HTMLElement[] {
+    return Array.from(
+        chipsEl.value?.querySelectorAll<HTMLElement>(':scope > li:not([data-slot])') ?? [],
+    );
+}
+
+/** Moves the chip whose remove button is `button` one place, and keeps the focus on it. */
+function stepChip(button: HTMLElement, by: 1 | -1): void {
+    const from = chipItems().findIndex((item) => item.contains(button));
+    const chip = chips.value[from];
+    const to = from + by;
+    if (chip === undefined || to < 0 || to >= chips.value.length) return;
+    // Past the last drawn chip the fold opens, so the moved chip never goes with the focus on it.
+    if (to >= shownChips.value.length) expanded.value = true;
+    emit('update:modelValue', moveItem(props.modelValue, from, to));
+    announce(
+        formatLabel(labels.value.sortableListMoved, {
+            position: to + 1,
+            count: chips.value.length,
+        }),
+    );
+    // Moving the item in the document takes the focus from it. A parent that kept the old order
+    // left the chip where it was.
+    void nextTick(() => {
+        const at = props.modelValue[to] === chip.id ? to : from;
+        chipItems()[at]?.querySelector<HTMLElement>('[data-slot="chip-remove"]')?.focus();
+    });
+}
+
+/** The key of the chip a pointer drags, and the picture of it that follows the pointer. */
+const dragged = ref<string | null>(null);
+let picture: HTMLElement | null = null;
+
+const drag = usePointerDrag(root, {
+    axis: 'both',
+    containers: () => {
+        const element = boxEl.value;
+        if (element === null) return [];
+        const items = chipItems().flatMap((item, index) => {
+            const chip = shownChips.value[index];
+            return chip === undefined ? [] : [{ id: chip.key, element: item }];
+        });
+        return [{ id: 'chips', element, items, flow: 'wrap' }];
+    },
+    onChange: (state, previous) => {
+        if (state.phase !== 'dragging' || previous.phase === 'dragging') return;
+        const at = shownChips.value.findIndex((chip) => chip.key === state.id);
+        // Taken before the chip is drawn as its own dashed outline.
+        const source = chipItems()[at]?.firstElementChild;
+        picture = source == null ? null : dragCopyOf(source);
+        dragged.value = state.id;
+        if (open.value) closeMenu();
+        if (folds.value) expanded.value = true;
+    },
+    onDrop: ({ id, to }) => {
+        const from = chips.value.findIndex((chip) => chip.key === id);
+        dragged.value = null;
+        const chip = chips.value[from];
+        if (chip === undefined || !reorderable.value) return;
+        if (to.index !== from)
+            emit('update:modelValue', moveItem(props.modelValue, from, to.index));
+        announce(
+            formatLabel(labels.value.sortableListDropped, {
+                label: chip.label,
+                position: to.index + 1,
+                count: chips.value.length,
+            }),
+        );
+    },
+    onCancel: ({ id }) => {
+        const at = chips.value.findIndex((chip) => chip.key === id);
+        dragged.value = null;
+        const chip = chips.value[at];
+        if (chip === undefined) return;
+        announce(
+            formatLabel(labels.value.sortableListCancelled, {
+                label: chip.label,
+                position: at + 1,
+                count: chips.value.length,
+            }),
+        );
+    },
+});
+
+function onChipPointerdown(key: string, event: PointerEvent): void {
+    // A press on the remove button is the button's.
+    if (!reorderable.value || (event.target as Element).closest('button') !== null) return;
+    drag.press(event, key);
+}
+
+/** Where the bar is drawn: before the chip at this index, at the end past the last, or nowhere. */
+const barAt = computed(() => {
+    const target = drag.state.value.target;
+    if (dragged.value === null || target === null) return -1;
+    const own = shownChips.value.findIndex((chip) => chip.key === dragged.value);
+    if (target.index === own) return -1;
+    return target.index > own ? target.index + 1 : target.index;
+});
+
+/** The copy, placed against the root: the chip at the press, moved with the pointer. */
+const copyStyle = computed<CSSProperties | null>(() => {
+    const { origin, translate } = drag.state.value;
+    const element = root.value;
+    if (dragged.value === null || origin === null || element === null) return null;
+    // `absolute` places from the padding box, inside the root's own border.
+    const box = element.getBoundingClientRect();
+    return {
+        left: `${origin.left - box.left - element.clientLeft + translate.x}px`,
+        top: `${origin.top - box.top - element.clientTop + translate.y}px`,
+        width: `${origin.width}px`,
+    };
+});
+const copyHost = ref<HTMLElement | null>(null);
+watch(
+    copyHost,
+    (host) => {
+        if (host !== null && picture !== null) host.replaceChildren(picture);
+    },
+    { flush: 'post' },
+);
+
+// Chips drawn under a drag (the fold it opened, a value that changed) are measured again.
+watch(
+    () => shownChips.value.map((chip) => chip.key),
+    () => {
+        if (dragged.value !== null) drag.remeasure();
+    },
+    { flush: 'post' },
+);
+watch(reorderable, (can) => {
+    if (!can && dragged.value !== null) drag.cancel();
+});
+
 function onInputKeydown(event: Event): void {
     const key = event as KeyboardEvent;
     const input = key.target as HTMLInputElement;
@@ -573,6 +730,20 @@ function onBoxKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape' && open.value) {
         // A press on a chip can leave the list open; Escape there closes it, and only it.
         if (takeListEscape(event)) closeMenu();
+        return;
+    }
+    const up = event.key === 'ArrowUp';
+    if (
+        (up || event.key === 'ArrowDown') &&
+        event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey &&
+        reorderable.value &&
+        target.dataset.slot === 'chip-remove'
+    ) {
+        event.preventDefault();
+        if (!event.repeat && dragged.value === null) stepChip(target, up ? -1 : 1);
         return;
     }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -690,7 +861,7 @@ const invalid = computed(() => {
     <div
         ref="root"
         data-slot="multi-select"
-        :class="cn(MULTI_ROOT, props.class)"
+        :class="cn(copyStyle !== null && MULTI_DRAGGING, MULTI_ROOT, props.class)"
         @mousedown="onRootMousedown"
         @focusout="onRootFocusout"
     >
@@ -718,28 +889,47 @@ const invalid = computed(() => {
                     :aria-labelledby="nameId"
                     :class="MULTI_CHIPS"
                 >
-                    <li
-                        v-for="(chip, index) in shownChips"
-                        :key="chip.key"
-                        :class="MULTI_CHIP_ITEM"
-                    >
-                        <Chip
-                            :label="chip.label"
-                            :kind="removable ? 'removable' : 'static'"
-                            tone="neutral"
-                            :class="chip.option === undefined ? MULTI_CHIP_MISSING : undefined"
-                            @remove="removeFromChip(index)"
+                    <template v-for="(chip, index) in shownChips" :key="chip.key">
+                        <li
+                            v-if="barAt === index"
+                            data-slot="multi-select-drop"
+                            aria-hidden="true"
+                            :class="MULTI_DROP"
+                        />
+                        <li
+                            :class="cn(MULTI_CHIP_ITEM, reorderable && MULTI_CHIP_DRAGGABLE)"
+                            @pointerdown="onChipPointerdown(chip.key, $event)"
                         >
-                            <template v-if="chip.option?.avatar" #icon>
-                                <RecordAvatar
-                                    :initials="chip.option.avatar.initials"
-                                    :src="chip.option.avatar.src"
-                                    :class="MULTI_AVATAR"
-                                    aria-hidden="true"
-                                />
-                            </template>
-                        </Chip>
-                    </li>
+                            <Chip
+                                :label="chip.label"
+                                :kind="removable ? 'removable' : 'static'"
+                                tone="neutral"
+                                :remove-described-by="reorderable ? moveHintId : undefined"
+                                :class="
+                                    cn(
+                                        chip.option === undefined && MULTI_CHIP_MISSING,
+                                        chip.key === dragged && MULTI_CHIP_GHOST,
+                                    )
+                                "
+                                @remove="removeFromChip(index)"
+                            >
+                                <template v-if="chip.option?.avatar" #icon>
+                                    <RecordAvatar
+                                        :initials="chip.option.avatar.initials"
+                                        :src="chip.option.avatar.src"
+                                        :class="MULTI_AVATAR"
+                                        aria-hidden="true"
+                                    />
+                                </template>
+                            </Chip>
+                        </li>
+                    </template>
+                    <li
+                        v-if="barAt >= shownChips.length"
+                        data-slot="multi-select-drop"
+                        aria-hidden="true"
+                        :class="MULTI_DROP"
+                    />
                 </ul>
                 <Chip
                     v-if="folds"
@@ -790,6 +980,19 @@ const invalid = computed(() => {
             reason
         }}</span>
         <span role="status" aria-live="polite" :class="MULTI_LIVE">{{ announcement }}</span>
+        <span v-if="reorderable" :id="moveHintId" data-slot="multi-select-move-hint" hidden>{{
+            labels.multiSelectMoveHint
+        }}</span>
+        <!-- Last of the field's own, so that it paints over the box it is dragged across. -->
+        <span
+            v-if="copyStyle !== null"
+            ref="copyHost"
+            data-slot="multi-select-copy"
+            aria-hidden="true"
+            inert
+            :class="MULTI_COPY"
+            :style="copyStyle"
+        />
 
         <div
             v-if="open"

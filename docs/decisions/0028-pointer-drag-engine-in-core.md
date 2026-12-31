@@ -214,6 +214,17 @@ where it wants, `[-webkit-touch-callout:none]`); auto-scroll's real speed and sm
 a fixed dialog's page stays still; and that the right-to-left index matches what a reader sees in a
 row of horizontal items.
 
+## Amendment, 2026-12-31: items that wrap
+
+A container may give `flow: 'wrap'` (#289, the chips of a multi-select): its items run in the
+reading direction and go on in the next line. The engine takes the line nearest the pointer first,
+then the place in it by the items' midpoints, right to left included. The dragged item's own box
+stays in the reading, because its place is still drawn: over it, and over a line it stands alone
+on, the target is where it came from. `recipientDropIndex` reads its lines with the same code. The
+`vertical` and `horizontal` flows are as they were. An insertion index between two lines is one
+place with two pictures, the end of the first line and the start of the second, and the engine does
+not say which; a family that draws a line in the flow draws it at the end of the first.
+
 ## If this turns out wrong
 
 If a library is judged better later, the families' side does not change: they draw from a state

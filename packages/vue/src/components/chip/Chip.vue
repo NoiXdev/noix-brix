@@ -51,6 +51,7 @@ const props = withDefaults(
         locked: false,
         lockedReason: undefined,
         removeLabel: undefined,
+        removeDescribedBy: undefined,
         busy: false,
         pressed: undefined,
     },
@@ -177,6 +178,7 @@ onBeforeUnmount(() => {
             type="button"
             data-slot="chip-remove"
             :aria-label="removeName"
+            :aria-describedby="props.removeDescribedBy"
             :aria-disabled="props.busy ? true : undefined"
             :disabled="props.disabled"
             :class="CHIP_REMOVE"

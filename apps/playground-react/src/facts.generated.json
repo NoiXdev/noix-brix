@@ -200,7 +200,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 904,
+    "lines": 911,
     "roles": 11,
     "source": "brix",
     "tests": 2
@@ -780,12 +780,12 @@
       "icon": { "deps": [], "files": 90, "fixed": 0, "lines": 3087, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 6,
+    "files": 7,
     "fixed": 0,
-    "lines": 1995,
-    "roles": 25,
+    "lines": 2603,
+    "roles": 28,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "nav": {
     "composes": {

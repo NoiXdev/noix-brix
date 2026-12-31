@@ -683,6 +683,7 @@
   "multiSelectAdded": "Adăugat: {label}. Alese: {count}.",
   "multiSelectRemoved": "Eliminat: {label}. Alese: {count}.",
   "multiSelectUnfolded": "Se afișează toate cele alese: {count}. Încă o apăsare pe Backspace elimină {label}.",
+  "multiSelectMoveHint": "Alt+Săgeată sus și Alt+Săgeată jos mută elementul cu un loc mai devreme sau mai târziu.",
   "tagInputListLabel": "Etichete",
   "tagInputRemove": "Eliminați eticheta {tag}",
   "tagInputAdded": "Etichetă adăugată: {tag}",
