@@ -13385,6 +13385,15 @@ Three fixes with no new look, so no page was made.
   closure takes (core's `AvailabilityDay.firstOpen`), so a day partly closed and otherwise booked
   creates after the closure. A closed day and one with no working hours still take no press.
 
+## A tree on a phone, more matches, and a held confirm (`issues-332-335-cards-more-and-pending.html`, 2026-12-31)
+
+**Status: proposed, awaiting the owner's decision.** Issues #332, #334 and #335. Recommended: a tree's
+cards are indented 16px a level, three levels at the most, with the path printed on deeper ones (1-A),
+against full-width cards with a path (1-B); `SearchSelect`'s `moreText` is a line under the scrolling
+list (2-A), against the list's last line (2-B); and `ConfirmDialog`'s `pending` holds the confirm button
+with a reason and draws a placeholder in the warning's place (3-A), against the held button alone (3-B).
+No new contrast entry. Nothing is built.
+
 ## Editing a link, and a mention list that answers (`issues-326-327-link-and-mentions.html`, 2026-12-31)
 
 **Status: approved by the owner on 2026-12-31 as recommended (1-A, 2-A).** The visible parts of issues #326 and #327, both in

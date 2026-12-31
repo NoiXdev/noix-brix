@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — a tree on a phone, more matches, and a held confirm</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code,.opt code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.sec>header p+p{margin-top:var(--s2)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes and option cards ------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr));gap:24px 28px}
+.opts.one{grid-template-columns:1fr}
+.opt{min-width:0;display:grid;gap:10px;align-content:start}
+.opt>h3{font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.opt>h3 .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted-foreground);font-weight:600}
+.opt>p{font-size:13px;color:var(--muted-foreground)}
+.opt>p b{color:var(--foreground)}
+.opt .cost{font-size:12.5px;color:var(--foreground)}
+.opt .cost::before{content:"What it costs: ";font-weight:700}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:4px 0 2px}
+.measure{font-size:11px;color:var(--muted-foreground);margin-top:2px;font-variant-numeric:tabular-nums}
+/* review annotations, not part of the design */
+.rvn{position:absolute;z-index:20;display:grid;place-items:center;width:15px;height:15px;border-radius:99px;background:var(--foreground);color:var(--background);font:700 9.5px/1 system-ui,sans-serif;pointer-events:none}
+
+/* ---- the parts, restated ---------------------------------------------------- */
+.ph{width:343px;max-width:100%;display:grid;gap:10px;font-size:13px}
+.cd{border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:12px;display:grid;gap:8px;margin-inline-start:calc(var(--l,0)*16px)}
+.cd .hd{display:flex;align-items:center;gap:8px;min-height:24px;font-weight:600}
+.cd .hd .t{flex:1;min-width:0}
+.cd .hd .k{color:var(--muted-foreground)}
+.cd .c{width:24px;height:24px;display:grid;place-items:center;color:var(--muted-foreground);font-size:11px}
+.cd .pt{font-size:12px;color:var(--muted-foreground)}
+.cd .f{display:flex;justify-content:space-between;gap:12px}
+.cd .f span{color:var(--muted-foreground);font-size:12.5px;font-weight:500}
+.bg{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.bg.w{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.pn{width:300px;max-width:100%;border-radius:10px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 6px 16px rgb(0 0 0/.12);font-size:13px;overflow:hidden}
+.pn .q{padding:9px 12px;border-bottom:1px solid var(--border)}
+.pn .ls{padding:4px;height:150px;overflow:auto}
+.pn .r{padding:7px 8px;border-radius:7px}
+.pn .r.hi{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.pn .more{padding:7px 12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted-foreground)}
+.pn .ls .more{padding:6px 8px;border:0}
+.scr{padding:22px 18px;border-radius:12px;background:color-mix(in oklab,var(--foreground) 14%,var(--background));display:grid;place-items:center}
+.dlg{width:min(100%,400px);border-radius:12px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 16px 40px rgb(0 0 0/.18);padding:20px;display:grid;gap:12px;font-size:13px}
+.dlg .ti{font-size:15px;font-weight:700}
+.dlg .ds{color:var(--muted-foreground)}
+.wn{border:1px solid var(--destructive);border-radius:8px;padding:9px 12px;background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash);font-size:12px;line-height:1.5}
+.sk{border:1px solid var(--border);border-radius:8px;padding:12px;display:grid;gap:8px}
+.sk i{display:block;height:10px;border-radius:5px;background:var(--muted)}
+.ft{display:flex;gap:8px;justify-content:flex-end}
+.b{height:34px;padding:0 12px;border-radius:8px;font:600 12.5px/1 inherit;display:inline-flex;align-items:center;border:1px solid var(--border);background:var(--background);color:var(--foreground);white-space:nowrap}
+.b.d{background:var(--destructive);color:var(--destructive-foreground,var(--background));border-color:transparent}
+.b.d.off{background:color-mix(in oklab,var(--destructive) 50%,transparent);color:color-mix(in oklab,var(--destructive-foreground,var(--background)) 50%,transparent)}
+.tip{justify-self:end;background:var(--foreground);color:var(--background);font-size:12px;padding:5px 9px;border-radius:6px}
+</style>
+</head>
+<body class="mark">
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+<h1>A tree on a phone, more matches, and a held confirm</h1>
+<p class="lede"><b>Awaiting the owner's decision.</b> Issues #332 (<code>DataTable</code>), #334 (<code>SearchSelect</code>) and #335 (<code>ConfirmDialog</code>). Nothing on this page is built. New parts are outlined by the review bar.</p>
+<p class="toc"><a class="lk" href="#s1">1 A tree as cards</a><a class="lk" href="#s2">2 More match than are shown</a><a class="lk" href="#s3">3 While the consequences load</a></p>
+<section class="sec" id="s1"><header><p class="n">#332 · a phone</p><h2>1 A tree as cards</h2><p>Today a tree ignores <code>cardsBelow</code> and scrolls sideways on a phone. With either answer every shown row is a card, the caret folds its children, and the keys stay the tree's.</p></header>
+<div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">1-A</span>Indented under its parent<span class="prop rec">recommended</span></h3><p>Each level moves the card 16px in, three levels at the most. Deeper cards stay at the third step and print their path above the title, so the card never gets narrower than 295px here.</p><div class="ph"><div class="cd" style="--l:0"><div class="hd"><span class="c">▾</span><span class="t">Workshop</span><span class="bg ">Open</span><span class="k">⋮</span></div><div class="f"><span>Open jobs</span><b>12</b></div></div><div class="cd" style="--l:1" data-new><div class="hd"><span class="c">▾</span><span class="t">Drivetrain</span><span class="bg ">Open</span><span class="k">⋮</span></div><div class="f"><span>Open jobs</span><b>7</b></div></div><div class="cd" style="--l:2" data-new><div class="hd"><span class="c"></span><span class="t">Chain wear check</span><span class="bg w">Waiting</span><span class="k">⋮</span></div><div class="f"><span>Open jobs</span><b>2</b></div></div><div class="cd" style="--l:1" data-new><div class="hd"><span class="c">▸</span><span class="t">Wheels</span><span class="bg ">Open</span><span class="k">⋮</span></div><div class="f"><span>Open jobs</span><b>5</b></div></div></div><p class="cost">a card three levels down has 48px less room for its fields.</p></div><div class="opt"><h3><span class="id">1-B</span>Full width, with the path</h3><p>Every card keeps the full width and prints where it belongs above its title, as a flat tree row does today.</p><div class="ph"><div class="cd" style="--l:0"><div class="hd"><span class="c">▾</span><span class="t">Workshop</span><span class="bg ">Open</span><span class="k">⋮</span></div><div class="f"><span>Open jobs</span><b>12</b></div></div><div class="cd" style="--l:0"><div class="pt" data-new>Workshop</div><div class="hd"><span class="c">▾</span><span class="t">Drivetrain</span><span class="bg ">Open</span><span class="k">⋮</span></div><div class="f"><span>Open jobs</span><b>7</b></div></div><div class="cd" style="--l:0"><div class="pt" data-new>Workshop › Drivetrain</div><div class="hd"><span class="t">Chain wear check</span><span class="bg w">Waiting</span><span class="k">⋮</span></div><div class="f"><span>Open jobs</span><b>2</b></div></div><div class="cd" style="--l:0"><div class="pt" data-new>Workshop</div><div class="hd"><span class="c">▸</span><span class="t">Wheels</span><span class="bg ">Open</span><span class="k">⋮</span></div><div class="f"><span>Open jobs</span><b>5</b></div></div></div><p class="cost">the levels are read, not seen: a long list looks flat.</p></div></div></div></section>
+<section class="sec" id="s2"><header><p class="n">#334 · the list</p><h2>2 More match than are shown</h2><p>A new <code>moreText</code>, the caller's words, shown while it is given. The words are read with the count of results. It is no option: the keys pass it by.</p></header>
+<div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">2-A</span>A line that stays under the list<span class="prop rec">recommended</span></h3><p>Below the scrolling options, above any action rows, parted by a hairline. It is seen from the first option on.</p><div class="pn"><div class="q">brake</div><div class="ls"><div class="r hi">Brake pads, resin</div><div class="r">Brake pads, sintered</div><div class="r">Brake cable, inner</div><div class="r">Brake cable, outer</div><div class="r">Brake lever, left</div><div class="r">Brake lever, right</div></div><div class=more data-new>More match than are listed. Type on to narrow the search.</div></div><p class="cost">the panel is one line taller while more match, or two where the words wrap, as here.</p></div><div class="opt"><h3><span class="id">2-B</span>The last line of the list</h3><p>In the list itself, after the last option.</p><div class="pn"><div class="q">brake</div><div class="ls"><div class="r hi">Brake pads, resin</div><div class="r">Brake pads, sintered</div><div class="r">Brake cable, inner</div><div class="r">Brake cable, outer</div><div class="r">Brake lever, left</div><div class="r">Brake lever, right</div><div class=more data-new>More match than are listed. Type on to narrow the search.</div></div></div><p class="cost">nobody sees it who does not scroll to the end, and that is who needs it.</p></div></div></div></section>
+<section class="sec" id="s3"><header><p class="n">#335 · the question</p><h2>3 While the consequences load</h2><p>A new <code>pending</code>. The confirm button is held and says why; Cancel, Escape and the press outside stay live, and the focus stays on Cancel when the answer lands.</p></header>
+<div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">3-A</span>A placeholder where the warning will be<span class="prop rec">recommended</span></h3><p>The warning's place shows two grey lines, and the button is held with the reason "Checking what this affects…", read and shown as every held button's reason is. Then the warning takes the place, and is announced.</p><div class="scr"><div class="dlg"><div class="ti">Delete the supplier Northwheel?</div><div class="ds">This cannot be undone.</div><div class="sk" data-new><i style="width:88%"></i><i style="width:54%"></i></div><div class="ft"><span class="b">Cancel</span><span class="b d off" data-new>Delete supplier</span></div></div></div><div class="scr"><div class="dlg"><div class="ti">Delete the supplier Northwheel?</div><div class="ds">This cannot be undone.</div><div class="wn">14 parts and 3 open orders lose their supplier.</div><div class="ft"><span class="b">Cancel</span><span class="b d">Delete supplier</span></div></div></div><p class="cost">where nothing is affected the placeholder goes and the dialog gets shorter.</p></div><div class="opt"><h3><span class="id">3-B</span>Only the held button</h3><p>No placeholder. The reason shows on the button, on hover and on focus.</p><div class="scr"><div class="dlg"><div class="ti">Delete the supplier Northwheel?</div><div class="ds">This cannot be undone.</div><span class="tip" data-new>Checking what this affects…</span><div class="ft"><span class="b">Cancel</span><span class="b d off" data-new>Delete supplier</span></div></div></div><p class="cost">the dialog looks finished, and grows when the warning arrives.</p></div></div></div></section>
+<section class="sec" id="c"><header><p class="n">For the contract</p><h2>Contrast</h2><p>No new pairing. The cards, the quiet line on a panel, the warning band and the tooltip are measured by the contract's own entries. The grey lines are the skeleton's faint tint, and a held button is faded as every held button is.</p></header></section>
+</main>
+<script>
+(function(){
+ var root=document.documentElement,THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']],theme=new URLSearchParams(location.search).get('theme')||'kingfisher';
+ document.querySelectorAll('[data-pane="light"]').forEach(function(p){var d=p.cloneNode(true);d.dataset.pane='dark';d.classList.add('dark');d.querySelector('.pl').textContent='Dark';p.after(d)});
+ document.querySelector('[data-bar="theme"]').innerHTML=THEMES.map(function(t){return '<button type="button" data-bar-v="'+t[0]+'">'+t[1]+'</button>'}).join('');
+ document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.barV){theme=b.dataset.barV;apply()}if(b.dataset.mark){document.body.classList.toggle('mark',b.dataset.mark=='on');document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})}});
+ function apply(){root.setAttribute('data-brix-theme',theme);document.querySelectorAll('[data-pane]').forEach(function(d){d.setAttribute('data-brix-theme',theme)});document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(theme===x.dataset.barV))});document.getElementById('bar-state').textContent='every pane in light and dark';document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px'}
+ addEventListener('resize',apply);apply();
+})();
+</script>
+</body></html>
