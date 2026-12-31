@@ -117,7 +117,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **six** kinds of entry — **127**
-`pairs`, ink on a ground at 4.5:1, **156** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **157** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -447,7 +447,7 @@ current hit on a 30% wash (7.02, graphite); a tone ink is never drawn on a hit, 
 fill of the code ink (14.11, graphite), and the hit's 2px underline is `--syntax-attribute`
 against the surface, enforced at 3:1 (9.39, graphite). A heading reuses the diff's band entry,
 the line numbers and times the code editor's gutter entry, and the pill's outset ring the
-code-surface ring; the four tone inks are the syntax entries. Figures are the gate's own, in all
+code-surface ring; the five tone inks, `--syntax-tag` for `info` among them, are the syntax entries. Figures are the gate's own, in all
 three themes and both dark preludes.
 
 **Two pairs hold the zone a date and time field names**, and they are the duration field's
@@ -1444,6 +1444,18 @@ are on the card. The names are `--foreground` and the values `--muted-foreground
 readout the panel's inks on `--popover`, and the focus ring `CHART_MARK_FOCUS`, `--ring` against
 `--card` (4.09 at worst, noix light): entries already, which name the family. Figures are the
 gate's own, indicator path, in all three themes and both dark preludes.
+
+**One indicator arrived with the multi select's reorder** (#289, `reorder`), the
+hundred-and-fifty-seventh of `indicators`, enforced at 3:1: the 2px `--primary` bar where a dragged
+chip lands (`MULTI_DROP`), on the field box's ground over a dialog's `--popover`, spelled the wash
+as the ink and the bar as the ground, as the recipient field's drop bar entries are, 9.34 10.75 9.65
+5.81 5.79 6.56 in house order, noix light the thinnest. The recipient field's bar inside a dialog is
+a site of it too. Over the page and a card the bar is the hundred-and-thirty-third and
+hundred-and-thirty-fourth, and the copy's 2px `--primary` ring is `--primary` against the page, a
+card, a popover and a chip's `--muted`, entries already, whose sites name the family. The dragged
+chip's old place is a dashed `--border` outline (recorded, under 3:1, because the copy under the
+pointer carries the chip). Figures are the gate's own, indicator path, in all three themes and both
+dark preludes.
 
 **One more family, and no new entry, arrived with the radar** (25d). Its rings and resting spokes
 are the recorded `--border` against `--card` entry; the held axis's 1.5px spoke
@@ -3413,7 +3425,11 @@ just after it, or just before it going up; and only a drop that changed somethin
 R5). In a `RecipientFieldGroup`, Alt+ArrowUp and Alt+ArrowDown on a chip's remove button move the
 recipient at once to the end of the previous or next field that takes it, in document order,
 clamping at the first and the last such field; nothing is lifted and there is no drop, so neither
-Space, Enter nor Escape is the move's. A held key moves once.
+Space, Enter nor Escape is the move's. A held key moves once. `MultiSelect` with `reorder` is the
+second, in both packages: Alt+ArrowUp and Alt+ArrowDown on a chip's remove button move the chip one
+place earlier or later in the value and keep the focus on that button, clamping at both ends, once
+per press however long it is held; a move past the last drawn chip opens the "+N more" fold. The
+arrows with Ctrl, Meta or Shift beside Alt, and all of them without `reorder`, are left alone.
 
 **A native drag adds no key.** A data table row dragged onto a folder row, a crumb or a tree row,
 and files dropped on a `DropArea`, are pointer gestures (ADR 0039); their keyboard way is a row or
