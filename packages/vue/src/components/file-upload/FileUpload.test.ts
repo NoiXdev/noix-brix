@@ -2,7 +2,8 @@ import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick } from 'vue';
+import { createUiLanguage } from '../../language';
 import { FormField } from '../form-field';
 import FileUpload from './FileUpload.vue';
 
@@ -1350,5 +1351,33 @@ describe('FileUpload types', () => {
             { tabindex: 0 },
         ];
         expect(written).toHaveLength(2);
+    });
+
+    describe('the size language', () => {
+        afterEach(() => document.documentElement.removeAttribute('lang'));
+        const text = async (locale?: string, provided?: string) => {
+            const wrapper = mount(FileUpload, {
+                props: { file: { name: 'hub.jpg', type: 'image/jpeg', size: 1_200_000 }, locale },
+                global: { plugins: provided ? [createUiLanguage(provided)] : [] },
+            });
+            await nextTick();
+            const drawn = wrapper.text();
+            wrapper.unmount();
+            return drawn;
+        };
+
+        it('takes its own locale, then the provided language, then the page', async () => {
+            expect(await text()).toContain('1.2 MB');
+            document.documentElement.lang = 'de';
+            expect(await text()).toContain('1,2 MB');
+            expect(await text(undefined, 'en')).toContain('1.2 MB');
+            expect(await text('fr', 'en')).toContain('1,2 MB');
+        });
+
+        it('keeps a point for a tag no runtime knows', async () => {
+            document.documentElement.lang = 'de_DE';
+            expect(await text()).toContain('1.2 MB');
+            expect(await text('de_DE')).toContain('1.2 MB');
+        });
     });
 });

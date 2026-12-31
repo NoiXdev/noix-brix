@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { h } from 'vue';
+import { h, nextTick } from 'vue';
+import { createUiLanguage } from '../../language';
 import CommentAttachment from './CommentAttachment.vue';
 import CommentAttachments from './CommentAttachments.vue';
 
@@ -174,5 +175,33 @@ describe('the attachment address rule', () => {
         expect(drawsLink(42)).toBe(false);
         expect(drawsLink(new URL('https://cdn.test/a'))).toBe(false);
         expect(drawsPicture(42)).toBe(false);
+    });
+
+    describe('the size language', () => {
+        afterEach(() => document.documentElement.removeAttribute('lang'));
+        const text = async (locale?: string, provided?: string) => {
+            const wrapper = mount(CommentAttachment, {
+                props: { name: 'a.pdf', href: '/a.pdf', size: 1_200_000, locale },
+                global: { plugins: provided ? [createUiLanguage(provided)] : [] },
+            });
+            await nextTick();
+            const drawn = wrapper.text();
+            wrapper.unmount();
+            return drawn;
+        };
+
+        it('takes its own locale, then the provided language, then the page', async () => {
+            expect(await text()).toContain('1.2 MB');
+            document.documentElement.lang = 'de';
+            expect(await text()).toContain('1,2 MB');
+            expect(await text(undefined, 'en')).toContain('1.2 MB');
+            expect(await text('fr', 'en')).toContain('1,2 MB');
+        });
+
+        it('keeps a point for a tag no runtime knows', async () => {
+            document.documentElement.lang = 'de_DE';
+            expect(await text()).toContain('1.2 MB');
+            expect(await text('de_DE')).toContain('1.2 MB');
+        });
     });
 });

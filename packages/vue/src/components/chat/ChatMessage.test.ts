@@ -221,4 +221,15 @@ describe('ChatMessage', () => {
         }
         expect(list.querySelector('li li')).toBeNull();
     });
+
+    it("writes an attachment's size in the message's own locale", () => {
+        draw({
+            locale: 'de',
+            message: {
+                ...MESSAGE,
+                attachments: [{ name: 'hub.jpg', href: '/files/hub.jpg', size: 1_200_000 }],
+            },
+        });
+        expect($('[data-slot="chat-attachments"]')!.textContent).toContain('1,2 MB');
+    });
 });

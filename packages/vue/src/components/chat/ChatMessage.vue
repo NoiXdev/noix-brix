@@ -358,6 +358,7 @@ const rootAttrs = (): Record<string, unknown> =>
                     :name="file.name"
                     :href="file.href"
                     :size="file.size"
+                    :locale="props.locale"
                     :preview-url="file.previewUrl"
                     :type="file.type"
                 />

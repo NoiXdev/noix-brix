@@ -11504,7 +11504,7 @@
           {
             "name": "formatBytes",
             "kind": "function",
-            "signature": "(bytes: number) => string",
+            "signature": "(bytes: number, locale?: string) => string",
             "value": null,
             "description": "A file's size in decimal units, as a reader sees it beside a file's name: `512 B`, `84 kB`, `1.2 MB`, `3.4 GB`. Whole kilobytes, rounded; one decimal from a megabyte up, dropped when it is zero (`2 MB`). A negative or non-finite size reads `0 B`."
           },

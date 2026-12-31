@@ -32,6 +32,11 @@ export interface FileUploadProps {
     hint?: string;
     /** Files above this size are not handed on; a message under the dropzone names them. */
     maxBytes?: number;
+    /**
+     * The language the stored files' sizes are written in; the provided language, else the page's `<html lang>`, when
+     * not given. With none of them, and for a tag `Intl` refuses, the number takes a point.
+     */
+    locale?: string;
     /** The file the field holds, shown above the dropzone; picking or dropping replaces it. */
     file?: StoredFile | null;
     /** With `multiple`, the files the field holds, one row each above the dropzone. */

@@ -3,6 +3,7 @@ import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
 import de from '@noix-dev/brix-core/catalogues/de.json';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UiLanguageProvider } from '../../language';
 import { UiLabelsProvider } from '../../labels';
 import { FormField } from '../form-field';
 import { FileUpload } from './FileUpload';
@@ -1663,5 +1664,41 @@ describe('FileUpload types', () => {
             { tabIndex: 0 },
         ];
         expect(written).toHaveLength(2);
+    });
+
+    describe('the size language', () => {
+        afterEach(() => document.documentElement.removeAttribute('lang'));
+        const text = (locale?: string, provided?: string) => {
+            const field = (
+                <FileUpload
+                    file={{ name: 'hub.jpg', type: 'image/jpeg', size: 1_200_000 }}
+                    locale={locale}
+                />
+            );
+            const { container, unmount } = render(
+                provided ? (
+                    <UiLanguageProvider language={provided}>{field}</UiLanguageProvider>
+                ) : (
+                    field
+                ),
+            );
+            const drawn = container.textContent;
+            unmount();
+            return drawn;
+        };
+
+        it('takes its own locale, then the provided language, then the page', () => {
+            expect(text()).toContain('1.2 MB');
+            document.documentElement.lang = 'de';
+            expect(text()).toContain('1,2 MB');
+            expect(text(undefined, 'en')).toContain('1.2 MB');
+            expect(text('fr', 'en')).toContain('1,2 MB');
+        });
+
+        it('keeps a point for a tag no runtime knows', () => {
+            document.documentElement.lang = 'de_DE';
+            expect(text()).toContain('1.2 MB');
+            expect(text('de_DE')).toContain('1.2 MB');
+        });
     });
 });

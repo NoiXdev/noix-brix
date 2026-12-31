@@ -15,6 +15,7 @@ import {
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, nextTick, ref, useAttrs, useId, watch, watchEffect } from 'vue';
 import { cn } from '../../lib/cn';
+import { usePageLanguage } from '../../lib/pageLanguage';
 import { createConfirmGuard, type ConfirmGuard } from '../../lib/confirmGuard';
 import { Button } from '../button';
 import { FilePreview } from '../file-preview';
@@ -77,7 +78,8 @@ declare const process: { env: { NODE_ENV?: string } };
  *
  * THE STORED FILE. `file` (and, with `multiple`, `files`) is a file the field already holds,
  * shown as a card row above the dropzone: a small preview (decorative, `alt=""`: the name beside
- * it says what it is), the name, its type and size, "Open" in a new tab and "Download" when it
+ * it says what it is), the name, its type and size (the number in the page's language, or in
+ * `locale`), "Open" in a new tab and "Download" when it
  * has an address, the `actions` slot, and a remove button that emits `remove` with the file. The
  * component deletes nothing: once the caller drops the file the status says `uploadRemoved`, and
  * focus moves to the dropzone if it was still in the field (or nowhere); a press the caller
@@ -166,6 +168,8 @@ const emit = defineEmits<{
 }>();
 
 const labels = useFamilyLabels(FILE_UPLOAD_LABELS);
+const pageLanguage = usePageLanguage();
+const language = computed(() => props.locale || pageLanguage.value);
 const inputRef = ref<HTMLInputElement>();
 const isDragging = ref(false);
 /**
@@ -213,7 +217,10 @@ const statusText = computed(() => announced.value ?? (props.uploading ? uploadin
 const removing = ref<StoredFile | null>(null);
 
 function details(file: StoredFile): string {
-    return [fileTypeLabel(file.name, file.type), file.size != null ? formatBytes(file.size) : null]
+    return [
+        fileTypeLabel(file.name, file.type),
+        file.size != null ? formatBytes(file.size, language.value) : null,
+    ]
         .filter((part) => part !== null)
         .join(' · ');
 }

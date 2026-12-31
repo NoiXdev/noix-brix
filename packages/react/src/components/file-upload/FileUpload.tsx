@@ -25,6 +25,7 @@ import {
     type ReactNode,
 } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { createConfirmGuard, type ConfirmGuard } from '../../lib/confirmGuard';
 import { nodeOr } from '../../lib/slotContent';
@@ -92,6 +93,11 @@ export type FileUploadProps = Omit<
     hint?: string;
     /** Files above this size are not handed on; a message under the dropzone names them. */
     maxBytes?: number;
+    /**
+     * The language the stored files' sizes are written in; the provided language, else the page's `<html lang>`, when
+     * not given. With none of them, and for a tag `Intl` refuses, the number takes a point.
+     */
+    locale?: string;
     /** The file the field holds, shown above the dropzone; picking or dropping replaces it. */
     file?: StoredFile | null;
     /** With `multiple`, the files the field holds, one row each above the dropzone. */
@@ -159,7 +165,8 @@ export type FileUploadProps = Omit<
  *
  * THE STORED FILE. `file` (and, with `multiple`, `files`) is a file the field already holds,
  * shown as a card row above the dropzone: a small preview (decorative, `alt=""`: the name beside
- * it says what it is), the name, its type and size, "Open" in a new tab and "Download" when it
+ * it says what it is), the name, its type and size (the number in the page's language, or in
+ * `locale`), "Open" in a new tab and "Download" when it
  * has an address, `actions`, and a remove button that calls `onRemove` with the file. The
  * component deletes nothing: once the caller drops the file the status says `uploadRemoved`, and
  * focus moves to the dropzone if it was still in the field (or nowhere); a press the caller
@@ -239,6 +246,7 @@ export function FileUpload({
     removable = true,
     required = false,
     previewSize = 'sm',
+    locale,
     onRemove,
     actions,
     icon,
@@ -258,6 +266,11 @@ export function FileUpload({
     ...rest
 }: FileUploadProps) {
     const labels = useFamilyLabels(FILE_UPLOAD_LABELS);
+    const provided = useUiLanguage();
+    const language =
+        locale ||
+        provided ||
+        (typeof document !== 'undefined' ? document.documentElement.lang : '');
     /**
      * Required is the host's `aria-required` when it gives one, else the prop. The dropzone is a
      * `role="button"`, which takes no `aria-required`, so the word goes into its description.
@@ -421,7 +434,7 @@ export function FileUpload({
     function details(entry: StoredFile): string {
         return [
             fileTypeLabel(entry.name, entry.type),
-            entry.size != null ? formatBytes(entry.size) : null,
+            entry.size != null ? formatBytes(entry.size, language) : null,
         ]
             .filter((part) => part !== null)
             .join(' · ');

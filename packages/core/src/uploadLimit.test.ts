@@ -56,4 +56,29 @@ describe('formatBytes', () => {
     ])('reads %d as %s', (bytes, text) => {
         expect(formatBytes(bytes)).toBe(text);
     });
+
+    it.each([
+        [84_000, 'de', '84 kB'],
+        [1_200_000, 'de', '1,2 MB'],
+        [2_000_000, 'de', '2 MB'],
+        [3_400_000_000, 'fr', '3,4 GB'],
+        [1_200_000, 'pl-PL', '1,2 MB'],
+        [1_234_500_000_000_000, 'de', '1234,5 TB'],
+        [-1, 'de', '0 B'],
+        [-0, 'de', '0 B'],
+    ])('reads %d in %s as %s', (bytes, locale, text) => {
+        expect(formatBytes(bytes, locale)).toBe(text);
+    });
+
+    it('writes English as it writes no language', () => {
+        for (const bytes of [
+            0, 512, 999.6, 1000, 999_499, 999_500, 1_250_000, 999_950_000, 5e15, -1,
+        ]) {
+            expect(formatBytes(bytes, 'en')).toBe(formatBytes(bytes));
+        }
+    });
+
+    it.each(['', 'de_DE', 'not a language'])('keeps the plain form for the tag "%s"', (tag) => {
+        expect(formatBytes(1_200_000, tag)).toBe('1.2 MB');
+    });
 });

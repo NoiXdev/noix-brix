@@ -162,6 +162,11 @@ export interface CommentAttachmentProps {
     href: string;
     /** The file's size in bytes; `null` (an unknown size in a JSON payload) draws none. */
     size?: number | null;
+    /**
+     * The language the size is written in; the provided language, else the page's `<html lang>`, when
+     * not given. With none of them, and for a tag `Intl` refuses, the number takes a point.
+     */
+    locale?: string;
     /** A picture of the file, drawn at 28px; null or not given draws the file glyph. */
     previewUrl?: string | null;
     /** The file's media type, given to the link as its `type`. */

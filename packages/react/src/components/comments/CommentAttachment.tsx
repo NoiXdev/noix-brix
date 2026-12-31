@@ -1,6 +1,7 @@
 import { COMMENTS_LABELS, formatBytes, formatLabel, safeHref } from '@noix-dev/brix-core';
 import { type ComponentProps, useEffect } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import { useUiLanguage } from '../../language';
 import { cn } from '../../lib/cn';
 import { FileTextIcon } from '../icon';
 
@@ -15,6 +16,11 @@ export type CommentAttachmentProps = Omit<ComponentProps<'li'>, 'children'> & {
     href: string;
     /** The file's size in bytes; `null` (an unknown size in a JSON payload) draws none. */
     size?: number | null;
+    /**
+     * The language the size is written in; the provided language, else the page's `<html lang>`, when
+     * not given. With none of them, and for a tag `Intl` refuses, the number takes a point.
+     */
+    locale?: string;
     /** A picture of the file, drawn at 28px; null or not given draws the file glyph. */
     previewUrl?: string | null;
     /** The file's media type, given to the link as its `type`. */
@@ -51,7 +57,7 @@ function isAttachmentPreview(url: unknown): boolean {
  *
  * **The link is named with the size**, by the label contract's `commentAttachmentName` ("{name},
  * {size}"), so a reader hears how large a file is before opening it. The size is formatted in
- * decimal units (`formatBytes`).
+ * decimal units (`formatBytes`), its number in the page's language or `locale`.
  *
  * **Only a safe address is drawn.** `href` is drawn as a link when it is `http:`, `https:` or a
  * relative path, and `previewUrl` as a picture when it is one of those, `blob:` or a
@@ -69,6 +75,7 @@ export function CommentAttachment({
     name,
     href,
     size,
+    locale,
     previewUrl,
     type,
     target,
@@ -77,10 +84,15 @@ export function CommentAttachment({
     ...rest
 }: CommentAttachmentProps) {
     const labels = useFamilyLabels(COMMENTS_LABELS);
+    const provided = useUiLanguage();
+    const language =
+        locale ||
+        provided ||
+        (typeof document !== 'undefined' ? document.documentElement.lang : '');
     const safeHref = isAttachmentHref(href);
     const given = previewUrl !== undefined && previewUrl !== null && previewUrl !== '';
     const preview = given && isAttachmentPreview(previewUrl) ? previewUrl : undefined;
-    const sizeText = size === undefined || size === null ? undefined : formatBytes(size);
+    const sizeText = size === undefined || size === null ? undefined : formatBytes(size, language);
     const linkName =
         sizeText === undefined
             ? name

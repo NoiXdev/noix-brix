@@ -393,6 +393,7 @@ export function ChatMessage({
                                 name={file.name}
                                 href={file.href}
                                 size={file.size}
+                                locale={localeProp}
                                 previewUrl={file.previewUrl}
                                 type={file.type}
                             />

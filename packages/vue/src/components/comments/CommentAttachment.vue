@@ -8,6 +8,7 @@ import {
 import { computed, watchEffect } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
+import { usePageLanguage } from '../../lib/pageLanguage';
 import { FileTextIcon } from '../icon';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import type { CommentAttachmentProps } from './props';
@@ -23,7 +24,7 @@ declare const process: { env: { NODE_ENV?: string } };
  *
  * **The link is named with the size**, by the label contract's `commentAttachmentName` ("{name},
  * {size}"), so a reader hears how large a file is before opening it. The size is formatted in
- * decimal units (`formatBytes`).
+ * decimal units (`formatBytes`), its number in the page's language or `locale`.
  *
  * **Only a safe address is drawn.** `href` is drawn as a link when it is `http:`, `https:` or a
  * relative path, and `previewUrl` as a picture when it is one of those, `blob:` or a
@@ -65,8 +66,11 @@ const preview = computed(() =>
         ? props.previewUrl
         : undefined,
 );
+const pageLanguage = usePageLanguage();
 const sizeText = computed(() =>
-    props.size === undefined || props.size === null ? undefined : formatBytes(props.size),
+    props.size === undefined || props.size === null
+        ? undefined
+        : formatBytes(props.size, props.locale || pageLanguage.value),
 );
 const linkName = computed(() =>
     sizeText.value === undefined

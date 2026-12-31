@@ -5518,9 +5518,8 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 
 ## Comments: what events and attachment boxes leave open
 
-- **The size is not localised.** `formatBytes` writes `1.2 MB` with a point in every language; a
-  German reader sees "1.2 MB", not "1,2 MB". A consumer who needs that passes no `size` and puts
-  their own text beside the box.
+- **A size's unit is not localised.** `formatBytes` writes the number in the page's language and
+  `kB`, `MB`, `GB` and `TB` in every one, also where a language has its own (French "Mo").
 - **An attachment address is checked by scheme only.** `http:`, `https:` and relative links are
   drawn; a preview also takes `blob:` and `data:image/`. Where a link points is the consumer's
   business.

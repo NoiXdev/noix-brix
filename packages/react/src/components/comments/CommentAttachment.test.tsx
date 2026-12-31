@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UiLanguageProvider } from '../../language';
 import { CommentAttachment } from './CommentAttachment';
 import { CommentAttachments } from './CommentAttachments';
 
@@ -175,5 +176,38 @@ describe('the attachment address rule', () => {
         expect(drawsLink(42)).toBe(false);
         expect(drawsLink(new URL('https://cdn.test/a'))).toBe(false);
         expect(drawsPicture(42)).toBe(false);
+    });
+
+    describe('the size language', () => {
+        afterEach(() => document.documentElement.removeAttribute('lang'));
+        const text = (locale?: string, provided?: string) => {
+            const field = (
+                <CommentAttachment name="a.pdf" href="/a.pdf" size={1_200_000} locale={locale} />
+            );
+            const { container, unmount } = render(
+                provided ? (
+                    <UiLanguageProvider language={provided}>{field}</UiLanguageProvider>
+                ) : (
+                    field
+                ),
+            );
+            const drawn = container.textContent;
+            unmount();
+            return drawn;
+        };
+
+        it('takes its own locale, then the provided language, then the page', () => {
+            expect(text()).toContain('1.2 MB');
+            document.documentElement.lang = 'de';
+            expect(text()).toContain('1,2 MB');
+            expect(text(undefined, 'en')).toContain('1.2 MB');
+            expect(text('fr', 'en')).toContain('1,2 MB');
+        });
+
+        it('keeps a point for a tag no runtime knows', () => {
+            document.documentElement.lang = 'de_DE';
+            expect(text()).toContain('1.2 MB');
+            expect(text('de_DE')).toContain('1.2 MB');
+        });
     });
 });
