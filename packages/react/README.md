@@ -433,6 +433,11 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   what does not fit is folded into "More actions", and an action that is `busy` keeps its focus. Below
   `dockBelow` (`sm`) it is one line at the foot of the window. `returnFocus` is the collection the
   focus goes to when the bar leaves with it.
+- `TileGrid`: a collection as tiles, a picture (`renderPreview`) and two lines (`tileTitle`,
+  `tileSecondary`) each, with the data table's prop names. A press opens (`rowHref`,
+  `onRowActivate`), the box, Ctrl or Cmd, Shift and Space choose (`selectedKeys`), `groupKey` heads
+  runs of tiles, `rowDraggable` and `canDrop` carry and take drags, and `virtual` draws only the
+  lines in view. What is chosen is said by a `SelectionBar` beside it, which the caller composes.
 - `SectionNav`, with the type `SectionNavEntry`: links to the sections of one long page, marking
   the section in view with `aria-current="location"`. The sections are data (`{ id, label, badge?
 }`); following a link scrolls there, focuses the section's heading and replaces the hash.

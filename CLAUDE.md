@@ -117,7 +117,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **six** kinds of entry — **130**
-`pairs`, ink on a ground at 4.5:1, **157** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **158** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -1491,7 +1491,8 @@ entry; the ticks, names and edges are `--muted-foreground` on a card, the grid t
 `--border` against a card, the readout the panel's inks on `--popover`, and the focus ring
 `CHART_MARK_FOCUS`, `--ring` against `--card` (4.09 at worst, noix light). Each of those entries
 names the family as a site. The held bin's `--primary` bar on its 50% `--muted` band over the card
-reads 8.95 11.14 9.25 6.02 5.57 6.97 in house order, by hand and by no entry.
+reads 8.95 11.14 9.25 6.02 5.57 6.97 in house order, the hundred-and-fifty-eighth of `indicators`,
+enforced at 3:1 since the tile grid added it (#290), whose site names the bin.
 
 **One more family, and no new entry, arrived with the funnel** (25c). Its rows are HTML: a bar is
 `--primary` against `--card`, the drop band between two bars the 10% `--primary` wash against the
@@ -1580,6 +1581,23 @@ kingfisher light the thinnest. `--success-on-wash` on the page and all four on a
 already and name the family. A level's and a role's `tone` and `roleTone` take a hue of the badge or
 one of these four; `neutral` stays the hue of that name. `orange` and `teal` follow the theme's brand
 colours. Figures are the gate's own, pair path, in all three themes and both dark preludes.
+
+**No new entry arrived with the selection bar** (#291). Its count, buttons, tooltips, rings and docked
+panel are entries already and name it as a site.
+
+**One indicator arrived with the tile grid** (#290), the hundred-and-fifty-eighth of `indicators`,
+enforced at 3:1: a chosen tile's 2px `--primary` edge while the tile is under the pointer or its menu
+is open, read on its inner side against the 50% `--muted` wash over a card, spelled the wash as the ink
+and the edge as the ground: 8.95 11.14 9.25 6.02 5.57 6.97 in house order, noix light the thinnest. The
+tile draws the oklab mix the data table's cards draw, which the gate cannot read, so the wash stands in
+for it. The histogram's held bin draws the same pairing and is its second site. Everything else a tile
+reads by was an entry already and names it: its words on a card, on the hover wash, on the current
+tile's opaque `--muted` and on the drop wash, where the second line turns `--foreground`; the group band;
+the box on its opaque `--background` plate; the current tile's bar and the chosen edge against `--muted`;
+and the outset ring against its gap. **Nothing is read on a picture**: the picture is set in by 8px, so
+no edge lies on it, and the box stands on the plate. The current tile's words begin 12px in, as every
+tile's do, and its bar ends 5px in, so the bar never touches them. Figures are the gate's own, indicator
+path, in all three themes and both dark preludes.
 
 #### Five pairings this system drew that nothing measured
 
@@ -1967,7 +1985,7 @@ pairings, and the figures are not a near miss — they are an order of magnitude
 --border  against a card     1.26 1.32 1.28 1.33 1.26 1.43     (a row rule: the appearance
                                                                 picker's, a row-actions row)
 split-button join divider    2.54 1.93 2.63 1.80 1.98 1.74     (`primary-foreground/35`)
---foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (thirty-one declarations, below — a card's
+--foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (thirty-four declarations, below — a card's
 --foreground/10 vs the page  1.24 1.24 1.23 1.28 1.23 1.27      own edge is this, not --border)
 --foreground/25 vs the group 1.78 2.23 1.71 2.11 1.70 2.10     (the appearance swatch's ring,
                                                                 over the --muted behind it)
@@ -1993,8 +2011,9 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 `/ 15%`), so the gate refuses them outright and **all four** of their figures in that column are
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
-**`--foreground/10` is the edge of every panel and card in the catalogue, and thirty-one declarations
-in twenty-three files draw it** (re-derived on 2026-12-26, from the grep below, which prints 66 lines,
+**`--foreground/10` is the edge of every panel and card in the catalogue, and thirty-four declarations
+in twenty-four files draw it** (re-derived on 2026-12-31, from the grep below, which prints 69 lines,
+after the tile grid's tile, loading shape and drag chip took it; on 2026-12-26 66 lines,
 after the heatmaps' card box took the card's hairline and with the workflow builder's three and a
 twelfth stat tile snapshot line, which had arrived since the last recount without one; on
 2026-12-25 61 lines, after the readout's string moved from `chart/chartClasses.ts` to `lib/chartReadout.ts` and a pin
@@ -2040,7 +2059,8 @@ box, which is a card's edge, `timeline-rows/timelineRowsClasses.ts`, the rows' b
 a canvas block and the side panel (`WORKFLOW_SURFACE.card`, `WORKFLOW_BLOCK`, `WORKFLOW_PANEL`),
 three declarations that are a card's edge,
 `chat/chatClasses.ts`, a chat message's toolbar (`CHAT_TOOLBAR`), the
-panel's look on `--popover` too, and `qr-code/qrClasses.ts`, the QR code's plate, whose ground
+panel's look on `--popover` too, `tile-grid/tileGridClasses.ts`, a tile and a loading shape (`TILE`,
+`TILE_SHAPE`), a card's edge, and the drag chip (`TILE_DRAG_PREVIEW`), the panel's look, and `qr-code/qrClasses.ts`, the QR code's plate, whose ground
 is the fixed white of ADR 0036 rather than a role, so of the block's two rows only the one against
 the page reads it. `grep -rn 'ring-foreground/10' packages/vue/src`
 is the whole list; it prints thirty-five more lines, a comment in `menuClasses.ts` and one in
@@ -2059,7 +2079,7 @@ than over the panel, and is then read on both of its sides. In light mode `--bac
 `--card` and `--popover` are the same colour in all three themes, so the two rows agree; in
 dark the panel is lighter than the page and the edge reads **lower** against the panel it rings
 (1.13–1.18) than against the page beyond it. A single figure of 1.23–1.32 is what an _inset_
-ring would measure, which is not what any of the thirty-one declarations draws.
+ring would measure, which is not what any of the thirty-four declarations draws.
 
 **The appearance swatch's ring is the same shape, and the edit that added the row above got it
 wrong first.** `appearance-picker/AppearanceSegment.vue:181` is `ring-foreground/25 … ring-1` on
@@ -2546,13 +2566,14 @@ the scroller would sit outside its own clip. Three residuals came with it and ar
 `docs/design/README.md`. A family that puts a focusable control inside anything scrollable owes
 the same 4px.
 
-**Five families pay it, and `grep -rnE -- "[^-a-z]-my?-1( |\"|')" packages/vue/src` is the whole
-list** of them — five declarations and the twenty-one lines in the suites that pin them,
-assertions and snapshot lines (twenty-eight lines in all). The grep prints one more declaration
+**Six families pay it, and `grep -rnE -- "[^-a-z]-my?-1( |\"|')" packages/vue/src` is the whole
+list** of them — six declarations and the twenty-one lines in the suites that pin them,
+assertions and snapshot lines (twenty-nine lines in all). The grep prints one more declaration
 and its assertion, which pay nothing: the description list's copy button (`DESCRIPTION_COPY`,
 `description-list/descriptionClasses.ts`) takes `-my-1` to keep its 24px out of the line height.
 (A bare `-m` also reaches the `-mx-1` a menu and a select separator use to cancel a panel's
 padding, which is a different thing entirely.)
+A windowed tile grid's box (`TILE_GRID_BOX`, `tile-grid/tileGridClasses.ts`, `-m-1 p-1`; none),
 `Tabs`'s list (three suite lines), `Table`'s container (`overflow-x-auto`, with checkboxes and
 row-actions kebabs in its cells; eight, seven of them the data table's tree snapshots),
 `Dialog`'s scrolling body (`p-1 -m-1`, because a vertical scroller clips the inline axis too and
@@ -2566,7 +2587,7 @@ dialog's body lost **4px on both sides** — the whole ring, gap included. After
 1.1px of room, and exactly 0 in the dialog, whose body pays precisely what a full-width field
 asks for and no more. Their residuals are in the same record.
 
-**A sixth family pays it with padding alone, and more than 4px of it**, so the grep above does not
+**A seventh family pays it with padding alone, and more than 4px of it**, so the grep above does not
 reach it: the availability grid's scroller (`AVAILABILITY_SCROLL`,
 `availability-grid/availabilityGridClasses.ts`) sits inside the calendar's box, which clips, so a
 negative margin would only move the cut to the box's edge. It takes `py-1` and grows by it, and its
@@ -3042,7 +3063,7 @@ draws no tooltip of its own and does not open its menu.
 
 `loading` and busy are the named exception: a busy control is working, not unavailable, so it stays
 at full strength with `aria-disabled` and ignores its presses and the keys that would start one
-(faded, a default button's label reads 2.20-3.45 against its fill). Five sites draw it. `Button`
+(faded, a default button's label reads 2.20-3.45 against its fill). Six sites draw it. `Button`
 and the main part of `SplitButton` draw it for `loading`; `disabled` beside it still fades and
 disables natively. `ConfirmDialog`'s confirm button is that `Button` while `busy` (the owner's
 decision of 2026-12-26): it keeps the focus of the reader who pressed it, and after a refusal a
@@ -3065,6 +3086,9 @@ tooltip, and faded by `reasonButtonClass('default')` on its fill and ink, its ri
 `aria-busy` and `aria-disabled`, keeps its focus and refuses every press, and pause or resume is
 `aria-disabled` beside it, refuses the same presses and fades its glyph alone, so its ring stays
 whole. The chip's status region says "Stopping…" and then the state the stop ended in.
+A row action draws it while its `busy` is set, in `SelectionBar` as that `Button` and in every row menu
+as an `aria-disabled` row with a spinner in its glyph's place, which stays in the arrows' path, refuses
+the press and leaves the menu open.
 
 **A tooltip that repeats a control's name stays out of its description.** The shipped tooltip adds
 its id to its trigger's `aria-describedby` while it is open. `TimerChip`'s controls, whose tooltips
@@ -3257,6 +3281,16 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   move in the drawn grid and stop at its edges, whose Home and End go to the ends of the key's row,
   with Ctrl to `1` and to the last key, and which leaves an arrow, Home or End with Alt or Meta to
   the browser. The grid is drawn left to right in every reading direction.
+  `TileGrid` clamps on both axes too, in both packages: one tab stop, a `role="grid"` of one-cell rows
+  with a roving `tabindex`. ArrowLeft and ArrowRight go to the tile before or after in the reading
+  direction and stop at the ends of the line; ArrowUp and ArrowDown go to the same column of the line
+  above or below, into the next group as well, and to the last tile of a shorter line; Home and End go to the
+  line's ends and with Ctrl or Cmd to the first and the last tile; PageUp and PageDown move by the lines
+  that fit, under `virtual` only. Space chooses, Shift with a move chooses the range from the anchor,
+  Ctrl or Cmd with A chooses every loaded tile that may be chosen, and Escape lets the selection go and is
+  taken only while there is one. Enter opens, once however long it is held; Shift+F10 and the ContextMenu
+  key open the tile's menu. A key with Alt, and a key in a control the caller drew into a tile, are left
+  alone.
   The calendar view's wall layout (`layout="wall"`) has no keyboard at all: it draws nothing that
   takes focus, so none of these patterns reaches it.
   A slider clamps too, and `AvailabilityGrid`'s two (`role="slider"`, a tab stop each) are the
@@ -3442,7 +3476,7 @@ place earlier or later in the value and keep the focus on that button, clamping 
 per press however long it is held; a move past the last drawn chip opens the "+N more" fold. The
 arrows with Ctrl, Meta or Shift beside Alt, and all of them without `reorder`, are left alone.
 
-**A native drag adds no key.** A data table row dragged onto a folder row, a crumb or a tree row,
+**A native drag adds no key.** A data table row or a tile dragged onto a folder row, a crumb or a tree row,
 and files dropped on a `DropArea`, are pointer gestures (ADR 0039); their keyboard way is a row or
 selection action of the caller's ("Move to…", `moveTo`) and the caller's upload buttons
 (`pickFiles`), never a key on the row. A Gantt chart's pointer link, drawn from a selected bar's
@@ -3591,7 +3625,9 @@ code:
   `dragover` or `drop` the consumer's handler on the root already prevented, because the
   innermost target wins; and `SearchSelect`'s type-ahead is a third, in both packages: a
   printable key on the closed trigger opens nothing when the consumer's keydown handler
-  prevented its default). In the families that wrap
+  prevented its default; and the tile grid is a fourth, in both packages: a press that opens, a key, a
+  `dragover` or a `drop` whose default was prevented opens, chooses and marks nothing, so a control the
+  caller drew into a tile can answer it). In the families that wrap
   `radix-ui` (ADR 0023: seven, and `nav`, whose flyout panel is an eighth importer and is
   private, so no consumer prop reaches its library part and what follows has nothing to act on
   there, and `date-picker`, the ninth, whose `DateField.tsx` is private too: a picker's other
@@ -3811,7 +3847,7 @@ code:
   sixth: its menu opens the same way (probed), and its suite opens it with `pointerDown` and pins
   the bare click too. The data table's row kebab (`rowActions`) is a seventh, `RowActionsMenu`'s
   kebab: `RowActionsMenu`'s suite opens it with `pointerDown`, and the table's opens it so and
-  pins the bare click. `MessageHeader`'s "More actions" and a visible action with `children` are an eighth and a ninth: its suite opens both with `pointerDown`, and pins the bare click on both.
+  pins the bare click. `MessageHeader`'s "More actions" and a visible action with `children` are an eighth and a ninth: its suite opens both with `pointerDown`, and pins the bare click on both. `SelectionBar`'s "More actions" and an action with `children`, and a tile's menu button, are `RowActionsMenu` triggers and open the same way.
 - **Every family that draws a `to` link draws it through one link door, and React keeps one prop
   beside it** (ADR 0029). The door carries the application's link component and the prop that
   takes the address (`to` or `href`), or in its place `props(target)`, whose result the component
@@ -3836,7 +3872,7 @@ code:
   in every flyout panel (`docs/residuals.md`). A menu row that `onNavigate` or the door's
   `navigate` cancels (a folded crumb, a `UserMenu` link row) is closed by the family itself,
   because the menu library skips its own select on a cancelled click, and the `UserMenu` row still
-  calls `onSelect`. `RowActions`, `ContextMenu`, `Dropdown`, `DataTable` and `CalendarView` take
+  calls `onSelect`. `RowActions`, `ContextMenu`, `Dropdown`, `DataTable`, `SelectionBar`, `TileGrid` and `CalendarView` take
   `onNavigate` the same way, for a menu's link rows, the table's row links and an event link, and
   only for an in-app path with no `download` (`routesInApp` in `lib/linkPress.ts`; the door's
   rule is `planLink` with `pathOnly`, and the Vue twin is `useAnchorDoor`). The door's component

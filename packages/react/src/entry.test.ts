@@ -226,6 +226,7 @@ describe('the root barrel', () => {
             'TaskTray',
             'TextLimitCounter',
             'Textarea',
+            'TileGrid',
             'TimePicker',
             'TimeZoneSelect',
             'Timeline',

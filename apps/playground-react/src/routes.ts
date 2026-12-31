@@ -45,6 +45,7 @@ import { ChatView } from './views/ChatView';
 import { ConfirmDialogView } from './views/ConfirmDialogView';
 import { ContainersView } from './views/ContainersView';
 import { DataTableView } from './views/DataTableView';
+import { TileGridView } from './views/TileGridView';
 import { DatePickerView } from './views/DatePickerView';
 import { DateRangePickerView } from './views/DateRangePickerView';
 import { DateTimePickerView } from './views/DateTimePickerView';
@@ -210,6 +211,7 @@ export const routes: FamilyRoute[] = [
     { path: '/confirm-dialog', family: 'confirm-dialog', view: ConfirmDialogView },
     { path: '/containers', family: 'containers', view: ContainersView },
     { path: '/data-table', family: 'data-table', view: DataTableView },
+    { path: '/tile-grid', family: 'tile-grid', view: TileGridView },
     { path: '/date-picker', family: 'date-picker', view: DatePickerView },
     { path: '/date-range-picker', family: 'date-range-picker', view: DateRangePickerView },
     { path: '/date-time-picker', family: 'date-time-picker', view: DateTimePickerView },

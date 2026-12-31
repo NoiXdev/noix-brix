@@ -1,0 +1,9 @@
+{
+  "tableLoading": "Se încarcă datele…",
+  "moreActions": "Mai multe acțiuni",
+  "tableSelectRow": "Selectați rândul",
+  "tableSelectRowNamed": "Selectați {row}",
+  "tableRowActionsNamed": "Acțiuni pentru {row}",
+  "statTileRetry": "Încercați din nou",
+  "dataTableDragCount": "Elemente: {count}"
+}

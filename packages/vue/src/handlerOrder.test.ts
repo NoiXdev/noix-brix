@@ -156,6 +156,7 @@ import PageHeader from './components/page-header/PageHeader.vue';
 import DetailLayout from './components/detail-layout/DetailLayout.vue';
 import SectionNav from './components/section-nav/SectionNav.vue';
 import SelectionBar from './components/selection-bar/SelectionBar.vue';
+import TileGrid from './components/tile-grid/TileGrid.vue';
 import CalendarView from './components/calendar-view/CalendarView.vue';
 import AvailabilityGrid from './components/availability-grid/AvailabilityGrid.vue';
 import MonthNavigator from './components/month-navigator/MonthNavigator.vue';
@@ -283,8 +284,8 @@ type Row = {
     init?: FireInit;
     /**
      * `guard`: a part brix draws that stands down on a veto (`Label`'s double-click guard, a link
-     * door's `navigate`, the data table's and the breadcrumbs' drop targets, and the search
-     * select's type-ahead on its trigger).
+     * door's `navigate`, the data table's and the breadcrumbs' drop targets, the search select's
+     * type-ahead on its trigger, and the tile grid's presses, keys and drop targets).
      */
     veto?: 'engine' | 'none' | 'guard';
     /** Brings the part to the state the event needs (an open list); runs after the mount. */
@@ -1813,6 +1814,79 @@ const ROWS: Row[] = [
         event: 'click',
         effect: () => copyWrites > 0,
         applied: (root) => $(root, '[data-slot="copy-status"]').textContent === 'Copied',
+        veto: 'none',
+    },
+    {
+        family: 'tile-grid',
+        part: 'the root',
+        mount: () =>
+            h(TileGrid as Component, {
+                rows: [{ id: 1, name: 'Bell' }],
+                rowKey: (row: { id: number }) => row.id,
+                rowLabel: (row: { name: string }) => row.name,
+                onRowActivate: note('activated'),
+                ...on('click'),
+            }),
+        target: (root) => $(root, '[data-slot="tile-grid-tile"]'),
+        event: 'click',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'guard',
+    },
+    {
+        family: 'tile-grid',
+        part: 'the root',
+        mount: () =>
+            h(TileGrid as Component, {
+                rows: [{ id: 1, name: 'Bell' }],
+                rowKey: (row: { id: number }) => row.id,
+                rowLabel: (row: { name: string }) => row.name,
+                onRowActivate: note('activated'),
+                ...on('keydown'),
+            }),
+        target: (root) => $(root, '[data-slot="tile-grid-tile"]'),
+        event: 'keydown',
+        init: { key: 'Enter' },
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'guard',
+    },
+    {
+        family: 'tile-grid',
+        part: 'the root',
+        mount: () =>
+            h(TileGrid as Component, {
+                rows: [{ id: 1, name: 'Bell' }],
+                rowKey: (row: { id: number }) => row.id,
+                rowLabel: (row: { name: string }) => row.name,
+                canDrop: () => true,
+                ...on('dragover'),
+            }),
+        target: (root) => $(root, '[data-slot="tile-grid-tile"]'),
+        event: 'dragover',
+        init: { dataTransfer: { types: ['text/plain'], items: [], dropEffect: 'move' } },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) => root.querySelector('[data-drop]') !== null,
+        // The grid stands back for a drag something answered first, as the data table does.
+        veto: 'guard',
+    },
+    {
+        family: 'tile-grid',
+        part: 'a box',
+        mount: () =>
+            h(TileGrid as Component, {
+                rows: [{ id: 1, name: 'Bell' }],
+                rowKey: (row: { id: number }) => row.id,
+                rowLabel: (row: { name: string }) => row.name,
+                selectedKeys: [],
+                'onUpdate:selectedKeys': note('chosen'),
+                ...on('click'),
+            }),
+        target: (root) => $(root, '[role="checkbox"]'),
+        event: 'click',
+        effect: emittedAny,
+        applied: emittedAny,
+        // The capture phase only holds the box and the link off, so the event is prevented already.
         veto: 'none',
     },
     {
@@ -3790,6 +3864,10 @@ describe('the families', () => {
             "chat: a message's own keys, keydown",
             'chip: the toggle, click',
             'copy: the button, click',
+            'tile-grid: the root, click',
+            'tile-grid: the root, keydown',
+            'tile-grid: the root, dragover',
+            'tile-grid: a box, click',
             'data-table: the root, keydown',
             'data-table: the root, dragover',
             'data-table: the root, drop',

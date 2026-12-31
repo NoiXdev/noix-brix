@@ -343,3 +343,15 @@ export const ruleBuilderIsEmpty: UiLabels['ruleBuilderIsEmpty'] = 'is empty';
 
 /** The `ruleBuilderIsNotEmpty` label's English default, read by the rule builder and the workflow builder. */
 export const ruleBuilderIsNotEmpty: UiLabels['ruleBuilderIsNotEmpty'] = 'is not empty';
+
+/** The `tableSelectRow` label's English default, read by the data table and the tile grid. */
+export const tableSelectRow: UiLabels['tableSelectRow'] = 'Select row';
+
+/** The `tableSelectRowNamed` label's English default, read by the data table and the tile grid. */
+export const tableSelectRowNamed: UiLabels['tableSelectRowNamed'] = 'Select {row}';
+
+/** The `tableRowActionsNamed` label's English default, read by the data table and the tile grid. */
+export const tableRowActionsNamed: UiLabels['tableRowActionsNamed'] = 'Actions for {row}';
+
+/** The `dataTableDragCount` label's English default, read by the data table and the tile grid. */
+export const dataTableDragCount: UiLabels['dataTableDragCount'] = 'Items: {count}';

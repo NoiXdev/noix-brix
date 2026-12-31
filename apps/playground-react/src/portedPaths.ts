@@ -62,6 +62,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/confirm-dialog', family: 'confirm-dialog' },
     { path: '/containers', family: 'containers' },
     { path: '/data-table', family: 'data-table' },
+    { path: '/tile-grid', family: 'tile-grid' },
     { path: '/date-picker', family: 'date-picker' },
     { path: '/date-range-picker', family: 'date-range-picker' },
     { path: '/date-time-picker', family: 'date-time-picker' },

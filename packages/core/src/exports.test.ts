@@ -261,6 +261,25 @@ describe('package exports', () => {
         expect(typeof barrel.returnFocusTo).toBe('function');
     });
 
+    it('offers the tile grid rules from the barrel', async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'tileSections',
+            'tileColumns',
+            'tileLines',
+            'tileKeyAction',
+            'tileWindow',
+            'tileScrollTop',
+            'tilePageLines',
+            'toggleTile',
+            'extendTiles',
+        ] as const) {
+            expect(typeof barrel[name], name).toBe('function');
+        }
+        expect(barrel.TILE_GRID_GAP).toBe(12);
+        expect(barrel.TILE_GRID_LABELS.tableSelectRowNamed).toBe('Select {row}');
+    });
+
     it('offers the selection bar rules from the barrel', async () => {
         const barrel = await import('./index');
         for (const name of [

@@ -2,6 +2,7 @@
 // table of defaults.
 import type { UiLabels } from '../labels';
 import {
+    dataTableDragCount,
     descriptionEmpty,
     moveTo,
     noMatches,
@@ -23,6 +24,9 @@ import {
     tableActions,
     tableClearSelection,
     tableLoading,
+    tableRowActionsNamed,
+    tableSelectRow,
+    tableSelectRowNamed,
     tableSelectedCount,
 } from './common';
 
@@ -58,9 +62,9 @@ const dataTable = {
     tableCollapseGroup: 'Collapse group',
     tableExpandGroupNamed: 'Expand group {group}',
     tableCollapseGroupNamed: 'Collapse group {group}',
-    tableSelectRow: 'Select row',
-    tableSelectRowNamed: 'Select {row}',
-    tableRowActionsNamed: 'Actions for {row}',
+    tableSelectRow,
+    tableSelectRowNamed,
+    tableRowActionsNamed,
     tableSelectAllRows: 'Select all rows on this page',
     tableColumns: 'Columns',
     tableColumnsShowAll: 'Show all',
@@ -77,7 +81,7 @@ const dataTable = {
     tableSelectedCount,
     tableClearSelection,
     tableBackToTop: 'Back to top',
-    dataTableDragCount: 'Items: {count}',
+    dataTableDragCount,
 } satisfies Partial<UiLabels>;
 
 /** The labels the data table family reads, with their English defaults. */

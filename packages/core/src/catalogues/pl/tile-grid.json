@@ -1,0 +1,9 @@
+{
+  "tableLoading": "Wczytywanie danych…",
+  "moreActions": "Więcej działań",
+  "tableSelectRow": "Zaznacz wiersz",
+  "tableSelectRowNamed": "Zaznacz: {row}",
+  "tableRowActionsNamed": "Działania: {row}",
+  "statTileRetry": "Spróbuj ponownie",
+  "dataTableDragCount": "Elementy: {count}"
+}

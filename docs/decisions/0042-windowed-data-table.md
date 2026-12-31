@@ -63,3 +63,27 @@ spacers stop adding up. If lists with rows of their own heights turn out to matt
 drawn row and keeping an estimate for the rest is the next step, and a library behind a door of
 its own (ADR 0014) is the step after that. Both stay behind the same prop: `virtual` names what a
 caller asks for, not how it is done.
+
+## Amendment, 2026-12-31: a windowed tile grid, group headings included
+
+`TileGrid` (#290) takes the same `virtual`, `virtualHeight`, `rowCount` and `endReached`, and draws
+its group headings inside the window, which this decision left out of the table.
+
+- **Lines, not rows.** The unit is a line: the tiles side by side, or a group's heading. Core's
+  `tileLines` cuts the groups into lines for the drawn number of columns (`tileColumns`: the least
+  tile width, the gap and the box's width), and `tileWindow` places every group by its number of
+  lines and draws those in view. It walks the groups, never the tiles. The table keeps its own
+  window, unchanged: it knows one row height.
+- **Two measured heights**, a line of tiles and a heading, each taken from the first one drawn.
+  Tiles are equally tall by construction: one picture ratio for the grid, a title of one line, and a
+  second line that keeps its place on every tile when it is given at all.
+- **A drawn tile's heading is always drawn**, so its row group has its name, wherever the scroll is.
+- **The stop, a tile with an open menu and a tile a key is moving to stay drawn**, as the table's.
+- **No frozen widths.** The columns are equal shares of the box, so nothing reflows with what is
+  drawn. A changed number of columns keeps the scroll offset, not the tile that was at the top
+  (`docs/residuals.md`, "Tile grid").
+- The table still draws every row with groups. Its automatic layout and its mixed parts are other
+  questions than the tiles', and nothing here answers them.
+
+It costs the same if it is wrong: tiles of mixed heights drift. A caller's `title` or `secondary`
+that draws more than one line is the way to get there, and both docblocks say one line.

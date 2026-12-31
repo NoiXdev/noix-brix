@@ -1,0 +1,9 @@
+{
+  "tableLoading": "Chargement des données…",
+  "moreActions": "Plus d’actions",
+  "tableSelectRow": "Sélectionner la ligne",
+  "tableSelectRowNamed": "Sélectionner {row}",
+  "tableRowActionsNamed": "Actions pour {row}",
+  "statTileRetry": "Réessayer",
+  "dataTableDragCount": "Éléments : {count}"
+}

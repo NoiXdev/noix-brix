@@ -67,6 +67,7 @@ import {
     RepeatableRows,
     ResultWindowTrigger,
     Textarea,
+    TileGrid,
     TimePicker,
     TimerChip,
     UserMenu,
@@ -2645,5 +2646,40 @@ describe('the touch size reaches the selection bar', () => {
         for (const button of root.querySelectorAll('[role="group"] button')) {
             expect(button.getAttribute('data-slot')).toBe('button');
         }
+    });
+});
+
+describe('the touch size reaches the tile grid', () => {
+    it("a tile's plate, its menu button and its two lines", () => {
+        const root = touch(
+            <TileGrid
+                rows={[{ id: 1, name: 'Bell' }]}
+                rowKey={(row) => row.id}
+                rowLabel={(row) => row.name}
+                tileSecondary={() => '1 MB'}
+                selectedKeys={[]}
+                rowActions={() => [{ label: 'Print', handler: () => {} }]}
+            />,
+        );
+        expect(declared(one(root, '[data-slot="tile-grid-plate"]'))).toEqual(
+            new Set([
+                'inset-inline-start',
+                'top',
+                'min-width',
+                'min-height',
+                'padding',
+                'border-radius',
+                'background-clip',
+            ]),
+        );
+        expect(declared(one(root, '[data-slot="tile-grid-menu"]'))).toEqual(
+            new Set(['min-width', 'min-height', 'margin-block', 'margin-inline-end', 'font-size']),
+        );
+        for (const line of ['title', 'secondary']) {
+            expect(declared(one(root, `[data-slot="tile-grid-${line}"]`))).toEqual(
+                new Set(['font-size']),
+            );
+        }
+        expect(declared(one(root, '[data-slot="checkbox"]')).size).toBeGreaterThan(0);
     });
 });

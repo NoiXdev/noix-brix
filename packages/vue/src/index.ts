@@ -341,6 +341,7 @@ export {
     type SectionNavProps,
 } from './components/section-nav';
 export { SelectionBar, type SelectionBarProps } from './components/selection-bar';
+export { TileGrid, type TileGridProps } from './components/tile-grid';
 export {
     SettingsBlock,
     SettingsCard,

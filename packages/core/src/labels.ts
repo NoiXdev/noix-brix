@@ -94,6 +94,7 @@ import { STEPPER_LABELS } from './labels/stepper';
 import { TABLE_LABELS } from './labels/table';
 import { RECIPIENT_FIELD_LABELS } from './labels/recipient-field';
 import { TAG_INPUT_LABELS } from './labels/tag-input';
+import { TILE_GRID_LABELS } from './labels/tile-grid';
 import { TEXTAREA_LABELS } from './labels/textarea';
 import { TIME_PICKER_LABELS } from './labels/time-picker';
 import { TIME_ZONE_SELECT_LABELS } from './labels/time-zone-select';
@@ -3282,6 +3283,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...SEARCH_SELECT_LABELS,
     ...MULTI_SELECT_LABELS,
     ...TAG_INPUT_LABELS,
+    ...TILE_GRID_LABELS,
     ...RECIPIENT_FIELD_LABELS,
     ...SELECT_LABELS,
     ...MORPH_SELECT_LABELS,

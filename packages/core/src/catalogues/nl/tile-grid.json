@@ -1,0 +1,9 @@
+{
+  "tableLoading": "Gegevens laden…",
+  "moreActions": "Meer acties",
+  "tableSelectRow": "Rij selecteren",
+  "tableSelectRowNamed": "{row} selecteren",
+  "tableRowActionsNamed": "Acties voor {row}",
+  "statTileRetry": "Opnieuw proberen",
+  "dataTableDragCount": "Items: {count}"
+}

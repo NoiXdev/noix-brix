@@ -207,6 +207,7 @@ import {
     TaskTray,
     TextLimitCounter,
     Textarea,
+    TileGrid,
     TimePicker,
     TimeZoneSelect,
     Timeline,
@@ -1737,6 +1738,10 @@ function noop(): void {}
     <TextLimitCounter v-bind="need(TextLimitCounter)" title="x" />
     <TextLimitCounter v-bind="need(TextLimitCounter)" @click="noop" />
     <TextLimitCounter v-bind="need(TextLimitCounter)" @focus="noop" />
+    <TileGrid v-bind="need(TileGrid)" id="x" />
+    <TileGrid v-bind="need(TileGrid)" title="x" />
+    <TileGrid v-bind="need(TileGrid)" @click="noop" />
+    <TileGrid v-bind="need(TileGrid)" @focus="noop" />
     <TimePicker v-bind="need(TimePicker)" id="x" />
     <TimePicker v-bind="need(TimePicker)" title="x" />
     <TimePicker v-bind="need(TimePicker)" @click="noop" />

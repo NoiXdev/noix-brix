@@ -161,6 +161,7 @@ export const catalogue: CatalogueGroup[] = [
         title: 'Data',
         entries: [
             shipped('Data table', 'data-table'),
+            shipped('Tile grid', 'tile-grid'),
             shipped('Chart', 'chart'),
             shipped('Segmented bar', 'segmented-bar'),
             shipped('Pie chart', 'pie-chart'),

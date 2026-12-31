@@ -6406,6 +6406,13 @@
             "description": "The labels the textarea family reads, with their English defaults."
           },
           {
+            "name": "TILE_GRID_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the tile grid family reads, with their English defaults."
+          },
+          {
             "name": "TIME_PICKER_LABELS",
             "kind": "constant",
             "signature": "Readonly<{ timePickerHour: string; timePickerMinute: string; timePickerChoose: string; timePickerClear: string; timePickerDone: string; }>",
@@ -6594,6 +6601,7 @@
           "TagInputLabels",
           "TaskListLabels",
           "TextareaLabels",
+          "TileGridLabels",
           "TimelineLabels",
           "TimelineRowsLabels",
           "TimePickerLabels",
@@ -7033,6 +7041,134 @@
           }
         ],
         "types": []
+      },
+      {
+        "id": "tile-grid",
+        "title": "Tile grid",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "extendTiles",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The range from the anchor to `to`, added to what was chosen before it began: the message list's rule (`messageRangeSelection`), so a range that shrinks lets its tiles go again. Without a memory, or when the selection has changed by another hand since, a new range starts at `from`. A tile `allowed` refuses can be an end of the range and is passed over in it."
+          },
+          {
+            "name": "TILE_GRID_ESTIMATED_HEADING",
+            "kind": "constant",
+            "signature": "number",
+            "value": "32",
+            "description": "A heading's height before one is measured."
+          },
+          {
+            "name": "TILE_GRID_ESTIMATED_HEIGHT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "170",
+            "description": "A tile's height before one is measured: a 160px tile's, with a second line."
+          },
+          {
+            "name": "TILE_GRID_GAP",
+            "kind": "constant",
+            "signature": "number",
+            "value": "12",
+            "description": "The gap between two tiles, two lines, and a heading and its first line, in pixels."
+          },
+          {
+            "name": "TILE_GRID_INITIAL_TILES",
+            "kind": "constant",
+            "signature": "number",
+            "value": null,
+            "description": "The tiles a windowed grid draws before anything is measured."
+          },
+          {
+            "name": "TILE_GRID_MIN_WIDTH",
+            "kind": "constant",
+            "signature": "number",
+            "value": "160",
+            "description": "The least width of a tile, in pixels, where the caller sets none."
+          },
+          {
+            "name": "TILE_GRID_OVERSCAN",
+            "kind": "constant",
+            "signature": "number",
+            "value": "2",
+            "description": "How many lines a windowed grid draws beyond each edge of its view."
+          },
+          {
+            "name": "TILE_GRID_SKELETONS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "12",
+            "description": "How many tiles are drawn as shapes while the first page loads."
+          },
+          {
+            "name": "tileColumns",
+            "kind": "function",
+            "signature": "(width: number, minWidth: number, gap?: number) => number",
+            "value": null,
+            "description": "How many tiles stand side by side in a grid `width` wide: what CSS's `repeat(auto-fill, minmax(min, 1fr))` draws, so the keys and the window agree with the screen. At least one, also before anything is measured."
+          },
+          {
+            "name": "tileKeyAction",
+            "kind": "function",
+            "signature": "(event: TileKey, index: number, lines: readonly { start: number; end: number; }[], { page, rtl }: { page: number; rtl?: boolean; }) => number | null",
+            "value": null,
+            "description": "The tile a key goes to from the tile at `index`, or `null` for a key that moves nothing. Two axes, and both clamp: ArrowLeft and ArrowRight follow the reading direction and stop at the line's ends; ArrowUp and ArrowDown keep the column, take the last tile of a shorter line, cross from one group into the next and stop at the first and the last line; PageUp and PageDown do so by `page` lines. Home and End go to the line's ends, and with Ctrl or Meta to the list's. Shift changes nothing here: what it selects is the caller's. A key with Alt, or an arrow or a page key with Ctrl or Meta, is the browser's."
+          },
+          {
+            "name": "tileLines",
+            "kind": "function",
+            "signature": "(sections: readonly TileSection[], columns: number) => { start: number; end: number; }[]",
+            "value": null,
+            "description": "The lines of the sections, from top to bottom: a section's last line can be short."
+          },
+          {
+            "name": "tilePageLines",
+            "kind": "function",
+            "signature": "(viewportHeight: number, tileHeight: number, gap?: number) => number",
+            "value": null,
+            "description": "How many lines PageUp and PageDown move by: the ones that fit in the view, at least one."
+          },
+          {
+            "name": "tileScrollTop",
+            "kind": "function",
+            "signature": "(index: number, input: TileMetrics & { sections: readonly TileSection[]; scrollTop: number; viewportHeight: number; offset?: number; }) => number",
+            "value": null,
+            "description": "The scroll position that brings the tile at `index` into view, moving no further than needed."
+          },
+          {
+            "name": "tileSections",
+            "kind": "function",
+            "signature": "<T>(rows: readonly T[], groupKey?: (row: T) => string | number) => TileSection[]",
+            "value": null,
+            "description": "The sections of a list: each run of neighbours with the same key, as a data table folds its rows under headers. The caller orders the list, so a group that comes back later is a second section."
+          },
+          {
+            "name": "tileWindow",
+            "kind": "function",
+            "signature": "(input: TileWindowInput) => TileSegment[]",
+            "value": null,
+            "description": "What a windowed grid draws for a scroll position: every line that meets the view, two more on each side, and the line of every kept tile. A section with a drawn line, or whose heading meets the view, is drawn with its heading, which names it, however far above the view that stands; the others are gaps. A gap stands for whole lines or whole sections, without the grid's gap on either side of it, so the drawn parts and the gaps in the same grid are as tall as the whole list."
+          },
+          {
+            "name": "toggleTile",
+            "kind": "function",
+            "signature": "(selected: readonly SelectionKey[], key: SelectionKey) => { selected: SelectionKey[]; range: TileRange; }",
+            "value": null,
+            "description": "One tile chosen or let go; the next range starts at it."
+          }
+        ],
+        "types": [
+          "TileKey",
+          "TileMetrics",
+          "TileRange",
+          "TileSection",
+          "TileSegment",
+          "TileWindowInput"
+        ]
       },
       {
         "id": "chat",

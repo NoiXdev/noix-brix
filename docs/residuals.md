@@ -8817,3 +8817,27 @@ they leave. Figures are the gate's own maths, in house order where six are given
 - **Resolved by the owner's decision of 2026-12-27.** Every stage-25 kind takes the line chart's
   `empty` slot (a Vue `empty` slot, a React `empty` node prop); `docs/design/README.md`, "Stage 25:
   the owner's decisions of 2026-12-27", records it. Nothing is left open here.
+
+## Selection bar: what no browser has seen, and what is left
+
+- **No browser has drawn it.** The fold is measured from element widths that a suite stands in for,
+  and the docked bar over a `NavTabBar` and a phone's home bar is checked as styles only.
+- **A docked bar covers the page's last lines** unless the page leaves room at its foot, about 4.5rem.
+  The bar cannot know which element scrolls, so the room is the caller's, as with `SaveBar`.
+- **An action that leaves `actions` while it holds the focus** drops the focus to the body. One that
+  only folds hands it to "More actions".
+
+## Tile grid: what no browser has seen, and what is left
+
+- **No browser has drawn it**: the dragged picture, the window while scrolling fast, the 48px plate
+  over a real photo at the touch size, and the order in which three screen readers say a tile.
+- **A windowed grid that changes its number of columns keeps its scroll offset**, so a wider or a
+  narrower window shows other tiles at the same offset. The table has one tile's width and does not
+  meet the question.
+- **The hover ground is an oklab mix the gate cannot read**; the 50% `--muted` wash stands in for it,
+  as for the data table's cards.
+- **A tile's edge against a photo is measured by nothing**, and none is drawn there: the picture is
+  set in by 8px and the box stands on an opaque plate.
+- **Choosing by drawing a box with the pointer is not built**, and a finger drags nothing.
+- **Ctrl or Cmd with a press, and Space, choose a tile and not a table row.** The issue asks for them
+  here; giving the table the same is its own decision.

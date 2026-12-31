@@ -327,7 +327,12 @@ describe('control size CSS', () => {
     it('changes one colour only: the resting toggle chip edge, to a field edge role', () => {
         const coloured = rules.flatMap((rule) =>
             rule.declarations
-                .filter(({ property }) => /color|background|fill|stroke|shadow/.test(property))
+                // `background-clip` says where a ground is drawn, not which one.
+                .filter(
+                    ({ property }) =>
+                        property !== 'background-clip' &&
+                        /color|background|fill|stroke|shadow/.test(property),
+                )
                 .map(({ property, value }) => `${rule.prelude} { ${property}: ${value} }`),
         );
         expect(coloured).toEqual([
@@ -967,6 +972,30 @@ describe('control size CSS beside a page density', () => {
         });
         expect(naming(['message-list-check'])).toEqual([]);
         expect(css.includes("[data-slot='message-list-row']")).toBe(false);
+    });
+
+    it("draws 36px of a tile's 48px plate, and sets its lines at 16px and 14px", () => {
+        const declared = (part: string) =>
+            rules
+                .filter((rule) =>
+                    rule.selectors.includes(
+                        `[data-brix-control-size='touch'] [data-slot='tile-grid-${part}']`,
+                    ),
+                )
+                .flatMap((rule) => rule.declarations.map((d) => `${d.property}: ${d.value}`));
+        expect(declared('plate')).toEqual(
+            expect.arrayContaining([
+                'min-width: 3rem',
+                'min-height: 3rem',
+                'padding: 0.375rem',
+                'background-clip: content-box',
+            ]),
+        );
+        expect(declared('menu')).toEqual(
+            expect.arrayContaining(['min-width: 3rem', 'min-height: 3rem']),
+        );
+        expect(declared('title')).toEqual(['font-size: 1rem']);
+        expect(declared('secondary')).toEqual(['font-size: 0.875rem']);
     });
 
     it("keeps the selection bar's place at its buttons' 48px, and sets its count at 16px", () => {

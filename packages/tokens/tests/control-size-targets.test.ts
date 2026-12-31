@@ -207,6 +207,10 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     // kebab's, a caret 48 x 48, the select-all row at least 48px high and the compact column menu
     // trigger 48 x 48.
     "[data-slot='data-table-card-select']": { width: true },
+    // A tile's box is pressed on its plate, 48 x 48 of which 36px are drawn; its menu button is
+    // 48 x 48.
+    "[data-slot='tile-grid-plate']": { width: true },
+    "[data-slot='tile-grid-menu']": { width: true },
     "[data-slot='data-table-card-head'] [data-slot='row-actions-trigger']": {
         from: "[data-slot='row-actions-trigger']",
     },
@@ -499,6 +503,9 @@ const NOT_A_TARGET = new Set([
     // The selection bar's place keeps its buttons' 48px, and its count is read, not pressed.
     "[data-slot='selection-bar-toolbar']",
     "[data-slot='selection-bar-selection-count']",
+    // A tile's two lines are read, not pressed: the tile around them is the target.
+    "[data-slot='tile-grid-title']",
+    "[data-slot='tile-grid-secondary']",
     // The twins that keep the touch type beside a page density (control-size-css.test.ts).
     `${FIELD} [data-slot='input'][data-slot]`,
     `${FIELD} [data-slot='select-trigger'][data-slot]`,

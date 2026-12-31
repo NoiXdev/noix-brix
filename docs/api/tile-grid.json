@@ -1,0 +1,615 @@
+{
+  "schema": 1,
+  "family": "tile-grid",
+  "title": "Tile grid",
+  "group": "Data",
+  "summary": "A collection as tiles: a picture and two lines each, chosen, opened, grouped, dragged and windowed as table rows are.",
+  "playground": {
+    "vue": "/tile-grid",
+    "react": "/tile-grid"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "TileGrid",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A collection drawn as tiles: a picture, a title and a second line each, in as many columns as fit. It takes the data table's prop names with the data table's meaning, so a view that switches between the two hands both the same props.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "rows",
+            "type": "T[]",
+            "required": true,
+            "default": null,
+            "description": "The items, in the order they are drawn: one tile each.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowKey",
+            "type": "(row: T) => string | number",
+            "required": true,
+            "default": null,
+            "description": "An item's key, unique in the list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowLabel",
+            "type": "(row: T) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "An item's name, for its box and its menu button, and its title without a `title` slot.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minTileWidth",
+            "type": "number",
+            "required": false,
+            "default": "TILE_GRID_MIN_WIDTH",
+            "description": "The least width of a tile in px; the columns share what is left.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "previewRatio",
+            "type": "number",
+            "required": false,
+            "default": "4 / 3",
+            "description": "The picture's width by its height, for the whole grid.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowHref",
+            "type": "(row: T) => string | undefined",
+            "required": false,
+            "default": "undefined",
+            "description": "The destination of an item, which makes its title a link and its press follow it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowActivatable",
+            "type": "RowActivatable<T>",
+            "required": false,
+            "default": "true",
+            "description": "Whether an item without a destination opens: all of them unless said otherwise.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowActions",
+            "type": "(row: T) => RowMenuAction[]",
+            "required": false,
+            "default": "undefined",
+            "description": "A tile's menu: a button in its foot, a right press on it, and the menu key.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selectedKeys",
+            "type": "(string | number)[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The chosen keys, owned by the caller. Passing them at all is what draws the boxes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selectable",
+            "type": "(row: T) => boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Whether an item may be chosen. Unset, every one may; a refused one draws a disabled box.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "currentKey",
+            "type": "DataTableCurrentKey",
+            "required": false,
+            "default": "null",
+            "description": "The key of the item that is open beside the grid, compared strictly, or `null` for none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupKey",
+            "type": "(row: T) => string | number",
+            "required": false,
+            "default": "undefined",
+            "description": "Heads each run of items with the same key; a group begins a new line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLabel",
+            "type": "(groupKey: string | number, rows: T[]) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "A group's heading, given its key and its items. Defaults to the key.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowDraggable",
+            "type": "RowDraggable<T>",
+            "required": false,
+            "default": "false",
+            "description": "Items as drag sources: all of them, or a function of the item.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dragItems",
+            "type": "(keys: (string | number)[]) => DraggedItem[]",
+            "required": false,
+            "default": "undefined",
+            "description": "What the dragged keys are in the payload; core's `defaultDragItems` when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dragId",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The payload's source; an id of the grid's own when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "canDrop",
+            "type": "(row: T, event: DragEvent) => boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Whether an item takes what is dragged over it, asked with the native event.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The first page is on its way: without items, shapes of the tiles' size hold the place.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingMore",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The next page is on its way: one line of shapes stands after the last tile.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "What the empty state says under its title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "What could not be loaded: in the tiles' place without items, else a line below them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "virtual",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws only the tiles in view, group headings included, in a box that scrolls.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "virtualHeight",
+            "type": "string",
+            "required": false,
+            "default": "'min(70vh, 40rem)'",
+            "description": "The most the windowed box is tall, a CSS length.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowCount",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "How many items the whole list holds, where that is more than `rows`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:selectedKeys"],
+        "events": [
+          {
+            "name": "update:selectedKeys",
+            "payload": "keys: (string | number)[]",
+            "description": "The new keys. A key that is not among `rows` is never dropped but by Escape.",
+            "source": "brix"
+          },
+          {
+            "name": "rowActivate",
+            "payload": "row: T",
+            "description": "A plain press on a tile without a destination, or Enter on it.",
+            "source": "brix"
+          },
+          {
+            "name": "rowDrop",
+            "payload": "payload: { key: string | number; event: DragEvent }",
+            "description": "Something was dropped on an item `canDrop` took it for.",
+            "source": "brix"
+          },
+          {
+            "name": "endReached",
+            "payload": "",
+            "description": "With `virtual`, the tiles in view reached near the last one.",
+            "source": "brix"
+          },
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The error's \"Try again\" was pressed; without a listener no button is drawn.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "preview",
+            "props": "{ row: T }",
+            "description": "The picture: an image, or a glyph drawn at 44px on the muted ground."
+          },
+          {
+            "name": "title",
+            "props": "{ row: T }",
+            "description": "The title, one line. Defaults to `rowLabel`."
+          },
+          {
+            "name": "secondary",
+            "props": "{ row: T }",
+            "description": "The second line. Given, every tile keeps the line's place."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["TileGridProps"],
+    "example": "<script setup lang=\"ts\">\nimport { TileGrid } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst photos = [\n    { id: 1, name: 'Rear derailleur', taken: 'Monday', src: '/photos/derailleur.jpg' },\n    { id: 2, name: 'Brake lever', taken: 'Monday', src: '/photos/lever.jpg' },\n    { id: 3, name: 'Front wheel', taken: 'Tuesday', src: '/photos/wheel.jpg' },\n];\nconst chosen = ref<(string | number)[]>([]);\nconst open = ref<number | null>(null);\n</script>\n\n<template>\n    <TileGrid\n        v-model:selected-keys=\"chosen\"\n        aria-label=\"Photos of the repair\"\n        :rows=\"photos\"\n        :row-key=\"(photo) => photo.id\"\n        :row-label=\"(photo) => photo.name\"\n        :current-key=\"open\"\n        @row-activate=\"open = $event.id\"\n    >\n        <template #preview=\"{ row }\"><img :src=\"row.src\" alt=\"\" /></template>\n        <template #secondary=\"{ row }\">{{ row.taken }}</template>\n    </TileGrid>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "TileGrid",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A collection drawn as tiles: a picture, a title and a second line each, in as many columns as fit. It takes the data table's prop names with the data table's meaning, so a view that switches between the two hands both the same props.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "rows",
+            "type": "T[]",
+            "required": true,
+            "default": null,
+            "description": "The items, in the order they are drawn: one tile each.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowKey",
+            "type": "(row: T) => string | number",
+            "required": true,
+            "default": null,
+            "description": "An item's key, unique in the list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowLabel",
+            "type": "(row: T) => string",
+            "required": false,
+            "default": null,
+            "description": "An item's name, for its box and its menu button, and its title without `tileTitle`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "renderPreview",
+            "type": "(row: T) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The picture: an image, or a glyph drawn at 44px on the muted ground.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "tileTitle",
+            "type": "(row: T) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The title, one line. Defaults to `rowLabel`.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "tileSecondary",
+            "type": "(row: T) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The second line. Given, every tile keeps the line's place, so all are equally tall.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "minTileWidth",
+            "type": "number",
+            "required": false,
+            "default": "TILE_GRID_MIN_WIDTH",
+            "description": "The least width of a tile in px; the columns share what is left.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "previewRatio",
+            "type": "number",
+            "required": false,
+            "default": "4 / 3",
+            "description": "The picture's width by its height, for the whole grid.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowHref",
+            "type": "(row: T) => string | undefined",
+            "required": false,
+            "default": null,
+            "description": "The destination of an item, which makes its title a link and its press follow it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowActivatable",
+            "type": "RowActivatable<T>",
+            "required": false,
+            "default": "true",
+            "description": "Whether an item without a destination opens: all of them unless said otherwise.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRowActivate",
+            "type": "(row: T) => void",
+            "required": false,
+            "default": null,
+            "description": "A plain press on a tile without a destination, or Enter on it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called for a plain press on an in-app link of a tile or its menu; cancel it and route.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "rowActions",
+            "type": "(row: T) => RowMenuAction[]",
+            "required": false,
+            "default": null,
+            "description": "A tile's menu: a button in its foot, a right press on it, and the menu key.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selectedKeys",
+            "type": "(string | number)[]",
+            "required": false,
+            "default": null,
+            "description": "The chosen keys, owned by the caller. Passing them at all is what draws the boxes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSelectedKeysChange",
+            "type": "(keys: (string | number)[]) => void",
+            "required": false,
+            "default": null,
+            "description": "Asked for with the new keys. A key that is not among `rows` is never dropped but by Escape.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "selectable",
+            "type": "(row: T) => boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether an item may be chosen. Unset, every one may; a refused one draws a disabled box.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "currentKey",
+            "type": "DataTableCurrentKey",
+            "required": false,
+            "default": "null",
+            "description": "The key of the item that is open beside the grid, compared strictly, or `null` for none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupKey",
+            "type": "(row: T) => string | number",
+            "required": false,
+            "default": null,
+            "description": "Heads each run of items with the same key; a group begins a new line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLabel",
+            "type": "(groupKey: string | number, rows: T[]) => string",
+            "required": false,
+            "default": null,
+            "description": "A group's heading, given its key and its items. Defaults to the key.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowDraggable",
+            "type": "RowDraggable<T>",
+            "required": false,
+            "default": "false",
+            "description": "Items as drag sources: all of them, or a function of the item.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dragItems",
+            "type": "(keys: (string | number)[]) => DraggedItem[]",
+            "required": false,
+            "default": null,
+            "description": "What the dragged keys are in the payload; core's `defaultDragItems` when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dragId",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The payload's source; an id of the grid's own when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "canDrop",
+            "type": "(row: T, event: DragEvent) => boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether an item takes what is dragged over it, asked with the native event.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRowDrop",
+            "type": "(payload: { key: string | number; event: DragEvent }) => void",
+            "required": false,
+            "default": null,
+            "description": "Something was dropped on an item `canDrop` took it for.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The first page is on its way: without items, shapes of the tiles' size hold the place.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingMore",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The next page is on its way: one line of shapes stands after the last tile.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What the empty state says under its title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What could not be loaded: in the tiles' place without items, else a line below them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\"; without it no button is drawn.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "virtual",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws only the tiles in view, group headings included, in a box that scrolls.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "virtualHeight",
+            "type": "string",
+            "required": false,
+            "default": "'min(70vh, 40rem)'",
+            "description": "The most the windowed box is tall, a CSS length.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowCount",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How many items the whole list holds, where that is more than `rows`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onEndReached",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "With `virtual`, the tiles in view reached near the last one.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["TileGridProps"],
+    "example": "import { TileGrid } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst photos = [\n    { id: 1, name: 'Rear derailleur', taken: 'Monday', src: '/photos/derailleur.jpg' },\n    { id: 2, name: 'Brake lever', taken: 'Monday', src: '/photos/lever.jpg' },\n    { id: 3, name: 'Front wheel', taken: 'Tuesday', src: '/photos/wheel.jpg' },\n];\n\nexport function Example() {\n    const [chosen, setChosen] = useState<(string | number)[]>([]);\n    const [open, setOpen] = useState<number | null>(null);\n    return (\n        <TileGrid\n            aria-label=\"Photos of the repair\"\n            rows={photos}\n            rowKey={(photo) => photo.id}\n            rowLabel={(photo) => photo.name}\n            renderPreview={(photo) => <img src={photo.src} alt=\"\" />}\n            tileSecondary={(photo) => photo.taken}\n            selectedKeys={chosen}\n            onSelectedKeysChange={setChosen}\n            currentKey={open}\n            onRowActivate={(photo) => setOpen(photo.id)}\n        />\n    );\n}\n"
+  }
+}

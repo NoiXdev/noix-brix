@@ -11896,7 +11896,7 @@ code does that the page does not say, or says otherwise:
   edges `--muted-foreground` on a card, the grid the recorded `--border` against a card, the
   readout the panel's inks on `--popover` and the ring `--ring` against `--card` (4.09 at worst,
   noix light). Each of those names the family as a site.
-- **The held bin's bar on its band is measured by hand and by no entry.** The band is the bar
+- **The held bin's bar on its band is the tile grid's entry** (#290; measured by hand before). The band is the bar
   chart's column band, `color-mix(in srgb, var(--muted) 50%, var(--card))`, and `--primary` reads
   8.95 11.14 9.25 6.02 5.57 6.97 against it in house order (noix light the thinnest), with the
   gate's maths over the sRGB mix; the ring on it is the flush card's ring entry.
@@ -13007,6 +13007,25 @@ light). The page was checked by script and has not been looked at in a browser.
 `busy` is on the action type itself, so a row menu and a context menu draw it too: the spinner in the
 glyph's place, `aria-busy` and `aria-disabled`, in the path of the arrows, and refused with the menu
 left open.
+
+**Deviations of the shipped `TileGrid`** (both packages):
+
+- **The words begin 12px from the tile's edge on every tile**, 4px further in than the page draws
+  them. On the page the current tile's 3px bar touched the title. The bar ends 5px in, so 7px lie
+  between them, and no text moves between a resting tile and the current one.
+- **A tile that takes a drag draws its second line in `--foreground`**, because no entry reads the
+  muted ink on that wash.
+- **The menu button keeps the recipe's outset ring.** It is no tab stop: the tile is, and the menu
+  key and a right press open the menu from it.
+- **The second line keeps its place on a tile that has none**, once the grid is given one, so all
+  lines are equally tall and a windowed grid can place them.
+- **"Loading more" is one line of shapes below the last tile**, however many columns there are, and
+  the printed words under it.
+- **A press the caller's own handler prevented opens and chooses nothing**, so a control drawn into
+  a tile's slot can answer it.
+- **Nothing starts a drag by finger**, and the row density does not reach the tiles.
+- **`TileGrid` knows nothing of `SelectionBar`.** The caller puts one above it and passes the grid's
+  holder as `returnFocus`.
 
 ## A compact search trigger (`issue-275-compact-search-trigger.html`, 2026-12-29)
 

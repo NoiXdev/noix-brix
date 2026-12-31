@@ -505,6 +505,12 @@ export const routes = [
         component: () => import('./views/DataTableView.vue'),
     },
     {
+        path: '/tile-grid',
+        name: 'tile-grid',
+        meta: { nav: 'Tile grid' },
+        component: () => import('./views/TileGridView.vue'),
+    },
+    {
         path: '/chart',
         name: 'chart',
         meta: { nav: 'Chart' },
