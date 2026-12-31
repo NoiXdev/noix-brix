@@ -66,6 +66,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `issue-260-combo-chart.html`                                         | bars and lines over the same categories, an incomplete period (#260): approved 2026-12-28               | —    |
 | `issue-272-timer-chip.html`                                          | the timer chip's full label, a stop that takes time and a stop hint (#272): approved 2026-12-29         | —    |
 | `issues-283-304-small-additions.html`                                | seven small additions (#283, #285, #289, #296, #301, #302, #304): proposed 2026-12-31                   | —    |
+| `issue-306-panel-stack.html`                                         | panels at the foot of the page that leave it usable, and their bars (#306): proposed 2026-12-31         | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                               | —    |
@@ -13138,3 +13139,27 @@ thinnest. Both were drawn already and not measured.
   chip, whose tooltips would inherit it when they are drawn in place.
 - **A focused label hands its focus to start** when the timer goes idle, linked or cut.
 - **A blank `stopHint` is no hint**, and `stopping` on an idle chip does nothing.
+
+## A stack of panels at the foot of the page (`issue-306-panel-stack.html`, 2026-12-31)
+
+**Status: proposed on 2026-12-31, nothing is built.** Panels that do not lock the page, side by side
+at its bottom end, each to minimise, enlarge and close; what does not fit is a bar, and what the bars
+cannot hold is in a "+N" menu that opens upward. The page asks nine things:
+
+- **1** One part, `PanelStack`: the caller's list says which panels exist, the stack how they stand.
+- **2** A plain header with a rule under it.
+- **3** The popover's edge and shadow, no scrim.
+- **4** 380 by 480, one size.
+- **5-1** Bars in the same row, before the panels. **5-2** A panel folded for want of room stays a
+  bar until someone opens it.
+- **6** Below `sm`, one panel at a time, full screen.
+- **7** Closing asks the caller; the stack has no question of its own.
+- **8** The stack says how high it is; the page uses that as scroll padding and as room at its end.
+  F6 goes there and back.
+
+The layer (40, ADR 0018), focus, Escape, the tab order and the roles are settled on the page by the
+issue or by a house rule. The recommendations need no new contract entry: the stack becomes a site of
+pairs 24, 42, 68 and 75 and of indicators 46, 49, 84, 86 and 147.
+
+The page was checked by a script only: its rows add up, its live window follows the rules in a test
+DOM. Nobody has seen it in a browser.

@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — a stack of panels at the foot of the page</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Drawn for the owner's approval (issue #306). Nothing here is built.
+
+   Every colour is a role. Restated from the shipped class strings: the panel's
+   edge and shadow from popover-panel (PANEL), the icon buttons from button's
+   ghost icon-sm, the fields from input, the menu from menu/menuClasses.ts, the
+   scrim and the enlarged panel from dialog, the toast from toast, the notice
+   from update-notice, the tab bar from nav, the save bar from save-bar.
+
+   A frame is a drawn window: its parts are absolute inside it, never fixed, and
+   its phone form is drawn by its width in script, because a media query would
+   answer this window. Which panels and bars a frame shows is worked out by the
+   one function lay(), the same one the live window uses.
+   Frames are inert: pictures, with no tab stops. Only the live window is not.
+   A specimen carries its theme and the `dark` class itself.
+   --------------------------------------------------------------------------- */
+main{max-width:1400px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:96ch}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.lk:focus-visible,summary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.sec>header p{max-width:96ch}
+.sub{margin-top:var(--s7);font-size:18px}
+.sub+p{margin-top:6px;color:var(--muted-foreground);max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.kb{margin:var(--s3) 0 0;padding-left:1.2em;display:grid;gap:6px;max-width:100ch;font-size:13px}
+.tw0{overflow-x:auto;margin-top:var(--s4)}
+table.ch{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+table.ch td:first-child{min-width:150px}
+.prop{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;background:color-mix(in srgb,var(--success) 10%,transparent);color:var(--success-on-wash)}
+
+/* ---- option cards ------------------------------------------------------------ */
+.opts1{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin-top:var(--s5)}
+.opts2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:28px;margin-top:var(--s5)}
+.opt{min-width:0;display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:14px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 10%,transparent)}
+.opt.is-rec{box-shadow:0 0 0 2px var(--primary)}
+.opt h3{font-size:16px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.opt h3 i{font-style:normal;color:var(--muted-foreground)}
+.opt>p{font-size:13px;color:var(--muted-foreground);max-width:110ch}
+.pc{display:grid;gap:4px;font-size:12.5px;max-width:120ch}
+.opt pre{margin:0;padding:12px 14px;border-radius:8px;background:var(--muted);color:var(--foreground);font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto}
+.fx{display:flex;flex-wrap:wrap;gap:18px 24px;align-items:flex-start}
+.fx>figure{margin:0;min-width:0;max-width:100%}
+figcaption{font-size:12px;color:var(--muted-foreground);margin-top:6px;max-width:90ch}
+figcaption b{color:var(--foreground)}
+.scr{overflow-x:auto;padding:1px 1px 4px}
+
+/* ---- specimens ---------------------------------------------------------------- */
+.mp{background:var(--background);color:var(--foreground);font-family:var(--font-sans);box-shadow:0 0 0 1px var(--border);border-radius:10px}
+.mp.dark{color-scheme:dark}
+.cap2{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.states{display:flex;flex-wrap:wrap;gap:20px 28px;padding:16px 18px 20px;overflow-x:auto;align-items:flex-start}
+.states>div{display:grid;gap:8px;align-content:start}
+
+/* ---- a drawn window -------------------------------------------------------------- */
+.fr{position:relative;overflow:hidden;font-size:14px;line-height:1.45}
+.fr *{flex-shrink:0}
+.pg{position:absolute;inset:0;display:flex}
+.pg .cl{width:216px;background:var(--sidebar);color:var(--sidebar-foreground);border-inline-end:1px solid var(--sidebar-border);padding:18px 14px;display:grid;gap:4px;align-content:start;font-size:13px}
+.pg .cl span{padding:7px 10px;border-radius:8px}
+.pg .cl span:first-child{background:var(--sidebar-accent);color:var(--primary-on-wash);font-weight:600}
+.pg .mn{flex:1 1 0;min-width:0;padding:18px 24px;overflow:hidden}
+.pg h4{margin:0 0 12px;font-size:19px;font-family:var(--font-heading)}
+.pg .jr{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1.6fr) 90px;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;white-space:nowrap}
+.pg .jr>*{overflow:hidden;text-overflow:ellipsis;flex-shrink:1;min-width:0}
+.pg .jr span{color:var(--muted-foreground)}
+.pg .jr em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
+.pg .jr.fo{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring);border-radius:4px;position:relative}
+.fr.ph .pg .mn{padding:14px 16px}
+.fr.ph .pg .jr{grid-template-columns:52px minmax(0,1fr) 64px}
+.fr.ph .pg .jr span{display:none}
+.sv{position:absolute;inset:auto 0 0 0;display:flex;align-items:center;gap:12px;padding:10px 18px;background:var(--card);border-top:1px solid var(--border);font-size:12.5px;color:var(--muted-foreground)}
+.sv .bt{margin-inline-start:auto}
+.sv.up{inset-block-end:auto;position:static;margin-top:14px;border:1px solid var(--border);border-radius:10px}
+
+/* ---- buttons, restated ------------------------------------------------------------ */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:var(--radius);background:var(--primary);color:var(--primary-foreground);font:500 14px/1 var(--font-sans);white-space:nowrap;outline:none;cursor:pointer}
+.bt.ol{background:var(--background);border-color:var(--border);color:var(--foreground)}
+.dark .bt.ol{background:color-mix(in srgb,var(--input) 30%,transparent);border-color:var(--input)}
+.bt.dg{background:color-mix(in srgb,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.ic{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--muted-foreground);outline:none;cursor:pointer}
+.ic svg{width:16px;height:16px;display:block}
+.hv,.live .ic:hover,.live .br:hover,.live .mo:hover,.mo[aria-expanded=true]{background:var(--muted);color:var(--foreground)}
+.dark .hv,.live .dark .ic:hover,.live .dark .br:hover,.live .dark .mo:hover,.dark .mo[aria-expanded=true]{background:color-mix(in srgb,var(--muted) 50%,var(--popover))}
+.fv,.live :is(.ic,.br,.mo,.bt,.fd,.mi,.pn):focus-visible{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* ---- the stack ----------------------------------------------------------------------- */
+.dk{position:absolute;inset-inline:16px;bottom:16px;display:flex;gap:12px;align-items:flex-end;justify-content:flex-end;pointer-events:none}
+.dk>*{pointer-events:auto}
+.dk.un{flex-direction:column;align-items:stretch}
+.dk.un>div{display:flex;gap:12px;justify-content:flex-end;align-items:flex-end}
+.pn{display:flex;flex-direction:column;width:380px;height:480px;border:1px solid var(--border);border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 12px 32px color-mix(in oklab,var(--foreground) 16%,transparent);outline:none;overflow:hidden}
+.pn .hd{display:flex;align-items:center;gap:2px;padding:7px 8px 7px 14px;border-bottom:1px solid var(--border)}
+[dir=rtl] .pn .hd{padding:7px 14px 7px 8px}
+.pn .hd b{flex:1 1 0;min-width:0;margin-inline-end:8px;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn .bd{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:10px;padding:14px;overflow:auto}
+.pn .bd label,.pn .bd .la{display:grid;gap:5px;font-size:12.5px;font-weight:500}
+.pn .bd .gr{flex:1 1 0;min-height:90px;grid-template-rows:auto minmax(0,1fr)}
+.fd{display:block;width:100%;min-height:32px;padding:5px 10px;border:1px solid var(--muted-foreground);border-radius:var(--radius);background:transparent;color:inherit;font:400 14px/20px var(--font-sans);outline:none;resize:none;overflow:hidden}
+.dark .fd{background:color-mix(in srgb,var(--input) 30%,transparent)}
+.fd.fv,.live .fd:focus-visible{border-color:var(--ring)}
+.fd .ca{display:inline-block;width:1px;height:16px;background:currentColor;vertical-align:-3px}
+.pn .ft{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--border)}
+.pn .ft span{margin-inline-end:auto;font-size:12px;color:var(--muted-foreground)}
+/* 2-B, 2-C */
+.pn.band .hd,.ba.band{background:var(--muted)}
+.pn.solid .hd,.ba.solid{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+.solid .ic{color:var(--primary-foreground)}
+.dark .band .hv,.band .hv{background:var(--muted)}
+.solid .hv,.dark .solid .hv{background:color-mix(in srgb,var(--primary-foreground) 15%,transparent);color:var(--primary-foreground)}
+/* 3-B */
+.eg .pn,.eg .ba,.eg .mo{border-color:var(--muted-foreground)}
+/* a bar: two buttons side by side */
+.ba{display:flex;align-items:center;gap:6px;width:200px;height:40px;padding:4px;border:1px solid var(--border);border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);box-shadow:0 12px 32px color-mix(in oklab,var(--foreground) 16%,transparent)}
+.br{flex:1 1 0;min-width:0;height:30px;padding:0 8px;border:0;border-radius:calc(var(--radius) - 3px);background:transparent;color:inherit;font:600 13px/30px var(--font-sans);text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;outline:none;cursor:pointer}
+.mw{position:relative}
+.mo{width:56px;height:40px;padding:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);font:600 13px/1 var(--font-sans);font-variant-numeric:tabular-nums;box-shadow:0 12px 32px color-mix(in oklab,var(--foreground) 16%,transparent);outline:none;cursor:pointer}
+.me{position:absolute;z-index:3;bottom:calc(100% + 4px);inset-inline-start:0;min-width:256px;padding:4px;border-radius:8px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 10%,transparent),0 4px 6px -1px rgb(0 0 0/.1)}
+.mi{display:block;width:100%;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:inherit;font:400 12.5px/1.4 var(--font-sans);text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none;cursor:pointer}
+.mi.on,.live .mi:focus-visible,.live .mi:hover{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+/* the modal form and the phone form */
+.sc{position:absolute;inset:0;background:rgb(0 0 0/.4);backdrop-filter:blur(4px)}
+.sc.lt{backdrop-filter:none}
+.slot{visibility:hidden}
+.pn.big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(672px,95%);height:min(560px,90%);border-color:transparent;border-radius:16px;box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 10%,transparent),0 20px 25px -5px rgb(0 0 0/.1)}
+.pn.full{position:absolute;inset:0;width:auto;height:auto;border:0;border-radius:0;box-shadow:none}
+.pn.sheet{position:absolute;inset:auto 0 0 0;width:auto;height:85%;border-radius:18px 18px 0 0;border-width:0}
+.pn.sheet .hn{width:40px;height:4px;border-radius:9px;background:var(--border);margin:10px auto 2px}
+.kbd{position:absolute;inset:auto 0 0 0;height:270px;background:#c9ccd3;color:#33363d;display:grid;place-items:center;font:500 13px system-ui,sans-serif}
+/* what else lives there */
+.to{position:absolute;top:16px;inset-inline-end:16px;width:330px;display:grid;gap:8px}
+.to>div{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--border);border-inline-start:4px solid var(--success);border-radius:12px;background:var(--popover);color:var(--popover-foreground);font-size:12.5px;box-shadow:0 25px 50px -12px rgb(0 0 0/.25)}
+.to b{display:block}.to span{color:var(--muted-foreground);font-size:12px}
+.un1{position:absolute;bottom:16px;left:16px;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:var(--primary);color:var(--primary-foreground);font-size:13px;box-shadow:0 8px 24px color-mix(in oklab,var(--foreground) 16%,transparent)}
+.tb{position:absolute;inset:auto 0 0 0;height:56px;display:flex;background:var(--sidebar);color:var(--sidebar-foreground);border-top:1px solid var(--sidebar-border);font-size:11px;font-weight:500}
+.tb span{flex:1 1 0;display:grid;place-items:center;align-content:center;gap:3px}
+.tb span::before{content:"";width:20px;height:20px;border-radius:6px;border:2px solid currentColor;opacity:.72}
+.tb span:first-child{color:var(--primary-on-wash)}
+.dl{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(448px,92%);padding:24px;border-radius:16px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 10%,transparent),0 20px 25px -5px rgb(0 0 0/.1);display:grid;gap:14px}
+.dl b{font-size:18px;color:var(--primary)}
+.dl p{font-size:14px}
+.dl div{display:flex;justify-content:flex-end;gap:8px;padding-top:14px;border-top:1px solid var(--border)}
+.tg{position:absolute;overflow:hidden;border:2px dashed var(--muted-foreground);border-radius:10px;background:var(--background)}
+.tg>i{position:absolute;top:8px;left:12px;font:600 12px var(--font-sans);color:var(--muted-foreground)}
+/* touch */
+.touch .ic{width:48px;height:48px;border-radius:12px}
+.touch .ic svg{width:20px;height:20px}
+.touch .hd{padding-block:4px}
+.touch .hd b{font-size:18px}
+.touch .ba{height:58px;width:260px}
+.touch .br{height:48px;font-size:18px;line-height:48px}
+.touch .mo{width:64px;height:58px;font-size:18px}
+
+.six{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:14px;margin-top:16px}
+.six .mp{padding:12px 14px 22px;overflow-x:auto}
+.six .in{display:grid;gap:14px;width:max-content;margin-top:10px}
+.six .pn{height:auto}
+.six .rw{display:flex;gap:12px;align-items:center}
+
+/* ---- the live window ------------------------------------------------------------------ */
+.lv{display:grid;gap:14px;margin-top:var(--s4)}
+.lv .rz{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:12px}
+.lv button.p{border:1px solid var(--muted-foreground);border-radius:6px;background:var(--background);color:var(--foreground);padding:3px 9px;cursor:pointer;font-size:12px}
+.lv button.p[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.lv button.p:focus-visible,.lv input[type=range]:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.lv input[type=range]{flex:1 1 260px;min-width:0;accent-color:var(--primary)}
+.lv output{font-weight:700;min-width:64px;font-variant-numeric:tabular-nums}
+.live .fr{height:680px}
+.live .pg .mn{overflow:auto}
+.live .jr{padding:6px 0;align-items:center}
+.live .jr .bt{height:28px;font-size:12.5px;flex-shrink:0;width:max-content;min-width:0;justify-self:end;overflow:visible}
+.live .pg .jr{grid-template-columns:60px minmax(0,1fr) minmax(0,1.4fr) 100px}
+.live .fr.ph .pg .jr{grid-template-columns:52px minmax(0,1fr) 100px}
+.said{font-size:13px}
+@media(max-width:700px){.sub{font-size:16px}}
+</style>
+</head>
+<body>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts"><button type="button" data-set="theme:kingfisher">Kingfisher</button><button type="button" data-set="theme:graphite">Graphite</button><button type="button" data-set="theme:noix">Noix</button></div></div>
+  <div class="grp"><span>Specimens</span><div class="opts"><button type="button" data-set="mode:light">Light</button><button type="button" data-set="mode:dark">Dark</button></div></div>
+</div>
+
+<main>
+<h1>A stack of panels at the foot of the page</h1>
+<p class="lede"><b>Proposed; nothing is built.</b> Issue #306. Someone in the workshop writes notes to several customers at once and looks things up in the job list while writing. Today brix has a dialog, which locks the page, and a popover, which hangs off a button. This page proposes a third thing: panels that stand side by side at the bottom end of the page, fold to small bars, and leave the page usable. Each decision has finished options; the recommended one is outlined and comes first. "All recommendations" is a full answer.</p>
+<p class="toc"><a class="lk" href="#rec">Decisions</a><a class="lk" href="#look">What it looks like</a><a class="lk" href="#live">Try it</a><a class="lk" href="#s1">1 Parts</a><a class="lk" href="#s2">2 Header</a><a class="lk" href="#s3">3 Edge</a><a class="lk" href="#s4">4 Size</a><a class="lk" href="#s5">5 Bars</a><a class="lk" href="#s6">6 Phone</a><a class="lk" href="#s7">7 Closing</a><a class="lk" href="#s8">8 The page behind</a><a class="lk" href="#settled">Settled</a><a class="lk" href="#meet">What it meets</a><a class="lk" href="#contrast">Contrast</a><a class="lk" href="#build">Build steps</a><a class="lk" href="index.html">Index</a></p>
+
+<section class="sec" id="rec">
+  <header><p class="n">At a glance</p><h2>What is to decide</h2></header>
+  <div class="tw0"><table class="ch">
+    <thead><tr><th>Decision</th><th>Recommended</th><th>Why</th><th>The other ways</th></tr></thead>
+    <tbody>
+      <tr><td><b>1</b> Parts, and who owns the list</td><td><b>A</b>, one part, <code>PanelStack</code>; the caller's list says which panels exist, the stack says how they stand</td><td>The caller has the notes already. Order, folding and focus need one owner, and that is the stack.</td><td>B each panel is a child the caller writes · C a queue, as for toasts</td></tr>
+      <tr><td><b>2</b> The header</td><td><b>A</b>, plain, with a rule under it</td><td>Three open panels are three calm sheets, and every ink on it is measured already.</td><td>B a muted band · C a solid band</td></tr>
+      <tr><td><b>3</b> Edge or scrim</td><td><b>A</b>, the popover's edge and shadow, no scrim</td><td>A scrim says "the page is locked", and it is not.</td><td>B a strong edge · C a scrim that lets presses through</td></tr>
+      <tr><td><b>4</b> Size</td><td><b>A</b>, 380 × 480, one size</td><td>Three fit beside each other on a 1280px laptop, with room for "+N".</td><td>B 448 × 560 · C 320 × 400</td></tr>
+      <tr><td><b>5-1</b> Where the bars stand</td><td><b>A</b>, in the same row, before the panels</td><td>Nothing jumps up when the first bar arrives, and the row reads oldest to newest.</td><td>B a row of their own under the panels</td></tr>
+      <tr><td><b>5-2</b> A panel folded for want of room</td><td><b>A</b>, it stays a bar until someone opens it</td><td>A panel that opens by itself covers what is being read.</td><td>B it comes back when there is room</td></tr>
+      <tr><td><b>6</b> A phone</td><td><b>A</b>, one panel at a time, full screen</td><td>It leaves the most room above the keyboard, and the dialog has that form already.</td><td>B a sheet · C the panel as it is, narrower</td></tr>
+      <tr><td><b>7</b> Closing with unsaved text</td><td><b>A</b>, the stack asks the caller and does nothing itself</td><td>One application asks, another keeps a draft. Only the caller knows.</td><td>B a built-in question</td></tr>
+      <tr><td><b>8</b> A page control behind a panel</td><td><b>A</b>, the page keeps room at its end and scrolls a focused control clear, and F6 goes there and back</td><td>The panels stay where they are while someone tabs through the page.</td><td>B a panel folds when the focus goes behind it</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="sec" id="look">
+  <header><p class="n">The recommendation, drawn</p><h2>What it looks like</h2><p>Drawn windows, reduced. The line under each is worked out by the same rule that draws it. The live window below is at true size.</p></header>
+  <div class="opts1" data-s="look"></div>
+  <h3 class="sub">Parts and states at true size</h3>
+  <p>The focus ring is the house one: 2px, with a 2px gap. A bar holds two buttons side by side: the name, which opens the panel, and the cross.</p>
+  <div data-s="states" style="margin-top:16px"></div>
+  <h3 class="sub">In every theme</h3>
+  <div data-s="six"></div>
+</section>
+
+<section class="sec" id="live">
+  <header><p class="n">Try it</p><h2>A window you can narrow</h2><p>Write to several customers from the job list. Minimise, enlarge, close, and press Escape in a panel. F6 goes between the page and the stack. The job list scrolls, and keeps the room of decision 8 at its end. Closing a note you have changed asks first; that question is this example's, not the stack's.</p></header>
+  <div class="lv">
+    <div class="rz"><label for="wr">Window width</label><input id="wr" type="range" min="340" max="1340" step="1" value="1280"><output for="wr" data-wo></output><span data-steps style="display:flex;gap:6px;flex-wrap:wrap"></span><button type="button" class="p" data-reset>Start again</button></div>
+    <div class="scr live" data-live></div>
+    <p class="said">Heard by a screen reader: <b role="status" data-said></b></p>
+    <p class="said">Focus: <b data-foc>nothing in the window</b></p>
+  </div>
+</section>
+
+<section class="sec" id="s1">
+  <header><p class="n">Decision 1</p><h2>Parts, and who owns the list</h2><p>The same three notes in each way. The code is React; Vue has the same names, with <code>v-model:minimised</code>, <code>v-model:enlarged</code>, an event <code>close</code> and a <code>#panel</code> slot.</p></header>
+  <div class="opts2" data-s="1"></div>
+</section>
+
+<section class="sec" id="s2">
+  <header><p class="n">Decision 2</p><h2>The header</h2><p>At true size. The bar takes the look of the header it came from.</p></header>
+  <div class="opts1" data-s="2"></div>
+</section>
+
+<section class="sec" id="s3">
+  <header><p class="n">Decision 3</p><h2>An edge, or a scrim</h2><p>What tells the panel from the page. Switch the review bar to Dark as well: a shadow says less there.</p></header>
+  <div class="opts2" data-s="3"></div>
+</section>
+
+<section class="sec" id="s4">
+  <header><p class="n">Decision 4</p><h2>Size</h2><p>A 1280 × 720 window in each. The panel is never higher than the window less 32px, and never wider.</p></header>
+  <div class="opts1" data-s="4"></div>
+  <h3 class="sub">How many fit</h3>
+  <p>Panels side by side, 12px apart, 16px from the window's edges. "With bars" keeps 56px free for "+N" and lists the bars that still show beside it.</p>
+  <div class="tw0"><table class="ch" data-fit></table></div>
+</section>
+
+<section class="sec" id="s5">
+  <header><p class="n">Decision 5</p><h2>The bars</h2></header>
+  <h3 class="sub" style="margin-top:0">5-1 Where they stand</h3>
+  <p>A bar is 200px wide and gives way to 140px. After that the oldest go into "+N", whose menu opens upward and lists the oldest first.</p>
+  <div class="opts1" data-s="5-1"></div>
+  <h3 class="sub">5-2 A panel that folded for want of room</h3>
+  <p>The window is made narrower and wide again, as when a tablet is turned twice.</p>
+  <div class="opts1" data-s="5-2"></div>
+</section>
+
+<section class="sec" id="s6">
+  <header><p class="n">Decision 6</p><h2>A phone</h2><p>Below 640px, the <code>sm</code> breakpoint. A 375 × 720 screen, with the keyboard up and then with the note minimised. The bars follow the same rule as everywhere: what does not fit is in "+N".</p></header>
+  <div class="opts1" data-s="6"></div>
+</section>
+
+<section class="sec" id="s7">
+  <header><p class="n">Decision 7</p><h2>Closing with unsaved text</h2><p>The cross is pressed on a note that is half written. Minimising never asks, because nothing is lost.</p></header>
+  <div class="opts1" data-s="7"></div>
+</section>
+
+<section class="sec" id="s8">
+  <header><p class="n">Decision 8</p><h2>A page control behind a panel</h2><p>With a mouse there is little to solve: no scrim, presses go through between and beside the panels, and any panel folds with one press. The keyboard is the question. Tab can put the focus on a control that a panel covers completely.</p></header>
+  <div class="opts1" data-s="8"></div>
+</section>
+
+<section class="sec" id="settled">
+  <header><p class="n">No decision needed</p><h2>Settled by the issue or by a house rule</h2><p>Named so that you can object.</p></header>
+  <div class="tw0"><table class="ch">
+    <thead><tr><th>Question</th><th>Answer</th><th>From</th></tr></thead>
+    <tbody>
+      <tr><td><b>Layer</b></td><td>40, for panels and bars. Above a sticky bar and the tab bar (30). Under the navigation drawer (45), and under everything at 50: a dialog and its scrim, and the menus and lists that open <i>from</i> a panel. No new rung. The record's row for 40, "a page-level notice", gains the stack. An enlarged panel is a dialog, so it is at 50.</td><td>ADR 0018</td></tr>
+      <tr><td><b>Fit</b></td><td>As many panels as fit, the newest at the end edge. When one opens without room, the one open longest folds, and another one if that is not enough. One panel always stays, however narrow the window. The stack measures its own box, never the window, so it is right inside a portal target too.</td><td>The issue; ADR 0030</td></tr>
+      <tr><td><b>A bar that is opened</b></td><td>It counts as the newest and stands at the end edge. Kept in its old place it would be the oldest, and would fold again at once.</td><td>Follows from Fit</td></tr>
+      <tr><td><b>Focus</b></td><td>Opening: the first field, else the panel. Minimising: the new bar, or "+N" when the bar has no room. Closing a panel: the next panel towards the end edge, else the one before it, else the nearest bar, else "+N", else the opener. In a panel that had the focus before, it returns to the same field. Closing a bar: the next bar, the one before, "+N", a panel, the opener. An opener that has left the page is skipped. A panel that folds for want of room never takes the focus along: the new one has it.</td><td>The issue; core's <code>focusDialogTarget</code> and <code>returnFocusTo</code></td></tr>
+      <tr><td><b>Escape</b></td><td>One press, one step. An open list or menu in the panel closes first. Then: enlarged goes back to its place, open folds to its bar. Never closes. Only while the focus is in the panel. A held key acts once, and an Escape that ends a composition is left alone.</td><td>The issue; <code>holdEscape</code></td></tr>
+      <tr><td><b>Tab order</b></td><td>As they stand: "+N", bars, panels, each panel from top to bottom. The order in the document is the order on screen, so nothing sets it by number. Tab is not trapped and runs out of the stack.</td><td>The issue</td></tr>
+      <tr><td><b>Pressing outside</b></td><td>Does nothing. The page is meant to be used.</td><td>The issue</td></tr>
+      <tr><td><b>Roles and names</b></td><td>The stack is a landmark, <code>role="region"</code>, named "Open panels". A panel is <code>role="dialog"</code> <b>without</b> <code>aria-modal</code>, named by its title, as the popover is a non-modal dialog. Its buttons carry the title: "Minimise Note to Ida Brandt". A bar's name button has <code>aria-expanded="false"</code>. "+N" is a menu button, "2 more panels". A status line says "Note to Ida Brandt minimised to make room", because that happens without a press on it.</td><td>The popover's and the menu's roles</td></tr>
+      <tr><td><b>Enlarge</b></td><td>The shipped dialog, centred, at its default size, with its scrim and focus trap and <code>aria-modal</code>. The button becomes "Shrink". A press on the scrim shrinks, it does not close. Its header stays the panel’s, not the dialog’s larger title. Its place in the row stays free, so the others do not move.</td><td>The issue; <code>DialogSurface</code></td></tr>
+      <tr><td><b>What was typed</b></td><td>Survives minimising, enlarging and shrinking: the content is never built anew. A bar's panel stays in the page, hidden.</td><td>The reason for the part</td></tr>
+      <tr><td><b>A panel opened while a dialog is up</b></td><td>It stands under the scrim and takes no focus. The dialog keeps it.</td><td>ADR 0018</td></tr>
+      <tr><td><b>The small buttons</b></td><td>28px ghost icon buttons with the shipped tooltip. 48px at the touch size, with 58px bars round them.</td><td>Button; ADR 0027</td></tr>
+      <tr><td><b>Paper and motion</b></td><td>Not printed. Nothing slides or fades.</td><td>The dialog moves only from an edge</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="sec" id="meet">
+  <header><p class="n">Collisions</p><h2>What it meets down there</h2><p>The stack takes two lengths from the application, as custom properties: <code>--brix-panel-stack-start</code>, the room it leaves at the start edge, and <code>--brix-panel-stack-bottom</code>, the room under it. Unset, they are 0. The bottom safe area is added by itself.</p></header>
+  <div class="opts2" data-s="meet"></div>
+  <h3 class="sub">Right to left</h3>
+  <p>The row is mirrored: the newest panel is at the left. The words stay English here to keep the page readable. The update notice is placed at the physical left, so in this direction it and the newest panel overlap until the application moves it with a class.</p>
+  <div dir="rtl" data-s="rtl" style="margin-top:16px"></div>
+</section>
+
+<section class="sec" id="contrast">
+  <header><p class="n">Contrast</p><h2>Every ink and shape on its own ground</h2><p>Measured with the theme gate's own functions, in house order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark. Ordinals are places in <code>contract.json</code> today.</p></header>
+  <p class="ns"><b>The recommendations need no new contract entry.</b> The stack becomes a site of nine that are held: pairs 24, 42, 68 and 75, and indicators 46, 49, 84, 86 and 147. Three recorded ones, indicators 3, 30 and 47, name it too. What stands inside a panel is the caller’s; the example’s fields and button read on pairs 2, 105 and 106.</p>
+  <div class="tw0"><table class="ch">
+    <thead><tr><th>Where</th><th>Spelling</th><th>Entry</th><th>Figures</th></tr></thead>
+    <tbody>
+      <tr><td colspan="4"><b>Text of the stack</b></td></tr>
+      <tr><td>Title, a bar’s name, “+2”, a menu row</td><td><code>--popover-foreground</code> on <code>--popover</code></td><td>pair 68</td><td class="fig">19.79 17.17 17.80 14.11 17.39 14.59</td></tr>
+      <tr><td>A bar’s name or “+2” under the pointer, light</td><td><code>--foreground</code> on <code>--muted</code></td><td>pair 24</td><td class="fig">18.16 14.49 16.31 12.18 15.96 12.58</td></tr>
+      <tr><td>The same, dark</td><td><code>--foreground</code> on 50% <code>--muted</code> over <code>--popover</code></td><td>pair 75</td><td class="fig">18.96 15.79 17.07 13.13 16.72 13.55</td></tr>
+      <tr><td>The lit row of the “+N” menu</td><td><code>--accent-foreground</code> on <code>--accent</code></td><td>pair 42</td><td class="fig">16.43 14.49 12.80 11.22 12.75 11.50</td></tr>
+      <tr><td colspan="4"><b>Shapes of the stack</b>, 3 needed</td></tr>
+      <tr><td>The small buttons’ glyphs</td><td><code>--muted-foreground</code> against <code>--popover</code></td><td>indicator 46, and pair 41 as text</td><td class="fig">5.49 6.93 5.60 7.20 5.54 7.61</td></tr>
+      <tr><td>The same under the pointer, light</td><td><code>--foreground</code> against <code>--muted</code></td><td>indicator 147</td><td class="fig">18.15 14.48 16.31 12.18 15.96 12.58</td></tr>
+      <tr><td>The same under the pointer, dark</td><td><code>--foreground</code> on 50% <code>--muted</code> over <code>--popover</code></td><td>pair 75</td><td class="fig">18.96 15.79 17.07 13.13 16.72 13.55</td></tr>
+      <tr><td>Focus ring in a panel and in a bar</td><td><code>--ring</code> against <code>--popover</code></td><td>indicator 84</td><td class="fig">9.34 12.11 9.65 6.46 4.09 7.51</td></tr>
+      <tr><td>Focus ring round a whole panel</td><td><code>--ring</code> against <code>--background</code></td><td>indicator 86</td><td class="fig">9.34 13.38 9.65 7.00 4.09 8.21</td></tr>
+      <tr><td>Ring in the lit menu row</td><td><code>--ring</code> against <code>--accent</code></td><td>indicator 49</td><td class="fig">8.56 10.22 8.44 5.14 3.61 5.92</td></tr>
+      <tr><td colspan="4"><b>Decoration</b>, recorded and not held</td></tr>
+      <tr><td>Edge of a panel and of a bar, outside</td><td><code>--border</code> against <code>--background</code></td><td>indicator 3</td><td class="fig">1.26 1.26 1.28 1.44 1.26 1.57</td></tr>
+      <tr><td>The same edge inside, and the two rules</td><td><code>--border</code> against <code>--popover</code></td><td>indicator 47</td><td class="fig">1.26 1.32 1.28 1.33 1.26 1.43</td></tr>
+      <tr><td>The pointer’s fill</td><td><code>--muted</code> against <code>--popover</code></td><td>indicator 30</td><td class="fig">1.09 1.18 1.09 1.16 1.09 1.16</td></tr>
+      <tr><td colspan="4"><b>The example’s own content</b>, which is the caller’s</td></tr>
+      <tr><td>Typed text in a field</td><td><code>--foreground</code> on the field’s ground over <code>--popover</code></td><td>pair 105</td><td class="fig">19.79 15.24 17.80 12.67 17.39 12.75</td></tr>
+      <tr><td>A placeholder</td><td><code>--muted-foreground</code> on the same</td><td>pair 106</td><td class="fig">5.51 6.14 5.60 6.46 5.54 6.65</td></tr>
+      <tr><td>“Send”</td><td><code>--primary-foreground</code> on <code>--primary</code></td><td>pair 2</td><td class="fig">9.34 9.63 9.65 6.23 5.79 6.05</td></tr>
+      <tr><td>A field’s resting edge</td><td><code>--muted-foreground</code> against <code>--popover</code></td><td>indicator 46</td><td class="fig">5.49 6.93 5.60 7.20 5.54 7.61</td></tr>
+      <tr><td colspan="4"><b>Options not recommended</b></td></tr>
+      <tr><td>2-B, the title on the band</td><td><code>--popover-foreground</code> on <code>--muted</code></td><td><b>none, new pair</b></td><td class="fig">18.16 14.49 16.31 12.18 15.96 12.58</td></tr>
+      <tr><td>2-B, a glyph on the band</td><td><code>--muted-foreground</code> on <code>--muted</code></td><td>pair 125</td><td class="fig">5.05 5.84 5.13 6.21 5.09 6.56</td></tr>
+      <tr><td>2-C, the title on the band</td><td><code>--primary-foreground</code> on <code>--primary</code></td><td>pair 2</td><td class="fig">9.34 9.63 9.65 6.23 5.79 6.05</td></tr>
+      <tr><td>2-C, a glyph under the pointer</td><td><code>--primary-foreground</code> on 15% of itself over <code>--primary</code></td><td><b>none, new indicator</b></td><td class="fig">6.26 7.39 6.22 4.92 4.33 4.80</td></tr>
+      <tr><td>2-C, the ring beside the band</td><td><code>--ring</code> against <code>--primary</code></td><td><b>under 3</b>, the gap has to carry it</td><td class="fig">1.00 1.00 1.00 1.00 1.42 1.00</td></tr>
+      <tr><td>3-B, the edge, outside</td><td><code>--muted-foreground</code> against <code>--background</code></td><td>indicator 40</td><td class="fig">5.49 7.66 5.60 7.80 5.54 8.32</td></tr>
+      <tr><td>3-C, the page’s secondary text under the scrim</td><td><code>--muted-foreground</code> and <code>--background</code>, both under 40% black</td><td><b>under 4.5</b></td><td class="fig">3.70 3.22 3.74 3.40 3.73 3.54</td></tr>
+    </tbody>
+  </table></div>
+  <p class="ns"><b>The faint edge carries nothing alone.</b> It is under 3, as on every popover. What tells a panel from the page is its title, its three buttons and its fields, which all clear their floors. In a dark theme the panel is also a little lighter than the page.</p>
+  <p class="ns"><b>One gap that is older than this page.</b> A field's edge against its own dark fill inside a popover or a dialog is held by no entry. It reads 5.51 6.14 5.60 6.46 5.54 6.65, well over 3. Every dialog with a field draws it today. An entry for it would be the twin of the 92nd indicator, over <code>--popover</code>; it can come with this work or without it.</p>
+</section>
+
+<section class="sec" id="build">
+  <header><p class="n">Build steps</p><h2>In what order</h2></header>
+  <ol class="kb">
+    <li><b>A trial, thrown away.</b> Can a panel's content move between its place in the row and the dialog without being built anew, in Vue and in React, with a rich editor in it? The idea: each panel's content lives in one element of its own, and that element is moved, not drawn twice. This is the main risk. If it fails, enlarging has to grow the panel in place, with a focus trap of its own.</li>
+    <li><b>The rules, in core.</b> Which panels stand, which bars show, what is in "+N", and where the focus goes next, as plain functions with tests. Both packages use them.</li>
+    <li><b>Panels, bars and "+N"</b> in both packages, with focus, Escape, the status line, the labels in six languages, the portal target and the two lengths. Useful alone, so it can be released.</li>
+    <li><b>Enlarge, and the phone form</b>, which is the same move into the dialog's full-screen form.</li>
+    <li><b>F6 and the scroll room</b> (decision 8), and the touch size.</li>
+    <li><b>The records:</b> ADR 0018's row for 40, a new record for the moved content, the contract's sites, the component reference and the playground page.</li>
+  </ol>
+  <h3 class="sub">What it costs</h3>
+  <ul class="kb">
+    <li>Two new glyphs, for enlarge and shrink. The minus and the cross exist.</li>
+    <li>About ten label keys: the region, minimise, enlarge, shrink, close, the menu's name and the status line.</li>
+    <li>The shipped full-screen dialog is as high as the screen, not as the part above the keyboard. Whether the foot stays in sight while writing has to be tried on real phones.</li>
+    <li>An embedded page inside a panel would load again when the panel is moved: browsers do that to a moved frame. The docblock has to say so.</li>
+    <li>On a server the width is unknown. The newest panel is drawn and the rest are bars, until the first measurement. Folding by that guess is not reported to the caller.</li>
+  </ul>
+  <h3 class="sub">Not proposed</h3>
+  <p>Dragging or resizing panels, changing their order by hand, a mark on a bar for new content, and keeping the list over a reload. The list is the caller's, so the last one is possible today.</p>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+var root=document.documentElement,$=function(s,p){return (p||document).querySelector(s)},$$=function(s,p){return [].slice.call((p||document).querySelectorAll(s))};
+var q=new URLSearchParams(location.search),THEMES=['kingfisher','graphite','noix'],MODES=['light','dark'];
+var state={theme:THEMES.indexOf(q.get('theme'))<0?'kingfisher':q.get('theme'),mode:MODES.indexOf(q.get('mode'))<0?'light':q.get('mode')};
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function put(k,h){$('[data-s="'+k+'"]').innerHTML=h}
+function svg(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'}
+var G={min:svg('M5 12h14'),x:svg('M18 6 6 18M6 6l12 12'),big:svg('M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'),small:svg('M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7')};
+
+/* ---- the rule: what stands, what folds, what is in "+N" ------------------------
+   `list` runs from the one opened longest ago to the newest. */
+var GAP=12,SIDE=16,BAR=200,BARMIN=140,MORE=56,PHONE=640;
+function lay(list,W,o){
+  o=o||{};
+  var w=o.w||380,avail=W-2*SIDE-(o.start||0),phone=W<PHONE,open=list.filter(function(n){return n.open}),folded=[];
+  function need(k){return k*w+(k-1)*GAP+(!o.under&&list.length>k?MORE+GAP:0)}
+  while(open.length>1&&(phone||need(open.length)>avail)){
+    var i=open[0].big?1:0;folded.push(open[i]);open.splice(i,1);
+  }
+  var bars=list.filter(function(n){return open.indexOf(n)<0}),rest=o.under||phone||!open.length?avail:avail-(open.length*w+open.length*GAP),k=bars.length;
+  if(k*BARMIN+(k-1)*GAP>rest){while(k>0&&MORE+GAP+k*BARMIN+(k-1)*GAP>rest)k--}
+  var more=bars.slice(0,bars.length-k),room=rest-(more.length?MORE+GAP:0);
+  return {phone:phone,open:open,bars:bars.slice(bars.length-k),more:more,folded:folded,bw:k?Math.min(BAR,Math.floor((room-(k-1)*GAP)/k)):0,pw:Math.min(w,avail)};
+}
+function names(a){return a.map(function(n){return n.who.split(' ')[0]}).join(', ')}
+function say(L){
+  var s=[];
+  if(L.open.length)s.push(L.open.length+(L.open.length>1?' panels':' panel')+' ('+names(L.open)+')');
+  if(L.bars.length)s.push(L.bars.length+(L.bars.length>1?' bars':' bar')+' ('+names(L.bars)+')');
+  if(L.more.length)s.push('+'+L.more.length+' ('+names(L.more)+')');
+  return s.join(', ')+'.';
+}
+
+/* ---- pictures --------------------------------------------------------------------- */
+var WHO=[['Ida Brandt','Your frame is in','The new frame is here. Could you bring the bike on Tuesday?'],['Jonas Weber','Brakes are done','Both brake pads are new. You can pick it up from four.'],['Mia Lund','A part is late','The chain set comes a week later than planned.'],['Omar Haddad','Quote for the wheel','A new rim would be the better buy here.'],['Lea Novak','Your service date','We have you down for Friday morning.'],['Tom Berger','Winter storage','There is still a place free.']];
+function N(i,open,x){var n={who:WHO[i][0],sub:WHO[i][1],text:WHO[i][2],title:'Note to '+WHO[i][0],open:!!open};for(var k in x||{})n[k]=x[k];return n}
+function ib(g,cls){return '<span class="ic '+(cls||'')+'">'+G[g]+'</span>'}
+/* st: which part shows a state: 'min','big','x' hovered; 'fmin' ringed; 'field' the caret */
+function panel(n,o){
+  o=o||{};var st=o.st||'';
+  function b(g){return ib(g==='big'&&o.modal?'small':g,(st===g?'hv':'')+(st==='f'+g?' fv':''))}
+  return '<div class="pn '+(o.cls||'')+'" style="'+(o.w?'width:'+o.w+'px;':'')+(o.h?'height:'+o.h+'px;':'')+(o.css||'')+'">'+(o.sheet?'<div class="hn"></div>':'')+
+    '<div class="hd"><b>'+esc(n.title)+'</b>'+b('min')+(o.nobig?'':b('big'))+b('x')+'</div>'+
+    '<div class="bd"><div class="la">Subject<div class="fd '+(st==='field'?'fv':'')+'">'+esc(n.sub)+(st==='field'?'<i class="ca"></i>':'')+'</div></div><div class="la gr">Note<div class="fd">'+esc(n.text)+'</div></div></div>'+
+    '<div class="ft"><span>Not sent yet</span><span class="bt" style="margin:0;font-size:14px;color:var(--primary-foreground)">Send</span></div></div>';
+}
+function bar(n,w,o){o=o||{};return '<div class="ba '+(o.cls||'')+'" style="width:'+(w||BAR)+'px"><span class="br '+(o.st==='f'?'fv':o.st==='h'?'hv':'')+'">'+esc(n.title)+'</span>'+ib('x',o.st==='x'?'hv':'')+'</div>'}
+function more(L,open){return '<div class="mw"><span class="mo" style="display:grid;place-items:center"'+(open?' aria-expanded="true"':'')+'>+'+L.length+'</span>'+(open?'<div class="me">'+L.map(function(n,i){return '<span class="mi '+(i===0?'on':'')+'">'+esc(n.title)+'</span>'}).join('')+'</div>':'')+'</div>'}
+var JOBS=[['204','Ida Brandt','Frame, new head set','€ 420.00'],['205','Jonas Weber','Brake pads, front and back','€ 86.00'],['206','Mia Lund','Chain set and cassette','€ 139.00'],['207','Omar Haddad','Rear wheel out of true','€ 64.00'],['208','Lea Novak','Yearly service','€ 95.00'],['209','Tom Berger','Winter storage','€ 60.00'],['210','Nils Aas','Lights and dynamo','€ 112.00'],['211','Eva Roth','New saddle','€ 48.00'],['212','Karl Holm','Puncture','€ 18.00'],['213','Pia Lang','Gear cable','€ 24.00'],['214','Max Frei','Mudguards','€ 39.00'],['215','Ada Beck','Child seat fitted','€ 30.00'],['216','Finn Dahl','Bottom bracket','€ 74.00'],['217','Rosa Klee','Bell and lock','€ 52.00'],['218','Udo Stark','Spokes, rear wheel','€ 35.00'],['219','Ines Vogt','Handlebar tape','€ 22.00']];
+function page(w,h,o){
+  var col=w>=900&&!o.nocol;
+  return '<div class="pg">'+(col?'<div class="cl"><span>Jobs</span><span>Customers</span><span>Parts</span></div>':'')+'<div class="mn">'+(o.from?'':'<h4>Jobs on the bench</h4>')+JOBS.slice(o.from||0,(o.from||0)+Math.ceil((h-50)/41)).map(function(j,i){return '<div class="jr'+(o.focus===i+(o.from||0)?' fo':'')+'"><b>'+j[0]+'</b><div>'+j[1]+'</div><span>'+j[2]+'</span><em>'+j[3]+'</em></div>'}).join('')+'</div></div>';
+}
+function dock(list,W,o){
+  var L=lay(list,W,o),big=list.filter(function(n){return n.big&&n.open})[0],s='',ps='',bs='';
+  L.open.forEach(function(n){ps+=panel(n,{w:L.pw,h:o.ph||480,cls:(o.look||'')+(n===big?' slot':''),st:n.st})});
+  bs=(L.more.length?more(L.more,o.menu):'')+L.bars.map(function(n){return bar(n,L.bw,{cls:o.look,st:n.st})}).join('');
+  s='<div class="dk'+(o.under?' un':'')+(o.eg?' eg':'')+'" style="inset-inline-start:'+(SIDE+(o.start||0))+'px;bottom:'+(SIDE+(o.bottom||0))+'px">'+(o.under?'<div>'+ps+'</div>'+(bs?'<div>'+bs+'</div>':''):bs+ps)+'</div>';
+  if(big)s+='<div class="sc"></div>'+panel(big,{cls:'big',modal:1,st:'field'});
+  return {html:s,L:L};
+}
+/* one drawn window, scaled by s */
+function win(w,h,s,inner,o){
+  o=o||{};
+  return '<div class="scr"><div style="position:relative;width:'+Math.round(w*s)+'px;height:'+Math.round(h*s)+'px;overflow:hidden;border-radius:10px"'+(o.rtl?' dir="rtl"':'')+' inert><div class="mp fr'+(w<PHONE?' ph':'')+'" data-mp style="position:absolute;top:0;inset-inline-start:0;width:'+w+'px;height:'+h+'px;transform:scale('+s+');transform-origin:top '+(o.rtl?'right':'left')+'">'+inner+'</div></div></div>';
+}
+function scene(list,w,h,s,o){
+  o=o||{};var d=dock(list,w,o);
+  return '<figure>'+win(w,h,s,page(w,h,o)+(o.under0||'')+d.html+(o.over||''),o)+'<figcaption><b>'+w+' × '+h+'.</b> '+(o.cap||'')+' '+(o.quiet?'':say(d.L))+'</figcaption></figure>';
+}
+function opt(t,name,rec,text,body,pro,con){return '<article class="opt'+(rec?' is-rec':'')+'"><h3>'+t+' <i>'+name+'</i>'+(rec?' <span class="prop">Recommended</span>':'')+'</h3><p>'+text+'</p>'+body+'<div class="pc"><span><b>For:</b> '+pro+'</span><span><b>Against:</b> '+con+'</span></div></article>'}
+function fx(){return '<div class="fx">'+[].slice.call(arguments).join('')+'</div>'}
+function plain(t,b){return '<article class="opt"><h3>'+t+'</h3>'+b+'</article>'}
+
+/* ---- what it looks like --------------------------------------------------------------- */
+put('look',
+  plain('One, two and three panels',fx(scene([N(0,1,{st:'field'})],1280,640,.62,{cap:'The first note.'}),scene([N(0,1),N(1,1,{st:'field'})],1280,640,.62,{cap:'A second one stands at the end edge; the first moves over.'}),scene([N(0,1),N(1,1),N(2,1,{st:'field'})],1280,640,.62,{cap:'Three.'})))+
+  plain('One minimised, and many',fx(scene([N(0,0),N(1,1),N(2,1,{st:'field'})],1280,640,.62,{cap:'Ida’s note is folded to a bar.'}),scene([N(0,0),N(1,0),N(2,0),N(3,0),N(4,1),N(5,1)],1280,640,.62,{menu:1,cap:'The “+N” menu is open, upward, oldest first.'})))+
+  plain('One enlarged',fx(scene([N(0,0),N(1,1,{big:1}),N(2,1)],1280,720,.62,{cap:'Jonas’s note is a modal dialog now. Its place in the row stays free.'})))+
+  plain('A narrow window',fx(scene([N(0,1),N(1,1),N(2,1,{st:'field'})],1024,640,.62,{cap:'Three are open and two fit: the one open longest is folded.'}),scene([N(0,1),N(1,1),N(2,1,{st:'field'})],700,640,.62,{cap:'One fits.'})))+
+  plain('A phone',fx(phone(1,.8),phone(2,.8))));
+
+function phone(kind,s,o){
+  o=o||{};var n=N(2,1,{st:'field'}),k='<div class="kbd">Keyboard</div>',list=[N(0,0),N(1,0),N(2,0)],h=720;
+  if(kind===2){var d=dock(list,375,{});return '<figure style="width:'+375*s+'px">'+win(375,h,s,page(375,h,{})+d.html)+'<figcaption><b>Minimised.</b> '+say(d.L)+'</figcaption></figure>'}
+  if(kind==='sheet')return '<figure style="width:'+375*s+'px">'+win(375,h,s,page(375,h,{})+'<div class="sc"></div>'+panel(n,{cls:'sheet',sheet:1,nobig:1,st:'field',css:'bottom:270px;height:383px'})+k)+'<figcaption><b>Writing.</b> A sheet, 383px high above the keyboard.</figcaption></figure>';
+  if(kind==='narrow')return '<figure style="width:'+375*s+'px">'+win(375,h,s,page(375,h,{})+'<div class="dk" style="bottom:286px">'+panel(n,{w:343,h:418,st:'field'})+'</div>'+k)+'<figcaption><b>Writing.</b> 343 × 418 above the keyboard. The bars have no room.</figcaption></figure>';
+  return '<figure style="width:'+375*s+'px">'+win(375,h,s,panel(n,{cls:'full',nobig:1,st:'field',css:'bottom:270px'})+k)+'<figcaption><b>Writing.</b> 375 × 450 above the keyboard. No “Enlarge”: it is as large as it gets.</figcaption></figure>';
+}
+
+/* ---- states ------------------------------------------------------------------------------ */
+function cell(t,h){return '<div><span class="cap2">'+t+'</span>'+h+'</div>'}
+put('states','<div class="mp states" data-mp inert>'+
+  cell('Open, the first field has the focus',panel(N(0,1),{st:'field',h:320}))+
+  cell('Focus on “Minimise”',panel(N(1,1),{st:'fmin',h:320}))+
+  cell('Pointer on “Close”',panel(N(2,1),{st:'x',h:320}))+
+  '<div style="gap:14px"><span class="cap2">Bar: at rest, focus on its name, pointer on its name, pointer on the cross</span>'+bar(N(0))+bar(N(1),200,{st:'f'})+bar(N(2),200,{st:'h'})+bar(N(3),200,{st:'x'})+'<span class="cap2">Its narrowest, 140px</span>'+bar(N(3),140)+'</div>'+
+  '<div style="padding-top:92px;min-width:260px">'+more([N(0),N(1)],1)+'<span class="cap2">“+2”, its menu open</span></div>'+
+  cell('Touch size: 48px buttons','<div class="touch" style="display:grid;gap:12px">'+panel(N(0,1),{h:250})+'<div style="display:flex;gap:12px">'+more([N(1),N(2)])+bar(N(3),260)+'</div></div>')+'</div>');
+$('[data-s="states"] .touch .fd')&&$$('[data-s="states"] .touch .fd').forEach(function(f){f.style.minHeight='48px';f.style.fontSize='18px';f.style.lineHeight='36px'});
+
+put('six','<div class="six">'+THEMES.map(function(t){return MODES.map(function(m){
+  return '<div class="mp'+(m==='dark'?' dark':'')+'" data-brix-theme="'+t+'" inert><span class="cap2">'+t+', '+m+'</span><div class="in">'+panel(N(0,1),{st:'field'})+'<div class="rw">'+more([N(1),N(2)])+bar(N(3),200,{st:'f'})+'</div></div></div>'}).join('')}).join('')+'</div>');
+
+/* ---- 1 ---------------------------------------------------------------------------------------- */
+function code(s){return '<pre><code>'+esc(s)+'</code></pre>'}
+put('1',opt('A','One part, and a list','rec','The caller hands over the list and says how one panel’s content looks. The order, the folding, the bars, “+N” and the focus are the stack’s. What is minimised and what is enlarged are two models with a default, so nobody has to hold them.',
+  code("<PanelStack\n  panels={notes.map((n) => ({\n    id: n.id,\n    title: `Note to ${n.customer}`,\n  }))}\n  onClose={(id) => closeNote(id)}\n  renderPanel={(panel) => <NoteForm id={panel.id} />}\n/>"),
+  'One owner for every rule. A note taken out of the list is gone, and the focus moves on. The list can be kept over a reload.','A title and the content are written in two places, joined by the id.')+
+  opt('B','A child per panel','','The caller writes the panels as children, as with a list of tabs.',
+  code("<PanelStack>\n  {notes.map((n) => (\n    <Panel\n      key={n.id}\n      title={`Note to ${n.customer}`}\n      onClose={() => closeNote(n.id)}\n    >\n      <NoteForm id={n.id} />\n    </Panel>\n  ))}\n</PanelStack>"),
+  'Title and content stand together. Reads like the page it draws.','The stack learns what exists only after its children have drawn, so a server cannot tell a panel from a bar. Order has to be read back from the children, in two frameworks.')+
+  opt('C','A queue','','Anything in the application opens a panel by a call, as it does for a toast.',
+  code("const panels = usePanels();\n\npanels.open({\n  title: `Note to ${n.customer}`,\n  content: <NoteForm id={n.id} />,\n});"),
+  'Opens from anywhere with one line.','A panel holds work that is not finished; a toast does not. Two lists, the queue and the notes, can part. The content has to travel through a call, which Vue does badly.'));
+
+/* ---- 2 ---- */
+function two(look){return '<div class="mp states" data-mp inert>'+cell('At rest',panel(N(0,1),{h:270,cls:look}))+cell('Pointer on “Enlarge”',panel(N(1,1),{h:270,cls:look,st:'big'}))+cell('Focus on “Close”',panel(N(2,1),{h:270,cls:look,st:'fx'}))+cell('Bar, and the pointer on its cross','<div style="display:grid;gap:12px">'+bar(N(3),200,{cls:look})+bar(N(3),200,{cls:look,st:'x'})+'</div>')+'</div>'}
+put('2',opt('A','Plain, with a rule','rec','The title at weight 600 on the panel’s own ground, a 1px rule under it.',two(''),'The words and fields carry the panel. Every ink is on an entry that is held. The buttons show their hover.','With three open, only the shadow and the edge part one header from the page behind.')+
+  opt('B','A muted band','','The header, and the bar, on the muted grey.',two('band'),'The header reads as a handle.','The icon buttons’ hover is that same grey, so it cannot be seen: look at the second panel. They would need a hover of their own. The title on it is a new contract entry.')+
+  opt('C','A solid band','','The header, and the bar, in the theme’s primary.',two('solid'),'Found at once, on any page.','Three open notes are three loud bands, and “Send” is no longer the strongest thing in the panel. The ring is the colour of the band in five of six cases, so only its gap shows. The hover needs a new entry (4.33 at worst).'));
+
+/* ---- 3 ---- */
+function three(o){return fx(scene([N(0,0),N(1,1)],760,560,.8,Object.assign({quiet:1,nocol:1,cap:'One panel and one bar over the job list.'},o)))}
+put('3',opt('A','Edge and shadow','rec','What the popover draws: a 1px border and a soft shadow.',three({}),'The look of everything else that floats and does not lock.','In a dark theme the shadow says little; the 1px edge and the lighter ground do it.')+
+  opt('B','A strong edge','','The border in the muted ink, 5.49 or more against the page.',three({eg:1}),'The edge can be seen alone, by anyone.','No other panel in brix has it. It reads as a field or as something chosen.')+
+  opt('C','A light scrim','','A shade over the page that lets every press through.',three({under0:'<div class="sc lt"></div>'}),'The panel stands out the most.','It says “locked” and it is not. The page’s secondary text drops to 3.22 to 3.74, below the 4.5 that text needs, while the page is meant to be read.'));
+
+/* ---- 4 ---- */
+var three3=[N(0,1),N(1,1),N(2,1)];
+put('4',opt('A','380 × 480','rec','A field, a note of about ten lines and the foot.',fx(scene(three3,1280,720,.62,{}),scene([N(3,0)].concat(three3),1280,720,.62,{cap:'And a fourth, folded.'})),'Three beside each other from 1196px, and still three with “+N” from 1264px.','A toolbar with many buttons wraps to a second line.')+
+  opt('B','448 × 560','','As wide as a small dialog.',fx(scene(three3,1280,720,.62,{w:448,ph:560})),'More room to write.','Two at 1280px. The panels cover most of the page that is to be read meanwhile.')+
+  opt('C','320 × 400','','As wide as a menu with long rows.',fx(scene(three3,1280,720,.62,{w:320,ph:400})),'Leaves the most of the page.','About 34 letters to a line. A date field beside another field does not fit.'));
+(function(){var h='<thead><tr><th>Window</th>',W=[1920,1440,1280,1024,768],S=[380,448,320];
+  S.forEach(function(w){h+='<th>'+w+'px, panels only</th><th>'+w+'px, with 4 bars</th>'});h+='</tr></thead><tbody>';
+  function count(n,o){var a=[];while(a.length<n)a.push({who:'x',open:o});return a}
+  W.forEach(function(x){h+='<tr><td><b>'+x+'px</b></td>';S.forEach(function(w){var k=0;for(var i=1;i<9;i++){if(!lay(count(i,1),x,{w:w}).folded.length)k=i}
+    var m=0,L;for(i=1;i<9;i++){L=lay(count(4,0).concat(count(i,1)),x,{w:w});if(!L.folded.length)m=i}
+    L=lay(count(4,0).concat(count(m,1)),x,{w:w});h+='<td class="fig">'+k+'</td><td class="fig">'+m+(L.more.length?', “+'+L.more.length+'”':'')+(L.bars.length?', '+L.bars.length+' bar'+(L.bars.length>1?'s':''):'')+'</td>'});h+='</tr>'});
+  $('[data-fit]').innerHTML=h+'</tbody>'})();
+
+/* ---- 5 ---- */
+var many=[N(0,0),N(1,0),N(2,0),N(3,0),N(4,1),N(5,1)];
+put('5-1',opt('A','In the same row','rec','Bars first, panels after them, all on one line at the foot.',fx(scene(many,1280,640,.62,{}),scene([N(4,1),N(5,1)],1280,640,.62,{cap:'Before the first bar: the panels are at the same height.'})),'A panel stays where it is when a bar arrives. One row to read and to tab through.','Bars get only what the panels leave, so “+N” comes sooner.')+
+  opt('B','A row under the panels','','Bars along the foot, panels above them.',fx(scene(many,1280,640,.62,{under:1}),scene([N(4,1),N(5,1)],1280,640,.62,{under:1,cap:'Before the first bar.'})),'Room for six bars and more.','Every panel jumps up by 52px when the first bar arrives, also the one being written in. The foot of the page is covered from edge to edge.'));
+put('5-2',opt('A','Stays a bar','rec','Folded for want of room or by hand is the same thing afterwards.',fx(scene([N(0,1),N(1,1)],1280,560,.45,{cap:'Before.'}),scene([N(0,1),N(1,1)],768,560,.45,{cap:'Narrow.'}),scene([N(0,0),N(1,1)],1280,560,.45,{cap:'Wide again: one press opens it.'})),'Nothing opens without a press. One kind of bar.','After turning a tablet twice, one press is needed.')+
+  opt('B','Comes back','','The stack remembers which bars it folded itself and opens them when there is room.',fx(scene([N(0,1),N(1,1)],1280,560,.45,{cap:'Before.'}),scene([N(0,1),N(1,1)],768,560,.45,{cap:'Narrow.'}),scene([N(0,1),N(1,1)],1280,560,.45,{cap:'Wide again.'})),'The window looks as it did.','Closing one panel makes room too, so another would open by itself over the page. Two kinds of bar that look alike.'));
+
+/* ---- 6 ---- */
+put('6',opt('A','Full screen','rec','The form the dialog has on a phone already. The minus takes you back to the page, where the notes are bars.',fx(phone(1,.8),phone(2,.8)),'The most room to write. Nothing half covered. The same move as “Enlarge”, so little is new.','The page cannot be seen while writing. On this screen it could not be used either.')+
+  opt('B','A sheet','','From the bottom, 85% of what the keyboard leaves, with a scrim.',fx(phone('sheet',.8),phone(2,.8)),'A strip of the page stays in sight.','67px less for the note. The handle suggests a pull that would have to minimise, not close.')+
+  opt('C','The panel, narrower','','No special form.',fx(phone('narrow',.8),phone(2,.8)),'Nothing to build.','A frame of page round the panel that is too small to use and easy to press by mistake.'));
+
+/* ---- 7 ---- */
+function ask(t){return '<div class="sc"></div><div class="dl"><b>Discard this note?</b><p>'+t+'</p><div><span class="bt ol">Keep writing</span><span class="bt dg">Discard</span></div></div>'}
+put('7',opt('A','The caller decides','rec','The cross reports the id and nothing else happens. The panel goes when the caller takes it out of the list. Two applications, two answers:',
+  code("<PanelStack panels={panels} onClose={(id) => (changed(id) ? askFirst(id) : remove(id))} … />")+fx(scene([N(0,1),N(1,1)],900,560,.6,{over:ask('The note to Jonas Weber has not been sent.'),quiet:1,cap:'This one asks, with the confirm dialog that exists.'}),scene([N(0,1)],900,560,.6,{quiet:1,cap:'This one keeps a draft and closes at once.'})),
+  'Fits both. The stack never has to know what “changed” means.','Whoever forgets to ask loses the text. The docblock and the usage example show the question.')+
+  opt('B','A built-in question','','The caller marks a panel as changed, and the stack asks, as the dialog can.',code("panels={[{ id, title, changed: true }]}")+fx(scene([N(0,1),N(1,1)],900,560,.6,{over:ask('What you wrote will be lost.'),quiet:1,cap:'The stack’s own question.'})),'Safe with one word.','Wrong for everyone who keeps drafts. It can be added later without changing anything; it cannot be taken away.'));
+
+/* ---- 8 ---- */
+put('8',opt('A','Scroll room, and F6','rec','The stack says how high it is (<code>--brix-panel-stack-height</code>). The page uses it twice: as scroll padding, so the browser brings a focused control up above the panels, and as room at its end, so the last control can come up too. F6 goes from the page to the panel used last, and back to the control it came from.',
+  fx(scene([N(0,1),N(1,1)],1280,720,.62,{from:5,focus:8,cap:'Tab went to job 212, which lay behind the panels; the page has scrolled it up, into the room at its end.',quiet:1})),'No panel moves while someone tabs. The focus is never fully covered, which WCAG 2.4.11 asks for.','The page has to use the length, in both places. In a browser F6 goes to the address bar; while the stack holds something, the page takes that key. Both need trying in real browsers.')+
+  opt('B','The panel folds','','When the focus goes to something a panel covers, that panel becomes a bar.',fx(scene([N(0,0),N(1,1)],1280,720,.62,{focus:11,cap:'The panel over the start of the focused row has folded; the other one covers only its end.',quiet:1})),'Needs nothing from the page.','A walk through the job list folds one panel after the other. The stack has to watch every focus on the page and measure it.'));
+
+/* ---- collisions ---- */
+var TOAST='<div class="to"><div><p><b>Note sent</b><span>To Mia Lund.</span></p></div><div><p><b>Job 206 changed</b><span>Now waiting for a part.</span></p></div></div>';
+put('meet',
+  plain('Toasts',fx(scene([N(0,1),N(1,1)],1280,600,.44,{over:TOAST,quiet:1,cap:'They stand at the top and at layer 55, so they lie over a panel in a low window for as long as they last. An application that has moved them to the bottom end should move them back, or raise them.'})))+
+  plain('A save bar',fx(scene([N(0,0),N(1,1)],1280,600,.44,{over:'',under0:'<div class="sv" style="inset-inline-start:216px">Changes are not saved<span class="bt">Save</span></div>',bottom:53,quiet:1,cap:'The bar is at layer 10, so without room it would be covered. Here the bottom length is 53px, and “Save” is free.'})))+
+  plain('The update notice',fx(scene([N(0,0),N(1,0),N(2,0),N(3,0),N(4,1),N(5,1)],1280,600,.44,{over:'<div class="un1">A new version is ready<b>Reload</b></div>',start:290,cap:'It has the bottom left corner and the same layer. The start length is 290px here, and the bars fold sooner.'})))+
+  plain('A tab bar',fx(scene([N(0,0),N(1,1)],700,600,.6,{over:'<div class="tb"><span>Jobs</span><span>Customers</span><span>Parts</span><span>More</span></div>',bottom:56,quiet:1,cap:'The bar cannot be found by the stack, because it may be hidden at any width, so the application gives its height, below the width where the bar is drawn. On a phone the open note covers the bar.'})))+
+  plain('A dialog above',fx(scene([N(0,0),N(1,1)],1280,600,.44,{over:'<div class="sc"></div><div class="dl"><b>Close job 205?</b><p>Jonas Weber will be told that the bike is ready.</p><div><span class="bt ol">Cancel</span><span class="bt">Close job</span></div></div>',quiet:1,cap:'The scrim is over the stack too, and the stack cannot be used until the dialog is gone. What was typed stays.'})))+
+  plain('A portal target',(function(){return fx('<figure>'+win(1280,600,.44,page(1280,600,{})+'<div class="tg" style="inset:24px 30px 24px 290px;width:auto"><i>The target, 960 wide</i>'+dock([N(0,1),N(1,1),N(2,1)],956,{}).html+'</div>')+'<figcaption>The stack stands inside the target and measures the target, not the window: two panels fit and the first is a bar. With a target of <code>null</code> it is drawn where it is written, and a box round it that clips will clip it.</figcaption></figure>')})()));
+put('rtl',fx(scene([N(0,0),N(1,1),N(2,1)],1280,600,.62,{rtl:1})));
+
+/* ---- the live window -------------------------------------------------------------------------- */
+var W=1280,notes=[],seq=0,openMenu=false,lastIn=null,lastOut=null,H={},frame,live=$('[data-live]');
+function el(h){var t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild}
+function tell(s){$('[data-said]').textContent=s}
+function build(){
+  frame=el('<div class="mp fr" data-mp><div class="pg"><div class="cl"><span>Jobs</span><span>Customers</span><span>Parts</span></div><div class="mn"><h4>Jobs on the bench</h4></div></div><div class="dk" role="region" aria-label="Open panels"></div><div data-top></div></div>');
+  JOBS.slice(0,14).forEach(function(j,i){var r=el('<div class="jr"><b>'+j[0]+'</b><div>'+j[1]+'</div><span>'+j[2]+'</span><button type="button" class="bt ol" aria-label="Write to '+j[1]+'">Write</button></div>');$('button',r).onclick=function(e){openNote(i,e.currentTarget)};$('.mn',frame).appendChild(r)});
+  live.innerHTML='';live.appendChild(frame);H.pg=$('.pg',frame);H.dk=$('.dk',frame);H.top=$('[data-top]',frame);
+  frame.addEventListener('focusin',function(e){if(H.pg.contains(e.target))lastOut=e.target;else{var p=e.target.closest('.pn');if(p){var n=by(p);n.last=e.target;lastIn=n}}where(e.target)});
+  frame.addEventListener('focusout',function(){setTimeout(function(){if(!frame.contains(document.activeElement))where(null)},0)});
+  frame.addEventListener('keydown',keys);
+}
+function by(p){return notes.filter(function(n){return n.el===p})[0]}
+function where(t){$('[data-foc]').textContent=t?(t.getAttribute('aria-label')||(t.closest('label')?t.closest('label').firstChild.textContent.trim()+', '+by(t.closest('.pn')).title:t.classList.contains('pn')?by(t).title:t.textContent.trim())):'nothing in the window'}
+function make(i,opener){
+  var who=JOBS[i][1],n={id:++seq,who:who,title:'Note to '+who,open:true,opener:opener,job:i};
+  n.el=el('<div class="pn" role="dialog" tabindex="-1" aria-labelledby="pt'+n.id+'"><div class="hd"><b id="pt'+n.id+'">'+n.title+'</b><button type="button" class="ic" data-a="min" aria-label="Minimise '+n.title+'">'+G.min+'</button><button type="button" class="ic" data-a="big"></button><button type="button" class="ic" data-a="x" aria-label="Close '+n.title+'">'+G.x+'</button></div><div class="bd"><label>Subject<input class="fd" type="text" autocomplete="off" value="Job '+JOBS[i][0]+'"></label><label class="gr">Note<textarea class="fd"></textarea></label></div><div class="ft"><span>Not sent yet</span><button type="button" class="bt" data-a="send">Send</button></div></div>');
+  n.el.addEventListener('input',function(){n.changed=true});
+  n.el.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.getAttribute('data-a');if(a==='min')fold(n);if(a==='big')grow(n,!n.big);if(a==='x')ask1(n);if(a==='send'){tell(n.title+' sent');drop(n)}});
+  return n;
+}
+function openNote(i,opener){
+  var n=notes.filter(function(m){return m.job===i})[0];
+  if(!n){n=make(i,opener);notes.push(n)}else if(!n.open){notes.splice(notes.indexOf(n),1);notes.push(n);n.open=true}
+  openMenu=false;tell('');draw();into(n);
+}
+function restore(n){notes.splice(notes.indexOf(n),1);notes.push(n);n.open=true;openMenu=false;tell('');draw();into(n)}
+function into(n){var t=n.last&&n.el.contains(n.last)&&n.last.matches('.fd')?n.last:$('.fd',n.el);t.focus()}
+function barOf(n){return $('[data-bar="'+n.id+'"] .br',H.dk)||$('.mo',H.dk)}
+function fold(n){n.open=false;n.big=false;tell('');draw();var b=barOf(n);if(b)b.focus()}
+function grow(n,on){var a=document.activeElement;n.big=on;draw();(n.el.contains(a)?a:$('.fd',n.el)).focus()}
+function drop(n){
+  var L=lay(notes,W),o=L.open,i=o.indexOf(n),all=L.bars,j=all.indexOf(n),next=null,m;
+  if(i>=0)next=o[i+1]||o[i-1]||all[all.length-1];else next=all[j+1]||all[j-1];
+  notes.splice(notes.indexOf(n),1);n.el.remove();if(lastIn===n)lastIn=null;draw();
+  if(!next)next=(m=L.more.filter(function(x){return x!==n}))[m.length-1]||(i<0?o[0]:null);
+  if(next&&next.open)into(next);else if(next)barOf(next).focus();else if(n.opener&&n.opener.isConnected)n.opener.focus();
+}
+function ask1(n){
+  if(!n.changed){tell('');drop(n);return}
+  var back=document.activeElement,box=el('<div data-ask><div class="sc"></div><div class="dl" role="alertdialog" aria-modal="true" aria-labelledby="ask-t" aria-describedby="ask-d"><b id="ask-t">Discard this note?</b><p id="ask-d">'+n.title+' has not been sent.</p><div><button type="button" class="bt ol">Keep writing</button><button type="button" class="bt dg">Discard</button></div></div></div>'),b=$$('button',box);
+  function shut(){box.remove();H.ask=null;draw()}
+  H.ask=box;H.no=function(){shut();if(back&&back.isConnected)back.focus();else into(n)};
+  b[0].onclick=H.no;b[1].onclick=function(){shut();tell('');drop(n)};
+  frame.appendChild(box);draw();b[0].focus();
+}
+function keys(e){
+  var t=e.target,p=t.closest('.pn'),n=p&&by(p);
+  if(H.ask){if(e.key==='Escape'){e.preventDefault();if(!e.repeat)H.no()}if(e.key==='Tab')loop(e,$$('button',H.ask));return}
+  if(e.key==='F6'&&notes.length){e.preventDefault();if(e.repeat||H.top.firstChild)return;
+    if(H.pg.contains(t)){if(lastIn&&lastIn.open)into(lastIn);else{var o=lay(notes,W).open,f=o[o.length-1];if(f)into(f);else($('.br',H.dk)||$('.mo',H.dk)).focus()}}
+    else (lastOut&&lastOut.isConnected?lastOut:$('button',H.pg)).focus();return}
+  if(e.key==='Escape'&&!e.isComposing){
+    if(openMenu){e.preventDefault();openMenu=false;draw();$('.mo',H.dk).focus();return}
+    if(n){e.preventDefault();if(e.repeat)return;if(n.big&&!lay(notes,W).phone)grow(n,false);else fold(n)}return}
+  if(e.key==='Tab'){if(openMenu){openMenu=false;setTimeout(draw,0);return}if(n&&H.top.contains(p))loop(e,$$('button,input,textarea',p).filter(function(b){return !b.hidden}));return}
+  if(openMenu&&t.matches('.mi')){var m=$$('.mi',H.dk),i=m.indexOf(t),k={ArrowDown:Math.min(i+1,m.length-1),ArrowUp:Math.max(i-1,0),Home:0,End:m.length-1}[e.key];if(k!==undefined){e.preventDefault();m[k].focus()}}
+}
+function loop(e,a){var i=a.indexOf(document.activeElement),k=i+(e.shiftKey?-1:1);if(k<0||k>=a.length){e.preventDefault();a[(k+a.length)%a.length].focus()}}
+function draw(){
+  var a=document.activeElement,held=a&&frame.contains(a)&&a.closest('.pn')?a:null,s=held&&held.selectionStart,e=held&&held.selectionEnd;
+  var L=lay(notes,W);
+  if(L.folded.length){L.folded.forEach(function(n){n.open=false});tell(L.folded.map(function(n){return n.title}).join(' and ')+' minimised to make room')}
+  frame.style.width=W+'px';frame.classList.toggle('ph',L.phone);$('.cl',frame).hidden=W<900;$('.cl',frame).style.display=W<900?'none':'';
+  /* bars and "+N" are drawn again; a panel's element is only ever moved, never made anew */
+  $$('.ba,.mw,.slot',H.dk).forEach(function(x){x.remove()});
+  var before=[];
+  if(L.more.length){
+    var w=el('<div class="mw"><button type="button" class="mo" aria-haspopup="menu" aria-expanded="'+openMenu+'" aria-label="'+L.more.length+' more '+(L.more.length>1?'panels':'panel')+'">+'+L.more.length+'</button></div>');
+    $('button',w).onclick=function(){openMenu=!openMenu;draw();$(openMenu?'.mi':'.mo',H.dk).focus()};
+    if(openMenu){var me=el('<div class="me" role="menu"></div>');L.more.forEach(function(n){var r=el('<button type="button" class="mi" role="menuitem" tabindex="-1">'+n.title+'</button>');r.onclick=function(){restore(n)};me.appendChild(r)});w.appendChild(me)}
+    before.push(w);
+  }else openMenu=false;
+  L.bars.forEach(function(n){var b=el('<div class="ba" data-bar="'+n.id+'" style="width:'+L.bw+'px"><button type="button" class="br" aria-expanded="false">'+n.title+'</button><button type="button" class="ic" aria-label="Close '+n.title+'">'+G.x+'</button></div>'),k=$$('button',b);k[0].onclick=function(){restore(n)};k[1].onclick=function(){ask1(n)};before.push(b)});
+  var modal=null;
+  notes.forEach(function(n){
+    var full=n.open&&(n.big||L.phone);n.el.hidden=!n.open;n.el.style.display=n.open?'':'none';
+    n.el.className='pn'+(full?(L.phone?' full':' big'):'');n.el.style.width=full?'':L.pw+'px';
+    var g=$('[data-a=big]',n.el);g.hidden=L.phone;g.style.display=L.phone?'none':'';g.innerHTML=n.big?G.small:G.big;g.setAttribute('aria-label',(n.big?'Shrink ':'Enlarge ')+n.title);
+    if(full){modal=n;n.el.setAttribute('aria-modal','true')}else n.el.removeAttribute('aria-modal');
+  });
+  $$('.sc',H.top).forEach(function(x){x.remove()});
+  if(modal){if(!L.phone){var sc=el('<div class="sc"></div>');sc.onclick=function(){grow(modal,false)};H.top.insertBefore(sc,H.top.firstChild)}if(modal.el.parentNode!==H.top)H.top.appendChild(modal.el)}
+  var row=before.slice();
+  notes.forEach(function(n){if(n===modal){if(!L.phone)row.push(el('<div class="pn slot" style="width:'+L.pw+'px" aria-hidden="true"></div>'))}else row.push(n.el)});
+  row.forEach(function(x,i){if(H.dk.children[i]!==x)H.dk.insertBefore(x,H.dk.children[i]||null)});
+  /* decision 8-A: room at the end, and the same as scroll padding */
+  var mn=$('.mn',frame),up=L.phone&&L.open.length||!notes.length?18:(L.open.length?480:40)+2*SIDE;mn.style.paddingBottom=mn.style.scrollPaddingBottom=up+'px';
+  H.pg.inert=H.dk.inert=!!modal||!!H.ask;H.top.inert=!!H.ask;
+  if(held&&document.activeElement!==held&&!held.closest('[hidden]')){held.focus();if(s!=null&&held.setSelectionRange)held.setSelectionRange(s,e)}
+}
+function width(v){W=+v;$('#wr').value=v;$('[data-wo]').textContent=v+'px';$$('[data-w]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-w')===String(v)))});draw()}
+function start(){notes=[];lastIn=lastOut=null;openMenu=false;H.ask=null;build();notes=[0,1].map(function(i){var n=make(i,$$('.jr button',frame)[i]);$('textarea',n.el).value=WHO[i][2];n.changed=true;return n});tell('');ground();draw()}
+$('[data-steps]').innerHTML=[1320,1280,1024,768,375].map(function(w){return '<button type="button" class="p" data-w="'+w+'">'+w+'</button>'}).join('');
+$$('[data-w]').forEach(function(b){b.onclick=function(){width(b.getAttribute('data-w'))}});
+$('#wr').oninput=function(){width(this.value)};
+$('[data-reset]').onclick=function(){W=1280;start();width(1280)};
+
+/* ---- review bar ------------------------------------------------------------------------------- */
+function ground(){$$('[data-mp]').forEach(function(m){m.setAttribute('data-brix-theme',state.theme);m.classList.toggle('dark',state.mode==='dark')})}
+function apply(){root.setAttribute('data-brix-theme',state.theme);$$('[data-set]').forEach(function(b){var p=b.getAttribute('data-set').split(':');b.setAttribute('aria-pressed',String(state[p[0]]===p[1]))});ground();document.body.style.paddingTop=$('#bar').offsetHeight+'px'}
+$$('[data-set]').forEach(function(b){b.onclick=function(){var p=b.getAttribute('data-set').split(':');state[p[0]]=p[1];apply()}});
+window.addEventListener('resize',function(){document.body.style.paddingTop=$('#bar').offsetHeight+'px'});
+start();width(1280);apply();
+})();
+</script>
+</body>
+</html>
