@@ -26,6 +26,9 @@
  *   the target if a person can focus and see it; where they cannot (a wrapper with a field role
  *   and no tab stop around its input), the field itself is the target.
  *
+ * A `DialogFocusGetter` in place of a name gives an element of the caller's own, a button in the
+ * footer say, else the panel.
+ *
  * The answer is never nothing: every branch ends at the panel. `focusDialogTarget` also checks
  * that the focus arrived, because a browser refuses it on an element CSS has hidden, and moves on
  * to the next place, so a dialog that names a place never leaves the focus behind itself. A place
@@ -36,6 +39,13 @@
  * one per field.
  */
 export type DialogInitialFocus = 'close' | 'panel' | 'first-field';
+
+/**
+ * Finds the element a dialog starts the focus on, asked once as the dialog opens, when its
+ * content is on the page. Nothing, an element outside the panel, or one that refuses the focus (a
+ * disabled button) sends the focus to the panel.
+ */
+export type DialogFocusGetter = () => HTMLElement | null | undefined;
 
 /** The parts a dialog hands over: its panel, the body it scrolls and its close button, if drawn. */
 export interface DialogFocusParts {
@@ -115,8 +125,15 @@ function radioGroup(radio: HTMLInputElement, scope: HTMLElement): HTMLInputEleme
 }
 
 /** Every place `mode` names, best first, at most `FOCUS_ATTEMPTS`; the panel is always last. */
-function places(mode: DialogInitialFocus, parts: DialogFocusParts): HTMLElement[] {
+function places(
+    mode: DialogInitialFocus | DialogFocusGetter,
+    parts: DialogFocusParts,
+): HTMLElement[] {
     const found: HTMLElement[] = [];
+    if (typeof mode === 'function') {
+        const named = mode();
+        if (named && parts.panel.contains(named)) found.push(named);
+    }
     if (mode === 'close' && parts.close) found.push(parts.close);
     if (mode === 'first-field') {
         const scope = parts.body ?? parts.panel;
@@ -155,7 +172,10 @@ function places(mode: DialogInitialFocus, parts: DialogFocusParts): HTMLElement[
 }
 
 /** The element `initialFocus` names in this dialog: never `null`, the panel is the last resort. */
-export function dialogFocusTarget(mode: DialogInitialFocus, parts: DialogFocusParts): HTMLElement {
+export function dialogFocusTarget(
+    mode: DialogInitialFocus | DialogFocusGetter,
+    parts: DialogFocusParts,
+): HTMLElement {
     return places(mode, parts)[0]!;
 }
 
@@ -172,7 +192,10 @@ function holdsFocus(target: HTMLElement): boolean {
  * could tell from its attributes) is passed over for the next one, at most `FOCUS_ATTEMPTS` (5)
  * of them, and the panel ends the list, so the focus is never left behind the dialog.
  */
-export function focusDialogTarget(mode: DialogInitialFocus, parts: DialogFocusParts): HTMLElement {
+export function focusDialogTarget(
+    mode: DialogInitialFocus | DialogFocusGetter,
+    parts: DialogFocusParts,
+): HTMLElement {
     const list = places(mode, parts);
     for (const target of list) {
         target.focus({ preventScroll: true });

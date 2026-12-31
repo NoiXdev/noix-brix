@@ -311,3 +311,46 @@ describe('focusDialogTarget', () => {
         expect(focusDialogTarget('close', parts)).toBe(parts.panel);
     });
 });
+
+describe('focusDialogTarget with an element of the caller', () => {
+    const named = (parts: { panel: HTMLElement }, id: string) =>
+        parts.panel.querySelector<HTMLElement>(`#${id}`)!;
+
+    it('focuses the element the getter returns, a plain button included', () => {
+        const parts = panel('<input aria-label="Customer"><button id="keep">Keep</button>');
+        const keep = named(parts, 'keep');
+        expect(dialogFocusTarget(() => keep, parts)).toBe(keep);
+        expect(focusDialogTarget(() => keep, parts)).toBe(keep);
+        expect(document.activeElement).toBe(keep);
+    });
+
+    // Fails if: a missing element leaves the focus where it was, behind the dialog.
+    it('ends at the panel when the getter returns nothing', () => {
+        const parts = panel('<button id="keep">Keep</button>');
+        parts.panel.tabIndex = -1;
+        for (const nothing of [null, undefined]) {
+            expect(dialogFocusTarget(() => nothing, parts)).toBe(parts.panel);
+            expect(focusDialogTarget(() => nothing, parts)).toBe(parts.panel);
+            expect(document.activeElement).toBe(parts.panel);
+        }
+    });
+
+    it('ends at the panel when the element refuses the focus', () => {
+        const parts = panel('<button id="keep" disabled>Keep</button><p id="words">Job</p>');
+        parts.panel.tabIndex = -1;
+        for (const id of ['keep', 'words']) {
+            expect(focusDialogTarget(() => named(parts, id), parts)).toBe(parts.panel);
+            expect(document.activeElement).toBe(parts.panel);
+        }
+    });
+
+    // Fails if: an element of the page behind the dialog is focused because it takes the focus.
+    it('passes over an element outside the panel', () => {
+        const outside = document.createElement('button');
+        document.body.append(outside);
+        const parts = panel('');
+        parts.panel.tabIndex = -1;
+        expect(focusDialogTarget(() => outside, parts)).toBe(parts.panel);
+        expect(document.activeElement).toBe(parts.panel);
+    });
+});

@@ -299,6 +299,7 @@ export {
 } from './components/dialog';
 export type {
     DialogEdge,
+    DialogFocusElement,
     DialogFullscreenBelow,
     DialogInitialFocus,
     DialogSize,

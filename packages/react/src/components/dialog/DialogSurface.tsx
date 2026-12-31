@@ -26,6 +26,8 @@ import {
 } from './dialogEdges';
 import {
     useDialogFullscreen,
+    dialogFocusMode,
+    type DialogFocusElement,
     type DialogFullscreenBelow,
     type DialogInitialFocus,
 } from './dialogPhone';
@@ -98,9 +100,10 @@ export type DialogSurfaceProps = Omit<ContentProps, 'asChild' | 'forceMount'> & 
     sheetHandle?: boolean;
     /**
      * Where the focus starts: the close button (here, the panel), the panel itself, or the
-     * first field a person can see and focus, else the panel. Absent, the engine's first focusable.
+     * first field a person can see and focus, else the panel. Or an element of your own, by a ref object
+     * or a getter (`DialogFocusElement`), else the panel. Absent, the engine's first focusable.
      */
-    initialFocus?: DialogInitialFocus;
+    initialFocus?: DialogInitialFocus | DialogFocusElement;
     /**
      * Where the dialog, its scrim with it, is drawn: a selector, an element, or `null` for in place, where it is
      * declared. Unset, the provided target (`PortalTargetProvider`), else `document.body`. A selector
@@ -245,7 +248,8 @@ function geometry(
  * ON A PHONE. `fullscreenBelow` draws the panel edge to edge below a breakpoint and the centred
  * card above it; `sheet` draws it from the bottom with a handle and a `85dvh` cap. Both are
  * opt-in and their rules are in `dialogEdges.ts`. `initialFocus` names where the focus starts
- * (core's `focusDialogTarget`); on the surface, which draws no close button, `close` is the panel.
+ * (core's `focusDialogTarget`); on the surface, which draws no close button, `close` is the panel;
+ * an element of the caller's own is named as on `Dialog`.
  * Without it the engine's own choice stands and no handler is installed for it.
  */
 export function DialogSurface({
@@ -359,7 +363,7 @@ export function DialogSurface({
         const panel = event.target;
         if (!(panel instanceof HTMLElement)) return;
         event.preventDefault();
-        focusDialogTarget(initialFocus, { panel });
+        focusDialogTarget(dialogFocusMode(initialFocus), { panel });
     }
 
     function onClose(event: Event): void {

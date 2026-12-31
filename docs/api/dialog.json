@@ -121,10 +121,10 @@
           },
           {
             "name": "initialFocus",
-            "type": "DialogInitialFocus",
+            "type": "DialogInitialFocus | DialogFocusElement",
             "required": false,
             "default": null,
-            "description": "Where the focus starts as the dialog opens: `close`, `panel` or `first-field`. Absent, the engine's first focusable, which is the close button when it is drawn.",
+            "description": "Where the focus starts as the dialog opens: `close`, `panel` or `first-field`, or an element of your own, by a template ref or a getter (`DialogFocusElement`): a footer's Cancel, so that Enter does nothing by surprise. An element that is missing, outside the dialog or disabled gives the panel. Absent, the engine's first focusable, which is the close button when it is drawn.",
             "kind": "prop",
             "source": "brix"
           },
@@ -293,10 +293,10 @@
           },
           {
             "name": "initialFocus",
-            "type": "DialogInitialFocus",
+            "type": "DialogInitialFocus | DialogFocusElement",
             "required": false,
             "default": null,
-            "description": "Where the focus starts: the close button (here, the panel), the panel itself, or the first field a person can see and focus, else the panel. Absent, the engine's first focusable.",
+            "description": "Where the focus starts: the close button (here, the panel), the panel itself, or the first field a person can see and focus, else the panel. Or an element of your own, by a template ref or a getter (`DialogFocusElement`), else the panel. Absent, the engine's first focusable.",
             "kind": "prop",
             "source": "brix"
           },
@@ -345,6 +345,7 @@
       "DialogProps",
       "DialogSurfaceProps",
       "DialogEdge",
+      "DialogFocusElement",
       "DialogFullscreenBelow",
       "DialogInitialFocus",
       "DialogSize"
@@ -482,10 +483,10 @@
           },
           {
             "name": "initialFocus",
-            "type": "DialogInitialFocus",
+            "type": "DialogInitialFocus | DialogFocusElement",
             "required": false,
             "default": null,
-            "description": "Where the focus starts: the close button (here, the panel), the panel itself, or the first field a person can see and focus, else the panel. Absent, the engine's first focusable.",
+            "description": "Where the focus starts: the close button (here, the panel), the panel itself, or the first field a person can see and focus, else the panel. Or an element of your own, by a ref object or a getter (`DialogFocusElement`), else the panel. Absent, the engine's first focusable.",
             "kind": "prop",
             "source": "brix"
           },
@@ -774,10 +775,10 @@
           },
           {
             "name": "initialFocus",
-            "type": "DialogInitialFocus",
+            "type": "DialogInitialFocus | DialogFocusElement",
             "required": false,
             "default": null,
-            "description": "Where the focus starts: the close button (here, the panel), the panel itself, or the first field a person can see and focus, else the panel. Absent, the engine's first focusable.",
+            "description": "Where the focus starts: the close button (here, the panel), the panel itself, or the first field a person can see and focus, else the panel. Or an element of your own, by a ref object or a getter (`DialogFocusElement`), else the panel. Absent, the engine's first focusable.",
             "kind": "prop",
             "source": "brix"
           },
@@ -801,6 +802,7 @@
       "DialogProps",
       "DialogSurfaceProps",
       "DialogEdge",
+      "DialogFocusElement",
       "DialogFullscreenBelow",
       "DialogInitialFocus",
       "DialogSize"

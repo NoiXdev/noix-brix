@@ -50,6 +50,13 @@ describe('the dialog page', () => {
         expect(sheet.textContent).toContain('Waiting shelf');
     });
 
+    // Fails if: the page's dialog stops naming its button, or the dialog stops reading it.
+    it('starts the focus of the scrap dialog on Keep it', async () => {
+        render(<DialogView />);
+        await press(buttonReading('Scrap a wheel'));
+        expect(document.activeElement?.textContent?.trim()).toBe('Keep it');
+    });
+
     it('shows the bare surface section with its trigger', () => {
         const { container } = render(<DialogView />);
         expect(container.textContent).toContain('The bare surface');

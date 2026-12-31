@@ -4549,19 +4549,19 @@
           {
             "name": "dialogFocusTarget",
             "kind": "function",
-            "signature": "(mode: DialogInitialFocus, parts: DialogFocusParts) => HTMLElement",
+            "signature": "(mode: DialogInitialFocus | DialogFocusGetter, parts: DialogFocusParts) => HTMLElement",
             "value": null,
             "description": "The element `initialFocus` names in this dialog: never `null`, the panel is the last resort."
           },
           {
             "name": "focusDialogTarget",
             "kind": "function",
-            "signature": "(mode: DialogInitialFocus, parts: DialogFocusParts) => HTMLElement",
+            "signature": "(mode: DialogInitialFocus | DialogFocusGetter, parts: DialogFocusParts) => HTMLElement",
             "value": null,
             "description": "Focuses the element `initialFocus` names and returns the place that took the focus (it may have handed it to a control inside it). A place the browser refuses (CSS hid it, so nothing could tell from its attributes) is passed over for the next one, at most `FOCUS_ATTEMPTS` (5) of them, and the panel ends the list, so the focus is never left behind the dialog."
           }
         ],
-        "types": ["DialogFocusParts", "DialogInitialFocus"]
+        "types": ["DialogFocusGetter", "DialogFocusParts", "DialogInitialFocus"]
       },
       {
         "id": "focus-return",

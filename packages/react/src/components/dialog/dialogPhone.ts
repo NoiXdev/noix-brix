@@ -1,11 +1,26 @@
-import { useCallback, useSyncExternalStore } from 'react';
-import { BREAKPOINTS, type DialogInitialFocus } from '@noix-dev/brix-core';
+import { useCallback, useSyncExternalStore, type RefObject } from 'react';
+import { BREAKPOINTS, type DialogFocusGetter, type DialogInitialFocus } from '@noix-dev/brix-core';
 import type { DialogEdge } from './dialogEdges';
 
 /** The breakpoints a dialog can go full screen below. */
 export type DialogFullscreenBelow = 'sm' | 'md';
 
 export type { DialogInitialFocus };
+
+/**
+ * An element of the caller's own for a dialog to start the focus on: a ref object, or a getter
+ * that returns the element. It is read as the dialog opens, when its content is on the page. A
+ * ref or a getter that holds nothing, an element outside the dialog, or one that refuses the
+ * focus (a disabled button) sends the focus to the panel.
+ */
+export type DialogFocusElement = RefObject<HTMLElement | null> | DialogFocusGetter;
+
+/** The caller's `initialFocus` in core's two forms: a place by its name, or a getter. */
+export function dialogFocusMode(
+    focus: DialogInitialFocus | DialogFocusElement,
+): DialogInitialFocus | DialogFocusGetter {
+    return typeof focus === 'object' ? () => focus.current : focus;
+}
 
 /** `window.matchMedia`, or `undefined` on the server and where it does not exist (jsdom). */
 function matcher(): ((query: string) => MediaQueryList) | undefined {

@@ -12,4 +12,4 @@ export { DEFAULT_DIALOG_SIZE, DIALOG_SIZES } from './dialogSizes';
 export type { DialogSize } from './dialogSizes';
 export { DEFAULT_DIALOG_EDGE, DIALOG_EDGES, edgeTakesWidth } from './dialogEdges';
 export type { DialogEdge } from './dialogEdges';
-export type { DialogFullscreenBelow, DialogInitialFocus } from './dialogPhone';
+export type { DialogFocusElement, DialogFullscreenBelow, DialogInitialFocus } from './dialogPhone';

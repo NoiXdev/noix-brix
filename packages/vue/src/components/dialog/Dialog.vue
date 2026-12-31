@@ -10,7 +10,7 @@ import { Button } from '../button';
 import ConfirmDialog from '../confirm-dialog/ConfirmDialog.vue';
 import { XIcon } from '../icon';
 import { DIALOG_SAFE_AREA_FOOTER, DIALOG_SAFE_AREA_TOP } from './dialogEdges';
-import { useDialogFullscreen } from './dialogPhone';
+import { dialogFocusMode, useDialogFullscreen } from './dialogPhone';
 import DialogSurface from './DialogSurface.vue';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import type { DialogProps } from './props';
@@ -45,7 +45,8 @@ declare const process: { env: { NODE_ENV?: string } };
  * handle above the header. In either, the footer adds the bottom safe area. The footer row is the
  * shipped end-aligned row that wraps. `initialFocus` names where the focus starts: `close` (the
  * close button, else the panel), `panel`, or `first-field` (the first field in the body a person
- * can see and focus, by core's rule, else the panel). Absent, the
+ * can see and focus, by core's rule, else the panel), or an element of the caller's own by
+ * a template ref or a getter, a button in the footer say, else the panel. Absent, the
  * engine's own choice stands, which is the close button when it is drawn. A caller's
  * `openAutoFocus` that prevents the default still wins.
  *
@@ -151,7 +152,7 @@ function onOpenAutoFocus(event: Event): void {
         return;
     }
     event.preventDefault();
-    focusDialogTarget(props.initialFocus, {
+    focusDialogTarget(dialogFocusMode(props.initialFocus), {
         panel,
         body: bodyEl.value,
         close: closeButton.value?.$el ?? null,

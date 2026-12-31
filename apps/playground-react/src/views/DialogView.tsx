@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
     Button,
     DEFAULT_DIALOG_EDGE,
@@ -174,6 +174,8 @@ export function DialogView() {
     const [described, setDescribed] = useState(false);
     const [persistent, setPersistent] = useState(false);
     const [custom, setCustom] = useState(false);
+    const [scrapping, setScrapping] = useState(false);
+    const keepIt = useRef<HTMLButtonElement>(null);
     const [long, setLong] = useState(false);
     const [outer, setOuter] = useState(false);
     const [inner, setInner] = useState(false);
@@ -459,7 +461,9 @@ export function DialogView() {
                       inside the panel and the title and footer stay put — and because a scrolling
                       box clips in both axes, the body pays the focus ring's 4px, which the field
                       at the top of that one is there to show. The third replaces the cross through
-                      the `close-icon` slot."
+                      the `close-icon` slot. The fourth starts the focus on
+                      Keep it (`initialFocus` names the button by its ref), so Enter
+                      scraps nothing."
                     >
                         <div className="flex flex-wrap gap-3">
                             <Button variant="outline" onClick={() => setPersistent(true)}>
@@ -470,6 +474,9 @@ export function DialogView() {
                             </Button>
                             <Button variant="outline" onClick={() => setCustom(true)}>
                                 Its own cross
+                            </Button>
+                            <Button variant="outline" onClick={() => setScrapping(true)}>
+                                Scrap a wheel
                             </Button>
                         </div>
 
@@ -526,6 +533,34 @@ export function DialogView() {
                         >
                             <p className="text-sm">
                                 The close button holds whatever the slot gives it.
+                            </p>
+                        </Dialog>
+
+                        <Dialog
+                            open={scrapping}
+                            onOpenChange={setScrapping}
+                            title="Scrap the wheel?"
+                            initialFocus={keepIt}
+                            footer={
+                                <>
+                                    <Button
+                                        ref={keepIt}
+                                        variant="outline"
+                                        onClick={() => setScrapping(false)}
+                                    >
+                                        Keep it
+                                    </Button>
+                                    <Button
+                                        variant="destructive"
+                                        onClick={() => setScrapping(false)}
+                                    >
+                                        Scrap
+                                    </Button>
+                                </>
+                            }
+                        >
+                            <p className="text-sm">
+                                The rear wheel of job #1042 leaves the shelf for good.
                             </p>
                         </Dialog>
                     </DemoBlock>

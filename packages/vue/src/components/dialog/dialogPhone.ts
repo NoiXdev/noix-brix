@@ -1,7 +1,8 @@
-import { BREAKPOINTS, type DialogInitialFocus } from '@noix-dev/brix-core';
+import { BREAKPOINTS, type DialogFocusGetter, type DialogInitialFocus } from '@noix-dev/brix-core';
 import {
     computed,
     effectScope,
+    isRef,
     onScopeDispose,
     ref,
     watch,
@@ -16,6 +17,35 @@ import type { DialogEdge } from './dialogEdges';
 export type DialogFullscreenBelow = 'sm' | 'md';
 
 export type { DialogInitialFocus };
+
+/** What a template ref holds: an element, a component, whose root element is meant, or nothing. */
+type DialogFocusTarget = HTMLElement | { $el: unknown } | null | undefined;
+
+/**
+ * An element of the caller's own for a dialog to start the focus on: a template ref, given as
+ * the template unwraps it (`:initial-focus="cancel"`) or as the ref itself, on an element or on
+ * a component, or a getter that returns one of these. It is read as the dialog opens, when its
+ * content is on the page. `null`, an element outside the dialog, or one that refuses the focus
+ * (a disabled button) sends the focus to the panel.
+ */
+export type DialogFocusElement =
+    | HTMLElement
+    | { $el: unknown }
+    | null
+    | Readonly<Ref<DialogFocusTarget>>
+    | (() => DialogFocusTarget);
+
+/** The caller's `initialFocus` in core's two forms: a place by its name, or a getter. */
+export function dialogFocusMode(
+    focus: DialogInitialFocus | DialogFocusElement,
+): DialogInitialFocus | DialogFocusGetter {
+    if (typeof focus === 'string') return focus;
+    return () => {
+        const held = typeof focus === 'function' ? focus() : isRef(focus) ? focus.value : focus;
+        const el = held instanceof HTMLElement ? held : held?.$el;
+        return el instanceof HTMLElement ? el : null;
+    };
+}
 
 /**
  * Whether a dialog draws its full-screen form now: `fullscreenBelow` is given, neither `edge` nor

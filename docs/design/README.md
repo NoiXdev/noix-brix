@@ -4979,6 +4979,9 @@ stands for the control (a file input for its dropzone), and a place the browser 
 to is passed over, ending at the panel. A colour or a symbol picker's trigger is a button and is
 not a field. `DialogFirstField.test.*` holds the rule over every shipped field family. The two new
 prop types, `DialogFullscreenBelow` and `DialogInitialFocus`, are exported from both barrels.
+Since issue #297 `initialFocus` also takes an element of the caller's own (`DialogFocusElement`): a
+template ref or a getter in Vue, a ref object or a getter in React, read as the dialog opens. One
+that is missing, outside the panel or refuses the focus gives the panel.
 The size scale gains `wide`, `max-w-4xl` (896px), between `lg` and `xl` (O11's recommended name).
 No contract entry is new: the handle (`--border` against `--popover`, recorded at 1.26-1.43) and a
 field's edge on the panel (`--muted-foreground` against `--popover`) are the ground's entries.

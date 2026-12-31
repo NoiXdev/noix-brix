@@ -29,6 +29,8 @@ const plain = ref(false);
 const described = ref(false);
 const persistent = ref(false);
 const custom = ref(false);
+const scrapping = ref(false);
+const keepIt = ref<InstanceType<typeof Button> | null>(null);
 const long = ref(false);
 const outer = ref(false);
 const inner = ref(false);
@@ -386,12 +388,15 @@ const openStates: OpenState[] = [
                       inside the panel and the title and footer stay put — and because a scrolling
                       box clips in both axes, the body pays the focus ring's 4px, which the field
                       at the top of that one is there to show. The third replaces the cross through
-                      the `close-icon` slot."
+                      the `close-icon` slot. The fourth starts the focus on
+                      Keep it (`initial-focus` names the button by its template ref), so Enter
+                      scraps nothing."
             >
                 <div class="flex flex-wrap gap-3">
                     <Button variant="outline" @click="persistent = true">Persistent</Button>
                     <Button variant="outline" @click="long = true">A long body</Button>
                     <Button variant="outline" @click="custom = true">Its own cross</Button>
+                    <Button variant="outline" @click="scrapping = true">Scrap a wheel</Button>
                 </div>
 
                 <Dialog v-model:open="persistent" title="Unsaved changes" persistent>
@@ -423,6 +428,16 @@ const openStates: OpenState[] = [
                     <p class="text-sm">The close button holds whatever the slot gives it.</p>
                     <template #close-icon>
                         <span aria-hidden="true">✕</span>
+                    </template>
+                </Dialog>
+
+                <Dialog v-model:open="scrapping" title="Scrap the wheel?" :initial-focus="keepIt">
+                    <p class="text-sm">The rear wheel of job #1042 leaves the shelf for good.</p>
+                    <template #footer>
+                        <Button ref="keepIt" variant="outline" @click="scrapping = false"
+                            >Keep it</Button
+                        >
+                        <Button variant="destructive" @click="scrapping = false">Scrap</Button>
                     </template>
                 </Dialog>
             </DemoBlock>

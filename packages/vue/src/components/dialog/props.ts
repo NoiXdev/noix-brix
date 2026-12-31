@@ -1,7 +1,7 @@
 // The props types of the family's components, apart from the components so that a module
 // that names one never names a `.vue` file for a type.
 import type { DialogEdge } from './dialogEdges';
-import type { DialogFullscreenBelow, DialogInitialFocus } from './dialogPhone';
+import type { DialogFocusElement, DialogFullscreenBelow, DialogInitialFocus } from './dialogPhone';
 import type { DialogSize } from './dialogSizes';
 import type { PortalTarget } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
@@ -75,10 +75,13 @@ export interface DialogProps {
      */
     sheetHandle?: boolean;
     /**
-     * Where the focus starts as the dialog opens: `close`, `panel` or `first-field`. Absent, the
-     * engine's first focusable, which is the close button when it is drawn.
+     * Where the focus starts as the dialog opens: `close`, `panel` or `first-field`, or an element
+     * of your own, by a template ref or a getter (`DialogFocusElement`): a footer's Cancel, so that
+     * Enter does nothing by surprise. An element that is missing, outside the dialog or disabled
+     * gives the panel. Absent, the engine's first focusable, which is the close button when it is
+     * drawn.
      */
-    initialFocus?: DialogInitialFocus;
+    initialFocus?: DialogInitialFocus | DialogFocusElement;
     /**
      * Where the dialog is drawn: a selector, an element, or `null` for in place, where it is
      * declared. Forwarded to the surface; unset, the provided target, else `document.body`. See
@@ -149,9 +152,10 @@ export interface DialogSurfaceProps {
     sheetHandle?: boolean;
     /**
      * Where the focus starts: the close button (here, the panel), the panel itself, or the
-     * first field a person can see and focus, else the panel. Absent, the engine's first focusable.
+     * first field a person can see and focus, else the panel. Or an element of your own, by a template ref
+     * or a getter (`DialogFocusElement`), else the panel. Absent, the engine's first focusable.
      */
-    initialFocus?: DialogInitialFocus;
+    initialFocus?: DialogInitialFocus | DialogFocusElement;
     /**
      * Where the dialog, its scrim with it, is drawn: a selector, an element, or `null` for in place, where it is
      * declared. Unset, the provided target (`createPortalTarget`, `providePortalTarget`), else

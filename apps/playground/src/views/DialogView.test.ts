@@ -20,6 +20,19 @@ describe('the dialog page', () => {
         expect(sheet.textContent).toContain('Waiting shelf');
     });
 
+    // Fails if: the page's dialog stops naming its button, or the dialog stops reading it.
+    it('starts the focus of the scrap dialog on Keep it', async () => {
+        const page = mount(DialogView, { attachTo: document.body });
+        await flushPromises();
+        await page
+            .findAll('button')
+            .find((b) => b.text() === 'Scrap a wheel')!
+            .trigger('click');
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(document.activeElement?.textContent?.trim()).toBe('Keep it');
+    });
+
     it('shows the bare surface section with its trigger', async () => {
         const page = mount(DialogView, { attachTo: document.body });
         await flushPromises();

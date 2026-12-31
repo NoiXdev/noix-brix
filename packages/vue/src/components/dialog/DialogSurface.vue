@@ -32,7 +32,7 @@ import {
     DIALOG_SHEET,
     edgeTakesWidth,
 } from './dialogEdges';
-import { useDialogFullscreen } from './dialogPhone';
+import { dialogFocusMode, useDialogFullscreen } from './dialogPhone';
 import { DEFAULT_DIALOG_SIZE, DIALOG_SIZES } from './dialogSizes';
 import { TOAST_HOST_ATTRIBUTE } from './toastHost';
 import type { DialogPassThrough } from '../../lib/passThrough';
@@ -141,7 +141,8 @@ declare const process: { env: { NODE_ENV?: string } };
  * ON A PHONE. `fullscreenBelow` draws the panel edge to edge below a breakpoint and the centred
  * card above it; `sheet` draws it from the bottom with a handle and a `85dvh` cap. Both are
  * opt-in and their rules are in `dialogEdges.ts`. `initialFocus` names where the focus starts
- * (core's `focusDialogTarget`); on the surface, which draws no close button, `close` is the panel.
+ * (core's `focusDialogTarget`); on the surface, which draws no close button, `close` is the panel;
+ * an element of the caller's own is named as on `Dialog`.
  * Without it the engine's own choice stands and no handler is installed for it.
  *
  * @slot default - - Everything the panel draws: the surface brings no header, body or close
@@ -214,7 +215,7 @@ function onOpenAutoFocus(event: Event): void {
         return;
     }
     event.preventDefault();
-    focusDialogTarget(props.initialFocus, { panel });
+    focusDialogTarget(dialogFocusMode(props.initialFocus), { panel });
 }
 
 // Runs before reka's own handler, which does nothing once this one has prevented it.
