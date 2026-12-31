@@ -119,6 +119,7 @@ const parse = (text: string) =>
         :default-view="props.defaultView"
         :default-text="props.defaultText"
         :label="props.label"
+        :show-label="props.showLabel"
         :empty-text="props.emptyText"
         :add-label="props.addLabel"
         :item-label="props.itemLabel"

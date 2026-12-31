@@ -46,6 +46,11 @@ export interface RepeatableRowsProps<T> {
     defaultText?: string;
     /** The field's name, for the group, the view switch and the text view. */
     label?: string;
+    /**
+     * Shows `label` over the rows, in the look of a form field's label, and names the group by it.
+     * Not for a field inside a `FormField`, whose own label is the visible one.
+     */
+    showLabel?: boolean;
     /** What the empty state says; the label contract's line when not given. */
     emptyText?: string;
     /** What the add button says; the label contract's "Add a row" when not given. */
@@ -118,6 +123,11 @@ export interface KeyValueRowsProps {
     canRemove?: (row: KeyValueRow, index: number) => boolean | string;
     /** The field's name, for the group, the view switch and the text view. */
     label?: string;
+    /**
+     * Shows `label` over the rows, in the look of a form field's label, and names the group by it.
+     * Not for a field inside a `FormField`, whose own label is the visible one.
+     */
+    showLabel?: boolean;
     /** What the empty state says; the label contract's line when not given. */
     emptyText?: string;
     /** What the add button says; the label contract's "Add a row" when not given. */

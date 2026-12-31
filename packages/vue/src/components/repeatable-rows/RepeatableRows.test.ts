@@ -1553,3 +1553,60 @@ describe('RepeatableRows and its wording', () => {
         expect(live()).toBe('Row 4 added');
     });
 });
+
+describe('RepeatableRows with a visible label', () => {
+    const texts = {
+        parse: (text: string) => ({
+            rows: text.split('\n').map((name) => ({ name, qty: '1' })),
+        }),
+        format: (list: Part[]) => list.map((part) => part.name).join('\n'),
+    };
+    const field = () => document.querySelector<HTMLElement>('[data-slot="repeatable-rows"]')!;
+    const heading = () => field().querySelector<HTMLElement>('[data-slot="label"]');
+
+    it('draws nothing for the label unless asked, or for a blank one', async () => {
+        await make({ label: 'Parts' });
+        expect(heading()).toBeNull();
+        expect(field().getAttribute('aria-label')).toBe('Parts');
+        expect(field().hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it.each([undefined, ' '])('shows no line for the label %j', async (label) => {
+        await make({ label, showLabel: true });
+        expect(heading()).toBeNull();
+        expect(field().firstElementChild!.getAttribute('data-slot')).toBe('repeatable-rows-head');
+    });
+
+    it('names the group by the words it shows, which are no heading and no control label', async () => {
+        await make({ label: 'Parts', showLabel: true });
+        const words = heading()!;
+        expect(words.textContent).toBe('Parts');
+        expect(words.tagName).toBe('SPAN');
+        expect(field().getAttribute('aria-labelledby')).toBe(words.id);
+        expect(field().hasAttribute('aria-label')).toBe(false);
+        expect(field().firstElementChild!.contains(words)).toBe(true);
+    });
+
+    it('stays over an empty list and over the text, beside the view switch', async () => {
+        await make({ label: 'Parts', showLabel: true, ...texts, defaultView: 'text' }, []);
+        const line = heading()!.parentElement!;
+        expect(line.querySelector('[role="radiogroup"]')!.getAttribute('aria-label')).toBe(
+            'Edit Parts as',
+        );
+        expect(line.nextElementSibling!.querySelector('textarea')).not.toBeNull();
+        await click(line.querySelector('[role="radio"]')!);
+        expect(heading()!.parentElement!.nextElementSibling!.getAttribute('data-slot')).toBe(
+            'repeatable-rows-empty',
+        );
+    });
+
+    it('leaves the name to the caller who names the group', async () => {
+        await make({ label: 'Parts', showLabel: true, 'aria-labelledby': 'outside' });
+        expect(field().getAttribute('aria-labelledby')).toBe('outside');
+    });
+
+    it('fades with the field', async () => {
+        await make({ label: 'Parts', showLabel: true, disabled: true });
+        expect(heading()!.className).toContain(' opacity-50');
+    });
+});

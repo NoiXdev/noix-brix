@@ -8,6 +8,17 @@ export const RR_ROOT = 'grid gap-2';
 /** The view switch's place, at the top of the field's end. */
 export const RR_TOP = 'flex justify-end';
 
+/** The same line with the visible label at its start; the switch wraps under a long one. */
+export const RR_TOP_LABELLED = 'flex flex-wrap items-center gap-x-2.5 gap-y-1.5';
+
+/** The view switch at the end of the line it shares with the label. */
+export const RR_TOP_SWITCH = 'ms-auto';
+
+/** The visible label, a `Label`; it fades with a disabled field, as a form field's does. */
+export const RR_LABEL = 'min-w-0';
+
+export const RR_LABEL_DISABLED = 'opacity-50';
+
 /** The header and a row: one grid template, the controls aligned at their tops. */
 export const RR_GRID = 'grid items-start gap-2';
 

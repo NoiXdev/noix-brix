@@ -4263,7 +4263,8 @@ already draws; no new ink, ground or edge, so **Contract. No new entry.** above 
 - **A list's own words (`addLabel`, `itemLabel`, 2026-12-31, #301)**: the add button's text, and the
   word for a row in "Part 2 added", "Part 2 removed" and a row's default name "Part 2 of 3", through
   three label templates of their own (`repeatableRowsItemAdded`, `repeatableRowsItemRemoved`,
-  `repeatableRowsItemRow`). A visible label (`showLabel`) is not built: it waits for a design.
+  `repeatableRowsItemRow`). The visible label (`showLabel`) is under "Seven small additions:
+  RepeatableRows as built".
 - **Masked values (`KeyValueRows` `maskValues`, 2026-12-31, #278)**: the value is an `Input` with
   `type="password"` and `autocomplete="new-password"`, the name takes `autocomplete="off"`, a row is
   named by its name alone, and the text view is off. The field's look is `Input`'s, and nothing
@@ -13214,3 +13215,16 @@ arrive together (296-1 A to 296-4 A). `RepeatableRows` shows its label on top in
 the handle and number above the fields and move and remove below (302-1 A to 302-3 A).
 `DescriptionList layout="inline"` puts space alone between pairs and cuts a long value (304-1 A,
 304-2 A).
+
+## Seven small additions: RepeatableRows as built (`issues-283-304-small-additions.html`, 2026-12-31)
+
+**Shipped in both packages**, on `RepeatableRows` and `KeyValueRows` alike.
+
+- **The visible label (`showLabel`, #301, 301-1 A and 301-2 A)** is the shipped `Label` drawn as a
+  `span`, at the start of the line the view switch ends; the switch wraps under a long label and
+  keeps to the end. The line is `data-slot="repeatable-rows-view"` with the switch, as before, and
+  `repeatable-rows-top` without it. The group takes `aria-labelledby` from the label in place of its
+  `aria-label`, unless the caller gives an `aria-labelledby`. The label fades with a disabled field,
+  as a form field's does. **Deviation**: the page draws it at a line height of 1.2 and at the touch
+  size at 14px; it takes `Label`'s own, `leading-none` and 18px at the touch size, because the
+  decision is the form label's look.

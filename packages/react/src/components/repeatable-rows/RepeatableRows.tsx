@@ -26,6 +26,7 @@ import { useControllableState } from '../../lib/useControllableState';
 import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
 import { Button } from '../button';
 import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon, PlusIcon, Trash2Icon } from '../icon';
+import { Label } from '../label';
 import { SegmentedChoice } from '../segmented-choice';
 import { Textarea } from '../textarea';
 import {
@@ -44,6 +45,8 @@ import {
     RR_HANDLE,
     RR_HEAD,
     RR_ICON,
+    RR_LABEL,
+    RR_LABEL_DISABLED,
     RR_MOVE,
     RR_ROOT,
     RR_ROW_GHOST,
@@ -51,6 +54,8 @@ import {
     RR_TEXT,
     RR_TEXT_ERROR,
     RR_TOP,
+    RR_TOP_LABELLED,
+    RR_TOP_SWITCH,
     RR_TRACK,
 } from './repeatableRowsClasses';
 import type {
@@ -113,6 +118,11 @@ export type RepeatableRowsProps<T> = Omit<
     defaultText?: string;
     /** The field's name, for the group, the view switch and the text view. */
     label?: string;
+    /**
+     * Shows `label` over the rows, in the look of a form field's label, and names the group by it.
+     * Not for a field inside a `FormField`, whose own label is the visible one.
+     */
+    showLabel?: boolean;
     /** What the empty state says; the label contract's line when not given. */
     emptyText?: string;
     /** What the add button says; the label contract's "Add a row" when not given. */
@@ -248,6 +258,10 @@ type ServerErrors = Readonly<Record<string | number, RowErrors>>;
  * `addLabel` is the add button's text and `itemLabel` the list's own word for a row, in what is
  * announced as one is added or removed and in a row's default name; a blank one is none. The names
  * of the buttons and the fields keep the label contract's "row".
+ *
+ * `showLabel` draws `label` at the start of the line the view switch ends, over the rows, the empty
+ * state and the text alike. It is no heading element, because the field cannot know the page's
+ * levels, and it names the group unless the caller's `aria-labelledby` does.
  */
 export function RepeatableRows<T>({
     value,
@@ -271,6 +285,7 @@ export function RepeatableRows<T>({
     onViewChange,
     defaultText,
     label,
+    showLabel = false,
     emptyText,
     addLabel,
     itemLabel,
@@ -483,6 +498,9 @@ export function RepeatableRows<T>({
     };
 
     const nameOf = (row: T, index: number) => rowLabel?.(row, index) ?? '';
+    // The label is drawn; the group is named by it unless the caller's `aria-labelledby` does.
+    const labelShown = showLabel && Boolean(label?.trim());
+    const namedByLabel = labelShown && !('aria-labelledby' in rest);
     const item = itemLabel?.trim();
     /** One of the label contract's row lines, with the list's own word for a row where it has one. */
     const rowLine = (line: 'Added' | 'Removed' | 'Row', values: Record<string, number>) =>
@@ -1081,30 +1099,46 @@ export function RepeatableRows<T>({
                 else if (ref) ref.current = node;
             }}
             role="group"
-            aria-label={label ?? rest['aria-label']}
+            aria-label={namedByLabel ? undefined : (label ?? rest['aria-label'])}
+            {...(namedByLabel ? { 'aria-labelledby': `${uid}-label` } : {})}
             data-slot="repeatable-rows"
             className={cn(RR_ROOT, pointerDragging ? RR_DRAGGING : undefined, className)}
         >
-            {hasText ? (
-                <div data-slot="repeatable-rows-view" className={RR_TOP}>
-                    <SegmentedChoice
-                        value={shownView}
-                        options={[
-                            {
-                                value: 'rows',
-                                label: labels.repeatableRowsViewRows,
-                                // A text kept behind the rows never disables the chosen segment.
-                                disabled: shownView === 'text' && textError !== null,
-                            },
-                            { value: 'text', label: labels.repeatableRowsViewText },
-                        ]}
-                        groupLabel={formatLabel(labels.repeatableRowsViewLabel, {
-                            label: label ?? '',
-                        })}
-                        aria-labelledby={label ? undefined : rest['aria-labelledby']}
-                        disabled={disabled}
-                        onValueChange={chooseView}
-                    />
+            {labelShown || hasText ? (
+                <div
+                    data-slot={hasText ? 'repeatable-rows-view' : 'repeatable-rows-top'}
+                    className={labelShown ? RR_TOP_LABELLED : RR_TOP}
+                >
+                    {labelShown ? (
+                        <Label
+                            as="span"
+                            id={`${uid}-label`}
+                            className={cn(RR_LABEL, disabled ? RR_LABEL_DISABLED : undefined)}
+                        >
+                            {label}
+                        </Label>
+                    ) : null}
+                    {hasText ? (
+                        <SegmentedChoice
+                            value={shownView}
+                            options={[
+                                {
+                                    value: 'rows',
+                                    label: labels.repeatableRowsViewRows,
+                                    // A text kept behind the rows never disables the chosen segment.
+                                    disabled: shownView === 'text' && textError !== null,
+                                },
+                                { value: 'text', label: labels.repeatableRowsViewText },
+                            ]}
+                            groupLabel={formatLabel(labels.repeatableRowsViewLabel, {
+                                label: label ?? '',
+                            })}
+                            aria-labelledby={label ? undefined : rest['aria-labelledby']}
+                            disabled={disabled}
+                            className={labelShown ? RR_TOP_SWITCH : undefined}
+                            onValueChange={chooseView}
+                        />
+                    ) : null}
                 </div>
             ) : null}
             {shownView === 'text' ? (

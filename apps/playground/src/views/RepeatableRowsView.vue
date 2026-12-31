@@ -93,6 +93,11 @@ const canRemoveFitting = (row: KeyValueRow) =>
 const oldNote = ref<KeyValueRow[]>([]);
 const oldNoteView = ref<'rows' | 'text'>('text');
 
+const checklist = ref<KeyValueRow[]>([
+    { key: 'brakes', value: 'checked' },
+    { key: 'chain', value: 'oiled' },
+]);
+
 const lockCodes = ref<KeyValueRow[]>([
     { key: 'cargo bike', value: '4711' },
     { key: 'tandem', value: '0815' },
@@ -331,6 +336,22 @@ const required = ref<KeyValueRow[]>([]);
                         key-label="Bike"
                         value-label="Code"
                         mask-values
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A visible label"
+                note="`showLabel` draws `label` over the rows, in the look of a form field's label. It names
+                      the group, and stays over the text and over an empty list."
+            >
+                <div class="max-w-xl">
+                    <KeyValueRows
+                        v-model="checklist"
+                        label="Checks before pick-up"
+                        show-label
+                        text-view
+                        key-label="Check"
+                        value-label="Result"
                     />
                 </div>
             </DemoBlock>

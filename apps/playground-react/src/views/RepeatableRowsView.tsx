@@ -76,6 +76,10 @@ const FITTED: KeyValueRow[] = [
 const canRemoveFitting = (row: KeyValueRow) =>
     row.key !== 'frame' || 'The frame comes with the bike.';
 const OLD_NOTE = 'saddle height=71 cm\nhandlebar tape, black';
+const CHECKLIST: KeyValueRow[] = [
+    { key: 'brakes', value: 'checked' },
+    { key: 'chain', value: 'oiled' },
+];
 const LOCK_CODES: KeyValueRow[] = [
     { key: 'cargo bike', value: '4711' },
     { key: 'tandem', value: '0815' },
@@ -97,6 +101,7 @@ export function RepeatableRowsView() {
     const [fitted, setFitted] = useState(FITTED);
     const [oldNote, setOldNote] = useState<KeyValueRow[]>([]);
     const [oldNoteView, setOldNoteView] = useState<'rows' | 'text'>('text');
+    const [checklist, setChecklist] = useState(CHECKLIST);
     const [lockCodes, setLockCodes] = useState(LOCK_CODES);
     const [empty, setEmpty] = useState<KeyValueRow[]>([]);
     const [required, setRequired] = useState<KeyValueRow[]>([]);
@@ -337,6 +342,23 @@ export function RepeatableRowsView() {
                                 keyLabel="Bike"
                                 valueLabel="Code"
                                 maskValues
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A visible label"
+                        note="`showLabel` draws `label` over the rows, in the look of a form field's label. It names
+                      the group, and stays over the text and over an empty list."
+                    >
+                        <div className="max-w-xl">
+                            <KeyValueRows
+                                value={checklist}
+                                onValueChange={setChecklist}
+                                label="Checks before pick-up"
+                                showLabel
+                                textView
+                                keyLabel="Check"
+                                valueLabel="Result"
                             />
                         </div>
                     </DemoBlock>

@@ -34,6 +34,7 @@ import { usePointerDrag } from '../../lib/pointerDrag';
 import { Button } from '../button';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon, PlusIcon, Trash2Icon } from '../icon';
+import { Label } from '../label';
 import { SegmentedChoice } from '../segmented-choice';
 import { Textarea } from '../textarea';
 import {
@@ -52,6 +53,8 @@ import {
     RR_HANDLE,
     RR_HEAD,
     RR_ICON,
+    RR_LABEL,
+    RR_LABEL_DISABLED,
     RR_MOVE,
     RR_ROOT,
     RR_ROW_GHOST,
@@ -59,6 +62,8 @@ import {
     RR_TEXT,
     RR_TEXT_ERROR,
     RR_TOP,
+    RR_TOP_LABELLED,
+    RR_TOP_SWITCH,
     RR_TRACK,
 } from './repeatableRowsClasses';
 import type { RepeatableRowsField, RowErrors } from './types';
@@ -119,6 +124,10 @@ import type { RepeatableRowsProps } from './props';
  * `addLabel` is the add button's text and `itemLabel` the list's own word for a row, in what is
  * announced as one is added or removed and in a row's default name; a blank one is none. The names
  * of the buttons and the fields keep the label contract's "row".
+ *
+ * `showLabel` draws `label` at the start of the line the view switch ends, over the rows, the empty
+ * state and the text alike. It is no heading element, because the field cannot know the page's
+ * levels, and it names the group unless the caller's `aria-labelledby` does.
  */
 const props = withDefaults(
     defineProps<RepeatableRowsProps<T> & /* @vue-ignore */ ElementPassThrough>(),
@@ -343,6 +352,9 @@ function say(text: string): void {
 }
 const named = (text: string, name: string) => (name ? `${text}: ${name}` : text);
 const nameOf = (row: T, index: number) => props.rowLabel?.(row, index) ?? '';
+/** The label is drawn; the group is named by it unless the caller's `aria-labelledby` does. */
+const labelShown = computed(() => props.showLabel && Boolean(props.label?.trim()));
+const namedByLabel = computed(() => labelShown.value && !('aria-labelledby' in attrs));
 const addText = computed(() => props.addLabel?.trim() || labels.value.repeatableRowsAdd);
 /** One of the label contract's row lines, with the list's own word for a row where it has one. */
 function rowLine(line: 'Added' | 'Removed' | 'Row', values: Record<string, number>): string {
@@ -954,12 +966,25 @@ const countText = computed(() => {
     <div
         ref="root"
         role="group"
-        :aria-label="props.label"
+        :aria-label="namedByLabel ? undefined : props.label"
+        :aria-labelledby="namedByLabel ? `${uid}-label` : undefined"
         data-slot="repeatable-rows"
         :class="cn(RR_ROOT, pointerDragging ? RR_DRAGGING : undefined, props.class)"
     >
-        <div v-if="hasText" data-slot="repeatable-rows-view" :class="RR_TOP">
+        <div
+            v-if="labelShown || hasText"
+            :data-slot="hasText ? 'repeatable-rows-view' : 'repeatable-rows-top'"
+            :class="labelShown ? RR_TOP_LABELLED : RR_TOP"
+        >
+            <Label
+                v-if="labelShown"
+                :id="`${uid}-label`"
+                as="span"
+                :class="cn(RR_LABEL, props.disabled ? RR_LABEL_DISABLED : undefined)"
+                >{{ props.label }}</Label
+            >
             <SegmentedChoice
+                v-if="hasText"
                 :model-value="view"
                 :options="viewOptions"
                 :group-label="
@@ -967,6 +992,7 @@ const countText = computed(() => {
                 "
                 :aria-labelledby="props.label ? undefined : attrs['aria-labelledby']"
                 :disabled="props.disabled"
+                :class="labelShown ? RR_TOP_SWITCH : undefined"
                 @update:model-value="chooseView"
             />
         </div>

@@ -310,4 +310,11 @@ describe('KeyValueRows', () => {
             expect(copy.textContent).toBe('');
         });
     });
+
+    it('shows its label, which names it', async () => {
+        await make({ showLabel: true });
+        const field = document.querySelector('[data-slot="repeatable-rows"]')!;
+        const words = document.getElementById(field.getAttribute('aria-labelledby')!)!;
+        expect(words.textContent).toBe('Specs');
+    });
 });
