@@ -2043,7 +2043,14 @@ describe('the touch size reaches', () => {
         );
         const rows = one(root, '[data-slot="repeatable-rows"]');
         expect(declared(rows)).toEqual(
-            new Set(['--brix-rows-handle', '--brix-rows-move', '--brix-rows-remove']),
+            new Set([
+                '--brix-rows-handle',
+                '--brix-rows-move',
+                '--brix-rows-remove',
+                '--brix-rows-number',
+                '--brix-rows-cell-label',
+                '--brix-rows-message',
+            ]),
         );
         for (const pair of root.querySelectorAll('[data-slot="repeatable-rows-move"]'))
             expect(declared(pair)).toEqual(new Set(['min-height']));
