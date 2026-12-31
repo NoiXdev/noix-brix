@@ -114,12 +114,10 @@ export function RecipientFieldView() {
         { address: 'jonas.brecht@example' },
         TEAM,
     ]);
-    const [kindsRefusal, setKindsRefusal] = useState<string | null>(null);
     const [suggested, setSuggested] = useState<Recipient[]>([MARA]);
     const [shown, setShown] = useState<RecipientSuggestion[]>([]);
     const [loading, setLoading] = useState(false);
     const [pasted, setPasted] = useState<Recipient[]>([]);
-    const [pasteRefusal, setPasteRefusal] = useState<string | null>(null);
     const [groupTo, setGroupTo] = useState<Recipient[]>([MARA, TEAM, TOMAS]);
     const [groupCc, setGroupCc] = useState<Recipient[]>([HANNAH]);
     const [groupBcc, setGroupBcc] = useState<Recipient[]>([]);
@@ -130,7 +128,6 @@ export function RecipientFieldView() {
     const [slow, setSlow] = useState<Recipient[]>([MARA]);
     const [required, setRequired] = useState<Recipient[]>([]);
     const [typed, setTyped] = useState<Recipient[]>([HANNAH]);
-    const [typedRefusal, setTypedRefusal] = useState<string | null>(null);
 
     const openStates: OpenState[] = [
         {
@@ -225,18 +222,17 @@ export function RecipientFieldView() {
                     <DemoBlock
                         title="Chip kinds"
                         note="Known, unknown (dashed, the at glyph), invalid (outlined in the destructive
-                      ink, the alert glyph, and the field's error) and a group with its count. Type
+                      ink, the alert glyph, and the message under the box) and a group with its count. Type
                       `hannah.voss@example.test` for the duplicate."
                     >
                         <div className="max-w-md">
-                            <FormField label="To" error={kindsRefusal ?? undefined}>
+                            <FormField label="To">
                                 {({ attrs }) => (
                                     <RecipientField
                                         {...attrs}
                                         value={kinds}
                                         onValueChange={setKinds}
                                         isKnown={isKnown}
-                                        onRefusalChange={setKindsRefusal}
                                     />
                                 )}
                             </FormField>
@@ -281,7 +277,7 @@ export function RecipientFieldView() {
                         note={`Copy this and paste it into the field: ${CLIPBOARD}`}
                     >
                         <div className="max-w-md">
-                            <FormField label="To" error={pasteRefusal ?? undefined}>
+                            <FormField label="To">
                                 {({ attrs }) => (
                                     <RecipientField
                                         {...attrs}
@@ -289,7 +285,6 @@ export function RecipientFieldView() {
                                         onValueChange={setPasted}
                                         isKnown={isKnown}
                                         resolve={resolve}
-                                        onRefusalChange={setPasteRefusal}
                                     />
                                 )}
                             </FormField>
@@ -400,10 +395,10 @@ export function RecipientFieldView() {
             }
             form={
                 <DemoBlock
-                    title="In a form: required, and a refusal as the error"
+                    title="In a form: required, and a refusal"
                     note="The first is required and left empty: the page's own error. In the second,
-                      type `pavel.idris@` and Enter: the field reports the refusal and the page hands
-                      it to the form field's error, so the box keeps its destructive edge under focus."
+                      type `pavel.idris@` and Enter: the field draws the refusal under its box, names it in the
+                      input's description and keeps its destructive edge under focus."
                 >
                     <div className="grid max-w-md gap-4">
                         <FormField label="To" required error="Add at least one recipient.">
@@ -415,14 +410,9 @@ export function RecipientFieldView() {
                                 />
                             )}
                         </FormField>
-                        <FormField label="To" error={typedRefusal ?? undefined}>
+                        <FormField label="To">
                             {({ attrs }) => (
-                                <RecipientField
-                                    {...attrs}
-                                    value={typed}
-                                    onValueChange={setTyped}
-                                    onRefusalChange={setTypedRefusal}
-                                />
+                                <RecipientField {...attrs} value={typed} onValueChange={setTyped} />
                             )}
                         </FormField>
                     </div>
@@ -431,7 +421,7 @@ export function RecipientFieldView() {
             usage={
                 <DemoBlock title="Usage">
                     <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
-                        <code>{`<FormField label="To" error={refusal ?? undefined}>
+                        <code>{`<FormField label="To">
     {({ attrs }) => (
         <RecipientField
             {...attrs}
@@ -440,7 +430,6 @@ export function RecipientFieldView() {
             suggestions={shown}
             isKnown={isKnown}
             onSearch={search}
-            onRefusalChange={setRefusal}
         />
     )}
 </FormField>`}</code>

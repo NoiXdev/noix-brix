@@ -19,7 +19,7 @@ describe('the recipient field page', () => {
             'Pasting a list',
             'To, Cc and Bcc',
             'States',
-            'In a form: required, and a refusal as the error',
+            'In a form: required, and a refusal',
         ])
             expect(text).toContain(title);
         expect(container.querySelectorAll('[data-slot="recipient-field"]')).toHaveLength(16);

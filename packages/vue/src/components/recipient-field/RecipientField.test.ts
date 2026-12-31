@@ -304,6 +304,93 @@ describe('RecipientField', () => {
         expect(labelOf(wrapper, 0)).toBe('Workshop team, team@x, not a valid address');
     });
 
+    // Fails if: the message the field stands on is not on the page, is not in the input's
+    // description, or draws in the note's ink; or if it hides the duplicate it came with (#310).
+    describe('the refusal under the box', () => {
+        const status = (wrapper: VueWrapper) =>
+            wrapper.find('[data-slot="recipient-field-status"]');
+        const refusal = (wrapper: VueWrapper) =>
+            wrapper.find('[data-slot="recipient-field-refusal"]');
+
+        it('draws a typed refusal until the text changes, and describes the input by it', async () => {
+            const { wrapper, input } = render({ 'aria-describedby': 'hint' });
+            expect(status(wrapper).exists()).toBe(false);
+            await type(wrapper, 'hannah.voss@example', 'Enter');
+            expect(refusal(wrapper).text()).toBe('hannah.voss@example is not a valid address.');
+            expect(refusal(wrapper).classes()).toContain('text-destructive');
+            expect(input().attributes('aria-describedby')).toBe(
+                `hint ${status(wrapper).attributes('id')}`,
+            );
+            await type(wrapper, 'hannah.voss@example.');
+            expect(status(wrapper).exists()).toBe(false);
+            expect(input().attributes('aria-describedby')).toBe('hint');
+        });
+
+        it('draws the first invalid recipient, and a typed refusal over it while one stands', async () => {
+            const { wrapper } = render({
+                modelValue: [{ address: 'jonas.brecht@example' }, { address: 'mara@' }],
+            });
+            expect(refusal(wrapper).text()).toBe('jonas.brecht@example is not a valid address.');
+            await type(wrapper, 'pavel.idris@', 'Enter');
+            expect(refusal(wrapper).text()).toBe('pavel.idris@ is not a valid address.');
+            await type(wrapper, 'pavel.idris@x');
+            expect(refusal(wrapper).text()).toBe('jonas.brecht@example is not a valid address.');
+        });
+
+        it('draws the refusal and then the duplicate where a paste holds both', async () => {
+            const { wrapper } = render({ modelValue: [HANNAH] });
+            await paste(wrapper, 'hannah.voss@example.test, pavel.idris@');
+            await settle();
+            expect(status(wrapper).text()).toBe(
+                'pavel.idris@ is not a valid address. Hannah Voss is already a recipient.',
+            );
+            expect(refusal(wrapper).text()).toBe('pavel.idris@ is not a valid address.');
+        });
+
+        it('draws the refusal in place of the count at max', async () => {
+            const { wrapper } = render({
+                modelValue: [HANNAH, { address: 'jonas.brecht@example' }],
+                max: 2,
+            });
+            expect(status(wrapper).text()).toBe('jonas.brecht@example is not a valid address.');
+        });
+
+        it('says a typed refusal once per attempt, never as a key is typed or at mount', async () => {
+            const { wrapper } = render({ modelValue: [{ address: 'jonas.brecht@example' }] });
+            await settle();
+            expect(live(wrapper)).toBe('');
+            await type(wrapper, 'pavel.idris@', 'Enter');
+            await settle();
+            expect(live(wrapper)).toBe('pavel.idris@ is not a valid address.');
+            const said = new MutationObserver(() => {});
+            said.observe(wrapper.get('[role="status"]').element, {
+                childList: true,
+                characterData: true,
+                subtree: true,
+            });
+            // The line falls back to the invalid chip's message; nothing is said for that.
+            await type(wrapper, 'pavel.idris@x');
+            await type(wrapper, 'pavel.idris@xy');
+            await settle();
+            expect(said.takeRecords()).toEqual([]);
+            await press(wrapper, 'Enter');
+            await settle();
+            expect(live(wrapper)).toBe('pavel.idris@xy is not a valid address.');
+        });
+
+        it('says and draws the reason a commit refused with', async () => {
+            const { wrapper } = render({
+                commit: () => Promise.resolve('The mailbox is full.'),
+            });
+            await type(wrapper, 'spokes@example.test', 'Enter');
+            await settle();
+            expect(refusal(wrapper).text()).toBe('The mailbox is full.');
+            expect(live(wrapper)).toBe(
+                'Recipient spokes@example.test was not added. The mailbox is full.',
+            );
+        });
+    });
+
     it('leaves an empty Enter and a chord to the form, and adds once on a held Enter', async () => {
         const { wrapper, changes } = render();
         const input = wrapper.get('[data-slot="recipient-field-input"]');
@@ -382,7 +469,7 @@ describe('RecipientField', () => {
         expect(input().element.value).toBe('pavel.idris@');
         expect(live(wrapper)).toBe('Recipients added: 1, refused: 1');
         expect(wrapper.get('[data-slot="recipient-field-status"]').text()).toBe(
-            'spokes@example.test is already a recipient.',
+            'pavel.idris@ is not a valid address. spokes@example.test is already a recipient.',
         );
     });
 

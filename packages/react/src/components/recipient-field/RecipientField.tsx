@@ -86,6 +86,7 @@ import {
     RECIPIENT_MEMBER_ADDRESS,
     RECIPIENT_MEMBERS,
     RECIPIENT_MEMBERS_FOOT,
+    RECIPIENT_REFUSAL,
     RECIPIENT_ROOT,
     RECIPIENT_ROW,
     RECIPIENT_ROW_AVATAR,
@@ -115,7 +116,10 @@ export type RecipientFieldProps = Omit<
     defaultValue?: Recipient[];
     /** The recipients, in the order they were added. */
     onValueChange?: (value: Recipient[]) => void;
-    /** The refusal or the invalid recipient's message, or `null` once there is none. */
+    /**
+     * The refusal or the invalid recipient's message, or `null` once there is none. The field
+     * draws it itself, so it is for acting on, not for drawing again.
+     */
     onRefusalChange?: (message: string | null) => void;
     /**
      * The text typed, debounced by a quarter of a second, while `suggestions` are given; `''` at
@@ -204,9 +208,10 @@ function asRecipient(suggestion: RecipientSuggestion): Recipient {
  * quotes or angle brackets is part of the text. `resolve(address)` is applied to every typed and
  * pasted recipient before it is judged, and the contact's name and face win. A text that fails
  * `validate` (by default `isRecipientAddress`) is refused: it stays in the input, the box takes the
- * invalid edge, and `onRefusalChange` carries the message. A plain Tab commits and is never
- * cancelled, so focus moves on, with the text and its error left when it was refused. An empty
- * Enter, one with Ctrl or Meta, and any Enter while the field cannot add are the form's.
+ * invalid edge, the message is drawn under the box, and `onRefusalChange` carries it. A plain Tab
+ * commits and is never cancelled, so focus moves on, with the text and its error left when it was
+ * refused. An empty Enter, one with Ctrl or Meta, and any Enter while the field cannot add are the
+ * form's.
  *
  * A paste is split on the separators and on line breaks outside quotes and angle brackets: the
  * parts that pass are added in order, every refused part is put back, joined with ", ", a
@@ -214,9 +219,16 @@ function asRecipient(suggestion: RecipientSuggestion): Recipient {
  * not read, and one announcement counts them. A recipient whose address is already there
  * (ignoring case) is not added: its chip is marked for 1.2 s and the status line says so.
  *
- * `onRefusalChange` carries the typed refusal while one stands, else the message for the first
- * invalid recipient in the value, else `null`, at mount too. At `max` the input is read only, its
- * placeholder is dropped and the status line counts the recipients.
+ * THE LINE UNDER THE BOX is one element, which the input names in `aria-describedby` while it has
+ * words. First the refusal, in `--destructive`: the typed text's while one stands, else the message
+ * for the first invalid recipient in the value, at mount too. Under it the duplicate's note, both
+ * where a paste holds both. The count at `max` ("Recipients: 3 of 3") only while neither stands; at
+ * `max` the input is read only and its placeholder is dropped. A paste's count is announced and not
+ * drawn. A typed refusal is announced once per attempt, never as a key is typed or at mount.
+ * `onRefusalChange` carries the same message, or `null` once there is none, for a caller that acts on
+ * it: disabling its Send, say. Do not draw it again, and do not hand it to `FormField`'s `error`,
+ * or the message stands on the page twice and is read twice; the box takes its invalid edge and the
+ * input its `aria-invalid` without it.
  *
  * With `suggestions` the input is a `combobox`: typing opens the list and calls `onSearch`,
  * debounced by a quarter of a second, and with `''` at once when the text empties, and the caller
@@ -393,6 +405,7 @@ export function RecipientField({
         emitValue: setRecipients,
         // The field reports its refusal itself, joined with the invalid recipients' (below).
         emitRefusal: () => {},
+        saysRefusals: true,
         closePanel: () => closeMenu(),
         // The wait closed the list and dropped its search: the text left asks for its rows again.
         refusedAfterWait: () => {
@@ -506,9 +519,10 @@ export function RecipientField({
         label: listLabel ?? labels.recipientFieldListLabel,
         count: recipients.length,
     });
-    let statusText = status;
-    if (!statusText && atMax && !disabled && !readonly) {
-        statusText = formatLabel(labels.recipientFieldCount, {
+    /** The note under the box, after the refusal: the duplicate, else, with no refusal, the count. */
+    let noteText = status;
+    if (!noteText && standing === null && atMax && !disabled && !readonly) {
+        noteText = formatLabel(labels.recipientFieldCount, {
             count: recipients.length,
             max: max!,
         });
@@ -859,7 +873,7 @@ export function RecipientField({
             ? 'true'
             : undefined;
     const described =
-        [rest['aria-describedby'], statusText ? statusId : undefined]
+        [rest['aria-describedby'], standing !== null || noteText ? statusId : undefined]
             .filter((part) => typeof part === 'string' && part !== '')
             .join(' ') || undefined;
 
@@ -1423,9 +1437,15 @@ export function RecipientField({
                     </span>
                 ) : null}
             </div>
-            {statusText ? (
+            {standing !== null || noteText ? (
                 <span id={statusId} data-slot="recipient-field-status" className={RECIPIENT_STATUS}>
-                    {statusText}
+                    {standing !== null ? (
+                        <span data-slot="recipient-field-refusal" className={RECIPIENT_REFUSAL}>
+                            {standing}
+                        </span>
+                    ) : null}
+                    {standing !== null && noteText ? ' ' : null}
+                    {noteText}
                 </span>
             ) : null}
             <span role="status" aria-live="polite" className={RECIPIENT_LIVE}>

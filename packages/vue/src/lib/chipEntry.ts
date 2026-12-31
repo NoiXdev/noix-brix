@@ -75,6 +75,12 @@ export interface ChipEntryOptions<T> {
     words: () => ChipEntryWords<T>;
     emitValue: (next: T[]) => void;
     emitRefusal: (message: string | null) => void;
+    /**
+     * Says a refusal of typed text in the live region, once per attempt, and a commit's reason
+     * after the words of its refusal: for a family that draws the refusal itself. Left out, the
+     * refusal is only handed on, and the caller's own line says it.
+     */
+    saysRefusals?: boolean;
     closePanel: () => void;
     /**
      * The selector of a chip's remove button inside its list item, so that the focus a removal
@@ -254,7 +260,8 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
     /** Refuses a change the caller turned down: the message, else the words said. */
     function refuse(message: string | undefined, change: Write<T>): void {
         setRefusal(message ?? change.words, true);
-        announce(change.words);
+        const reason = options.saysRefusals ? message : undefined;
+        announce(reason === undefined ? change.words : `${change.words}. ${reason}`);
         change.refused?.();
     }
 
@@ -356,6 +363,7 @@ export function useChipEntry<T>(options: ChipEntryOptions<T>): {
             }
             case 'refused':
                 setRefusal(outcome.message);
+                if (options.saysRefusals) announce(outcome.message);
                 return false;
             case 'duplicate':
                 showDuplicate(outcome.item);

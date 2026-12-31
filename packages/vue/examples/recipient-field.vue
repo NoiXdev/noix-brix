@@ -11,7 +11,6 @@ const contacts: RecipientSuggestion[] = [
 ];
 const recipients = ref<Recipient[]>([contacts[0]!]);
 const shown = ref<RecipientSuggestion[]>([]);
-const refusal = ref<string | null>(null);
 
 function search(term: string): void {
     const text = term.trim().toLowerCase();
@@ -23,7 +22,7 @@ const isKnown = (r: Recipient) => contacts.some((c) => c.address === r.address.t
 </script>
 
 <template>
-    <FormField v-slot="{ attrs }" label="To" :error="refusal ?? undefined">
+    <FormField v-slot="{ attrs }" label="To">
         <RecipientField
             v-bind="attrs"
             v-model="recipients"
@@ -31,7 +30,6 @@ const isKnown = (r: Recipient) => contacts.some((c) => c.address === r.address.t
             :is-known="isKnown"
             placeholder="Add recipients"
             @search="search"
-            @refusal-change="refusal = $event"
         />
     </FormField>
 </template>

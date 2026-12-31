@@ -48,8 +48,10 @@ export const RECIPIENT_BUSY = 'grid h-[26px] w-5 place-items-center text-muted-f
 export const RECIPIENT_INPUT =
     'min-w-[8ch] flex-[1_1_8ch] bg-transparent ps-1.5 leading-[26px] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed';
 
-/** The duplicate's line under the box. */
+/** The line under the box: the refusal, the duplicate's note, the count at `max`. */
 export const RECIPIENT_STATUS = 'text-xs text-muted-foreground';
+/** The refusal in that line, on a line of its own above a note. */
+export const RECIPIENT_REFUSAL = 'block text-destructive';
 
 /** The suggestion panel's foot line, under the rows. */
 export const RECIPIENT_FOOT =

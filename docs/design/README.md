@@ -6949,7 +6949,14 @@ indicators, 5.79 at worst, noix light) came with the later slice (below). Nothin
   trimmed text reads as a valid address that is not a recipient yet and the field is not full, with
   `PlusIcon` as its glyph.
 - **At `max` the placeholder is dropped and the status line counts** ("Recipients: 3 of 3"), where
-  the tag input puts the count in the placeholder; the duplicate's line wins while it stands.
+  the tag input puts the count in the placeholder; the duplicate's line wins while it stands, and
+  so does a refusal.
+- **The refusal is the field's own line** (2026-12-31, issue #310), where the page left it to the
+  form field's error. The status line draws it in `--destructive`: the typed text's while one
+  stands, else the first invalid recipient's, with the duplicate's note under it where a paste
+  holds both, and the input names the line in `aria-describedby`. A typed refusal is announced once
+  per attempt; a paste's announcement stays its count. `refusal-change` (`onRefusalChange`) still
+  carries the message, and a caller that hands it to `FormField`'s `error` shows it twice.
 - **Focus after a removal by its button follows the tag input's rule** (the remove button now at
   that place, else the previous one, else the input), because the two families share one machine.
 - **The kinds take a precedence**: invalid, then group, then unknown, then known.

@@ -63,7 +63,6 @@ const kinds = ref<Recipient[]>([
     { address: 'jonas.brecht@example' },
     TEAM,
 ]);
-const kindsRefusal = ref<string | null>(null);
 
 const suggested = ref<Recipient[]>([MARA]);
 const shown = ref<RecipientSuggestion[]>([]);
@@ -79,7 +78,6 @@ function search(term: string): void {
 const CLIPBOARD =
     'Mara Linden <mara.linden@example.test>, t.oyelaran@example.test; Hannah Voss <hannah.voss@example>, "Brecht, Jonas" <jonas.brecht@example.test>; spokes@example.test';
 const pasted = ref<Recipient[]>([]);
-const pasteRefusal = ref<string | null>(null);
 
 const groupTo = ref<Recipient[]>([MARA, TEAM, TOMAS]);
 const groupCc = ref<Recipient[]>([HANNAH]);
@@ -99,7 +97,6 @@ const shut = ref<Recipient[]>([MARA, HANNAH]);
 const readOnly = ref<Recipient[]>([MARA, TEAM]);
 const required = ref<Recipient[]>([]);
 const typed = ref<Recipient[]>([HANNAH]);
-const typedRefusal = ref<string | null>(null);
 const full = ref<Recipient[]>([MARA, HANNAH, TOMAS]);
 const slow = ref<Recipient[]>([MARA]);
 /** A check that takes a second and a half, as an address lookup might. */
@@ -192,17 +189,12 @@ const openStates: OpenState[] = [
             <DemoBlock
                 title="Chip kinds"
                 note="Known, unknown (dashed, the at glyph), invalid (outlined in the destructive
-                      ink, the alert glyph, and the field's error) and a group with its count. Type
+                      ink, the alert glyph, and the message under the box) and a group with its count. Type
                       `hannah.voss@example.test` for the duplicate."
             >
                 <div class="max-w-md">
-                    <FormField v-slot="{ attrs }" label="To" :error="kindsRefusal ?? undefined">
-                        <RecipientField
-                            v-bind="attrs"
-                            v-model="kinds"
-                            :is-known="isKnown"
-                            @refusal-change="kindsRefusal = $event"
-                        />
+                    <FormField v-slot="{ attrs }" label="To">
+                        <RecipientField v-bind="attrs" v-model="kinds" :is-known="isKnown" />
                     </FormField>
                 </div>
             </DemoBlock>
@@ -237,13 +229,12 @@ const openStates: OpenState[] = [
                 :note="`Copy this and paste it into the field: ${CLIPBOARD}`"
             >
                 <div class="max-w-md">
-                    <FormField v-slot="{ attrs }" label="To" :error="pasteRefusal ?? undefined">
+                    <FormField v-slot="{ attrs }" label="To">
                         <RecipientField
                             v-bind="attrs"
                             v-model="pasted"
                             :is-known="isKnown"
                             :resolve="resolve"
-                            @refusal-change="pasteRefusal = $event"
                         />
                     </FormField>
                 </div>
@@ -317,10 +308,10 @@ const openStates: OpenState[] = [
 
         <template #form>
             <DemoBlock
-                title="In a form: required, and a refusal as the error"
+                title="In a form: required, and a refusal"
                 note="The first is required and left empty: the page's own error. In the second,
-                      type `pavel.idris@` and Enter: the field reports the refusal and the page hands
-                      it to the form field's error, so the box keeps its destructive edge under focus."
+                      type `pavel.idris@` and Enter: the field draws the refusal under its box, names it in the
+                      input's description and keeps its destructive edge under focus."
             >
                 <div class="grid max-w-md gap-4">
                     <FormField
@@ -331,12 +322,8 @@ const openStates: OpenState[] = [
                     >
                         <RecipientField v-bind="attrs" v-model="required" />
                     </FormField>
-                    <FormField v-slot="{ attrs }" label="To" :error="typedRefusal ?? undefined">
-                        <RecipientField
-                            v-bind="attrs"
-                            v-model="typed"
-                            @refusal-change="typedRefusal = $event"
-                        />
+                    <FormField v-slot="{ attrs }" label="To">
+                        <RecipientField v-bind="attrs" v-model="typed" />
                     </FormField>
                 </div>
             </DemoBlock>
@@ -346,14 +333,13 @@ const openStates: OpenState[] = [
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>&lt;FormField v-slot="{ attrs }" label="To" :error="refusal ?? undefined"&gt;
+                ><code>&lt;FormField v-slot="{ attrs }" label="To"&gt;
     &lt;RecipientField
         v-bind="attrs"
         v-model="recipients"
         :suggestions="shown"
         :is-known="isKnown"
         @search="search"
-        @refusal-change="refusal = $event"
     /&gt;
 &lt;/FormField&gt;</code></pre>
             </DemoBlock>

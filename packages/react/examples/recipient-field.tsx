@@ -17,10 +17,9 @@ const isKnown = (r: Recipient) => contacts.some((c) => c.address === r.address.t
 export function Example() {
     const [recipients, setRecipients] = useState<Recipient[]>([contacts[0]!]);
     const [shown, setShown] = useState<RecipientSuggestion[]>([]);
-    const [refusal, setRefusal] = useState<string | null>(null);
 
     return (
-        <FormField label="To" error={refusal ?? undefined}>
+        <FormField label="To">
             {({ attrs }) => (
                 <RecipientField
                     {...attrs}
@@ -30,7 +29,6 @@ export function Example() {
                     isKnown={isKnown}
                     placeholder="Add recipients"
                     onSearch={(term) => setShown(matching(term))}
-                    onRefusalChange={setRefusal}
                 />
             )}
         </FormField>

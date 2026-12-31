@@ -88,6 +88,7 @@ import {
     RECIPIENT_MEMBER_ADDRESS,
     RECIPIENT_MEMBERS,
     RECIPIENT_MEMBERS_FOOT,
+    RECIPIENT_REFUSAL,
     RECIPIENT_ROOT,
     RECIPIENT_ROW,
     RECIPIENT_ROW_AVATAR,
@@ -118,9 +119,10 @@ import type { RecipientFieldProps } from './props';
  * quotes or angle brackets is part of the text. `resolve(address)` is applied to every typed and
  * pasted recipient before it is judged, and the contact's name and face win. A text that fails
  * `validate` (by default `isRecipientAddress`) is refused: it stays in the input, the box takes the
- * invalid edge, and `refusal-change` carries the message. A plain Tab commits and is never
- * cancelled, so focus moves on, with the text and its error left when it was refused. An empty
- * Enter, one with Ctrl or Meta, and any Enter while the field cannot add are the form's.
+ * invalid edge, the message is drawn under the box, and `refusal-change` carries it. A plain Tab
+ * commits and is never cancelled, so focus moves on, with the text and its error left when it was
+ * refused. An empty Enter, one with Ctrl or Meta, and any Enter while the field cannot add are the
+ * form's.
  *
  * A paste is split on the separators and on line breaks outside quotes and angle brackets: the
  * parts that pass are added in order, every refused part is put back, joined with ", ", a
@@ -128,9 +130,16 @@ import type { RecipientFieldProps } from './props';
  * not read, and one announcement counts them. A recipient whose address is already there
  * (ignoring case) is not added: its chip is marked for 1.2 s and the status line says so.
  *
- * `refusal-change` carries the typed refusal while one stands, else the message for the first
- * invalid recipient in the value, else `null`, at mount too. At `max` the input is read only, its
- * placeholder is dropped and the status line counts the recipients.
+ * THE LINE UNDER THE BOX is one element, which the input names in `aria-describedby` while it has
+ * words. First the refusal, in `--destructive`: the typed text's while one stands, else the message
+ * for the first invalid recipient in the value, at mount too. Under it the duplicate's note, both
+ * where a paste holds both. The count at `max` ("Recipients: 3 of 3") only while neither stands; at
+ * `max` the input is read only and its placeholder is dropped. A paste's count is announced and not
+ * drawn. A typed refusal is announced once per attempt, never as a key is typed or at mount.
+ * `refusal-change` carries the same message, or `null` once there is none, for a caller that acts on
+ * it: disabling its Send, say. Do not draw it again, and do not hand it to `FormField`'s `error`,
+ * or the message stands on the page twice and is read twice; the box takes its invalid edge and the
+ * input its `aria-invalid` without it.
  *
  * With `suggestions` the input is a `combobox`: typing opens the list and emits `search`, debounced
  * by a quarter of a second, and `''` at once when the text empties, and the caller hands back the
@@ -198,7 +207,10 @@ const props = withDefaults(
 const emit = defineEmits<{
     /** The recipients, in the order they were added. */
     (e: 'update:modelValue', value: Recipient[]): void;
-    /** The refusal or the invalid recipient's message, or `null` once there is none. */
+    /**
+     * The refusal or the invalid recipient's message, or `null` once there is none. The field
+     * draws it itself, so it is for acting on, not for drawing again.
+     */
     (e: 'refusal-change', message: string | null): void;
     /**
      * The text typed, debounced by a quarter of a second, while `suggestions` are given; `''` at
@@ -301,6 +313,7 @@ const entry = useChipEntry<Recipient>({
     emitValue: (next) => emit('update:modelValue', next),
     // The field reports its refusal itself, joined with the invalid recipients' (below).
     emitRefusal: () => {},
+    saysRefusals: true,
     closePanel: () => closeMenu(),
     // The wait closed the list and dropped its search: the text left asks for its rows again.
     refusedAfterWait: () => {
@@ -412,9 +425,10 @@ const listName = computed(() =>
         count: props.modelValue.length,
     }),
 );
-const statusText = computed(() => {
+/** The note under the box, after the refusal: the duplicate, else, with no refusal, the count. */
+const noteText = computed(() => {
     if (status.value) return status.value;
-    if (atMax.value && !props.disabled && !props.readonly) {
+    if (standing.value === null && atMax.value && !props.disabled && !props.readonly) {
         return formatLabel(labels.value.recipientFieldCount, {
             count: props.modelValue.length,
             max: props.max!,
@@ -777,7 +791,10 @@ function inputAttrs(): Record<string, unknown> {
     const rest: Record<string, unknown> = { ...bound() };
     delete rest.class;
     delete rest.id;
-    const described = [rest['aria-describedby'], statusText.value ? statusId : undefined]
+    const described = [
+        rest['aria-describedby'],
+        standing.value !== null || noteText.value ? statusId : undefined,
+    ]
         .filter((value) => typeof value === 'string' && value !== '')
         .join(' ');
     rest['aria-describedby'] = described === '' ? undefined : described;
@@ -1253,11 +1270,18 @@ const sections = computed(() =>
             /></span>
         </div>
         <span
-            v-if="statusText"
+            v-if="standing !== null || noteText"
             :id="statusId"
             data-slot="recipient-field-status"
             :class="RECIPIENT_STATUS"
-            >{{ statusText }}</span
+            ><span
+                v-if="standing !== null"
+                data-slot="recipient-field-refusal"
+                :class="RECIPIENT_REFUSAL"
+                >{{ standing }}</span
+            ><template v-if="noteText"
+                >{{ standing !== null ? ' ' : '' }}{{ noteText }}</template
+            ></span
         >
         <span role="status" aria-live="polite" :class="RECIPIENT_LIVE">{{ announcement }}</span>
 
