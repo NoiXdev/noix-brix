@@ -405,6 +405,28 @@ export const CALENDAR_HOURS_BODY_TALL =
 /** A timed block of the week; the tone's wash and ink and the start edge follow it. */
 export const CALENDAR_BLOCK =
     'absolute grid content-start gap-px overflow-hidden rounded-[5px] px-1.5 py-[3px] text-start text-[11.5px] leading-[15px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+/**
+ * The opaque plate under a block while `hourHeight` is over 40. A block's wash lets the hour lines
+ * through, and at 56 the line under a block that starts at half past runs through its time, which
+ * reads as the strike of a cancelled event. The plates are drawn before the blocks (`blockPlace`).
+ */
+export const CALENDAR_PLATE = 'pointer-events-none absolute rounded-[5px] bg-card';
+
+/** A block's place in its day's hours: its top and height in px, and its overlap column. */
+export function blockPlace(
+    top: number,
+    height: number,
+    column: number,
+    columns: number,
+): { top: string; height: string; insetInlineStart: string; width: string } {
+    const share = `(100% - 6px) / ${columns}`;
+    return {
+        top: `${top}px`,
+        height: `${height}px`,
+        insetInlineStart: `calc(3px + ${share} * ${column})`,
+        width: `calc(${share})`,
+    };
+}
 export const CALENDAR_BLOCK_TITLE = 'truncate font-bold';
 export const CALENDAR_BLOCK_TIME = 'truncate tabular-nums';
 /**

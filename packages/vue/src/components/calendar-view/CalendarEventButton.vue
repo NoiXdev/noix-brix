@@ -36,6 +36,7 @@ import {
     CALENDAR_TIME,
     CALENDAR_TITLE_MEDIUM,
     blockLines as linesOfBlock,
+    blockPlace,
     leadWidth,
     ownsStyle,
     tentativeDotInk,
@@ -236,13 +237,9 @@ function onFocusin(): void {
 const boxStyle = computed(() => {
     const own = props.kind === 'timed' ? {} : tone.value.style;
     if (props.kind === 'block') {
-        const share = `(100% - 6px) / ${props.columns}`;
         return {
             ...own,
-            top: `${props.top}px`,
-            height: `${props.height}px`,
-            insetInlineStart: `calc(3px + ${share} * ${props.column})`,
-            width: `calc(${share})`,
+            ...blockPlace(props.top, props.height, props.column, props.columns),
         };
     }
     const row = props.row + props.rowBase;

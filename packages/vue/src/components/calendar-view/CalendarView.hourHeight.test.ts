@@ -8,6 +8,7 @@ import {
     calendarHourHeight,
     CALENDAR_HOURS_BODY_TALL,
     CALENDAR_HOUR_TALL,
+    CALENDAR_PLATE,
 } from './calendarClasses';
 import type { CalendarEvent, CalendarEventScope } from './calendarEvent';
 
@@ -194,6 +195,23 @@ describe('CalendarView, the height of an hour', () => {
         clear();
         draw({ hourHeight: 56 });
         expect(lines()).toEqual(['Fitting, Ida Roth', '09:00–10:00', 'Bench 2']);
+    });
+
+    it('lays an opaque plate under each block at 56, so no hour line strikes its time', () => {
+        draw();
+        expect(part('calendar-view-plate')).toBeNull();
+        clear();
+        draw({ hourHeight: 56 });
+        const plate = part('calendar-view-plate');
+        expect(plate.className).toBe(CALENDAR_PLATE);
+        expect(plate.getAttribute('aria-hidden')).toBe('true');
+        expect(plate.parentElement).toBe(block().parentElement);
+        expect(
+            plate.compareDocumentPosition(block()) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        for (const side of ['top', 'height', 'width', 'insetInlineStart'] as const) {
+            expect(plate.style[side], side).toBe(block().style[side]);
+        }
     });
 
     it('gives a one-hour block of three lines its note at 56', () => {

@@ -148,6 +148,7 @@ import {
     CALENDAR_HOUR_TALL,
     CALENDAR_LABEL,
     CALENDAR_LIFTED,
+    CALENDAR_PLATE,
     CALENDAR_MORE,
     CALENDAR_MORE_HEADING,
     CALENDAR_MORE_HEADER,
@@ -204,6 +205,7 @@ import {
     allDayRowHeight,
     allDayRowTracks,
     blockLines,
+    blockPlace,
     calendarHourHeight,
     hourHeightStyle,
     hoursHeadHeight,
@@ -577,15 +579,11 @@ const EventButton = memo(function EventButton({
         : undefined;
     const onFocus = editable ? () => onActivate?.(String(event.id)) : undefined;
     const own = kind === 'timed' ? {} : tone.style;
-    const share = `(100% - 6px) / ${columns}`;
     const style =
         kind === 'block'
             ? {
                   ...own,
-                  top: `${top}px`,
-                  height: `${height}px`,
-                  insetInlineStart: `calc(3px + ${share} * ${column})`,
-                  width: `calc(${share})`,
+                  ...blockPlace(top, height, column, columns),
               }
             : {
                   ...own,
@@ -3246,6 +3244,28 @@ export function CalendarView({
                                                 onPointerDown={(event) => pressHours(event, day)}
                                                 onClick={(event) => clickHours(event, day)}
                                             >
+                                                {tallHours
+                                                    ? blocks.map((block) => {
+                                                          const box = blockBox(
+                                                              block.top,
+                                                              block.height,
+                                                          );
+                                                          return (
+                                                              <span
+                                                                  key={`plate-${block.event.id}`}
+                                                                  aria-hidden="true"
+                                                                  data-slot="calendar-view-plate"
+                                                                  className={CALENDAR_PLATE}
+                                                                  style={blockPlace(
+                                                                      box.top,
+                                                                      box.height,
+                                                                      block.column,
+                                                                      block.columns,
+                                                                  )}
+                                                              />
+                                                          );
+                                                      })
+                                                    : null}
                                                 {blocks.map((block) => {
                                                     const box = blockBox(block.top, block.height);
                                                     return (

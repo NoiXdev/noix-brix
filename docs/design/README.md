@@ -13392,6 +13392,11 @@ Approved: a caller-set `hour-height`, 40px by default and never less, so that a 
 its title, time and detail at 56px (A), against the detail in the time's place on events of two lines
 (B). No new contrast entry.
 
+**As built:** the hour's height is `hourHeight` (`hour-height` in Vue). Over 40 each block lies on an
+opaque plate of the card (`CALENDAR_PLATE`), as the page draws it: at 56 the hour line under a block
+that starts at half past ran through its time and read as the strike of a cancelled event. At 40 the
+markup is what it was, and an hour line still shows through a block's wash there.
+
 ## A tree on a phone, more matches, and a held confirm (`issues-332-335-cards-more-and-pending.html`, 2026-12-31)
 
 **Status: approved by the owner on 2026-12-31 as recommended (1-A, 2-A, 3-A).** Issues #332, #334 and #335. Approved: a tree's

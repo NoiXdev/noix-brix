@@ -129,6 +129,7 @@ import {
     CALENDAR_HOUR_TALL,
     CALENDAR_LABEL,
     CALENDAR_LIFTED,
+    CALENDAR_PLATE,
     CALENDAR_MORE,
     CALENDAR_MORE_HEADING,
     CALENDAR_MORE_HEADER,
@@ -180,6 +181,7 @@ import {
     CALENDAR_WALL_WEEK,
     allDayRowHeight,
     allDayRowTracks,
+    blockPlace,
     calendarHourHeight,
     hourHeightStyle,
     hoursHeadHeight,
@@ -1285,6 +1287,11 @@ function blockBox(top: number, height: number): { top: number; height: number } 
         top: at,
         height: Math.max(Math.min(hourPx(top + height) - hourPx(top) - 2, box - at), 14),
     };
+}
+/** The plate under a block, where the block is. */
+function platePlace(block: { top: number; height: number; column: number; columns: number }) {
+    const box = blockBox(block.top, block.height);
+    return blockPlace(box.top, box.height, block.column, block.columns);
 }
 const lanes = computed(() => week.value?.lanes ?? 0);
 const nowTop = computed(() => {
@@ -2721,6 +2728,16 @@ const emptyText = computed(() =>
                                 @pointerdown="(event: PointerEvent) => pressHours(event, day)"
                                 @click="(event: MouseEvent) => clickHours(event, day)"
                             >
+                                <template v-if="tallHours">
+                                    <span
+                                        v-for="block in hourBlocks(col)"
+                                        :key="`plate-${block.event.id}`"
+                                        aria-hidden="true"
+                                        data-slot="calendar-view-plate"
+                                        :class="CALENDAR_PLATE"
+                                        :style="platePlace(block)"
+                                    />
+                                </template>
                                 <CalendarEventButton
                                     v-for="block in hourBlocks(col)"
                                     :key="String(block.event.id)"
