@@ -15,6 +15,7 @@ describe('the description list page', () => {
             'Stacked',
             'Two columns',
             'Narrow container',
+            'On one line',
             'Values as nodes',
             'Above a form',
         ])

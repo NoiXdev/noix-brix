@@ -3,7 +3,10 @@
  * own `descriptionClasses.ts`, and `pnpm parity:check` fails on a difference.
  */
 
-/** The root: the container the column count and the fallback are measured against. */
+/**
+ * The root: the container the column count and the fallback are measured against. The inline list
+ * leaves it out: it asks for no width, and a container cannot take its width from its content.
+ */
 export const DESCRIPTION_ROOT = '@container';
 
 /** The stacked list, the `record-fields` slot the page density rules reach. */
@@ -30,6 +33,15 @@ export const DESCRIPTION_COLUMNS_ITEM =
 
 /** A term of the label-and-value list. */
 export const DESCRIPTION_COLUMNS_TERM = 'text-[12.5px] font-medium text-muted-foreground';
+
+/** The inline list: pairs on one flowing line that wraps, outside the page density rules. */
+export const DESCRIPTION_INLINE = 'flex flex-wrap gap-x-5 gap-y-1 text-[13.5px]';
+
+/** An inline pair: the label beside its value, never wider than the line. */
+export const DESCRIPTION_INLINE_ITEM = 'flex min-w-0 max-w-full items-baseline gap-1.5';
+
+/** An inline term, which keeps its width while a long value is cut. */
+export const DESCRIPTION_INLINE_TERM = 'shrink-0 text-[12.5px] font-medium text-muted-foreground';
 
 /** The details element: a row of the value and its copy button. */
 export const DESCRIPTION_DETAILS = 'm-0 flex min-w-0 items-center gap-1';

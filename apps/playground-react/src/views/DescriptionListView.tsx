@@ -28,6 +28,18 @@ const columned: DescriptionItem[] = [
     { label: 'Pick-up note', value: null },
 ];
 
+const header: DescriptionItem[] = [
+    { label: 'Order', value: 'R-2041', copy: true },
+    { label: 'Customer', value: 'Mara Linden' },
+    { label: 'Bench', value: 2 },
+    { label: 'Collected', value: null },
+    {
+        label: 'Folder',
+        value: '/workshop/2026/repairs/linden/gravel-bike/photos-before-and-after',
+        copy: true,
+    },
+];
+
 const status: DescriptionItem[] = [
     { label: 'Customer', value: 'Mara Linden' },
     { label: 'Status', value: 'ready' },
@@ -80,6 +92,16 @@ export function DescriptionListView() {
                                 <DescriptionList items={columned} layout="columns" />
                             </CardContent>
                         </Card>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="On one line"
+                        note="A few facts under a page title: the label beside its value, pair after pair, wrapping where the line ends. Space alone parts them. The folder is longer than the line and is cut; tab to it. `columns` and the page density do nothing here."
+                    >
+                        <div className="grid max-w-xl gap-1.5">
+                            <h3 className="text-lg font-semibold">Gravel bike, full service</h3>
+                            <DescriptionList items={header} layout="inline" />
+                        </div>
                     </DemoBlock>
                 </>
             }

@@ -186,6 +186,40 @@ describe('DescriptionList', () => {
         expect(item.className).toContain('@max-[22rem]:gap-0.5');
     });
 
+    it('sets pair after pair on one wrapping line inline, outside the density rules', () => {
+        mountList({ layout: 'inline', columns: 3 });
+        // No size container: it would take no width from its content in a shrinking header.
+        expect(list().className).not.toContain('@container');
+        const dl = list().querySelector('dl')!;
+        expect(dl.getAttribute('data-slot')).toBe('description-inline');
+        expect(document.querySelector('[data-slot="record-fields"]')).toBeNull();
+        expect(dl.className).toBe('flex flex-wrap gap-x-5 gap-y-1 text-[13.5px]');
+        const item = dl.firstElementChild!;
+        expect(item.className).toBe('flex min-w-0 max-w-full items-baseline gap-1.5');
+        expect(item.querySelector('dt')!.className).toContain('shrink-0 text-[12.5px]');
+        expect(document.querySelectorAll('[data-slot="copy-button"]')).toHaveLength(1);
+        expect(document.querySelector('[data-slot="description-empty"]')).not.toBeNull();
+    });
+
+    it('cuts a long inline value into a tooltip, unless it wraps', async () => {
+        widths.scroll = 300;
+        widths.client = 120;
+        const path = '/workshop/2026/repairs/linden/gravel-bike/photos';
+        mountList({
+            layout: 'inline',
+            items: [
+                { label: 'Folder', value: path },
+                { label: 'Photos', value: path, wrap: true },
+            ],
+        });
+        await settle();
+        const [cut, wrapped] = values();
+        expect(cut!.className).toContain('truncate');
+        expect(cut!.getAttribute('tabindex')).toBe('0');
+        expect(wrapped!.hasAttribute('data-wrap')).toBe(true);
+        expect(wrapped!.hasAttribute('tabindex')).toBe(false);
+    });
+
     it.each([null, undefined, ''])('prints a dash that reads Not set for %j', (value) => {
         mountList({ items: [{ label: 'Pick-up note', value }] });
         const empty = document.querySelector('[data-slot="description-empty"]')!;

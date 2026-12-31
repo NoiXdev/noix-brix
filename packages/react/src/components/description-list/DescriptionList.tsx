@@ -14,6 +14,9 @@ import {
     DESCRIPTION_DETAILS,
     DESCRIPTION_DETAILS_WRAP,
     DESCRIPTION_EMPTY,
+    DESCRIPTION_INLINE,
+    DESCRIPTION_INLINE_ITEM,
+    DESCRIPTION_INLINE_TERM,
     DESCRIPTION_ROOT,
     DESCRIPTION_SR_ONLY,
     DESCRIPTION_STACKED,
@@ -33,9 +36,15 @@ export type DescriptionListProps = Omit<ComponentPropsWithRef<'div'>, 'children'
      * boolean; `null`, `undefined`, `''` and any other kind draw the empty mark and never throw.
      */
     items: DescriptionItem[];
-    /** `stacked` puts a label above its value; `columns` puts it left of it. */
-    layout?: 'stacked' | 'columns';
-    /** How many columns the stacked list draws when its container is wide enough. */
+    /**
+     * `stacked` puts a label above its value; `columns` puts it left of it, one pair per row;
+     * `inline` sets the pairs one after another on a line that wraps.
+     */
+    layout?: 'stacked' | 'columns' | 'inline';
+    /**
+     * How many columns the stacked list draws when its container is wide enough. The other
+     * layouts ignore it.
+     */
     columns?: 1 | 2 | 3;
     /**
      * Lets every value drawn as text wrap instead of being cut with an ellipsis. An item's own
@@ -87,12 +96,15 @@ function Value({ text, mono }: { text: string; mono?: boolean }) {
 
 /**
  * Label and value facts as a real description list: a `dl` whose pairs are `div`s of a `dt` and a
- * `dd`. Two layouts. `stacked` puts the label above the value and is the `record-fields` slot the
+ * `dd`. Three layouts. `stacked` puts the label above the value and is the `record-fields` slot the
  * page density rules already shape, so `compact` and `dense` reach it with no rule of its own;
  * `columns` counts one, two or three columns by the width of the list's own container (22rem and
  * 36rem), never by the window's. `columns` puts the label left and the value right with a hairline
  * between rows, ignores page density, and falls back to stacked under 22rem of container width (a
- * container query cannot take a runtime value, so that width is fixed).
+ * container query cannot take a runtime value, so that width is fixed). `inline` puts pair after
+ * pair on one line that wraps, for a few facts in a page header: the label beside its value, 6px
+ * inside a pair and 20px between two. It ignores page density and `columns`. A pair is never wider
+ * than the line, so a long value is cut there as in the other layouts.
  *
  * A string is drawn as it is, a number, bigint or boolean through `String()`. An empty value
  * (`null`, `undefined` or an empty string) prints a dash that assistive technology reads as "Not
@@ -135,19 +147,28 @@ export function DescriptionList({
 }: DescriptionListProps) {
     const labels = useFamilyLabels(DESCRIPTION_LIST_LABELS);
     const columned = layout === 'columns';
+    const inline = layout === 'inline';
 
     return (
-        <div {...rest} data-slot="description-list" className={cn(DESCRIPTION_ROOT, className)}>
+        <div
+            {...rest}
+            data-slot="description-list"
+            className={cn(!inline && DESCRIPTION_ROOT, className)}
+        >
             <dl
-                data-slot={columned ? 'description-rows' : 'record-fields'}
+                data-slot={
+                    inline ? 'description-inline' : columned ? 'description-rows' : 'record-fields'
+                }
                 className={
-                    columned
-                        ? DESCRIPTION_COLUMNS
-                        : cn(
-                              DESCRIPTION_STACKED,
-                              columns === 2 && DESCRIPTION_STACKED_2,
-                              columns === 3 && DESCRIPTION_STACKED_3,
-                          )
+                    inline
+                        ? DESCRIPTION_INLINE
+                        : columned
+                          ? DESCRIPTION_COLUMNS
+                          : cn(
+                                DESCRIPTION_STACKED,
+                                columns === 2 && DESCRIPTION_STACKED_2,
+                                columns === 3 && DESCRIPTION_STACKED_3,
+                            )
                 }
             >
                 {items.map((item, index) => {
@@ -160,13 +181,21 @@ export function DescriptionList({
                             key={item.key ?? `${index}-${item.label}`}
                             data-slot="description-item"
                             className={
-                                columned ? DESCRIPTION_COLUMNS_ITEM : DESCRIPTION_STACKED_ITEM
+                                inline
+                                    ? DESCRIPTION_INLINE_ITEM
+                                    : columned
+                                      ? DESCRIPTION_COLUMNS_ITEM
+                                      : DESCRIPTION_STACKED_ITEM
                             }
                         >
                             <dt
                                 data-slot="description-term"
                                 className={
-                                    columned ? DESCRIPTION_COLUMNS_TERM : DESCRIPTION_STACKED_TERM
+                                    inline
+                                        ? DESCRIPTION_INLINE_TERM
+                                        : columned
+                                          ? DESCRIPTION_COLUMNS_TERM
+                                          : DESCRIPTION_STACKED_TERM
                                 }
                             >
                                 {item.label}

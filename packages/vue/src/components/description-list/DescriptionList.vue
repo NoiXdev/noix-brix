@@ -15,6 +15,9 @@ import {
     DESCRIPTION_DETAILS,
     DESCRIPTION_DETAILS_WRAP,
     DESCRIPTION_EMPTY,
+    DESCRIPTION_INLINE,
+    DESCRIPTION_INLINE_ITEM,
+    DESCRIPTION_INLINE_TERM,
     DESCRIPTION_ROOT,
     DESCRIPTION_SR_ONLY,
     DESCRIPTION_STACKED,
@@ -32,12 +35,15 @@ import type { DescriptionListProps } from './props';
 
 /**
  * Label and value facts as a real description list: a `dl` whose pairs are `div`s of a `dt` and a
- * `dd`. Two layouts. `stacked` puts the label above the value and is the `record-fields` slot the
+ * `dd`. Three layouts. `stacked` puts the label above the value and is the `record-fields` slot the
  * page density rules already shape, so `compact` and `dense` reach it with no rule of its own;
  * `columns` counts one, two or three columns by the width of the list's own container (22rem and
  * 36rem), never by the window's. `columns` puts the label left and the value right with a hairline
  * between rows, ignores page density, and falls back to stacked under 22rem of container width (a
- * container query cannot take a runtime value, so that width is fixed).
+ * container query cannot take a runtime value, so that width is fixed). `inline` puts pair after
+ * pair on one line that wraps, for a few facts in a page header: the label beside its value, 6px
+ * inside a pair and 20px between two. It ignores page density and `columns`. A pair is never wider
+ * than the line, so a long value is cut there as in the other layouts.
  *
  * A string is drawn as it is, a number, bigint or boolean through `String()`. An empty value
  * (`null`, `undefined` or an empty string) prints a dash that assistive technology reads as "Not
@@ -83,6 +89,7 @@ const keyOf = (item: DescriptionItem, index: number): string =>
     item.key ?? `${index}-${item.label}`;
 
 const columned = computed(() => props.layout === 'columns');
+const inline = computed(() => props.layout === 'inline');
 
 const stackedClass = computed(() =>
     cn(
@@ -161,25 +168,33 @@ onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
-    <div data-slot="description-list" :class="cn(DESCRIPTION_ROOT, props.class)">
+    <div data-slot="description-list" :class="cn(!inline && DESCRIPTION_ROOT, props.class)">
         <dl
-            :data-slot="columned ? 'description-rows' : 'record-fields'"
-            :class="columned ? DESCRIPTION_COLUMNS : stackedClass"
+            :data-slot="
+                inline ? 'description-inline' : columned ? 'description-rows' : 'record-fields'
+            "
+            :class="inline ? DESCRIPTION_INLINE : columned ? DESCRIPTION_COLUMNS : stackedClass"
         >
             <div
                 v-for="row in rows()"
                 :key="row.key"
                 data-slot="description-item"
                 :class="
-                    props.layout === 'columns' ? DESCRIPTION_COLUMNS_ITEM : DESCRIPTION_STACKED_ITEM
+                    inline
+                        ? DESCRIPTION_INLINE_ITEM
+                        : columned
+                          ? DESCRIPTION_COLUMNS_ITEM
+                          : DESCRIPTION_STACKED_ITEM
                 "
             >
                 <dt
                     data-slot="description-term"
                     :class="
-                        props.layout === 'columns'
-                            ? DESCRIPTION_COLUMNS_TERM
-                            : DESCRIPTION_STACKED_TERM
+                        inline
+                            ? DESCRIPTION_INLINE_TERM
+                            : columned
+                              ? DESCRIPTION_COLUMNS_TERM
+                              : DESCRIPTION_STACKED_TERM
                     "
                 >
                     {{ row.item.label }}
