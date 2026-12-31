@@ -50,6 +50,21 @@ export type CheckboxFieldProps = Omit<
 };
 
 /**
+ * Whether a press on the row's own ground is on the room around the box and the label rather than
+ * beside the label's words: within their two outer edges, in either reading direction, and, with
+ * a line under the label, not below it.
+ */
+function aroundLabel(event: MouseEvent, control: HTMLElement, label: HTMLElement): boolean {
+    const box = control.getBoundingClientRect();
+    const words = label.getBoundingClientRect();
+    return (
+        event.clientX >= Math.min(box.left, words.left) &&
+        event.clientX <= Math.max(box.right, words.right) &&
+        (label.nextElementSibling === null || event.clientY <= words.bottom)
+    );
+}
+
+/**
  * A checkbox in a row with its label beside it and an optional description under the label:
  * `SwitchField`'s leading row (`side="start"`) with the family's `Checkbox` in the first column,
  * for an option that takes effect when its form is saved rather than at once. The row draws no
@@ -61,8 +76,11 @@ export type CheckboxFieldProps = Omit<
  * press on it toggles too. Disabled, nothing toggles and the label fades. The keyboard is the
  * box's (Space).
  *
- * The row forwards a press to the box only when it lands on the row itself or on the
- * description, which is text. A press on the reason or on the error does nothing.
+ * Only the box, the label's words and the description toggle. The row forwards a press to the box
+ * when it lands on the description, which is text, or on the row's own room around the box and the
+ * label: the gap between the two, and at the touch size what the 48px row leaves over and under
+ * them. The room beside a short label or a short description is not theirs, and a press there does
+ * nothing, as a press on the reason or on the error does.
  *
  * `disabledReason` disables the row and says why, and wins over `disabled` given beside it: the
  * box is not natively `disabled` but `aria-disabled="true"`, so it stays focusable and its
@@ -161,8 +179,8 @@ export function CheckboxField({
     }, [label, named, ariaLabel]);
 
     /**
-     * A press on the description or on the row between the parts toggles through the box, once.
-     * Nothing else is forwarded: the box acts by itself, the label hands its press to the box
+     * A press on the description or on the row around the box and the label toggles through the
+     * box, once. Nothing else is forwarded: the box acts by itself, the label hands its press to the box
      * natively, and inside a form the box library clicks a hidden input of its own, which
      * forwarded would be a new press and toggle without end. A press on the reason does nothing,
      * because the reason is drawn only with `disabledReason`, which returns first.
@@ -176,7 +194,13 @@ export function CheckboxField({
         const target = event.target as Node;
         const control = row.querySelector<HTMLButtonElement>('[role="checkbox"]');
         const descriptionNode = row.querySelector('[data-slot="checkbox-field-description"]');
-        if (!control || (target !== row && !descriptionNode?.contains(target))) {
+        const words = row.querySelector('label');
+        if (!control || !words) return;
+        if (
+            !(target === row
+                ? aroundLabel(event, control, words)
+                : descriptionNode?.contains(target))
+        ) {
             return;
         }
         control.click();

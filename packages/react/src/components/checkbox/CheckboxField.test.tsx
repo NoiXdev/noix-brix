@@ -35,10 +35,14 @@ const REASON = 'The customer has no email address on file.';
 
 describe('CheckboxField', () => {
     it("draws SwitchField's leading row with the box in the first column", () => {
-        // The strings are restated in this family; they stay the switch row's.
+        // The strings are restated in this family; they stay the switch row's, and the label and
+        // the description are only as wide as their words.
         expect(CHECKBOX_FIELD_ROW).toBe(SWITCH_FIELD_ROW);
-        expect(CHECKBOX_FIELD_LABEL).toBe(SWITCH_FIELD_LABEL);
-        expect(CHECKBOX_FIELD_DESCRIPTION).toBe(SWITCH_FIELD_DESCRIPTION);
+        expect(CHECKBOX_FIELD_LABEL).toBe(`justify-self-start ${SWITCH_FIELD_LABEL}`);
+        expect(CHECKBOX_FIELD_DESCRIPTION.replace('justify-self-start ', '')).toBe(
+            SWITCH_FIELD_DESCRIPTION,
+        );
+        expect(CHECKBOX_FIELD_DESCRIPTION).toContain('justify-self-start');
         expect(CHECKBOX_FIELD_REASON).toBe(SWITCH_FIELD_REASON);
         const { container } = render(
             <CheckboxField
@@ -100,6 +104,72 @@ describe('CheckboxField', () => {
         fireEvent.click(part(container, 'checkbox-field'));
         fireEvent.click(box());
         expect(onValueChange.mock.calls).toEqual([[true], [false], [true], [false]]);
+    });
+
+    describe('the room beside short words', () => {
+        const rect = (left: number, top: number, width: number, height: number) =>
+            ({ left, top, width, height, right: left + width, bottom: top + height }) as DOMRect;
+        /** jsdom lays nothing out: a 700px row, its 20px box and a 40px label at its start. */
+        const layOut = (row: Element, rtl = false) => {
+            const place = (part: Element, left: number, width: number) => {
+                const start = rtl ? 700 - left - width : left;
+                part.getBoundingClientRect = () => rect(start, 10, width, 20);
+            };
+            place(row.querySelector('[role="checkbox"]')!, 0, 20);
+            place(row.querySelector('label')!, 30, 40);
+        };
+        const press = (row: Element, clientX: number, clientY = 20) => {
+            fireEvent.click(row, { clientX, clientY });
+        };
+
+        it('does nothing beside the label or below it, in either direction', () => {
+            for (const rtl of [false, true]) {
+                const onValueChange = vi.fn();
+                const { container } = render(
+                    <CheckboxField
+                        label="Short"
+                        description="Sends an email when the job is done."
+                        onValueChange={onValueChange}
+                    />,
+                );
+                const row = part(container, 'checkbox-field');
+                layOut(row, rtl);
+                const x = (left: number) => (rtl ? 700 - left : left);
+                press(row, x(400));
+                press(row, x(400), 38);
+                press(row, x(50), 38);
+                expect(onValueChange).toHaveBeenCalledTimes(0);
+                // The gap between the box and the label is theirs.
+                press(row, x(25));
+                expect(onValueChange).toHaveBeenCalledTimes(1);
+                cleanup();
+            }
+        });
+
+        it('keeps the row over and under a label that stands alone', () => {
+            const onValueChange = vi.fn();
+            const { container } = render(
+                <CheckboxField label="Short" onValueChange={onValueChange} />,
+            );
+            const row = part(container, 'checkbox-field');
+            layOut(row);
+            press(row, 50, 2);
+            press(row, 5, 38);
+            expect(onValueChange).toHaveBeenCalledTimes(2);
+            press(row, 400, 2);
+            expect(onValueChange).toHaveBeenCalledTimes(2);
+        });
+
+        it('does nothing below the label with an error under it', () => {
+            const onValueChange = vi.fn();
+            const { container } = render(
+                <CheckboxField label="Short" error="Choose one." onValueChange={onValueChange} />,
+            );
+            const row = part(container, 'checkbox-field');
+            layOut(row);
+            press(row, 50, 38);
+            expect(onValueChange).toHaveBeenCalledTimes(0);
+        });
     });
 
     it('does nothing when disabled, and fades the label', () => {

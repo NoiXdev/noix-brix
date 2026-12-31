@@ -4,7 +4,9 @@
  *
  * The row, the label, the description and the reason are `SwitchField`'s leading row
  * (`switch/switchClasses.ts`, `side="start"`), restated here rather than imported, so that the
- * parity check compares this family's use of them too.
+ * parity check compares this family's use of them too. The label and the description add
+ * `justify-self-start`: a grid item stretches to its column, so without it the room beside short
+ * words would be the label's, and a press there would toggle.
  */
 
 /** The row: the radio option row's gaps, with an `auto` first column for the box's width. */
@@ -12,13 +14,15 @@ export const CHECKBOX_FIELD_ROW =
     'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-px text-start text-[13.5px]';
 
 /** The label, in the radio label's look. */
-export const CHECKBOX_FIELD_LABEL = 'cursor-pointer font-medium leading-5 text-foreground';
+export const CHECKBOX_FIELD_LABEL =
+    'justify-self-start cursor-pointer font-medium leading-5 text-foreground';
 
 /** The label of a disabled row: the recipe's shared fade. */
 export const CHECKBOX_FIELD_LABEL_DISABLED = 'cursor-not-allowed opacity-50';
 
 /** The line under the label, in the radio description's look. */
-export const CHECKBOX_FIELD_DESCRIPTION = 'col-start-2 text-[12.5px] text-muted-foreground';
+export const CHECKBOX_FIELD_DESCRIPTION =
+    'col-start-2 justify-self-start text-[12.5px] text-muted-foreground';
 
 /** Why the row is disabled, in the description's look and at full strength. */
 export const CHECKBOX_FIELD_REASON = 'col-start-2 text-[12.5px] text-muted-foreground';

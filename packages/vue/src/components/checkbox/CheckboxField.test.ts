@@ -53,10 +53,14 @@ const REASON = 'The customer has no email address on file.';
 
 describe('CheckboxField', () => {
     it("draws SwitchField's leading row with the box in the first column", () => {
-        // The strings are restated in this family; they stay the switch row's.
+        // The strings are restated in this family; they stay the switch row's, and the label and
+        // the description are only as wide as their words.
         expect(CHECKBOX_FIELD_ROW).toBe(SWITCH_FIELD_ROW);
-        expect(CHECKBOX_FIELD_LABEL).toBe(SWITCH_FIELD_LABEL);
-        expect(CHECKBOX_FIELD_DESCRIPTION).toBe(SWITCH_FIELD_DESCRIPTION);
+        expect(CHECKBOX_FIELD_LABEL).toBe(`justify-self-start ${SWITCH_FIELD_LABEL}`);
+        expect(CHECKBOX_FIELD_DESCRIPTION.replace('justify-self-start ', '')).toBe(
+            SWITCH_FIELD_DESCRIPTION,
+        );
+        expect(CHECKBOX_FIELD_DESCRIPTION).toContain('justify-self-start');
         expect(CHECKBOX_FIELD_REASON).toBe(SWITCH_FIELD_REASON);
         const wrapper = mountField({ description: 'Sends an email when the job is done.' });
         const row = wrapper.get('[data-slot="checkbox-field"]');
@@ -94,6 +98,64 @@ describe('CheckboxField', () => {
         await box(wrapper).trigger('click');
         expect(wrapper.emitted('update:modelValue')).toEqual([[true], [false], [true], [false]]);
         wrapper.unmount();
+    });
+
+    describe('the room beside short words', () => {
+        const rect = (left: number, top: number, width: number, height: number) =>
+            ({ left, top, width, height, right: left + width, bottom: top + height }) as DOMRect;
+        /** jsdom lays nothing out: a 700px row, its 20px box and a 40px label at its start. */
+        const layOut = (row: Element, rtl = false) => {
+            const place = (part: Element, left: number, width: number) => {
+                const start = rtl ? 700 - left - width : left;
+                part.getBoundingClientRect = () => rect(start, 10, width, 20);
+            };
+            place(row.querySelector('[role="checkbox"]')!, 0, 20);
+            place(row.querySelector('label')!, 30, 40);
+        };
+        const press = (row: Element, clientX: number, clientY = 20) => {
+            row.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX, clientY }));
+        };
+
+        it('does nothing beside the label or below it, in either direction', () => {
+            for (const rtl of [false, true]) {
+                const wrapper = mountField({
+                    label: 'Short',
+                    description: 'Sends an email when the job is done.',
+                });
+                const row = wrapper.get('[data-slot="checkbox-field"]').element;
+                layOut(row, rtl);
+                const x = (left: number) => (rtl ? 700 - left : left);
+                press(row, x(400));
+                press(row, x(400), 38);
+                press(row, x(50), 38);
+                expect(wrapper.emitted('update:modelValue') ?? []).toHaveLength(0);
+                // The gap between the box and the label is theirs.
+                press(row, x(25));
+                expect(wrapper.emitted('update:modelValue') ?? []).toHaveLength(1);
+                wrapper.unmount();
+            }
+        });
+
+        it('keeps the row over and under a label that stands alone', () => {
+            const wrapper = mountField({ label: 'Short' });
+            const row = wrapper.get('[data-slot="checkbox-field"]').element;
+            layOut(row);
+            press(row, 50, 2);
+            press(row, 5, 38);
+            expect(wrapper.emitted('update:modelValue') ?? []).toHaveLength(2);
+            press(row, 400, 2);
+            expect(wrapper.emitted('update:modelValue') ?? []).toHaveLength(2);
+            wrapper.unmount();
+        });
+
+        it('does nothing below the label with an error under it', () => {
+            const wrapper = mountField({ label: 'Short', error: 'Choose one.' });
+            const row = wrapper.get('[data-slot="checkbox-field"]').element;
+            layOut(row);
+            press(row, 50, 38);
+            expect(wrapper.emitted('update:modelValue') ?? []).toHaveLength(0);
+            wrapper.unmount();
+        });
     });
 
     it('does not toggle when a press ends a text selection in the description', async () => {
