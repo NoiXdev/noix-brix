@@ -46,11 +46,14 @@ export type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defau
     loading?: boolean;
     /** The status line while loading; the contract's `commentsLoading` when not given. */
     loadingLabel?: string;
-    /** Shown when there are no comments at all; the contract's `commentsEmpty` when not given. */
+    /**
+     * Shown when the thread was given nothing, neither a comment nor an event; the contract's
+     * `commentsEmpty` when not given.
+     */
     emptyLabel?: string;
     /**
-     * Shown when the filter hides every comment; the contract's `commentsEmptyFiltered` when not
-     * given.
+     * Shown when the filter hides every comment, or every event of a thread without comments; the
+     * contract's `commentsEmptyFiltered` when not given.
      */
     emptyFilteredLabel?: string;
     /** The filter's option for every level; the contract's `commentsAllLevels` when not given. */
@@ -102,8 +105,12 @@ export type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defau
  * **EVENTS SIT BETWEEN THE COMMENTS.** An entry with `kind: 'event'` is drawn in its place as an
  * event row: a tone marker in the avatar's column, the actor, the text and the time, with no
  * answers and no tab stop. An answer that is an event is skipped. The level filter leaves events
- * alone unless `filterEvents` is set, and the status line still talks about comments: an event
- * shown beside "No comments yet" does not change the words.
+ * alone unless `filterEvents` is set.
+ *
+ * **The status line says "No comments yet" only for a thread that was given nothing.** Events alone
+ * are something to read, so the line says nothing beside them. It says that nothing matches while
+ * the filter hides every comment, whatever events are still shown, and while it hides every event
+ * of a thread that holds no comment.
  *
  * The render props `meta`, `bodySlot`, `attachments` and `actions` are the Vue family's scoped
  * slots (`bodySlot` is the `body` slot, renamed because `body` is the HTML string). Each is handed
@@ -200,18 +207,20 @@ export function CommentThread({
     const commentCount = (entries: readonly CommentThreadEntry[]): number =>
         entries.filter((entry) => !isCommentEvent(entry)).length;
 
+    const held = commentCount(comments) > 0 ? commentCount(shown) : shown.length;
     /**
      * Loading first, then "none at all", then "none at this level". The middle one is the honest
      * reading when there is nothing to filter: a reader told their filter is hiding things, when
-     * the conversation is simply empty, goes looking for a filter to clear.
+     * the conversation is simply empty, goes looking for a filter to clear. A thread that holds
+     * events and no comment is ready while it shows one.
      */
     const state: 'loading' | 'empty' | 'filtered' | 'ready' =
         loading === true
             ? 'loading'
-            : commentCount(shown) > 0
-              ? 'ready'
-              : commentCount(comments) === 0
-                ? 'empty'
+            : comments.length === 0
+              ? 'empty'
+              : held > 0
+                ? 'ready'
                 : 'filtered';
 
     const statusText =

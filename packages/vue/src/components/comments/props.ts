@@ -107,12 +107,13 @@ export interface CommentThreadProps {
     /** The status line while loading; the contract's `commentsLoading` when not given. */
     loadingLabel?: string;
     /**
-     * Shown when there are no comments at all; the contract's `commentsEmpty` when not given.
+     * Shown when the thread was given nothing, neither a comment nor an event; the contract's
+     * `commentsEmpty` when not given.
      */
     emptyLabel?: string;
     /**
-     * Shown when the filter hides every comment; the contract's `commentsEmptyFiltered` when
-     * not given.
+     * Shown when the filter hides every comment, or every event of a thread without comments; the
+     * contract's `commentsEmptyFiltered` when not given.
      */
     emptyFilteredLabel?: string;
     /**

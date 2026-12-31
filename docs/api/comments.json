@@ -371,7 +371,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "Shown when there are no comments at all; the contract's `commentsEmpty` when not given.",
+            "description": "Shown when the thread was given nothing, neither a comment nor an event; the contract's `commentsEmpty` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -380,7 +380,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "Shown when the filter hides every comment; the contract's `commentsEmptyFiltered` when not given.",
+            "description": "Shown when the filter hides every comment, or every event of a thread without comments; the contract's `commentsEmptyFiltered` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1027,7 +1027,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "Shown when there are no comments at all; the contract's `commentsEmpty` when not given.",
+            "description": "Shown when the thread was given nothing, neither a comment nor an event; the contract's `commentsEmpty` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1036,7 +1036,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "Shown when the filter hides every comment; the contract's `commentsEmptyFiltered` when not given.",
+            "description": "Shown when the filter hides every comment, or every event of a thread without comments; the contract's `commentsEmptyFiltered` when not given.",
             "kind": "prop",
             "source": "brix"
           },

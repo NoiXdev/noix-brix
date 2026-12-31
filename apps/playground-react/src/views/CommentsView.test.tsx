@@ -172,6 +172,16 @@ describe('the comments page', () => {
         expect(states).toContain('filtered');
     });
 
+    it('says nothing about comments beside events alone', () => {
+        const { container } = render(<CommentsView />);
+        const alone = [...container.querySelectorAll('[data-slot="comment-thread"]')]
+            .filter((thread) => !thread.querySelector('[data-slot="comment-message"]'))
+            .filter((thread) => thread.querySelector('[data-slot="comment-thread-event"]'));
+
+        expect(alone).toHaveLength(1);
+        expect(alone[0]!.querySelector('[role="status"]')?.textContent).toBe('');
+    });
+
     it('draws events between the comments and the attachment boxes', () => {
         const { container } = render(<CommentsView />);
         expect(

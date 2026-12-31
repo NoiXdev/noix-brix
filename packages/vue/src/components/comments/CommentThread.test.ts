@@ -615,12 +615,27 @@ describe('CommentThread: events', () => {
         expect(wrapper.find('[data-slot="comment-thread-event"]').exists()).toBe(false);
     });
 
-    it('counts comments only in its wording, and draws the list for events alone', () => {
-        const alone = mount(CommentThread, { props: { comments: [EVENT] } });
-        expect(alone.find('[data-slot="comment-thread-event"]').exists()).toBe(true);
-        expect(alone.get('[data-slot="comment-thread-empty"]').attributes('data-state')).toBe(
-            'empty',
-        );
+    it('is ready with events alone, and says nothing beside them', () => {
+        const line = (props: Record<string, unknown>) =>
+            mount(CommentThread, { props: { comments: [EVENT], ...props } }).get(
+                '[data-slot="comment-thread-empty"]',
+            );
+        expect(line({}).attributes('data-state')).toBe('ready');
+        expect(line({}).text()).toBe('');
+        expect(line({}).classes()).toEqual(['sr-only']);
+        expect(line({ loading: true }).attributes('data-state')).toBe('loading');
+        expect(line({ comments: [], emptyLabel: 'Nothing here' }).text()).toBe('Nothing here');
+
+        const tagged = {
+            comments: [{ ...EVENT, levelKey: 'private' }],
+            levels: LEVELS,
+            filterLevel: 'shared',
+        };
+        expect(line(tagged).attributes('data-state')).toBe('ready');
+        expect(line({ ...tagged, filterEvents: true }).attributes('data-state')).toBe('filtered');
+    });
+
+    it('still says that no comment matches the filter beside events', () => {
         const filtered = mount(CommentThread, {
             props: { comments: [COMMENTS[1]!, EVENT], levels: LEVELS, filterLevel: 'public' },
         });

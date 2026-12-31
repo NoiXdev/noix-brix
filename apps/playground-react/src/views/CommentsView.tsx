@@ -74,6 +74,9 @@ const eventThread: CommentThreadEntry[] = [
     },
 ];
 
+/** A job nobody has written about yet: its history, and no comment. The Vue page's. */
+const historyOnly = eventThread.filter((entry) => entry.kind === 'event').slice(0, 1);
+
 /** The photos per comment id: a comment that is not in it carries none. */
 const photos: Record<string, string[]> = { photo: ['A photo of the worn chain'] };
 
@@ -322,6 +325,14 @@ export function CommentsView() {
                                 </div>
                             )}
                         />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Events alone"
+                        note="A new job holds only what happened to it. Events are something to read, so the
+                      thread does not add that there are no comments yet."
+                    >
+                        <CommentThread comments={historyOnly} />
                     </DemoBlock>
 
                     <DemoBlock

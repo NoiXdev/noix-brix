@@ -39,8 +39,12 @@ import type { CommentThreadProps } from './props';
  * **EVENTS SIT BETWEEN THE COMMENTS.** An entry with `kind: 'event'` is drawn in its place as an
  * event row: a tone marker in the avatar's column, the actor, the text and the time, with no
  * answers and no tab stop. An answer that is an event is skipped. The level filter leaves events
- * alone unless `filterEvents` is set, and the status line still talks about comments: an event
- * shown beside "No comments yet" does not change the words.
+ * alone unless `filterEvents` is set.
+ *
+ * **The status line says "No comments yet" only for a thread that was given nothing.** Events alone
+ * are something to read, so the line says nothing beside them. It says that nothing matches while
+ * the filter hides every comment, whatever events are still shown, and while it hides every event
+ * of a thread that holds no comment.
  *
  * @slot event { event: CommentEvent } - Replaces an event's whole item, for a state change drawn
  * with badges, say.
@@ -152,16 +156,18 @@ const rows = computed(() =>
 /**
  * Loading first, then "none at all", then "none at this level". The middle one is the honest
  * reading when there is nothing to filter: a reader told their filter is hiding things, when the
- * conversation is simply empty, goes looking for a filter to clear.
+ * conversation is simply empty, goes looking for a filter to clear. A thread that holds events and
+ * no comment is ready while it shows one.
  */
 const state = computed<'loading' | 'empty' | 'filtered' | 'ready'>(() => {
     if (props.loading === true) {
         return 'loading';
     }
-    if (commentCount(shown.value) > 0) {
-        return 'ready';
+    if (props.comments.length === 0) {
+        return 'empty';
     }
-    return commentCount(props.comments) === 0 ? 'empty' : 'filtered';
+    const held = commentCount(props.comments) > 0 ? commentCount(shown.value) : shown.value.length;
+    return held > 0 ? 'ready' : 'filtered';
 });
 
 const statusText = computed(() => {

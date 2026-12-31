@@ -114,6 +114,16 @@ describe('the comments page', () => {
         expect(states).toContain('filtered');
     });
 
+    it('says nothing about comments beside events alone', async () => {
+        const alone = (await page())
+            .findAll('[data-slot="comment-thread"]')
+            .filter((thread) => !thread.find('[data-slot="comment-message"]').exists())
+            .filter((thread) => thread.find('[data-slot="comment-thread-event"]').exists());
+
+        expect(alone).toHaveLength(1);
+        expect(alone[0]!.get('[role="status"]').text()).toBe('');
+    });
+
     it('draws events between the comments and the attachment boxes', async () => {
         const view = await page();
         expect(view.findAll('[data-slot="comment-thread-event"]').length).toBeGreaterThanOrEqual(4);
