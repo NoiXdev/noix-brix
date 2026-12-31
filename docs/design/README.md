@@ -13385,6 +13385,13 @@ Three fixes with no new look, so no page was made.
   closure takes (core's `AvailabilityDay.firstOpen`), so a day partly closed and otherwise booked
   creates after the closure. A closed day and one with no working hours still take no press.
 
+## A short event's detail in the calendar (`issue-339-short-event-detail.html`, 2026-12-31)
+
+**Status: proposed, awaiting the owner's decision.** Issue #339, the hours views of `CalendarView`.
+Recommended: a caller-set `hour-height`, 40px by default and never less, so that a one-hour event holds
+its title, time and detail at 56px (A), against the detail in the time's place on events of two lines
+(B). No new contrast entry. Nothing is built.
+
 ## A tree on a phone, more matches, and a held confirm (`issues-332-335-cards-more-and-pending.html`, 2026-12-31)
 
 **Status: approved by the owner on 2026-12-31 as recommended (1-A, 2-A, 3-A).** Issues #332, #334 and #335. Approved: a tree's

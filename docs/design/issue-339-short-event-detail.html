@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — a short event's detail in the calendar</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code,.opt code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.sec>header p+p{margin-top:var(--s2)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes and option cards ------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr));gap:24px 28px}
+.opts.one{grid-template-columns:1fr}
+.opt{min-width:0;display:grid;gap:10px;align-content:start}
+.opt>h3{font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.opt>h3 .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted-foreground);font-weight:600}
+.opt>p{font-size:13px;color:var(--muted-foreground)}
+.opt>p b{color:var(--foreground)}
+.opt .cost{font-size:12.5px;color:var(--foreground)}
+.opt .cost::before{content:"What it costs: ";font-weight:700}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:4px 0 2px}
+.measure{font-size:11px;color:var(--muted-foreground);margin-top:2px;font-variant-numeric:tabular-nums}
+/* review annotations, not part of the design */
+.rvn{position:absolute;z-index:20;display:grid;place-items:center;width:15px;height:15px;border-radius:99px;background:var(--foreground);color:var(--background);font:700 9.5px/1 system-ui,sans-serif;pointer-events:none}
+
+/* ---- the calendar's hours, restated ------------------------------------------ */
+.cal{display:flex;width:446px;max-width:100%;overflow:hidden;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.cal .hs{width:52px;flex:none;padding-top:36px}
+.cal .hs div{height:var(--hh);transform:translateY(-6px);padding:0 6px;text-align:end;font-size:10.5px;color:var(--muted-foreground)}
+.cal .hs div:first-child{transform:none}
+.cal .co{flex:1;min-width:0;border-inline-start:1px solid var(--border)}
+.cal .dh{margin:0;box-sizing:border-box;height:36px;border-bottom:1px solid var(--border);padding:9px 8px;font-size:11.5px;line-height:18px;font-weight:600;color:var(--muted-foreground)}
+.cal .bd{position:relative;background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--hh) - 1px),var(--border) calc(var(--hh) - 1px) var(--hh))}
+.cal .hs div,.ev{box-sizing:border-box}
+.ev{position:absolute;display:grid;align-content:start;gap:1px;overflow:hidden;border-radius:5px;padding:3px 6px;font-size:11.5px;line-height:15px;border-inline-start:3px solid var(--tn);background:color-mix(in oklab,var(--tn) 10%,var(--card));color:var(--ti)}
+.ev span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev .t{font-weight:700}
+.ev .c{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body class="mark">
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+<h1>A short event's detail in the calendar</h1>
+<p class="lede"><b>Awaiting the owner's decision.</b> Issue #339, the hours views of <code>CalendarView</code> (day, work week and week). Nothing on this page is built. New lines are outlined by the review bar.</p>
+<p class="lede">An hour is 40px tall today, so a one-hour event holds two lines, its title and its time. Its <code>detail</code>, here the room, starts at three lines, from about 80 minutes. It is read in the event's name in every case.</p>
+<section class="sec" id="s1"><header><p class="n">#339 · the hours</p><h2>Where does the room go?</h2><p>The same evening three times, with columns as wide as a week's at 1440px.</p></header>
+<div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">A</span>A taller hour, when asked<span class="prop rec">recommended</span></h3><p>A new <code>hour-height</code> in pixels, 40 by default and never less. At 56 a one-hour event holds title, time and detail, and two events side by side do too. Dragging, marking and the now line follow it.</p><div class="cal" style="--hh:56px"><div class="hs"><div>17:00</div><div>18:00</div><div>19:00</div></div><div class="co"><div class="dh">Mon 7</div><div class="bd" style="height:168px"><div class="ev" style="--tn:var(--info,var(--primary));--ti:var(--info-on-wash,var(--primary-on-wash));top:0px;height:54px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Wheel course</span><span class="c">17:00–18:00</span><span data-new>Main workshop</span></div><div class="ev" style="--tn:var(--success);--ti:var(--success-on-wash);top:56px;height:54px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Repair café</span><span class="c">18:00–19:00</span><span data-new>Courtyard</span></div><div class="ev" style="--tn:var(--warning);--ti:var(--warning-on-wash);top:140.0px;height:26.0px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Key handover</span></div></div></div><div class="co"><div class="dh">Tue 8</div><div class="bd" style="height:168px"><div class="ev" style="--tn:var(--info,var(--primary));--ti:var(--info-on-wash,var(--primary-on-wash));top:0px;height:54px;inset-inline-start:calc(3px + (100% - 6px)/2*0);width:calc((100% - 6px)/2)"><span class="t">Gear course</span><span class="c">17:00–18:00</span><span data-new>Bench 2</span></div><div class="ev" style="--tn:var(--success);--ti:var(--success-on-wash);top:0px;height:54px;inset-inline-start:calc(3px + (100% - 6px)/2*1);width:calc((100% - 6px)/2)"><span class="t">Open bench</span><span class="c">17:00–18:00</span><span data-new>Bench 3</span></div><div class="ev" style="--tn:var(--info,var(--primary));--ti:var(--info-on-wash,var(--primary-on-wash));top:84.0px;height:54px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Frame talk</span><span class="c">18:30–19:30</span><span data-new>Paint booth</span></div></div></div><div class="co"><div class="dh">Wed 9</div><div class="bd" style="height:168px"><div class="ev" style="--tn:var(--info,var(--primary));--ti:var(--info-on-wash,var(--primary-on-wash));top:0px;height:82.0px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Brake course</span><span class="c">17:00–18:30</span><span>Main workshop</span></div><div class="ev" style="--tn:var(--success);--ti:var(--success-on-wash);top:112px;height:54px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Members' night</span><span class="c">19:00–20:00</span><span data-new>Courtyard</span></div></div></div></div><p class="cost">ten hours are 560px tall instead of 400, so more of the day is scrolled to.</p></div><div class="opt"><h3><span class="id">B</span>The detail in place of the time</h3><p>A new option for events that hold only two lines: the second is the detail, where there is one. The hour axis shows the time, and longer events show both as today.</p><div class="cal" style="--hh:40px"><div class="hs"><div>17:00</div><div>18:00</div><div>19:00</div></div><div class="co"><div class="dh">Mon 7</div><div class="bd" style="height:120px"><div class="ev" style="--tn:var(--info,var(--primary));--ti:var(--info-on-wash,var(--primary-on-wash));top:0px;height:38px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Wheel course</span><span data-new>Main workshop</span></div><div class="ev" style="--tn:var(--success);--ti:var(--success-on-wash);top:40px;height:38px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Repair café</span><span data-new>Courtyard</span></div><div class="ev" style="--tn:var(--warning);--ti:var(--warning-on-wash);top:100.0px;height:18.0px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Key handover</span></div></div></div><div class="co"><div class="dh">Tue 8</div><div class="bd" style="height:120px"><div class="ev" style="--tn:var(--info,var(--primary));--ti:var(--info-on-wash,var(--primary-on-wash));top:0px;height:38px;inset-inline-start:calc(3px + (100% - 6px)/2*0);width:calc((100% - 6px)/2)"><span class="t">Gear course</span><span data-new>Bench 2</span></div><div class="ev" style="--tn:var(--success);--ti:var(--success-on-wash);top:0px;height:38px;inset-inline-start:calc(3px + (100% - 6px)/2*1);width:calc((100% - 6px)/2)"><span class="t">Open bench</span><span data-new>Bench 3</span></div><div class="ev" style="--tn:var(--info,var(--primary));--ti:var(--info-on-wash,var(--primary-on-wash));top:60.0px;height:38px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Frame talk</span><span data-new>Paint booth</span></div></div></div><div class="co"><div class="dh">Wed 9</div><div class="bd" style="height:120px"><div class="ev" style="--tn:var(--info,var(--primary));--ti:var(--info-on-wash,var(--primary-on-wash));top:0px;height:58.0px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Brake course</span><span class="c">17:00–18:30</span><span>Main workshop</span></div><div class="ev" style="--tn:var(--success);--ti:var(--success-on-wash);top:80px;height:38px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Members' night</span><span data-new>Courtyard</span></div></div></div></div><p class="cost">a start off the hour can only be guessed: the frame talk begins at 18:30, and neither it nor its end is printed.</p></div><div class="opt"><h3><span class="id">0</span>Today</h3><p>Only the 90-minute course shows its room.</p><div class="cal" style="--hh:40px"><div class="hs"><div>17:00</div><div>18:00</div><div>19:00</div></div><div class="co"><div class="dh">Mon 7</div><div class="bd" style="height:120px"><div class="ev" style="--tn:var(--info,var(--primary));--ti:var(--info-on-wash,var(--primary-on-wash));top:0px;height:38px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Wheel course</span><span class="c">17:00–18:00</span></div><div class="ev" style="--tn:var(--success);--ti:var(--success-on-wash);top:40px;height:38px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Repair café</span><span class="c">18:00–19:00</span></div><div class="ev" style="--tn:var(--warning);--ti:var(--warning-on-wash);top:100.0px;height:18.0px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Key handover</span></div></div></div><div class="co"><div class="dh">Tue 8</div><div class="bd" style="height:120px"><div class="ev" style="--tn:var(--info,var(--primary));--ti:var(--info-on-wash,var(--primary-on-wash));top:0px;height:38px;inset-inline-start:calc(3px + (100% - 6px)/2*0);width:calc((100% - 6px)/2)"><span class="t">Gear course</span><span class="c">17:00–18:00</span></div><div class="ev" style="--tn:var(--success);--ti:var(--success-on-wash);top:0px;height:38px;inset-inline-start:calc(3px + (100% - 6px)/2*1);width:calc((100% - 6px)/2)"><span class="t">Open bench</span><span class="c">17:00–18:00</span></div><div class="ev" style="--tn:var(--info,var(--primary));--ti:var(--info-on-wash,var(--primary-on-wash));top:60.0px;height:38px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Frame talk</span><span class="c">18:30–19:30</span></div></div></div><div class="co"><div class="dh">Wed 9</div><div class="bd" style="height:120px"><div class="ev" style="--tn:var(--info,var(--primary));--ti:var(--info-on-wash,var(--primary-on-wash));top:0px;height:58.0px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Brake course</span><span class="c">17:00–18:30</span><span>Main workshop</span></div><div class="ev" style="--tn:var(--success);--ti:var(--success-on-wash);top:80px;height:38px;inset-inline-start:calc(3px + (100% - 6px)/1*0);width:calc((100% - 6px)/1)"><span class="t">Members' night</span><span class="c">19:00–20:00</span></div></div></div></div><p class="cost">the room is missing on the most common length.</p></div></div></div></section>
+<section class="sec" id="c"><header><p class="n">For the contract</p><h2>Contrast</h2><p>No new pairing: the detail is drawn in the block's own tone ink on its wash, as on longer events today.</p></header></section>
+</main>
+<script>
+(function(){
+ var root=document.documentElement,THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']],theme=new URLSearchParams(location.search).get('theme')||'kingfisher';
+ document.querySelectorAll('[data-pane="light"]').forEach(function(p){var d=p.cloneNode(true);d.dataset.pane='dark';d.classList.add('dark');d.querySelector('.pl').textContent='Dark';p.after(d)});
+ document.querySelector('[data-bar="theme"]').innerHTML=THEMES.map(function(t){return '<button type="button" data-bar-v="'+t[0]+'">'+t[1]+'</button>'}).join('');
+ document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.barV){theme=b.dataset.barV;apply()}if(b.dataset.mark){document.body.classList.toggle('mark',b.dataset.mark=='on');document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})}});
+ function apply(){root.setAttribute('data-brix-theme',theme);document.querySelectorAll('[data-pane]').forEach(function(d){d.setAttribute('data-brix-theme',theme)});document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(theme===x.dataset.barV))});document.getElementById('bar-state').textContent='every pane in light and dark';document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px'}
+ addEventListener('resize',apply);apply();
+})();
+</script>
+</body></html>
