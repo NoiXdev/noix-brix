@@ -51,7 +51,8 @@ button's `focus-visible:z-10`, which keeps a focus ring from being painted under
 it, and the two select scroll buttons, which stay over the list that scrolls behind them. (A
 pinned table column stood here as the example and draws no layer at all — `PINNED` in
 `data-table/pinned.ts` is a sticky position and an opaque fill, nothing more. It still draws
-none; a windowed flush table's sticky head, below, does.) A panel drawn in
+none. A cell pinned to the start, which is not last in its row, takes 10, and so does a windowed
+flush table's sticky head, below.) A panel drawn in
 place (20) stacks against the cells and rows around it, which is why a pinned cell is not a safe
 host for one.
 The sites have grown since: a sticky heading takes 10 too, as the task list's group heading
@@ -60,6 +61,10 @@ the rows that scroll under it and under nothing the page draws, and so do the he
 windowed flush data table (`STICKY_HEAD`, `data-table/DataTable.vue` and its React twin), which
 stick to the top of the table's own scrolling box over the rows that pass under them, the pinned
 actions head among them.
+A data table with columns pinned to its start ranks three layers of its own: a pinned body cell 10,
+a windowed head 20 over it, and the pinned head cells 30 over that head
+(`data-table/pinned.ts`). They are inside a scroll box that is a stacking context (`isolate`), so
+they rank against one another only, and none of them meets a panel at 20 or the chrome at 30.
 Chrome (30) sits above the panels of the page it frames, so a listbox that opens near a bar
 scrolls under it instead of over it. The update notice (40) is above the chrome, because it
 must be seen on any screen, and below everything that takes the page over. The panel stack (40)

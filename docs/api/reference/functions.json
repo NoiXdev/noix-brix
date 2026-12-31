@@ -1142,6 +1142,13 @@
             "description": "The class a pinned body cell adds in a table whose rows can be chosen, so that it takes a chosen row's wash instead of staying card-coloured beside it."
           },
           {
+            "name": "PINNED_CELL_START",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'sticky start-0 z-10 bg-card'",
+            "description": "The classes that pin a table cell to the table's start edge while wide columns scroll sideways: a sticky position, an opaque card fill, and a layer over the cells after it."
+          },
+          {
             "name": "PINNED_CELL_WASH",
             "kind": "constant",
             "signature": "string",
@@ -2405,6 +2412,13 @@
             "signature": "string",
             "value": "'[tr[data-state=selected]>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]'",
             "description": "The class a pinned body cell adds in a table whose rows can be chosen, so that it takes a chosen row's wash instead of staying card-coloured beside it."
+          },
+          {
+            "name": "PINNED_CELL_START",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'sticky start-0 z-10 bg-card'",
+            "description": "The classes that pin a table cell to the table's start edge while wide columns scroll sideways: a sticky position, an opaque card fill, and a layer over the cells after it."
           },
           {
             "name": "PINNED_CELL_WASH",
@@ -4310,6 +4324,27 @@
             "description": "The words a card list's sort control prints for the sort in force: the entry that names its column, else the column of that key among `columns` (one the column menu hides), else the key itself; `null` while nothing is sorted."
           },
           {
+            "name": "START_PINS_WIDTH",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'--brix-table-pins'",
+            "description": "The custom property that holds the width the start pins take together."
+          },
+          {
+            "name": "startPinInsets",
+            "kind": "function",
+            "signature": "(widths: readonly number[], boxWidth: number, endWidth?: number) => { insets: string[]; width: string; }",
+            "value": null,
+            "description": "The inset of each column pinned to a table's start edge, in order, and the width they take together. A column sticks where the pinned ones before it end. The pins, with `endWidth` of a cell pinned at the other edge, may take two thirds of the box: past that nothing is left to scroll the other columns through, so every inset is `auto`, which holds nothing, and the width is zero. `boxWidth` is the box's visible width; all are in pixels."
+          },
+          {
+            "name": "startPinProperty",
+            "kind": "function",
+            "signature": "(index: number) => string",
+            "value": null,
+            "description": "The custom property a cell pinned at `index` reads its inset from."
+          },
+          {
             "name": "treeKeyAction",
             "kind": "function",
             "signature": "(key: string, row: TreeRow<unknown>, dir?: \"ltr\" | \"rtl\") => TreeKeyAction | null",
@@ -4357,6 +4392,13 @@
             "signature": "(input: VirtualWindowInput) => VirtualWindow",
             "value": null,
             "description": "The rows a windowed table draws for a scroll position: every row whose box meets the view, extended by the overscan on each side, plus every kept index, with a gap for each stretch that is not drawn. A scroll position past the end is read as the furthest one the list allows. The gaps and the rows together are always `count * rowHeight` tall, and no gap is 0 high."
+          },
+          {
+            "name": "watchStartPins",
+            "kind": "function",
+            "signature": "(box: HTMLElement) => () => void",
+            "value": null,
+            "description": "Keeps the insets of a table's start pins on its scroll box, as custom properties, while the box and the pinned heads change size. The heads are the `th[data-pinned=\"start\"]` of the first header row, in order, and `th[data-pinned=\"end\"]` is the cell at the other edge. Returns what stops it and takes the properties off again. Without a `ResizeObserver` it does nothing, and every pin keeps its fallback inset of zero."
           },
           {
             "name": "withPageSelected",

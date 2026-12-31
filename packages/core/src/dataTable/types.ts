@@ -23,6 +23,16 @@ export interface DataTableColumn {
      */
     sortLabels?: { asc: string; desc: string };
     align?: 'left' | 'right';
+    /**
+     * `'start'` keeps the column at the table's start edge while the others scroll sideways, in a
+     * `flush` data table: the selection box and the expand caret before it are kept with it. It
+     * stays at its place in the order and sticks once the scroll reaches it, beside any pinned
+     * column before it. Pins that would take more than two thirds of the box's width hold nothing.
+     * A pinned cell's fill is the table's own, so a background in `class` or `cellClass` does not
+     * reach it. A table that is not `flush` ignores it, with one warning in development, and the
+     * cards do too.
+     */
+    pinned?: 'start';
     // Cannot be hidden through the column menu.
     alwaysVisible?: boolean;
     // A column that shows several fields and sorts by one of them: its header opens a menu

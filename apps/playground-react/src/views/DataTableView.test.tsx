@@ -152,6 +152,7 @@ describe('the data table page', () => {
         expect(text).toContain('Your own columns');
         expect(text).toContain('Small table');
         expect(text).toContain('Totals under the columns');
+        expect(text).toContain('Names that stay');
         expect(text).toContain('A hint on a column head');
         expect(text).toContain('Notes that wrap');
         expect(text).toContain('The open job');
@@ -166,11 +167,11 @@ describe('the data table page', () => {
         expect(text).toContain('Cards, more on the way');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage, by hand');
-        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(25);
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(26);
         expect(
             container.querySelectorAll('[data-demo="current-row"] tr[aria-current="true"]'),
         ).toHaveLength(1);
-        expect(container.querySelectorAll('[data-testid="data-table-totals"]')).toHaveLength(1);
+        expect(container.querySelectorAll('[data-testid="data-table-totals"]')).toHaveLength(2);
         expect(
             container.querySelectorAll('[data-demo="column-hint"] [data-slot="data-table-hint"]'),
         ).toHaveLength(3);

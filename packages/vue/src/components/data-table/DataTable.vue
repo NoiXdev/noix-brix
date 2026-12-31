@@ -117,14 +117,21 @@ import {
     type TableSort,
     type TreeRow,
     type VirtualWindow,
+    startPinProperty,
+    watchStartPins,
 } from '@noix-dev/brix-core';
 import {
     PINNED_CELL,
     PINNED_CELL_DROP_WASH,
     PINNED_CELL_HOVER_WASH,
     PINNED_CELL_MENU_OPEN_WASH,
+    PINNED_CELL_OPEN_WASH,
     PINNED_CELL_SELECTED_WASH,
+    PINNED_CELL_START,
     PINNED_CELL_WASH,
+    START_PINS_BOX,
+    START_PINS_STUCK_CORNER,
+    START_PINS_STUCK_HEAD,
 } from './pinned';
 import {
     STICKY_HEAD_CARD,
@@ -433,6 +440,14 @@ defineOptions({ inheritAttrs: false });
  * line: there `wrap` is ignored, with one warning. The cards wrap every value already, so `wrap`
  * changes nothing there. Every class is direction-neutral, and on paper the column wraps as on
  * screen.
+ *
+ * A COLUMN PINNED TO THE START (`pinned: 'start'`). In a `flush` table the column stays in view
+ * while the others scroll sideways, as the actions cell does at the other edge, with the same fill
+ * and washes and no edge of its own. The selection box and the expand caret are pinned before it,
+ * several pinned columns sit side by side, and each keeps its place in the order, the column menu's
+ * reorder included. The totals and the head are pinned with it; a group's band and an expanded
+ * panel span the table and are not. A box so narrow that the pins of both edges would take more
+ * than two thirds of it pins no column at the start.
  *
  * WRAPPING ACTIONS (`actionsWrap`). The trailing `actions` cell then wraps on the same terms: its
  * head takes the 12rem floor, which is the column's width, also where `flush` pins it, and `virtual`
@@ -2261,6 +2276,91 @@ warnOnce(
     'Warning: `DataTable` has a column that sorts and no `sort`, so its head never shows a sort.\n\nGive it `sort` (`null` for none) with `v-model:sort`, or drop `sortable` and `sortChoices`.',
 );
 
+// COLUMNS PINNED TO THE START (`pinned`). Only under `flush`, as the actions cell is pinned at the
+// other edge: the fills are opaque mixes over the card a flush table lies on. The selection box and
+// the caret come before every column, so they are pinned with the first, or it would slide over
+// them. Each pinned cell reads its inset from a property core's `watchStartPins` keeps on the
+// scroll box, so a resize draws nothing here. A column keeps its place: one before it that is not
+// pinned scrolls away under the box and the caret, and then the column sticks.
+const pinnedColumns = computed(() =>
+    props.flush && !cardsOn.value
+        ? visibleColumns.value.filter((column) => column.pinned === 'start')
+        : [],
+);
+const startPins = computed(() => pinnedColumns.value.length > 0);
+const leadPins = computed(() => (hasSelection.value ? 1 : 0) + (hasExpansion.value ? 1 : 0));
+/** A column's place among the start pins, or -1 for one that scrolls. */
+function pinOf(column: DataTableColumn): number {
+    const at = pinnedColumns.value.findIndex((pinned) => pinned.key === column.key);
+    return at < 0 ? at : leadPins.value + at;
+}
+/** What the start-pinned cell at `at` adds to its element, or nothing for a cell that scrolls. */
+function pinAttrs(at: number): Record<string, unknown> {
+    return startPins.value && at >= 0
+        ? {
+              'data-pinned': 'start',
+              style: { insetInlineStart: `var(${startPinProperty(at)}, 0px)` },
+          }
+        : {};
+}
+/** A head cell's classes at the start edge: pinned at `at`, or one that passes under the pins. */
+function pinnedHead(at: number): string {
+    const pinned = startPins.value && at >= 0;
+    return cn(
+        pinned && [PINNED_CELL_START, PINNED_CELL_WASH],
+        stickyHead.value,
+        startPins.value &&
+            sticky.value &&
+            (pinned ? START_PINS_STUCK_CORNER : START_PINS_STUCK_HEAD),
+    );
+}
+/** A pinned body cell's washes, which follow its row's at either edge. */
+function pinnedWashes(row: T): string {
+    return cn(
+        PINNED_CELL_HOVER_WASH,
+        hasSelection.value && PINNED_CELL_SELECTED_WASH,
+        menuOpen(row) && PINNED_CELL_MENU_OPEN_WASH,
+        isCurrent(row) && !isMarked(row) && PINNED_CELL_CURRENT_WASH,
+        props.canDrop && PINNED_CELL_DROP_WASH,
+    );
+}
+/** A body cell's classes at the start edge, with its drop mark. */
+function pinnedBody(row: T, at: number): string | undefined {
+    if (!startPins.value || at < 0) {
+        return isMarked(row) ? CELL_DROP_MARK : undefined;
+    }
+    return cn(
+        PINNED_CELL_START,
+        pinnedWashes(row),
+        PINNED_CELL_OPEN_WASH,
+        isMarked(row) && PINNED_CELL_DROP_MARK,
+    );
+}
+let stopPins: (() => void) | undefined;
+function watchPins(): void {
+    stopPins?.();
+    const box = startPins.value ? scrollBox() : null;
+    stopPins = box === null ? undefined : watchStartPins(box);
+}
+onMounted(() => {
+    watch(
+        () =>
+            [
+                startPins.value,
+                leadPins.value,
+                hasActions.value,
+                ...pinnedColumns.value.map((column) => column.key),
+            ].join('\u0000'),
+        watchPins,
+        { immediate: true, flush: 'post' },
+    );
+});
+onBeforeUnmount(() => stopPins?.());
+warnOnce(
+    () => !props.flush && props.columns.some((column) => column.pinned === 'start'),
+    'Warning: `DataTable` with a `pinned` column and no `flush` pins nothing: a pinned cell is filled with the card a flush table lies on.\n\nGive the table `flush`, or drop `pinned`.',
+);
+
 // WRAPPING COLUMNS (`wrap`). A column wraps unless it is cut (`truncate` wins) or the rows are
 // windowed, which measures one row and draws every row on one line.
 const asksWrap = (column: DataTableColumn): boolean =>
@@ -2332,12 +2432,13 @@ const stickyHead = computed(() =>
                 ]
           : undefined,
 );
-const containerClass = computed(() =>
-    windowed.value
-        ? cn(props.flush && 'border-t border-border', VIRTUAL_BOX)
-        : props.flush
-          ? 'border-t border-border'
-          : undefined,
+const containerClass = computed(
+    () =>
+        cn(
+            props.flush && 'border-t border-border',
+            windowed.value && VIRTUAL_BOX,
+            startPins.value && START_PINS_BOX,
+        ) || undefined,
 );
 // Bound as an attribute object, so a table without `virtual` writes no `style` at all.
 const containerStyle = computed(() =>
@@ -3851,8 +3952,12 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 >
                     <TableHead
                         v-if="hasSelection"
-                        :class="cn('w-px', stickyHead)"
-                        v-bind="{ ...frozenHead('select'), ...headCellListeners() }"
+                        :class="cn('w-px', pinnedHead(0))"
+                        v-bind="{
+                            ...frozenHead('select'),
+                            ...headCellListeners(),
+                            ...pinAttrs(0),
+                        }"
                     >
                         <Checkbox
                             data-testid="data-table-select-all"
@@ -3862,7 +3967,11 @@ const BoundColumnMenu: FunctionalComponent = () =>
                             @update:model-value="selectPage"
                         />
                     </TableHead>
-                    <TableHead v-if="hasExpansion" class="w-px">
+                    <TableHead
+                        v-if="hasExpansion"
+                        v-bind="pinAttrs(leadPins - 1)"
+                        :class="cn('w-px', startPins && [PINNED_CELL_START, PINNED_CELL_WASH])"
+                    >
                         <span class="sr-only">{{ labels.tableExpandRow }}</span>
                     </TableHead>
                     <SortableHead
@@ -3870,7 +3979,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                         :key="column.key"
                         :column="headColumn(column)"
                         :columns="columns"
-                        :class="stickyHead"
+                        v-bind="pinAttrs(pinOf(column))"
+                        :class="pinnedHead(pinOf(column))"
                         :sort="currentSort"
                         :clearable="sortCycle !== 'asc-desc'"
                         @cycle="cycleSort"
@@ -3879,12 +3989,13 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     <TableHead
                         v-if="hasActions"
                         data-testid="data-table-actions-head"
+                        :data-pinned="startPins ? 'end' : undefined"
                         :class="
                             cn(
                                 'w-px',
                                 wrapping.actions && HEAD_WRAP_FLOOR,
                                 flush && [PINNED_CELL, PINNED_CELL_WASH],
-                                stickyHead,
+                                pinnedHead(-1),
                             )
                         "
                         v-bind="frozenHead('actions')"
@@ -3970,10 +4081,20 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     :class="PLACEHOLDER_ROW"
                                     :style="{ height: `${height}px` }"
                                 >
-                                    <TableCell v-if="hasSelection" class="w-px" />
+                                    <TableCell
+                                        v-if="hasSelection"
+                                        v-bind="pinAttrs(0)"
+                                        :class="cn('w-px', startPins && PINNED_CELL_START)"
+                                    />
                                     <TableCell
                                         v-for="(column, place) in visibleColumns"
                                         :key="column.key"
+                                        v-bind="pinAttrs(pinOf(column))"
+                                        :class="
+                                            startPins && pinOf(column) >= 0
+                                                ? PINNED_CELL_START
+                                                : undefined
+                                        "
                                     >
                                         <Skeleton
                                             :width="PLACEHOLDER_WIDTHS[place % 4]"
@@ -4038,11 +4159,11 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                             cn(
                                                 'w-px',
                                                 wrapping.table && CELL_TOP,
-                                                isMarked(row) && CELL_DROP_MARK,
+                                                pinnedBody(row, 0),
                                             )
                                         "
                                         data-selection-cell
-                                        v-bind="selectionCellListeners()"
+                                        v-bind="{ ...selectionCellListeners(), ...pinAttrs(0) }"
                                     >
                                         <Checkbox
                                             :data-testid="`data-table-select-${rowKey(row)}`"
@@ -4054,11 +4175,12 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     </TableCell>
                                     <TableCell
                                         v-if="hasExpansion"
+                                        v-bind="pinAttrs(leadPins - 1)"
                                         :class="
                                             cn(
                                                 'w-px pr-0',
                                                 wrapping.table && CELL_TOP,
-                                                isMarked(row) && CELL_DROP_MARK,
+                                                pinnedBody(row, leadPins - 1),
                                             )
                                         "
                                     >
@@ -4079,6 +4201,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     <TableCell
                                         v-for="column in visibleColumns"
                                         :key="column.key"
+                                        v-bind="pinAttrs(pinOf(column))"
                                         :class="
                                             cn(
                                                 column.align === 'right' && 'text-right',
@@ -4087,7 +4210,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                 wrapping.keys.has(column.key) && CELL_WRAP,
                                                 column.class,
                                                 column.cellClass,
-                                                isMarked(row) && CELL_DROP_MARK,
+                                                pinnedBody(row, pinOf(column)),
                                             )
                                         "
                                     >
@@ -4190,16 +4313,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                 'text-right',
                                                 wrapping.actions && CELL_WRAP,
                                                 wrapping.table && CELL_TOP,
-                                                flush && [PINNED_CELL, PINNED_CELL_HOVER_WASH],
-                                                flush && hasSelection && PINNED_CELL_SELECTED_WASH,
-                                                flush &&
-                                                    menuOpen(row) &&
-                                                    PINNED_CELL_MENU_OPEN_WASH,
-                                                flush &&
-                                                    isCurrent(row) &&
-                                                    !isMarked(row) &&
-                                                    PINNED_CELL_CURRENT_WASH,
-                                                flush && canDrop && PINNED_CELL_DROP_WASH,
+                                                flush && [PINNED_CELL, pinnedWashes(row)],
+                                                startPins && PINNED_CELL_OPEN_WASH,
                                                 isMarked(row) &&
                                                     (flush
                                                         ? PINNED_CELL_DROP_MARK
@@ -4263,16 +4378,31 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 >
                     <TableCell
                         v-if="hasSelection"
-                        :class="cn('w-px', wrapping.table && CELL_TOP)"
+                        v-bind="pinAttrs(0)"
+                        :class="
+                            cn(
+                                'w-px',
+                                wrapping.table && CELL_TOP,
+                                startPins && [PINNED_CELL_START, PINNED_CELL_WASH],
+                            )
+                        "
                     />
                     <TableCell
                         v-if="hasExpansion"
-                        :class="cn('w-px pr-0', wrapping.table && CELL_TOP)"
+                        v-bind="pinAttrs(leadPins - 1)"
+                        :class="
+                            cn(
+                                'w-px pr-0',
+                                wrapping.table && CELL_TOP,
+                                startPins && [PINNED_CELL_START, PINNED_CELL_WASH],
+                            )
+                        "
                     />
                     <TableCell
                         v-for="column in visibleColumns"
                         :key="column.key"
                         :data-footer-cell="column.key"
+                        v-bind="pinAttrs(pinOf(column))"
                         :class="
                             cn(
                                 column.align === 'right' && 'text-right',
@@ -4280,6 +4410,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                 wrapping.table && CELL_TOP,
                                 wrapping.keys.has(column.key) && CELL_WRAP,
                                 column.class,
+                                startPins &&
+                                    pinOf(column) >= 0 && [PINNED_CELL_START, PINNED_CELL_WASH],
                             )
                         "
                     >

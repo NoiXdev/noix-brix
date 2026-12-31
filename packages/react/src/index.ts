@@ -583,6 +583,7 @@ export {
     PINNED_CELL,
     PINNED_CELL_HOVER_WASH,
     PINNED_CELL_SELECTED_WASH,
+    PINNED_CELL_START,
     PINNED_CELL_WASH,
     SortableHead,
     TableLoadingRow,

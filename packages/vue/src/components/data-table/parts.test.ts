@@ -53,8 +53,8 @@ const NAMES = [
     'withRowSelected',
 ];
 
-// Names the door gained after the sixteen parts: the per-row activation rule.
-const LATER = ['isRowActivatable'];
+// Names the door gained after the sixteen parts: the per-row activation rule, and the start edge's pin.
+const LATER = ['isRowActivatable', 'PINNED_CELL_START'];
 
 describe('the public surface', () => {
     it('lets the sixteen parts out of the family door, with the two it already had', () => {

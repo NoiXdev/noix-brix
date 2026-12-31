@@ -174,6 +174,24 @@ const monthColumns: DataTableColumn[] = [
 const monthKeys = ref(monthColumns.map((column) => column.key));
 const monthChosen = ref<(string | number)[]>([]);
 
+// "Names that stay": the hours each mechanic booked on fourteen days, too wide for its box.
+const dayKeys = Array.from({ length: 14 }, (_, day) => `day${day + 1}`);
+const dayColumns: DataTableColumn[] = [
+    { key: 'mechanic', label: 'Mechanic', pinned: 'start', alwaysVisible: true },
+    ...dayKeys.map((key, day): DataTableColumn => ({
+        key,
+        label: `Nov ${day + 1}`,
+        align: 'right',
+        class: 'tabular-nums whitespace-nowrap',
+    })),
+];
+/** Hours booked on a day: made up, and the same on every load. */
+const dayHours = (row: MechanicMonth, key: string): number =>
+    (row.hours + dayKeys.indexOf(key) * 3) % 9;
+const dayTotal = (key: string): number =>
+    mechanicMonths.reduce((sum, row) => sum + dayHours(row, key), 0);
+const dayChosen = ref<(string | number)[]>([]);
+
 // "A hint on a column head": the same month, with a sentence on what three columns hold.
 const hintColumns: DataTableColumn[] = [
     { key: 'mechanic', label: 'Mechanic', sortable: true },
@@ -1040,6 +1058,39 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                                     :per-page="10"
                                 />
                             </template>
+                        </DataTable>
+                    </Card>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Names that stay"
+                note="A column with `pinned: 'start'` stays at the start edge while the days scroll, with the box before it, as the actions stay at the other edge. The head and the totals stay with it. A box so narrow that the pins would take more than two thirds of it pins no column at the start."
+            >
+                <div class="max-w-2xl" data-demo="column-pinned">
+                    <Card class="gap-0 py-3">
+                        <DataTable
+                            v-model:selected-keys="dayChosen"
+                            flush
+                            aria-label="Hours by day in November"
+                            :column-menu="false"
+                            :columns="dayColumns"
+                            :rows="mechanicMonths"
+                            :row-key="(row: MechanicMonth) => row.id"
+                        >
+                            <template #cell:mechanic="{ row }">{{ row.mechanic }}</template>
+                            <template
+                                v-for="key in dayKeys"
+                                :key="key"
+                                #[`cell:${key}`]="{ row }"
+                                >{{ formatHours(dayHours(row, key)) }}</template
+                            >
+                            <template #actions>
+                                <Button variant="ghost" size="sm">Statement</Button>
+                            </template>
+                            <template #footer-cell:mechanic>Total</template>
+                            <template v-for="key in dayKeys" :key="key" #[`footer-cell:${key}`]>{{
+                                formatHours(dayTotal(key))
+                            }}</template>
                         </DataTable>
                     </Card>
                 </div>

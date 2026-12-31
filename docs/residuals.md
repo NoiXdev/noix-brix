@@ -6145,6 +6145,23 @@ never read as saying anything about the scripts.
   Its head carries `w-px` and the 12rem floor (`min-w-48`), and the body cell breaks anywhere, so the
   column should settle at the floor, pinned under `flush` or not; the suites pin the class strings.
 
+## Data table: columns pinned to the start
+
+- **Not seen in a browser** (`pinned: 'start'`, #333): the insets core's `watchStartPins` measures,
+  the layers (a pinned body cell 10, a stuck head 20, its corner 30, all inside the box's own
+  stacking context), the release in a box the pins would take two thirds of, and the scroll margin
+  that keeps a control reached backwards beside the pins. The suites pin the strings and the numbers
+  with a stubbed `ResizeObserver`.
+- **The start pins cover the start of an activatable row's focus ring**, as the actions cell covers
+  its end: the ring is the row's inset shadow, and an opaque cell is painted over it. What is left is
+  the ring over the columns that scroll. **Repair:** draw the ring's top, bottom and start edges on
+  the pinned cells while the row shows its focus, for both pins at once.
+- **Only a `flush` table pins.** The fills are opaque mixes over `--card`; a table on the page would
+  need the same mixes over `--background`, which no contract entry measures as opaque fills.
+- **A group's band is not pinned.** Its words scroll away with the columns, as they did.
+- **Right to left the start pin is right and the actions cell is not**: `PINNED_CELL` is still
+  `right-0` (below, "the expanded panel at the visible width").
+
 ## Data table: the target row
 
 - **A flush table's pinned actions cell takes the held wash** only while the row's menu is open:

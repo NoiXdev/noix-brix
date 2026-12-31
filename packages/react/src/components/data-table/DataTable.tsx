@@ -7,6 +7,7 @@ import {
     useMemo,
     useRef,
     useState,
+    type CSSProperties,
 } from 'react';
 import type {
     ComponentProps,
@@ -111,14 +112,21 @@ import {
     type SortCycle,
     type TableSort,
     type TreeRow,
+    startPinProperty,
+    watchStartPins,
 } from '@noix-dev/brix-core';
 import {
     PINNED_CELL,
     PINNED_CELL_DROP_WASH,
     PINNED_CELL_HOVER_WASH,
     PINNED_CELL_MENU_OPEN_WASH,
+    PINNED_CELL_OPEN_WASH,
     PINNED_CELL_SELECTED_WASH,
+    PINNED_CELL_START,
     PINNED_CELL_WASH,
+    START_PINS_BOX,
+    START_PINS_STUCK_CORNER,
+    START_PINS_STUCK_HEAD,
 } from './pinned';
 import {
     STICKY_HEAD_CARD,
@@ -1200,6 +1208,14 @@ type BodyEntry<T> =
  * changes nothing there. Every class is direction-neutral, and on paper the column wraps as on
  * screen.
  *
+ * A COLUMN PINNED TO THE START (`pinned: 'start'`). In a `flush` table the column stays in view
+ * while the others scroll sideways, as the actions cell does at the other edge, with the same fill
+ * and washes and no edge of its own. The selection box and the expand caret are pinned before it,
+ * several pinned columns sit side by side, and each keeps its place in the order, the column menu's
+ * reorder included. The totals and the head are pinned with it; a group's band and an expanded
+ * panel span the table and are not. A box so narrow that the pins of both edges would take more
+ * than two thirds of it pins no column at the start.
+ *
  * WRAPPING ACTIONS (`actionsWrap`). The trailing `actions` cell then wraps on the same terms: its
  * head takes the 12rem floor, which is the column's width, also where `flush` pins it, and `virtual`
  * ignores it with a warning of its own. A `Button` in it never breaks (its label is
@@ -1953,6 +1969,79 @@ export function DataTable<T>({
             );
         }
     }, [wrapTruncated, wrapWindowed, actionsWindowed]);
+
+    // COLUMNS PINNED TO THE START (`pinned`). Only under `flush`, as the actions cell is pinned at the
+    // other edge: the fills are opaque mixes over the card a flush table lies on. The selection box and
+    // the caret come before every column, so they are pinned with the first, or it would slide over
+    // them. Each pinned cell reads its inset from a property core's `watchStartPins` keeps on the
+    // scroll box, so a resize draws nothing here. A column keeps its place: one before it that is not
+    // pinned scrolls away under the box and the caret, and then the column sticks.
+    const pinnedColumns =
+        flush && !cardsOn ? visibleColumns.filter((column) => column.pinned === 'start') : [];
+    const startPins = pinnedColumns.length > 0;
+    const leadPins = (hasSelection ? 1 : 0) + (hasExpansion ? 1 : 0);
+    /** A column's place among the start pins, or -1 for one that scrolls. */
+    function pinOf(column: DataTableColumn): number {
+        const at = pinnedColumns.findIndex((pinned) => pinned.key === column.key);
+        return at < 0 ? at : leadPins + at;
+    }
+    /** What the start-pinned cell at `at` adds to its element, or nothing for a cell that scrolls. */
+    function pinProps(at: number): { 'data-pinned'?: string; style?: CSSProperties } {
+        return startPins && at >= 0
+            ? {
+                  'data-pinned': 'start',
+                  style: { insetInlineStart: `var(${startPinProperty(at)}, 0px)` },
+              }
+            : {};
+    }
+    /** A head cell's classes at the start edge: pinned at `at`, or one that passes under the pins. */
+    function pinnedHead(at: number): string {
+        const pinned = startPins && at >= 0;
+        return cn(
+            pinned && [PINNED_CELL_START, PINNED_CELL_WASH],
+            stickyHeadClass(sticky, surfaceSticky, stickySurface),
+            startPins && sticky && (pinned ? START_PINS_STUCK_CORNER : START_PINS_STUCK_HEAD),
+        );
+    }
+    /** A pinned body cell's washes, which follow its row's at either edge. */
+    function pinnedWashes(row: T): string {
+        return cn(
+            PINNED_CELL_HOVER_WASH,
+            hasSelection && PINNED_CELL_SELECTED_WASH,
+            isMenuOf(row) && rowMenu!.open && PINNED_CELL_MENU_OPEN_WASH,
+            isCurrent(row) && !isMarked(row) && PINNED_CELL_CURRENT_WASH,
+            canDrop && PINNED_CELL_DROP_WASH,
+        );
+    }
+    /** A body cell's classes at the start edge, with its drop mark. */
+    function pinnedBody(row: T, at: number): string | undefined {
+        if (!startPins || at < 0) {
+            return isMarked(row) ? CELL_DROP_MARK : undefined;
+        }
+        return cn(
+            PINNED_CELL_START,
+            pinnedWashes(row),
+            PINNED_CELL_OPEN_WASH,
+            isMarked(row) && PINNED_CELL_DROP_MARK,
+        );
+    }
+    const pinText = startPins
+        ? [leadPins, hasActions, ...pinnedColumns.map((column) => column.key)].join('\u0000')
+        : '';
+    useEffect(() => {
+        const box = rootEl.current?.querySelector(':scope > [data-slot="table-container"]');
+        return pinText !== '' && box instanceof HTMLElement ? watchStartPins(box) : undefined;
+    }, [pinText]);
+    const warnedPins = useRef(false);
+    const pinsNothing = !flush && columns.some((column) => column.pinned === 'start');
+    useEffect(() => {
+        if (pinsNothing && !warnedPins.current && process.env.NODE_ENV !== 'production') {
+            warnedPins.current = true;
+            console.warn(
+                'Warning: `DataTable` with a `pinned` column and no `flush` pins nothing: a pinned cell is filled with the card a flush table lies on.\n\nGive the table `flush`, or drop `pinned`.',
+            );
+        }
+    }, [pinsNothing]);
     // The totals row: drawn while a footer cell is given and a column is left to put it under.
     const hasTotals =
         footerCells !== undefined &&
@@ -3910,11 +3999,11 @@ export function DataTable<T>({
                     aria-rowcount={countsRows ? rowCountValue : undefined}
                     loading={loading}
                     containerClass={
-                        windowed
-                            ? cn(flush && 'border-t border-border', VIRTUAL_BOX)
-                            : flush
-                              ? 'border-t border-border'
-                              : undefined
+                        cn(
+                            flush && 'border-t border-border',
+                            windowed && VIRTUAL_BOX,
+                            startPins && START_PINS_BOX,
+                        ) || undefined
                     }
                     style={windowed ? { maxHeight: virtualHeight } : undefined}
                     className={
@@ -3933,11 +4022,9 @@ export function DataTable<T>({
                         >
                             {hasSelection ? (
                                 <TableHead
-                                    className={cn(
-                                        'w-px',
-                                        stickyHeadClass(sticky, surfaceSticky, stickySurface),
-                                    )}
-                                    style={frozenStyle('select')}
+                                    {...pinProps(0)}
+                                    className={cn('w-px', pinnedHead(0))}
+                                    style={{ ...frozenStyle('select'), ...pinProps(0).style }}
                                     onKeyDown={
                                         windowed
                                             ? (event) => {
@@ -3958,18 +4045,23 @@ export function DataTable<T>({
                                 </TableHead>
                             ) : null}
                             {hasExpansion ? (
-                                <TableHead className="w-px">
+                                <TableHead
+                                    {...pinProps(leadPins - 1)}
+                                    className={cn(
+                                        'w-px',
+                                        startPins && [PINNED_CELL_START, PINNED_CELL_WASH],
+                                    )}
+                                >
                                     <span className="sr-only">{labels.tableExpandRow}</span>
                                 </TableHead>
                             ) : null}
                             {visibleColumns.map((column) => (
                                 <SortableHead
                                     key={column.key}
+                                    {...pinProps(pinOf(column))}
                                     column={headColumn(column)}
                                     columns={columns}
-                                    className={cn(
-                                        stickyHeadClass(sticky, surfaceSticky, stickySurface),
-                                    )}
+                                    className={pinnedHead(pinOf(column))}
                                     sort={sort}
                                     clearable={sortCycle !== 'asc-desc'}
                                     onCycle={cycleSort}
@@ -3979,11 +4071,12 @@ export function DataTable<T>({
                             {hasActions ? (
                                 <TableHead
                                     data-testid="data-table-actions-head"
+                                    data-pinned={startPins ? 'end' : undefined}
                                     className={cn(
                                         'w-px',
                                         wrapping.actions && HEAD_WRAP_FLOOR,
                                         flush && [PINNED_CELL, PINNED_CELL_WASH],
-                                        stickyHeadClass(sticky, surfaceSticky, stickySurface),
+                                        pinnedHead(-1),
                                     )}
                                     style={frozenStyle('actions')}
                                 >
@@ -4084,11 +4177,29 @@ export function DataTable<T>({
                                                                 }}
                                                             >
                                                                 {hasSelection ? (
-                                                                    <TableCell className="w-px" />
+                                                                    <TableCell
+                                                                        {...pinProps(0)}
+                                                                        className={cn(
+                                                                            'w-px',
+                                                                            startPins &&
+                                                                                PINNED_CELL_START,
+                                                                        )}
+                                                                    />
                                                                 ) : null}
                                                                 {visibleColumns.map(
                                                                     (column, place) => (
-                                                                        <TableCell key={column.key}>
+                                                                        <TableCell
+                                                                            key={column.key}
+                                                                            {...pinProps(
+                                                                                pinOf(column),
+                                                                            )}
+                                                                            className={
+                                                                                startPins &&
+                                                                                pinOf(column) >= 0
+                                                                                    ? PINNED_CELL_START
+                                                                                    : undefined
+                                                                            }
+                                                                        >
                                                                             <Skeleton
                                                                                 width={
                                                                                     PLACEHOLDER_WIDTHS[
@@ -4240,12 +4351,12 @@ export function DataTable<T>({
                                                             >
                                                                 {hasSelection ? (
                                                                     <TableCell
+                                                                        {...pinProps(0)}
                                                                         className={cn(
                                                                             'w-px',
                                                                             wrapping.table &&
                                                                                 CELL_TOP,
-                                                                            isMarked(row) &&
-                                                                                CELL_DROP_MARK,
+                                                                            pinnedBody(row, 0),
                                                                         )}
                                                                         data-selection-cell=""
                                                                         onClickCapture={
@@ -4285,12 +4396,15 @@ export function DataTable<T>({
                                                                 ) : null}
                                                                 {hasExpansion ? (
                                                                     <TableCell
+                                                                        {...pinProps(leadPins - 1)}
                                                                         className={cn(
                                                                             'w-px pr-0',
                                                                             wrapping.table &&
                                                                                 CELL_TOP,
-                                                                            isMarked(row) &&
-                                                                                CELL_DROP_MARK,
+                                                                            pinnedBody(
+                                                                                row,
+                                                                                leadPins - 1,
+                                                                            ),
                                                                         )}
                                                                     >
                                                                         <ExpandCaret
@@ -4333,6 +4447,9 @@ export function DataTable<T>({
                                                                         return (
                                                                             <TableCell
                                                                                 key={column.key}
+                                                                                {...pinProps(
+                                                                                    pinOf(column),
+                                                                                )}
                                                                                 className={cn(
                                                                                     column.align ===
                                                                                         'right' &&
@@ -4346,8 +4463,12 @@ export function DataTable<T>({
                                                                                     ) && CELL_WRAP,
                                                                                     column.class,
                                                                                     column.cellClass,
-                                                                                    isMarked(row) &&
-                                                                                        CELL_DROP_MARK,
+                                                                                    pinnedBody(
+                                                                                        row,
+                                                                                        pinOf(
+                                                                                            column,
+                                                                                        ),
+                                                                                    ),
                                                                                 )}
                                                                             >
                                                                                 {framed(
@@ -4428,22 +4549,10 @@ export function DataTable<T>({
                                                                                 CELL_TOP,
                                                                             flush && [
                                                                                 PINNED_CELL,
-                                                                                PINNED_CELL_HOVER_WASH,
+                                                                                pinnedWashes(row),
                                                                             ],
-                                                                            flush &&
-                                                                                hasSelection &&
-                                                                                PINNED_CELL_SELECTED_WASH,
-                                                                            flush &&
-                                                                                isMenuOf(row) &&
-                                                                                rowMenu!.open &&
-                                                                                PINNED_CELL_MENU_OPEN_WASH,
-                                                                            flush &&
-                                                                                isCurrent(row) &&
-                                                                                !isMarked(row) &&
-                                                                                PINNED_CELL_CURRENT_WASH,
-                                                                            flush &&
-                                                                                canDrop &&
-                                                                                PINNED_CELL_DROP_WASH,
+                                                                            startPins &&
+                                                                                PINNED_CELL_OPEN_WASH,
                                                                             isMarked(row) &&
                                                                                 (flush
                                                                                     ? PINNED_CELL_DROP_MARK
@@ -4551,23 +4660,41 @@ export function DataTable<T>({
                                 }
                             >
                                 {hasSelection ? (
-                                    <TableCell className={cn('w-px', wrapping.table && CELL_TOP)} />
+                                    <TableCell
+                                        {...pinProps(0)}
+                                        className={cn(
+                                            'w-px',
+                                            wrapping.table && CELL_TOP,
+                                            startPins && [PINNED_CELL_START, PINNED_CELL_WASH],
+                                        )}
+                                    />
                                 ) : null}
                                 {hasExpansion ? (
                                     <TableCell
-                                        className={cn('w-px pr-0', wrapping.table && CELL_TOP)}
+                                        {...pinProps(leadPins - 1)}
+                                        className={cn(
+                                            'w-px pr-0',
+                                            wrapping.table && CELL_TOP,
+                                            startPins && [PINNED_CELL_START, PINNED_CELL_WASH],
+                                        )}
                                     />
                                 ) : null}
                                 {visibleColumns.map((column) => (
                                     <TableCell
                                         key={column.key}
                                         data-footer-cell={column.key}
+                                        {...pinProps(pinOf(column))}
                                         className={cn(
                                             column.align === 'right' && 'text-right',
                                             column.truncate && TOTALS_CELL_TRUNCATE,
                                             wrapping.table && CELL_TOP,
                                             wrapping.keys.has(column.key) && CELL_WRAP,
                                             column.class,
+                                            startPins &&
+                                                pinOf(column) >= 0 && [
+                                                    PINNED_CELL_START,
+                                                    PINNED_CELL_WASH,
+                                                ],
                                         )}
                                     >
                                         {footerCells?.[column.key]?.()}

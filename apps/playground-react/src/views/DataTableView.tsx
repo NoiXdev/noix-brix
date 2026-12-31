@@ -574,6 +574,35 @@ const monthFooterCells: Partial<Record<string, () => ReactNode>> = {
     charged: () => formatHours(monthTotal('charged')),
     amount: () => formatMoney(monthTotal('amountCents')),
 };
+// "Names that stay": the hours each mechanic booked on fourteen days, too wide for its box.
+const dayKeys = Array.from({ length: 14 }, (_, day) => `day${day + 1}`);
+const dayColumns: DataTableColumn[] = [
+    { key: 'mechanic', label: 'Mechanic', pinned: 'start', alwaysVisible: true },
+    ...dayKeys.map((key, day): DataTableColumn => ({
+        key,
+        label: `Nov ${day + 1}`,
+        align: 'right',
+        class: 'tabular-nums whitespace-nowrap',
+    })),
+];
+/** Hours booked on a day: made up, and the same on every load. */
+const dayHours = (row: MechanicMonth, key: string): number =>
+    (row.hours + dayKeys.indexOf(key) * 3) % 9;
+const dayTotal = (key: string): number =>
+    mechanicMonths.reduce((sum, row) => sum + dayHours(row, key), 0);
+const dayCells: typeof monthCells = {
+    mechanic: ({ row }) => row.mechanic,
+    ...Object.fromEntries(
+        dayKeys.map((key) => [
+            key,
+            ({ row }: { row: MechanicMonth }) => formatHours(dayHours(row, key)),
+        ]),
+    ),
+};
+const dayFooterCells: typeof monthFooterCells = {
+    mechanic: () => 'Total',
+    ...Object.fromEntries(dayKeys.map((key) => [key, () => formatHours(dayTotal(key))])),
+};
 // "A hint on a column head": the same month, with a sentence on what three columns hold.
 const hintColumns: DataTableColumn[] = [
     { key: 'mechanic', label: 'Mechanic', sortable: true },
@@ -807,6 +836,7 @@ export function DataTableView() {
     const [openId, setOpenId] = useState<string>(openRows[2]!.id);
     const openJob = openRows.find((job) => job.id === openId) ?? null;
     const [monthChosen, setMonthChosen] = useState<(string | number)[]>([]);
+    const [dayChosen, setDayChosen] = useState<(string | number)[]>([]);
     const [smallPage, setSmallPage] = useState(1);
     const [menuDone, setMenuDone] = useState('nothing yet');
     const [cancelling, setCancelling] = useState<RepairJob | null>(null);
@@ -1265,6 +1295,32 @@ export function DataTableView() {
                                             perPage={10}
                                         />
                                     }
+                                />
+                            </Card>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Names that stay"
+                        note="A column with `pinned: 'start'` stays at the start edge while the days scroll, with the box before it, as the actions stay at the other edge. The head and the totals stay with it. A box so narrow that the pins would take more than two thirds of it pins no column at the start."
+                    >
+                        <div className="max-w-2xl" data-demo="column-pinned">
+                            <Card className="gap-0 py-3">
+                                <DataTable<MechanicMonth>
+                                    aria-label="Hours by day in November"
+                                    flush
+                                    columnMenu={false}
+                                    columns={dayColumns}
+                                    rows={mechanicMonths}
+                                    rowKey={(row) => row.id}
+                                    selectedKeys={dayChosen}
+                                    onSelectedKeysChange={setDayChosen}
+                                    cells={dayCells}
+                                    footerCells={dayFooterCells}
+                                    actions={() => (
+                                        <Button variant="ghost" size="sm">
+                                            Statement
+                                        </Button>
+                                    )}
                                 />
                             </Card>
                         </div>

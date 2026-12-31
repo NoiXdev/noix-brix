@@ -5,7 +5,9 @@ import {
     PINNED_CELL_DROP_WASH,
     PINNED_CELL_HOVER_WASH,
     PINNED_CELL_MENU_OPEN_WASH,
+    PINNED_CELL_OPEN_WASH,
     PINNED_CELL_SELECTED_WASH,
+    PINNED_CELL_START,
 } from './pinned';
 
 /*
@@ -216,17 +218,22 @@ const CELL = [
     PINNED_CELL_SELECTED_WASH,
     PINNED_CELL_MENU_OPEN_WASH,
     PINNED_CELL_DROP_WASH,
+    PINNED_CELL_OPEN_WASH,
 ].join(' ');
+/** The same cell at the start edge. */
+const START = CELL.replace(PINNED_CELL, PINNED_CELL_START);
 
 interface State {
     drop?: boolean;
     selected?: boolean;
     menuOpen?: boolean;
     hovered?: boolean;
+    /** A control in the row is open, as an expanded row's caret is. */
+    opened?: boolean;
 }
 
 /** A row carrying `state` as the table writes it, and its pinned cell. */
-function scene(state: State): Element {
+function scene(state: State, classes = CELL): Element {
     const table = document.createElement('table');
     const row = table
         .appendChild(document.createElement('tbody'))
@@ -236,7 +243,10 @@ function scene(state: State): Element {
     if (state.menuOpen) row.setAttribute('data-menu-open', '');
     if (state.hovered) row.setAttribute('data-hv', '');
     const cell = row.appendChild(document.createElement('td'));
-    cell.className = CELL;
+    cell.className = classes;
+    if (state.opened) {
+        cell.appendChild(document.createElement('button')).setAttribute('aria-expanded', 'true');
+    }
     return cell;
 }
 
@@ -271,5 +281,15 @@ describe("the pinned cell's washes, compiled", () => {
             expectBoth(list, scene(state), MUTED);
         }
         expectBoth(list, scene({}), /var\(--color-card\)/);
+    });
+    // Fails if: a start pin answers a state its row has with another ground than the end pin's, or
+    // an expanded row's pins stay card-coloured beside its wash.
+    it('gives a cell pinned at the start the same grounds, an open row included', async () => {
+        const list = await compiled([START]);
+        expectBoth(list, scene({}, START), /var\(--color-card\)/);
+        for (const state of [{ selected: true }, { hovered: true }, { opened: true }]) {
+            expectBoth(list, scene(state, START), MUTED);
+            expectBoth(list, scene({ drop: true, ...state }, START), DROP);
+        }
     });
 });

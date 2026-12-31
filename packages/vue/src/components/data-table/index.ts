@@ -23,6 +23,7 @@ export { isRowActivatable } from '@noix-dev/brix-core';
 export type { RowActivatable } from '@noix-dev/brix-core';
 export {
     PINNED_CELL,
+    PINNED_CELL_START,
     PINNED_CELL_WASH,
     PINNED_CELL_HOVER_WASH,
     PINNED_CELL_SELECTED_WASH,

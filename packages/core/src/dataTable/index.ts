@@ -1,6 +1,7 @@
 export * from './cards';
 export * from './columns';
 export * from './panelId';
+export * from './pins';
 export * from './rowActivation';
 export * from './rowDrag';
 export * from './rowKeys';
