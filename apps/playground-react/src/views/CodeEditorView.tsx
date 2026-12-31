@@ -1,9 +1,13 @@
 import { indentWithTab } from '@codemirror/commands';
 import { html } from '@codemirror/lang-html';
 import { keymap } from '@codemirror/view';
-import { type ComponentProps, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, FormField, Input, Label } from '@noix-dev/brix-react';
-import { type CodeDiagnostic, CodeEditor } from '@noix-dev/brix-react/code-editor';
+import {
+    type CodeDiagnostic,
+    CodeEditor,
+    type CodeEditorHandle,
+} from '@noix-dev/brix-react/code-editor';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
@@ -141,11 +145,6 @@ const REMINDER = [
 
 const NOTE_LIMIT = 200;
 
-/** The handle a page holds for `revealLine` and `view`. */
-type EditorHandle = NonNullable<
-    Extract<ComponentProps<typeof CodeEditor>['ref'], { current: unknown }>['current']
->;
-
 export function CodeEditorView() {
     const [jobSheet, setJobSheet] = useState(JOB_SHEET);
     const [plainNote, setPlainNote] = useState(PLAIN_NOTE);
@@ -157,9 +156,9 @@ export function CodeEditorView() {
     const [grammar, setGrammar] = useState<'html' | 'plain'>('html');
     const [switchable, setSwitchable] = useState(SWITCHABLE);
     const [outlined, setOutlined] = useState(OUTLINED);
-    const outlineEditor = useRef<EditorHandle>(null);
+    const outlineEditor = useRef<CodeEditorHandle>(null);
     const [reminder, setReminder] = useState(REMINDER);
-    const checkedEditor = useRef<EditorHandle>(null);
+    const checkedEditor = useRef<CodeEditorHandle>(null);
     const [problem, setProblem] = useState('');
     const checking = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const [customerNote, setCustomerNote] = useState('');

@@ -216,9 +216,9 @@
       "@noix-dev/brix-core",
       "codemirror"
     ],
-    "files": 8,
+    "files": 9,
     "fixed": 0,
-    "lines": 3195,
+    "lines": 3224,
     "roles": 7,
     "source": "brix",
     "tests": 3

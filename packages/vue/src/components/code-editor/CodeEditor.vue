@@ -35,6 +35,7 @@ import {
     tabHintClass,
 } from './diagnostics';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import type { CodeEditorHandle } from './handle';
 import type { CodeEditorProps } from './props';
 
 /**
@@ -697,16 +698,15 @@ function revealProblem(position: number, line: number): void {
     else revealLine(line);
 }
 
-defineExpose({
+// Typed by `CodeEditorHandle`, which the React family restates. `parity:check` holds the two
+// packages to the same exported name and does not compare its members, so they can drift.
+defineExpose<CodeEditorHandle>({
     insertAtCursor,
     focus,
     revealLine,
-    /**
-     * The running `EditorView`, or `null` before it is built, after it is destroyed and while
-     * the text fallback is drawn. The escape hatch for what this family does not wrap: push live
-     * diagnostics from your own lint package through `view.dispatch`.
-     */
-    view,
+    get view() {
+        return view.value;
+    },
 });
 </script>
 

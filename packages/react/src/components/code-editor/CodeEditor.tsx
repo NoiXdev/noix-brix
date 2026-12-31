@@ -35,11 +35,11 @@ import {
 import { limitOf, useEditorView } from './useEditorView';
 
 /**
- * What the caller reaches through `ref`: the Vue family's `defineExpose({ insertAtCursor })`. Not
- * exported, as the Vue family exports no name for it; a caller types its ref with
- * `ComponentProps<typeof CodeEditor>['ref']`.
+ * What a caller reaches through `ref`, the Vue family's `defineExpose` under the same name:
+ * `useRef<CodeEditorHandle>(null)`. `EditorView` is `@codemirror/view`'s, a peer the caller has
+ * installed.
  */
-interface CodeEditorHandle {
+export interface CodeEditorHandle {
     /**
      * The running `EditorView`, or `null` before it is built, after it is destroyed and while the
      * text fallback is drawn. The escape hatch for what this family does not wrap: push live

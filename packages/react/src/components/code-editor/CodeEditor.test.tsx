@@ -9,6 +9,7 @@ import { type ComponentProps, StrictMode, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodeEditor } from './CodeEditor';
+import type { CodeEditorHandle } from './index';
 
 /**
  * The grammar is a development dependency of this package and nothing else: the component takes
@@ -64,12 +65,7 @@ vi.mock('@codemirror/lint', async (importOriginal) => {
 });
 
 type Props = ComponentProps<typeof CodeEditor>;
-interface Handle {
-    readonly view: EditorView | null;
-    readonly focus: () => void;
-    readonly revealLine: (line: number) => void;
-    readonly insertAtCursor: (text: string) => void;
-}
+type Handle = CodeEditorHandle;
 
 /** The line the selection head sits on, 1-based. */
 function headLine(view: EditorView): number {

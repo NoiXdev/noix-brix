@@ -2829,10 +2829,6 @@ it, from the suite:
   installs the one it needs before its cases and removes it after (`CommentsView.test.tsx:33-42`).
   Harmless
   while each file runs in its own environment. **Repair:** the comments suite's form.
-- **The API data names two handle types no door exports.** `docs/api/code-editor.json:207` and
-  `docs/api/rich-editor.json:199` type the `ref` as `Ref<CodeEditorHandle>` and
-  `Ref<RichEditorHandle>`, names a reader cannot import. **Repair:** have `pnpm api` write the
-  handle's shape, or `ComponentProps<typeof X>['ref']`, for an unexported interface.
 - **Three waits sleep a fixed time.** The latch case above (`CommentComposer.test.tsx:207`), the
   React rich editor suite's `settle` (`RichEditor.test.tsx:58`, 15 ms, for the link dialog's focus
   return) and the rich editor page's wait for the same return (`RichEditorView.test.tsx:107`,

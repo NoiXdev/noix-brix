@@ -3,7 +3,11 @@ import { indentWithTab } from '@codemirror/commands';
 import { html } from '@codemirror/lang-html';
 import { keymap } from '@codemirror/view';
 import { Button, FormField, Input, Label } from '@noix-dev/brix-vue';
-import { type CodeDiagnostic, CodeEditor } from '@noix-dev/brix-vue/code-editor';
+import {
+    type CodeDiagnostic,
+    CodeEditor,
+    type CodeEditorHandle,
+} from '@noix-dev/brix-vue/code-editor';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -93,9 +97,6 @@ const switchable = ref(
     ['<section class="job-sheet">', '    <h2>Chain and cassette</h2>', '</section>'].join('\n'),
 );
 
-/** The handle a page holds for `revealLine` and `view`: what the component exposes. */
-type EditorHandle = InstanceType<typeof CodeEditor>;
-
 const outlined = ref(
     [
         'Intake',
@@ -118,7 +119,7 @@ const outline = [
     { title: 'Work done', line: 6 },
     { title: 'Parts', line: 11 },
 ];
-const outlineEditor = ref<EditorHandle | null>(null);
+const outlineEditor = ref<CodeEditorHandle | null>(null);
 
 /**
  * A timer stands in for a server that checks the template and answers with a problem. The page
@@ -134,7 +135,7 @@ const reminder = ref(
         'The workshop is open until six.',
     ].join('\n'),
 );
-const checkedEditor = ref<EditorHandle | null>(null);
+const checkedEditor = ref<CodeEditorHandle | null>(null);
 const problem = ref('');
 let checking: ReturnType<typeof setTimeout> | undefined;
 function checkWithServer(): void {

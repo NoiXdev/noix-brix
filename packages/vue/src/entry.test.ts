@@ -227,6 +227,11 @@ describe('the code editor door', () => {
         ]);
     });
 
+    it('names the handle type under one name in both packages', () => {
+        const source = readFileSync(resolve(__dirname, 'components/code-editor/index.ts'), 'utf8');
+        expect(source).toMatch(/export type \{[^}]*\bCodeEditorHandle\b[^}]*\}/);
+    });
+
     it('declares the subpath in the package exports', () => {
         const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
         expect(pkg.exports['./code-editor']).toBe('./src/components/code-editor/index.ts');

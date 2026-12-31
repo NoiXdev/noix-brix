@@ -8,6 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { createSSRApp, defineComponent, h, ref } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import CodeEditor from './CodeEditor.vue';
+import type { CodeEditorHandle } from './index';
 
 /**
  * The grammar is a development dependency of this package and nothing else: the component takes
@@ -165,12 +166,7 @@ function insertAtCursor(wrapper: ReturnType<typeof mount>, text: string): void {
 }
 
 /** The handle the component exposes: what a parent reaches through a template ref. */
-interface Handle {
-    view: EditorView | null;
-    focus: () => void;
-    revealLine: (line: number) => void;
-    insertAtCursor: (text: string) => void;
-}
+type Handle = CodeEditorHandle;
 function handle(wrapper: ReturnType<typeof mount>): Handle {
     return wrapper.vm as unknown as Handle;
 }

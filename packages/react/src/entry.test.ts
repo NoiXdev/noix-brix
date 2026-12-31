@@ -526,6 +526,11 @@ describe('the code editor door', () => {
         ]);
     });
 
+    it('names the handle type under one name in both packages', () => {
+        const source = read('./components/code-editor/index.ts');
+        expect(source).toMatch(/export type \{[^}]*\bCodeEditorHandle\b[^}]*\}/);
+    });
+
     it('names its type in the door source', () => {
         expect(read('./components/code-editor/index.ts')).toMatch(
             /export type \{ SyntaxRoleNames \} from '\.\/syntaxTheme';/,
