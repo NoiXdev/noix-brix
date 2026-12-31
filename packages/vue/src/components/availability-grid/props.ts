@@ -77,6 +77,12 @@ export interface AvailabilityGridProps {
      */
     dayEntries?: number;
     /**
+     * With `scale="days"`: lets a day its bookings cover call `onSlotPress` too, with the first
+     * instant of its working window outside its closures, for a caller that warns about an overlap
+     * instead of refusing it. A closed day and one with no working hours still take no press.
+     */
+    pressCoveredDays?: boolean;
+    /**
      * A press on a row's empty time, or on a day (written `@slot-press`): the row, the instant
      * (on the snap grid, or the day's first free working instant) and its day. Giving it turns
      * a press from placing the range into this.

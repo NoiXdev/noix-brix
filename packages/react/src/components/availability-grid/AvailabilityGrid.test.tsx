@@ -2059,6 +2059,23 @@ describe('AvailabilityGrid, the day columns, closures and presses', () => {
         expect(onSlotPress).toHaveBeenCalledTimes(1);
     });
 
+    it('presses a day its bookings cover with pressCoveredDays, never a closed or an off day', () => {
+        const onSlotPress = vi.fn();
+        month({ onSlotPress, pressCoveredDays: true });
+        const days = $$('[role="gridcell"]');
+        expect(days[10]!.dataset.state).toBe('busy');
+        expect(days[10]!.hasAttribute('aria-disabled')).toBe(false);
+        fireEvent.click(days[10]!);
+        expect(onSlotPress).toHaveBeenLastCalledWith({
+            rowId: 'bench-2',
+            start: '2026-12-11T08:00:00+01:00',
+            day: '2026-12-11',
+        });
+        expect(days[11]!.getAttribute('aria-disabled')).toBe('true');
+        fireEvent.click(days[11]!);
+        expect(onSlotPress).toHaveBeenCalledTimes(1);
+    });
+
     it('presses once for a held Enter or Space', () => {
         const onSlotPress = vi.fn();
         month({ onSlotPress });

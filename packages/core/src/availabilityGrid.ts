@@ -947,6 +947,11 @@ export interface AvailabilityDay {
      * creates at.
      */
     firstFree: string | null;
+    /**
+     * The first instant of the window that no closure takes, whether or not a busy block does;
+     * `null` on a `closed` or `off` day: where a press on a day its bookings cover can create.
+     */
+    firstOpen: string | null;
 }
 
 type Interval = [number, number];
@@ -1021,15 +1026,14 @@ export function availabilityDays(
             .flatMap((closure) => (closure.label?.trim() ? [closure.label] : []));
         const groundMinutes = covered(ground) / MINUTE;
         const closedMinutes = covered(closed) / MINUTE;
-        let firstFree: number | null = null;
-        for (const [a, b] of window) {
-            let at = a;
-            for (const [c, d] of takenSpans) if (c <= at && d > at) at = d;
-            if (at < b) {
-                firstFree = at;
-                break;
+        const firstOutside = (spans: Interval[]): string | null => {
+            for (const [a, b] of window) {
+                let at = a;
+                for (const [c, d] of spans) if (c <= at && d > at) at = d;
+                if (at < b) return isoAt(at, timeZone);
             }
-        }
+            return null;
+        };
         const state: AvailabilityDayState =
             windowMinutes === 0
                 ? 'off'
@@ -1052,7 +1056,8 @@ export function availabilityDays(
                     : 0,
             closedShare: groundMinutes > 0 ? Math.min(1, closedMinutes / groundMinutes) : 0,
             closures: reaching,
-            firstFree: firstFree === null ? null : isoAt(firstFree, timeZone),
+            firstFree: firstOutside(takenSpans),
+            firstOpen: firstOutside(closed),
         };
     });
 }

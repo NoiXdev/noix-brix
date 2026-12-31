@@ -13367,3 +13367,19 @@ made. `neutral` is a name in both of the badge's maps and stays the hue, because
 pill draws today. `toneBadge(tone)` gives the badge prop for a tone, for a caller that draws its own
 badge with `levelTone`, whose result a `hue` no longer takes alone. The fallback by position is
 unchanged. Three `pairs` entries arrived, for the composer's line plain on the page.
+
+## The "+n" list, the pressed covered day and the compact axis as built (issues 316, 317, 319, 2026-12-31)
+
+Three fixes with no new look, so no page was made.
+
+- **A row's axis under its label drops `flex-1`** (`TIMELINE_ROWS_AXIS_UNDER`), whose basis replaced
+  the height written on it. jsdom lays nothing out, so the suites pin the class; the height was read
+  in Chromium at 375px (84px, where it computed to 0).
+- **The availability grid's and the calendar view's "+n" lists hold their one column to the panel**,
+  so a long title ends in an ellipsis. In the availability grid a cut row shows its whole line in the
+  grid's own tooltip, on hover and on keyboard focus, and a cut line that is no button takes a tab
+  stop for it. The row is a block rather than a flex line, because the tooltip measures the row.
+  The calendar view has no tooltips, and an event opens to be read whole.
+- **`pressCoveredDays` is off by default.** It presses at the first instant of the working window no
+  closure takes (core's `AvailabilityDay.firstOpen`), so a day partly closed and otherwise booked
+  creates after the closure. A closed day and one with no working hours still take no press.

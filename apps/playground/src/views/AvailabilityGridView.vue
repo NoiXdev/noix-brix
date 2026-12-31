@@ -172,7 +172,8 @@ const opened = (press: AvailabilityBlockPress) =>
                       outside working hours. With a block listener a day draws its bookings as
                       entries in place of the bar, and the 15th, with three, its first and +2. The
                       arrows move between days; Tab walks a day's entries; Enter or a press on the
-                      rest of the day creates."
+                      rest of the day creates, on Bench 2's fully booked 11th too, with
+                      press-covered-days."
             >
                 <AvailabilityGrid
                     v-model:date="monthDate"
@@ -183,6 +184,7 @@ const opened = (press: AvailabilityBlockPress) =>
                     scale="days"
                     locale="en-GB"
                     layout="full"
+                    press-covered-days
                     data-testid="availability-grid-month"
                     @slot-press="monthCreated = said($event)"
                     @block-press="monthOpened = opened($event)"

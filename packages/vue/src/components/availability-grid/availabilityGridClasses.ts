@@ -368,19 +368,17 @@ export const AVAILABILITY_DAY_MORE =
  */
 export const AVAILABILITY_MORE_PANEL = 'w-64 p-2';
 export const AVAILABILITY_MORE_HEADING = 'px-1.5 pb-1 text-xs font-semibold';
-export const AVAILABILITY_MORE_LIST = 'grid gap-0.5';
-export const AVAILABILITY_MORE_ROW =
-    'relative my-px flex w-full min-w-0 items-center gap-[5px] rounded px-1.5 text-start text-[11.5px] leading-[18px] whitespace-nowrap text-foreground hover:bg-muted/50 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
-export const AVAILABILITY_MORE_DOT = 'size-[7px] shrink-0 rounded-full';
-export const AVAILABILITY_MORE_TIME = 'shrink-0 text-muted-foreground tabular-nums';
-export const AVAILABILITY_MORE_LABEL = 'min-w-0 flex-1 truncate';
-
+export const AVAILABILITY_MORE_LIST = 'grid grid-cols-[minmax(0,1fr)] gap-0.5';
 /**
- * A row of a crowded day's list whose blocks are not buttons (no `onBlockPress`, #264 4-4 A): the
- * row's line, with no hover fill and no ring, because nothing in it can be pressed.
+ * A row of the list, a button or (without `onBlockPress`, #264 4-4 A) a line. The row itself is
+ * what an ellipsis cuts, so the tooltip that shows it whole measures the row, and a line that is
+ * cut is a tab stop and draws the ring.
  */
-export const AVAILABILITY_MORE_LINE =
-    'relative my-px flex w-full min-w-0 items-center gap-[5px] px-1.5 text-[11.5px] leading-[18px] whitespace-nowrap text-foreground';
+export const AVAILABILITY_MORE_ROW =
+    'relative my-px block w-full truncate rounded px-1.5 text-start text-[11.5px] leading-[18px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+export const AVAILABILITY_MORE_ROW_PRESSABLE = 'hover:bg-muted/50';
+export const AVAILABILITY_MORE_DOT = 'me-[5px] inline-block size-[7px] rounded-full align-middle';
+export const AVAILABILITY_MORE_TIME = 'me-[5px] text-muted-foreground tabular-nums';
 
 /**
  * A marked day's labels under its list's heading (#264, 4-3 A): `--muted-foreground` on

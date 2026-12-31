@@ -157,12 +157,11 @@ import {
     AVAILABILITY_MARK_DOT,
     AVAILABILITY_MORE_DOT,
     AVAILABILITY_MORE_HEADING,
-    AVAILABILITY_MORE_LABEL,
-    AVAILABILITY_MORE_LINE,
     AVAILABILITY_MORE_LIST,
     AVAILABILITY_MORE_MARK,
     AVAILABILITY_MORE_PANEL,
     AVAILABILITY_MORE_ROW,
+    AVAILABILITY_MORE_ROW_PRESSABLE,
     AVAILABILITY_MORE_TIME,
     AVAILABILITY_NAME,
     AVAILABILITY_NAME_LINES,
@@ -297,6 +296,12 @@ export interface AvailabilityGridProps extends Omit<
      * row grows alike; a day with more blocks than places draws one less and "+n" in the last.
      */
     dayEntries?: number;
+    /**
+     * With `scale="days"`: lets a day its bookings cover call `onSlotPress` too, with the first
+     * instant of its working window outside its closures, for a caller that warns about an overlap
+     * instead of refusing it. A closed day and one with no working hours still take no press.
+     */
+    pressCoveredDays?: boolean;
     /**
      * Replaces the name cell's two lines, on a phone too (not the avatar). Its content is read as
      * written and may hold a control; the row header keeps the row's name, secondary line and
@@ -572,7 +577,8 @@ function minutesAt(axis: AvailabilityAxis, element: Element | null, x: number): 
  * cells are one tab stop: the arrows move a day (in the reading direction) or a row, Home and End
  * go to the row's first and last day, every key clamps at the edges, and Enter or Space (not held)
  * or a press call `onSlotPress` with the day's first working instant no block or closure takes. A
- * day with none is `aria-disabled` while something listens, and its entries stay pressable.
+ * day with none is `aria-disabled` while something listens, and its entries stay pressable;
+ * `pressCoveredDays` lets a day its bookings cover call it as well.
  * Previous and Next move a month, or `dayColumns` days.
  */
 export function AvailabilityGrid({
@@ -607,6 +613,7 @@ export function AvailabilityGrid({
     dayLabel,
     dayWidth,
     dayEntries,
+    pressCoveredDays = false,
     row: rowSlot,
     empty,
     className,
@@ -1433,7 +1440,7 @@ export function AvailabilityGrid({
                     entriesPressable || entries.length === 0
                         ? words
                         : [words, ...entries.map((entry) => entry.line)].join('. ') + '.',
-                start: one.firstFree,
+                start: one.firstFree ?? (pressCoveredDays ? one.firstOpen : null),
             };
         });
     };
@@ -1812,46 +1819,56 @@ export function AvailabilityGrid({
                     <ul className={AVAILABILITY_MORE_LIST} onKeyDown={onListKey}>
                         {cell.listed.map((entry) => (
                             <li key={entry.index}>
-                                {entriesPressable ? (
-                                    <button
-                                        type="button"
-                                        data-slot="availability-grid-day-row"
-                                        data-kind={entry.kind}
-                                        aria-label={`${blockPrefix(row)} ${entry.words}`}
-                                        aria-disabled={disabled ? 'true' : undefined}
-                                        className={AVAILABILITY_MORE_ROW}
-                                        onClick={() => pressListed(row, entry.index)}
-                                        onKeyDown={(event) =>
-                                            onEntryKey(event, row, entry.index, true)
-                                        }
-                                    >
-                                        <span
-                                            aria-hidden="true"
-                                            className={cn(AVAILABILITY_MORE_DOT, entry.dot)}
-                                            style={entry.style}
-                                        />
-                                        <span className={AVAILABILITY_MORE_TIME}>{entry.time}</span>
-                                        <span className={AVAILABILITY_MORE_LABEL}>
-                                            {entry.title}
-                                        </span>
-                                    </button>
-                                ) : (
-                                    <span
-                                        data-slot="availability-grid-day-row"
-                                        data-kind={entry.kind}
-                                        className={AVAILABILITY_MORE_LINE}
-                                    >
-                                        <span
-                                            aria-hidden="true"
-                                            className={cn(AVAILABILITY_MORE_DOT, entry.dot)}
-                                            style={entry.style}
-                                        />
-                                        <span className={AVAILABILITY_MORE_TIME}>{entry.time}</span>
-                                        <span className={AVAILABILITY_MORE_LABEL}>
-                                            {entry.title}
-                                        </span>
-                                    </span>
-                                )}
+                                <Tooltip
+                                    as="label"
+                                    onlyWhenTruncated
+                                    content={`${blockPrefix(row)} ${entry.words}`}
+                                    trigger={
+                                        entriesPressable ? (
+                                            <button
+                                                type="button"
+                                                data-slot="availability-grid-day-row"
+                                                data-kind={entry.kind}
+                                                aria-label={`${blockPrefix(row)} ${entry.words}`}
+                                                aria-disabled={disabled ? 'true' : undefined}
+                                                className={cn(
+                                                    AVAILABILITY_MORE_ROW,
+                                                    AVAILABILITY_MORE_ROW_PRESSABLE,
+                                                )}
+                                                onClick={() => pressListed(row, entry.index)}
+                                                onKeyDown={(event) =>
+                                                    onEntryKey(event, row, entry.index, true)
+                                                }
+                                            >
+                                                <span
+                                                    aria-hidden="true"
+                                                    className={cn(AVAILABILITY_MORE_DOT, entry.dot)}
+                                                    style={entry.style}
+                                                />
+                                                <span className={AVAILABILITY_MORE_TIME}>
+                                                    {entry.time}
+                                                </span>
+                                                {entry.title}
+                                            </button>
+                                        ) : (
+                                            <span
+                                                data-slot="availability-grid-day-row"
+                                                data-kind={entry.kind}
+                                                className={AVAILABILITY_MORE_ROW}
+                                            >
+                                                <span
+                                                    aria-hidden="true"
+                                                    className={cn(AVAILABILITY_MORE_DOT, entry.dot)}
+                                                    style={entry.style}
+                                                />
+                                                <span className={AVAILABILITY_MORE_TIME}>
+                                                    {entry.time}
+                                                </span>
+                                                {entry.title}
+                                            </span>
+                                        )
+                                    }
+                                />
                             </li>
                         ))}
                     </ul>

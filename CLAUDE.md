@@ -3179,7 +3179,7 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   an entry move nothing, and the stop follows the focus, so a day whose entry or "+n" takes
   it becomes the stop. The "+n" list's rows wrap under ArrowUp and ArrowDown (core's
   `movePanelFocus`), a press on one closes the list, and Escape in it closes the list and
-  returns to "+n", also where a portal target of `null` draws it inside the day. Entries a label draws without `onBlockPress` are hidden lines and no stops: the day says their words, "+n" is still its inner stop, and its list's rows are lines that take no focus, so Escape on "+n" with its list open closes the list and keeps the focus there. A day mark's dot is no stop either.
+  returns to "+n", also where a portal target of `null` draws it inside the day. Entries a label draws without `onBlockPress` are hidden lines and no stops: the day says their words, "+n" is still its inner stop, and its list's rows are lines that take no focus unless their text is cut, so Escape on "+n" with its list open closes the list and keeps the focus there. A day mark's dot is no stop either.
   A windowed `DataTable`'s rows (`virtual`) clamp under `PageUp` and `PageDown` as under the
   arrows, moving by the rows that fit under the header, and every one of those keys reaches a row
   that is not drawn, which is scrolled into view, drawn and focused, in both packages. The page

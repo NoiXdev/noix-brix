@@ -219,6 +219,15 @@
             "source": "brix"
           },
           {
+            "name": "pressCoveredDays",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `scale=\"days\"`: lets a day its bookings cover call `onSlotPress` too, with the first instant of its working window outside its closures, for a caller that warns about an overlap instead of refusing it. A closed day and one with no working hours still take no press.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "onSlotPress",
             "type": "(slot: AvailabilitySlot) => void",
             "required": false,
@@ -591,6 +600,15 @@
             "required": false,
             "default": null,
             "description": "With `scale=\"days\"`: the places a day has for entries and \"+n\", 2 to 6 (2 by default), rounded down; a value that is not finite gives 2. A row is 16px and 16px a place, so every row grows alike; a day with more blocks than places draws one less and \"+n\" in the last.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pressCoveredDays",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `scale=\"days\"`: lets a day its bookings cover call `onSlotPress` too, with the first instant of its working window outside its closures, for a caller that warns about an overlap instead of refusing it. A closed day and one with no working hours still take no press.",
             "kind": "prop",
             "source": "brix"
           },

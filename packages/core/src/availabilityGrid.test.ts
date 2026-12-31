@@ -987,9 +987,21 @@ describe('availabilityDays', () => {
         expect(full).toMatchObject({
             state: 'busy',
             firstFree: null,
+            firstOpen: at('07:00'),
             busyShare: 1,
             closedShare: 0,
         });
+        const mixed = availabilityDays(
+            {
+                id: 'c',
+                blocks: [{ start: at('08:00'), end: at('19:00') }],
+                closures: [{ start: at('07:00'), end: at('09:00') }],
+            },
+            [DAY],
+            [7, 19],
+            ZONE,
+        )[0]!;
+        expect(mixed).toMatchObject({ state: 'busy', firstFree: null, firstOpen: at('09:00') });
     });
 
     it('keeps a closure and its label on a day with no working hours', () => {
@@ -999,7 +1011,12 @@ describe('availabilityDays', () => {
             closures: [{ start: at('09:00', off), end: at('13:00', off), label: 'Inventory' }],
         };
         const [, day] = availabilityDays(row, [DAY, off], [7, 19], ZONE);
-        expect(day).toMatchObject({ state: 'off', window: 0, firstFree: null });
+        expect(day).toMatchObject({
+            state: 'off',
+            window: 0,
+            firstFree: null,
+            firstOpen: null,
+        });
         expect(day!.closures).toEqual(['Inventory']);
         expect(day!.closedShare).toBeCloseTo(240 / 720);
     });

@@ -183,7 +183,8 @@ export function AvailabilityGridView() {
                       outside working hours. With a block listener a day draws its bookings as
                       entries in place of the bar, and the 15th, with three, its first and +2. The
                       arrows move between days; Tab walks a day's entries; Enter or a press on the
-                      rest of the day creates."
+                      rest of the day creates, on Bench 2's fully booked 11th too, with
+                      pressCoveredDays."
                     >
                         <AvailabilityGrid
                             {...shared}
@@ -192,6 +193,7 @@ export function AvailabilityGridView() {
                             rows={availabilityMonthRows}
                             hours={[8, 18]}
                             scale="days"
+                            pressCoveredDays
                             data-testid="availability-grid-month"
                             onSlotPress={(slot) => setMonthCreated(said(slot))}
                             onBlockPress={(press) => setMonthOpened(opened(press))}

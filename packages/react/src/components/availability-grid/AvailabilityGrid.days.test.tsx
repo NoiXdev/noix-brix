@@ -270,6 +270,23 @@ describe('AvailabilityGrid, marks on the day columns', () => {
 });
 
 describe('AvailabilityGrid, labelled entries without a listener', () => {
+    it('shows a row of the list whole in a tooltip while it is cut', async () => {
+        const wide = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(300);
+        const narrow = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(240);
+        month({ dayLabel: 'start', onBlockPress: vi.fn() });
+        act(() => more(day(8))!.click());
+        await act(async () => {});
+        const row = $('[data-slot="availability-grid-day-row"]')!;
+        expect(row.classList).toContain('truncate');
+        expect(row.parentElement!.parentElement!.className).toContain('grid-cols-[minmax(0,1fr)]');
+        // The whole line is the row's name, read once.
+        const named = row.getAttribute('aria-labelledby')!.split(' ');
+        const words = named.map((id) => document.getElementById(id)?.textContent).join(' ');
+        expect(words.trim()).toBe(row.getAttribute('aria-label'));
+        wide.mockRestore();
+        narrow.mockRestore();
+    });
+
     it('draws them as hidden lines whose words the cell says, +n still a button', async () => {
         const onSlotPress = vi.fn();
         month({ dayLabel: 'start', onSlotPress });

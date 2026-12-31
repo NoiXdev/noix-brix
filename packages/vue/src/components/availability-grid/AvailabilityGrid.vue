@@ -150,12 +150,11 @@ import {
     AVAILABILITY_MARK_DOT,
     AVAILABILITY_MORE_DOT,
     AVAILABILITY_MORE_HEADING,
-    AVAILABILITY_MORE_LABEL,
-    AVAILABILITY_MORE_LINE,
     AVAILABILITY_MORE_LIST,
     AVAILABILITY_MORE_MARK,
     AVAILABILITY_MORE_PANEL,
     AVAILABILITY_MORE_ROW,
+    AVAILABILITY_MORE_ROW_PRESSABLE,
     AVAILABILITY_MORE_TIME,
     AVAILABILITY_NAME,
     AVAILABILITY_NAME_LINES,
@@ -320,7 +319,8 @@ declare const process: { env: { NODE_ENV?: string } };
  * cells are one tab stop: the arrows move a day (in the reading direction) or a row, Home and End
  * go to the row's first and last day, every key clamps at the edges, and Enter or Space (not held)
  * or a press call `onSlotPress` with the day's first working instant no block or closure takes. A
- * day with none is `aria-disabled` while something listens, and its entries stay pressable.
+ * day with none is `aria-disabled` while something listens, and its entries stay pressable;
+ * `pressCoveredDays` lets a day its bookings cover call it as well.
  * Previous and Next move a month, or `dayColumns` days.
  */
 
@@ -348,6 +348,7 @@ const props = withDefaults(
         dayLabel: undefined,
         dayWidth: undefined,
         dayEntries: undefined,
+        pressCoveredDays: false,
     },
 );
 
@@ -1430,7 +1431,7 @@ function dayCells(row: AvailabilityRow): DayCell[] {
                 entriesPressable.value || entries.length === 0
                     ? words
                     : [words, ...entries.map((entry) => entry.line)].join('. ') + '.',
-            start: read.firstFree,
+            start: read.firstFree ?? (props.pressCoveredDays ? read.firstOpen : null),
         };
     });
 }
@@ -2409,72 +2410,85 @@ const lengthText = computed(() =>
                                                             v-for="entry in cell.listed"
                                                             :key="entry.index"
                                                         >
-                                                            <button
-                                                                v-if="entriesPressable"
-                                                                type="button"
-                                                                data-slot="availability-grid-day-row"
-                                                                :data-kind="entry.kind"
-                                                                :aria-label="`${blockPrefix(row)} ${entry.words}`"
-                                                                :aria-disabled="
-                                                                    disabled ? 'true' : undefined
-                                                                "
-                                                                :class="AVAILABILITY_MORE_ROW"
-                                                                @click="
-                                                                    pressListed(row, entry.index)
-                                                                "
-                                                                @keydown="
-                                                                    onEntryKey(
-                                                                        $event,
-                                                                        row,
-                                                                        entry.index,
-                                                                        true,
-                                                                    )
-                                                                "
-                                                            >
-                                                                <span
-                                                                    aria-hidden="true"
-                                                                    :class="
-                                                                        cn(
-                                                                            AVAILABILITY_MORE_DOT,
-                                                                            entry.dot,
-                                                                        )
-                                                                    "
-                                                                    :style="entry.style"
-                                                                />
-                                                                <span
-                                                                    :class="AVAILABILITY_MORE_TIME"
-                                                                    >{{ entry.time }}</span
+                                                            <Tooltip as="label" only-when-truncated>
+                                                                <template #trigger>
+                                                                    <button
+                                                                        v-if="entriesPressable"
+                                                                        type="button"
+                                                                        data-slot="availability-grid-day-row"
+                                                                        :data-kind="entry.kind"
+                                                                        :aria-label="`${blockPrefix(row)} ${entry.words}`"
+                                                                        :aria-disabled="
+                                                                            disabled
+                                                                                ? 'true'
+                                                                                : undefined
+                                                                        "
+                                                                        :class="
+                                                                            cn(
+                                                                                AVAILABILITY_MORE_ROW,
+                                                                                AVAILABILITY_MORE_ROW_PRESSABLE,
+                                                                            )
+                                                                        "
+                                                                        @click="
+                                                                            pressListed(
+                                                                                row,
+                                                                                entry.index,
+                                                                            )
+                                                                        "
+                                                                        @keydown="
+                                                                            onEntryKey(
+                                                                                $event,
+                                                                                row,
+                                                                                entry.index,
+                                                                                true,
+                                                                            )
+                                                                        "
+                                                                    >
+                                                                        <span
+                                                                            aria-hidden="true"
+                                                                            :class="
+                                                                                cn(
+                                                                                    AVAILABILITY_MORE_DOT,
+                                                                                    entry.dot,
+                                                                                )
+                                                                            "
+                                                                            :style="entry.style"
+                                                                        /><span
+                                                                            :class="
+                                                                                AVAILABILITY_MORE_TIME
+                                                                            "
+                                                                            >{{ entry.time }}</span
+                                                                        >{{ entry.title }}
+                                                                    </button>
+                                                                    <span
+                                                                        v-else
+                                                                        data-slot="availability-grid-day-row"
+                                                                        :data-kind="entry.kind"
+                                                                        :class="
+                                                                            AVAILABILITY_MORE_ROW
+                                                                        "
+                                                                        ><span
+                                                                            aria-hidden="true"
+                                                                            :class="
+                                                                                cn(
+                                                                                    AVAILABILITY_MORE_DOT,
+                                                                                    entry.dot,
+                                                                                )
+                                                                            "
+                                                                            :style="entry.style"
+                                                                        /><span
+                                                                            :class="
+                                                                                AVAILABILITY_MORE_TIME
+                                                                            "
+                                                                            >{{ entry.time }}</span
+                                                                        >{{ entry.title }}</span
+                                                                    >
+                                                                </template>
+                                                                <template #content
+                                                                    >{{ blockPrefix(row) }}
+                                                                    {{ entry.words }}</template
                                                                 >
-                                                                <span
-                                                                    :class="AVAILABILITY_MORE_LABEL"
-                                                                    >{{ entry.title }}</span
-                                                                >
-                                                            </button>
-                                                            <span
-                                                                v-else
-                                                                data-slot="availability-grid-day-row"
-                                                                :data-kind="entry.kind"
-                                                                :class="AVAILABILITY_MORE_LINE"
-                                                            >
-                                                                <span
-                                                                    aria-hidden="true"
-                                                                    :class="
-                                                                        cn(
-                                                                            AVAILABILITY_MORE_DOT,
-                                                                            entry.dot,
-                                                                        )
-                                                                    "
-                                                                    :style="entry.style"
-                                                                />
-                                                                <span
-                                                                    :class="AVAILABILITY_MORE_TIME"
-                                                                    >{{ entry.time }}</span
-                                                                >
-                                                                <span
-                                                                    :class="AVAILABILITY_MORE_LABEL"
-                                                                    >{{ entry.title }}</span
-                                                                >
-                                                            </span>
+                                                            </Tooltip>
                                                         </li>
                                                     </ul>
                                                 </template>
