@@ -35,6 +35,15 @@ export interface RepeatableRowsProps<T> {
     parse?: (text: string) => RepeatableRowsParse<T>;
     /** Writes the rows as the text view's text. */
     format?: (rows: T[]) => string;
+    /** The view shown, as `v-model:view`; the text view needs both `parse` and `format`. */
+    view?: 'rows' | 'text';
+    /** The view at first: the rows when not given, or the text when `defaultText` cannot be read. */
+    defaultView?: 'rows' | 'text';
+    /**
+     * A stored text `parse` cannot read, which the text view opens with, beside its message. Read
+     * once, at first; a text that can be read is left for the value, which is the truth.
+     */
+    defaultText?: string;
     /** The field's name, for the group, the view switch and the text view. */
     label?: string;
     /** What the empty state says; the label contract's line when not given. */
@@ -64,6 +73,16 @@ export interface KeyValueRowsProps {
     valueLabel?: string;
     /** Adds the `name=value` text view. */
     textView?: boolean;
+    /** The view shown, as `v-model:view`; the text view needs `textView`. */
+    view?: 'rows' | 'text';
+    /** The view at first: the rows when not given, or the text when `defaultText` cannot be read. */
+    defaultView?: 'rows' | 'text';
+    /**
+     * A stored text that is not `name=value` lines, which the text view opens with, beside its
+     * message. Read once, at first; a text that can be read is left for the value, which is the
+     * truth.
+     */
+    defaultText?: string;
     /** The fewest rows: at this many every remove button is disabled. */
     min?: number;
     /** The most rows: at this many the add button is disabled. */

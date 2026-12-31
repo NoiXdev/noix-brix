@@ -75,6 +75,7 @@ const FITTED: KeyValueRow[] = [
 ];
 const canRemoveFitting = (row: KeyValueRow) =>
     row.key !== 'frame' || 'The frame comes with the bike.';
+const OLD_NOTE = 'saddle height=71 cm\nhandlebar tape, black';
 const checkNames = (rows: KeyValueRow[]): (RowErrors | undefined)[] =>
     rows.map((row, index) =>
         row.key !== '' && rows.findIndex((other) => other.key === row.key) !== index
@@ -90,6 +91,8 @@ export function RepeatableRowsView() {
     const [stockErrors, setStockErrors] = useState<Record<number, RowErrors>>({});
     const [duplicates, setDuplicates] = useState(DUPLICATES);
     const [fitted, setFitted] = useState(FITTED);
+    const [oldNote, setOldNote] = useState<KeyValueRow[]>([]);
+    const [oldNoteView, setOldNoteView] = useState<'rows' | 'text'>('text');
     const [empty, setEmpty] = useState<KeyValueRow[]>([]);
     const [required, setRequired] = useState<KeyValueRow[]>([]);
 
@@ -291,6 +294,26 @@ export function RepeatableRowsView() {
                                 label="Fitted parts"
                                 canRemove={canRemoveFitting}
                             />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A stored text that cannot be read"
+                        note="`defaultText` hands over a stored text that is not `name=value` lines, and `view` says
+                      which view is shown. The text is kept with its message until it reads."
+                    >
+                        <div className="grid max-w-xl gap-2">
+                            <KeyValueRows
+                                value={oldNote}
+                                onValueChange={setOldNote}
+                                view={oldNoteView}
+                                onViewChange={setOldNoteView}
+                                label="Old workshop note"
+                                textView
+                                defaultText={OLD_NOTE}
+                            />
+                            <p className="text-muted-foreground text-xs">
+                                Shown as {oldNoteView === 'text' ? 'text' : 'rows'}.
+                            </p>
                         </div>
                     </DemoBlock>
                 </>

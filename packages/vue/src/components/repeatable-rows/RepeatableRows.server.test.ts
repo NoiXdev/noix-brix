@@ -95,4 +95,23 @@ describe('RepeatableRows on a server', () => {
         expect(warn).not.toHaveBeenCalled();
         expect(error).not.toHaveBeenCalled();
     });
+
+    it('opens on a text it cannot read without a document', async () => {
+        const warn = vi.spyOn(console, 'warn');
+        const html = await renderToString(
+            createSSRApp(() =>
+                h(RepeatableRows<Line>, {
+                    modelValue: [],
+                    columns: [{ key: 'name', label: 'Part' }],
+                    create: () => ({ name: '', qty: '' }),
+                    parse: () => ({ error: 'Line 1 cannot be read.' }),
+                    format: () => '',
+                    defaultText: 'Bell!',
+                }),
+            ),
+        );
+        expect(html).toContain('Bell!');
+        expect(html).toContain('Line 1 cannot be read.');
+        expect(warn).not.toHaveBeenCalled();
+    });
 });

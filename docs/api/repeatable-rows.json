@@ -147,6 +147,33 @@
             "source": "brix"
           },
           {
+            "name": "view",
+            "type": "'rows' | 'text'",
+            "required": false,
+            "default": "undefined",
+            "description": "The view shown, as `v-model:view`; the text view needs both `parse` and `format`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultView",
+            "type": "'rows' | 'text'",
+            "required": false,
+            "default": "undefined",
+            "description": "The view at first: the rows when not given, or the text when `defaultText` cannot be read.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A stored text `parse` cannot read, which the text view opens with, beside its message. Read once, at first; a text that can be read is left for the value, which is the truth.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "label",
             "type": "string",
             "required": false,
@@ -192,12 +219,18 @@
             "source": "brix"
           }
         ],
-        "models": ["v-model"],
+        "models": ["v-model", "v-model:view"],
         "events": [
           {
             "name": "update:modelValue",
             "payload": "rows: T[]",
             "description": "The rows after every change, without the empty ones unless `keepEmpty`.",
+            "source": "brix"
+          },
+          {
+            "name": "update:view",
+            "payload": "view: 'rows' | 'text'",
+            "description": "The view a person chose, before it is shown while the caller holds `view`.",
             "source": "brix"
           }
         ],
@@ -255,6 +288,33 @@
             "required": false,
             "default": "false",
             "description": "Adds the `name=value` text view.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "view",
+            "type": "'rows' | 'text'",
+            "required": false,
+            "default": "undefined",
+            "description": "The view shown, as `v-model:view`; the text view needs `textView`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultView",
+            "type": "'rows' | 'text'",
+            "required": false,
+            "default": "undefined",
+            "description": "The view at first: the rows when not given, or the text when `defaultText` cannot be read.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A stored text that is not `name=value` lines, which the text view opens with, beside its message. Read once, at first; a text that can be read is left for the value, which is the truth.",
             "kind": "prop",
             "source": "brix"
           },
@@ -358,12 +418,18 @@
             "source": "brix"
           }
         ],
-        "models": ["v-model"],
+        "models": ["v-model", "v-model:view"],
         "events": [
           {
             "name": "update:modelValue",
             "payload": "rows: KeyValueRow[]",
             "description": "The pairs after every change, without the empty ones unless `keepEmpty`.",
+            "source": "brix"
+          },
+          {
+            "name": "update:view",
+            "payload": "view: 'rows' | 'text'",
+            "description": "The view a person chose, before it is shown while the caller holds `view`.",
             "source": "brix"
           }
         ],
@@ -539,6 +605,42 @@
             "source": "brix"
           },
           {
+            "name": "view",
+            "type": "'rows' | 'text'",
+            "required": false,
+            "default": null,
+            "description": "The view shown, controlled; the text view needs both `parse` and `format`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultView",
+            "type": "'rows' | 'text'",
+            "required": false,
+            "default": null,
+            "description": "The view at first: the rows when not given, or the text when `defaultText` cannot be read.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onViewChange",
+            "type": "(view: 'rows' | 'text') => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the view a person chose, before it is shown while the caller holds `view`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A stored text `parse` cannot read, which the text view opens with, beside its message. Read once, at first; a text that can be read is left for the value, which is the truth.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "label",
             "type": "string",
             "required": false,
@@ -620,6 +722,15 @@
             "required": false,
             "default": null,
             "description": "The field's name, for the group, the view switch and the text view.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "view",
+            "type": "'rows' | 'text'",
+            "required": false,
+            "default": null,
+            "description": "The view shown, controlled; the text view needs both `parse` and `format`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -728,6 +839,33 @@
             "required": false,
             "default": null,
             "description": "Whether a row may be removed. `false` disables its remove button; a text disables it and says why, on a button that stays focusable. The text view removes whatever row is not in its text: check the value it gives, or refuse the text in `parse`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultView",
+            "type": "'rows' | 'text'",
+            "required": false,
+            "default": null,
+            "description": "The view at first: the rows when not given, or the text when `defaultText` cannot be read.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onViewChange",
+            "type": "(view: 'rows' | 'text') => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the view a person chose, before it is shown while the caller holds `view`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A stored text `parse` cannot read, which the text view opens with, beside its message. Read once, at first; a text that can be read is left for the value, which is the truth.",
             "kind": "prop",
             "source": "brix"
           },

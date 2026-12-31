@@ -4253,6 +4253,13 @@ already draws; no new ink, ground or edge, so **Contract. No new entry.** above 
   proposal B). The reason wins over `min`; `disabled` on the field wins over the reason. A blank text
   reads as `false`. The answer is asked for again on the press, with the row's place in the real
   order, before a carry ends or anything is said. No new look and no contract entry.
+- **The view is the caller's to hold (`view`, `defaultView`, 2026-12-31, #281)**, as `v-model:view`
+  in Vue and with `onViewChange` in React; without both `parse` and `format` the rows are drawn
+  whatever it says. A press reports the view and waits for a caller that holds it; a view the caller
+  sets is not reported. The text is written from the rows as the text view opens, whoever opens it,
+  and a carry ends then. `defaultText` hands over a stored text: one `parse` refuses opens the text
+  view (unless `view` or `defaultView` says otherwise) with its message, and gives no rows; one it
+  reads is left for the value. A refused text is kept while the caller shows the rows over it.
 
 ## Files and time (stage 3d, `stage-3d-additions.html`, 2026-12-10)
 

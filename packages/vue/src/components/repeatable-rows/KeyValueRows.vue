@@ -22,6 +22,9 @@ const props = withDefaults(
         keyLabel: undefined,
         valueLabel: undefined,
         textView: false,
+        view: undefined,
+        defaultView: undefined,
+        defaultText: undefined,
         min: undefined,
         max: undefined,
         rowLabel: undefined,
@@ -61,6 +64,8 @@ const passOn = computed(() =>
 const emit = defineEmits<{
     /** The pairs after every change, without the empty ones unless `keepEmpty`. */
     (e: 'update:modelValue', rows: KeyValueRow[]): void;
+    /** The view a person chose, before it is shown while the caller holds `view`. */
+    (e: 'update:view', view: 'rows' | 'text'): void;
 }>();
 
 const labels = useFamilyLabels(REPEATABLE_ROWS_LABELS);
@@ -94,12 +99,16 @@ const parse = (text: string) =>
         :can-remove="props.canRemove"
         :parse="props.textView ? parse : undefined"
         :format="props.textView ? formatKeyValue : undefined"
+        :view="props.view"
+        :default-view="props.defaultView"
+        :default-text="props.defaultText"
         :label="props.label"
         :empty-text="props.emptyText"
         :disabled="props.disabled"
         :class="props.class"
         v-bind="passOn"
         @update:model-value="(rows: KeyValueRow[]) => emit('update:modelValue', rows)"
+        @update:view="(view: 'rows' | 'text') => emit('update:view', view)"
     >
         <template #row="{ row, update, field }">
             <Input

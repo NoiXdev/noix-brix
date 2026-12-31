@@ -136,4 +136,35 @@ describe('KeyValueRows', () => {
         await click(kept);
         expect(document.querySelectorAll('[data-slot="repeatable-rows-row"]')).toHaveLength(2);
     });
+
+    it('opens on a stored text it cannot read, and says which view is shown', async () => {
+        const views: string[] = [];
+        await make({
+            textView: true,
+            defaultValue: [],
+            defaultText: 'frame size',
+            onViewChange: (view: string) => views.push(view),
+        });
+        const area = byName('Specs as text') as HTMLTextAreaElement;
+        expect(area.value).toBe('frame size');
+        expect(document.querySelector('[role="alert"]')!.textContent).toBe(
+            'Line 1: a row needs a = between the name and the value.',
+        );
+        await type(area, 'frame size=56 cm');
+        await click(document.querySelectorAll<HTMLElement>('[role="radio"]')[0]!);
+        expect(views).toEqual(['rows']);
+        expect((byName('Name, row 1') as HTMLInputElement).value).toBe('frame size');
+    });
+
+    it('shows the view the caller holds', async () => {
+        const views: string[] = [];
+        await make({
+            textView: true,
+            view: 'text',
+            onViewChange: (view: string) => views.push(view),
+        });
+        await click(document.querySelectorAll<HTMLElement>('[role="radio"]')[0]!);
+        expect(views).toEqual(['rows']);
+        expect(byName('Specs as text')).toBeInstanceOf(HTMLTextAreaElement);
+    });
 });

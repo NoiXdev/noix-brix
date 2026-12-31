@@ -5131,7 +5131,15 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   names a hidden one of its own, the sortable list's wording (review F5).
 - **"Dropped at position N" is said before the caller answers**, as in the sortable list.
 - **The view switch's place beside the label is the owner's** (review F9): a `FormField` slot at
-  the label's end, or a controlled `view`.
+  the label's end. A controlled `view` exists since #281, but the family still draws its own
+  switch beside a caller's.
+- **`defaultText` is read once, as the field first draws** (#281). A field with no text view then
+  never reads it, also when a text view appears later. One the caller hands over beside
+  `defaultView="rows"` or `view="rows"` is not mentioned on the rows view: the person meets it, with
+  its message, on opening the text view.
+- **A refused text is not reported** (#281): `parse` sees it, and `onViewChange` says the text view
+  is shown, but `KeyValueRows` has its own `parse`, so its caller cannot read a text that is not
+  `name=value` lines while the person types it.
 - **The repeatable rows pages were not looked at in a browser, and the `?dev` instrument was not
   run on them.**
 - **The pointer copy of a row with a details line keeps the row's full height**, so while such a

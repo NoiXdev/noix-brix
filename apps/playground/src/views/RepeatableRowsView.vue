@@ -82,12 +82,16 @@ const checkNames = (rows: KeyValueRow[]): (RowErrors | undefined)[] =>
             : undefined,
     );
 
+const OLD_NOTE = 'saddle height=71 cm\nhandlebar tape, black';
 const fitted = ref<KeyValueRow[]>([
     { key: 'frame', value: 'steel, 56 cm' },
     { key: 'bell', value: 'brass' },
 ]);
 const canRemoveFitting = (row: KeyValueRow) =>
     row.key !== 'frame' || 'The frame comes with the bike.';
+
+const oldNote = ref<KeyValueRow[]>([]);
+const oldNoteView = ref<'rows' | 'text'>('text');
 
 const empty = ref<KeyValueRow[]>([]);
 const required = ref<KeyValueRow[]>([]);
@@ -287,6 +291,24 @@ const required = ref<KeyValueRow[]>([]);
                         label="Fitted parts"
                         :can-remove="canRemoveFitting"
                     />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A stored text that cannot be read"
+                note="`defaultText` hands over a stored text that is not `name=value` lines, and `view` says
+                      which view is shown. The text is kept with its message until it reads."
+            >
+                <div class="grid max-w-xl gap-2">
+                    <KeyValueRows
+                        v-model="oldNote"
+                        v-model:view="oldNoteView"
+                        label="Old workshop note"
+                        text-view
+                        :default-text="OLD_NOTE"
+                    />
+                    <p class="text-muted-foreground text-xs">
+                        Shown as {{ oldNoteView === 'text' ? 'text' : 'rows' }}.
+                    </p>
                 </div>
             </DemoBlock>
         </template>

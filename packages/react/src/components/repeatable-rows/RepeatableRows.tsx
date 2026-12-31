@@ -22,6 +22,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'r
 import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
+import { useControllableState } from '../../lib/useControllableState';
 import { usePointerDrag, type FamilyPointerDrag } from '../../lib/usePointerDrag';
 import { Button } from '../button';
 import { ChevronDownIcon, ChevronUpIcon, GripVerticalIcon, PlusIcon, Trash2Icon } from '../icon';
@@ -99,6 +100,17 @@ export type RepeatableRowsProps<T> = Omit<
     parse?: (text: string) => RepeatableRowsParse<T>;
     /** Writes the rows as the text view's text. */
     format?: (rows: T[]) => string;
+    /** The view shown, controlled; the text view needs both `parse` and `format`. */
+    view?: 'rows' | 'text';
+    /** The view at first: the rows when not given, or the text when `defaultText` cannot be read. */
+    defaultView?: 'rows' | 'text';
+    /** Called with the view a person chose, before it is shown while the caller holds `view`. */
+    onViewChange?: (view: 'rows' | 'text') => void;
+    /**
+     * A stored text `parse` cannot read, which the text view opens with, beside its message. Read
+     * once, at first; a text that can be read is left for the value, which is the truth.
+     */
+    defaultText?: string;
     /** The field's name, for the group, the view switch and the text view. */
     label?: string;
     /** What the empty state says; the label contract's line when not given. */
@@ -213,6 +225,12 @@ type ServerErrors = Readonly<Record<string | number, RowErrors>>;
  * its messages again, the same object does not: hold it in state, because an object literal built
  * on every render shows every message again on every render.
  *
+ * `view` holds the view and `defaultView` starts it; `onViewChange` says a view a person chose, never one the
+ * caller set. A text that cannot be read is never dropped and never becomes rows: `defaultText`
+ * hands one over from the start (nothing is reported for it), and while the caller shows the rows over it
+ * the text is kept, however the rows change, and is there with its message when the text view comes
+ * back. Reading it then replaces the rows, as any text does.
+ *
  * `canRemove` locks single rows: `false` disables a row's remove button, and a text disables it with
  * that reason (`Button`'s `disabledReason`: focusable, described, refused), also while `min` holds
  * every row. A locked row is never removed or announced by a button or a key. The text
@@ -237,6 +255,10 @@ export function RepeatableRows<T>({
     canRemove,
     parse,
     format,
+    view,
+    defaultView,
+    onViewChange,
+    defaultText,
     label,
     emptyText,
     disabled = false,
@@ -263,9 +285,22 @@ export function RepeatableRows<T>({
 
     // The text view's state, which a value from the caller writes again.
     const hasText = parse !== undefined && format !== undefined;
-    const [view, setView] = useState<'rows' | 'text'>('rows');
-    const [text, setText] = useState('');
-    const [textError, setTextError] = useState<string | null>(null);
+    // A stored text that cannot be read, handed over at first; one that can is the value's.
+    const [stored] = useState(() => {
+        if (!hasText || defaultText === undefined) return null;
+        const result = parse(defaultText);
+        return 'error' in result ? { text: defaultText, error: result.error } : null;
+    });
+    const [asked, setAsked] = useControllableState<'rows' | 'text'>({
+        value: view,
+        defaultValue: defaultView ?? (stored === null ? 'rows' : 'text'),
+        onChange: onViewChange,
+    });
+    const shownView = hasText ? asked : 'rows';
+    const [text, setText] = useState(
+        () => stored?.text ?? (shownView === 'text' ? format!(valueOf(drafts)) : ''),
+    );
+    const [textError, setTextError] = useState<string | null>(stored?.error ?? null);
 
     // The value is the truth: the rows show what the caller holds, read element by element on
     // every render, so an array changed in place is seen too. A value the rows already draw
@@ -288,7 +323,14 @@ export function RepeatableRows<T>({
         const gone = drafts.filter((draft) => !next.some((entry) => entry.key === draft.key));
         if (gone.length > 0) setDropped({ keys: gone.map((draft) => draft.key) });
         // The caller changed the rows while the text view is shown: the text follows.
-        if (view === 'text' && textError === null) setText(format!(valueOf(next)));
+        if (shownView === 'text' && textError === null) setText(format!(valueOf(next)));
+    }
+    // The text view opens, by a press or by the caller: its text is the rows', unless it still
+    // holds one that cannot be read.
+    const [drawnView, setDrawnView] = useState(shownView);
+    if (shownView !== drawnView) {
+        setDrawnView(shownView);
+        if (shownView === 'text' && textError === null) setText(format!(valueOf(settled)));
     }
 
     const [carryState, setCarryState] = useState<Carry | null>(null);
@@ -839,13 +881,9 @@ export function RepeatableRows<T>({
     // The text view.
 
     function chooseView(next: string): void {
-        if (next === 'text' && view !== 'text') {
-            setText(format!(valueOf(drafts)));
-            setTextError(null);
-            setView('text');
-            return;
-        }
-        if (next === 'rows' && textError === null) setView('rows');
+        const to = next === 'text' ? 'text' : 'rows';
+        if (to === shownView || (to === 'rows' && textError !== null)) return;
+        setAsked(to);
     }
 
     function onText(next: string): void {
@@ -960,6 +998,12 @@ export function RepeatableRows<T>({
         // Only the change of `disabled` ends it; `cancel` reads the render it runs in.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [disabled]);
+    // So does the text view, which takes the rows and the handle away without a blur.
+    useLayoutEffect(() => {
+        const current = carryRef.current;
+        if (shownView === 'text' && current !== null) cancel(current, false);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [shownView]);
     // The parent removing the dragged row ends the drag as well.
     useLayoutEffect(() => {
         if (dragLost > 0) dragRef.current?.cancel();
@@ -1036,12 +1080,13 @@ export function RepeatableRows<T>({
             {hasText ? (
                 <div data-slot="repeatable-rows-view" className={RR_TOP}>
                     <SegmentedChoice
-                        value={view}
+                        value={shownView}
                         options={[
                             {
                                 value: 'rows',
                                 label: labels.repeatableRowsViewRows,
-                                disabled: textError !== null,
+                                // A text kept behind the rows never disables the chosen segment.
+                                disabled: shownView === 'text' && textError !== null,
                             },
                             { value: 'text', label: labels.repeatableRowsViewText },
                         ]}
@@ -1054,7 +1099,7 @@ export function RepeatableRows<T>({
                     />
                 </div>
             ) : null}
-            {view === 'text' ? (
+            {shownView === 'text' ? (
                 <div data-slot="repeatable-rows-text" className={RR_ROOT}>
                     <Textarea
                         value={text}

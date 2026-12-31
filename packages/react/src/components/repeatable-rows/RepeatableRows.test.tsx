@@ -1436,3 +1436,147 @@ describe('RepeatableRows with rows that must stay', () => {
         expect(emitted.at(-1)).toEqual([{ name: 'Chain', qty: '1' }]);
     });
 });
+
+describe('RepeatableRows and its view', () => {
+    const read = (text: string) =>
+        text.includes('!')
+            ? { error: 'Line 1 cannot be read.' }
+            : {
+                  rows: text
+                      .split('\n')
+                      .filter(Boolean)
+                      .map((name) => ({ name, qty: '1' })),
+              };
+    const texts = {
+        parse: read,
+        format: (list: Part[]) => list.map((part) => part.name).join('\n'),
+        label: 'Parts',
+    };
+    const change = async (
+        host: Awaited<ReturnType<typeof make>>,
+        rowsProps: Partial<RepeatableRowsProps<Part>>,
+    ) => {
+        host.rerender(<Host {...rowsProps} />);
+        await settle();
+    };
+    const option = (at: number) =>
+        document.querySelectorAll<HTMLButtonElement>(
+            '[data-slot="repeatable-rows-view"] [role="radio"]',
+        )[at]!;
+    const area = () =>
+        document.querySelector<HTMLTextAreaElement>('[data-slot="repeatable-rows-text"] textarea');
+    const alert = () => document.querySelector('[role="alert"]')?.textContent;
+    const chosen = () => [option(0), option(1)].map((each) => each.getAttribute('aria-checked'));
+
+    it('opens on the text view when asked, and on the rows without a text view', async () => {
+        await make({ ...texts, defaultView: 'text' });
+        expect(area()!.value).toBe('Brake pads\nChain\nInner tube');
+        expect(emitted).toHaveLength(0);
+        await click(option(0));
+        expect(rows()).toHaveLength(3);
+    });
+
+    it('draws the rows for a text view it cannot draw', async () => {
+        await make({ defaultView: 'text', view: 'text' });
+        expect(rows()).toHaveLength(3);
+        expect(area()).toBeNull();
+    });
+
+    it('says which view a person chose, once per change', async () => {
+        const views: string[] = [];
+        await make({ ...texts, onViewChange: (next: string) => views.push(next) });
+        await click(option(0));
+        await click(option(1));
+        await click(option(1));
+        await type(area()!, 'Bell!');
+        await click(option(0));
+        await type(area()!, 'Bell');
+        await click(option(0));
+        expect(views).toEqual(['text', 'rows']);
+    });
+
+    it('shows the view the caller holds, with the rows as they are now', async () => {
+        const views: string[] = [];
+        const held = { ...texts, onViewChange: (next: string) => views.push(next) };
+        const host = await make({ ...held, view: 'rows' });
+        await click(option(1));
+        // The caller has not answered: the rows stay.
+        expect(views).toEqual(['text']);
+        expect(chosen()).toEqual(['true', 'false']);
+        expect(rows()).toHaveLength(3);
+        await type(byName('Part, row 1') as HTMLInputElement, 'Bell');
+        await change(host, { ...held, view: 'text' });
+        expect(area()!.value).toBe('Bell\nChain\nInner tube');
+        expect(chosen()).toEqual(['false', 'true']);
+        await change(host, { ...held, view: 'rows' });
+        expect(rows()).toHaveLength(3);
+        expect(views).toEqual(['text']);
+    });
+
+    it('opens on a text that cannot be read, and gives no rows for it', async () => {
+        const views: string[] = [];
+        await make(
+            {
+                ...texts,
+                defaultText: 'Bell!\nChain',
+                onViewChange: (next: string) => views.push(next),
+            },
+            [],
+        );
+        expect(area()!.value).toBe('Bell!\nChain');
+        expect(area()!.getAttribute('aria-invalid')).toBe('true');
+        expect(alert()).toBe('Line 1 cannot be read.');
+        expect(option(0).disabled).toBe(true);
+        expect(emitted).toHaveLength(0);
+        expect(views).toEqual([]);
+        await type(area()!, 'Bell\nChain');
+        expect(emitted.at(-1)!.map((part) => part.name)).toEqual(['Bell', 'Chain']);
+        expect(alert()).toBeUndefined();
+        await click(option(0));
+        expect(rows()).toHaveLength(2);
+    });
+
+    it('keeps an unreadable text while the rows are shown, and shows it again', async () => {
+        const held = { ...texts, defaultText: 'Bell!' };
+        const host = await make({ ...held, view: 'rows' });
+        expect(rows()).toHaveLength(3);
+        expect(option(0).disabled).toBe(false);
+        await type(byName('Part, row 1') as HTMLInputElement, 'Saddle');
+        await change(host, { ...held, view: 'text' });
+        expect(area()!.value).toBe('Bell!');
+        expect(alert()).toBe('Line 1 cannot be read.');
+        await change(host, { ...held, view: 'rows' });
+        await change(host, { ...held, view: 'text' });
+        expect(area()!.value).toBe('Bell!');
+        expect(emitted.every((list) => list.every((part) => part.name !== 'Bell!'))).toBe(true);
+    });
+
+    it('starts on the rows with an unreadable text when asked to', async () => {
+        await make({ ...texts, defaultText: 'Bell!', defaultView: 'rows' });
+        expect(rows()).toHaveLength(3);
+        await click(option(1));
+        expect(area()!.value).toBe('Bell!');
+    });
+
+    it('takes the value over a text that can be read', async () => {
+        await make({ ...texts, defaultText: 'Bell', defaultView: 'text' });
+        expect(area()!.value).toBe('Brake pads\nChain\nInner tube');
+        expect(emitted).toHaveLength(0);
+    });
+
+    it('puts a carried row back when the caller shows the text', async () => {
+        const held = { ...texts, reorder: true };
+        const host = await make({ ...held, view: 'rows' });
+        const handle = byName('Reorder row 1: Brake pads');
+        focus(handle);
+        await press(handle, ' ');
+        await press(document.activeElement!, 'ArrowDown');
+        await change(host, { ...held, view: 'text' });
+        expect(area()!.value).toBe('Brake pads\nChain\nInner tube');
+        expect(live()).toContain('Brake pads');
+        expect(live()).not.toContain('picked up');
+        const escape = await press(area()!, 'Escape');
+        expect(escape.defaultPrevented).toBe(false);
+        expect(emitted).toHaveLength(0);
+    });
+});

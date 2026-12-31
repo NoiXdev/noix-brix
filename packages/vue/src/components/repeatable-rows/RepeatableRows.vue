@@ -103,6 +103,12 @@ import type { RepeatableRowsProps } from './props';
  * shows its messages again, the same object does not: hold it in state, because an object literal
  * built on every render shows every message again on every render.
  *
+ * `view` holds the view and `defaultView` starts it; `update:view` says a view a person chose, never one the
+ * caller set. A text that cannot be read is never dropped and never becomes rows: `defaultText`
+ * hands one over from the start (nothing is emitted for it), and while the caller shows the rows over it
+ * the text is kept, however the rows change, and is there with its message when the text view comes
+ * back. Reading it then replaces the rows, as any text does.
+ *
  * `canRemove` locks single rows: `false` disables a row's remove button, and a text disables it with
  * that reason (`Button`'s `disabledReason`: focusable, described, refused), also while `min` holds
  * every row. A locked row is never removed or announced by a button or a key. The text
@@ -124,6 +130,9 @@ const props = withDefaults(
         canRemove: undefined,
         parse: undefined,
         format: undefined,
+        view: undefined,
+        defaultView: undefined,
+        defaultText: undefined,
         label: undefined,
         emptyText: undefined,
         disabled: false,
@@ -136,6 +145,8 @@ const props = withDefaults(
 const emit = defineEmits<{
     /** The rows after every change, without the empty ones unless `keepEmpty`. */
     (e: 'update:modelValue', rows: T[]): void;
+    /** The view a person chose, before it is shown while the caller holds `view`. */
+    (e: 'update:view', view: 'rows' | 'text'): void;
 }>();
 
 defineSlots<{
@@ -833,25 +844,41 @@ function rowClass(draft: Draft): string {
 
 // The text view.
 const hasText = computed(() => props.parse !== undefined && props.format !== undefined);
-const view = ref<'rows' | 'text'>('rows');
-const text = ref('');
-const textError = ref<string | null>(null);
+/** A stored text that cannot be read, handed over at first; one that can is the value's. */
+function storedText(): { text: string; error: string } | null {
+    if (!hasText.value || props.defaultText === undefined) return null;
+    const result = props.parse!(props.defaultText);
+    return 'error' in result ? { text: props.defaultText, error: result.error } : null;
+}
+const stored = storedText();
+const ownView = ref<'rows' | 'text'>(props.defaultView ?? (stored === null ? 'rows' : 'text'));
+const view = computed(() => (hasText.value ? (props.view ?? ownView.value) : 'rows'));
+const text = ref(
+    stored?.text ?? (view.value === 'text' ? props.format!(valueOf(drafts.value)) : ''),
+);
+const textError = ref<string | null>(stored?.error ?? null);
+// The text view opens, by a press or by the caller: its text is the rows', unless it still holds
+// one that cannot be read. A carry ends with the rows, whose handle goes without a blur.
+watch(view, (now) => {
+    if (now !== 'text') return;
+    cancel(false);
+    if (textError.value === null) text.value = props.format!(valueOf(drafts.value));
+});
 const viewOptions = computed(() => [
     {
         value: 'rows',
         label: labels.value.repeatableRowsViewRows,
-        disabled: textError.value !== null,
+        // A text kept behind the rows never disables the chosen segment.
+        disabled: view.value === 'text' && textError.value !== null,
     },
     { value: 'text', label: labels.value.repeatableRowsViewText },
 ]);
 
 function chooseView(next: string): void {
-    if (next === 'text' && view.value !== 'text') {
-        text.value = props.format!(valueOf(drafts.value));
-        textError.value = null;
-    }
-    if (next === 'rows' && textError.value !== null) return;
-    view.value = next === 'text' ? 'text' : 'rows';
+    const to = next === 'text' ? 'text' : 'rows';
+    if (to === view.value || (to === 'rows' && textError.value !== null)) return;
+    if (props.view === undefined) ownView.value = to;
+    emit('update:view', to);
 }
 
 function onText(next: string | number): void {
