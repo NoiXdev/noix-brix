@@ -13385,6 +13385,14 @@ Three fixes with no new look, so no page was made.
   closure takes (core's `AvailabilityDay.firstOpen`), so a day partly closed and otherwise booked
   creates after the closure. A closed day and one with no working hours still take no press.
 
+## Editing a link, and a mention list that answers (`issues-326-327-link-and-mentions.html`, 2026-12-31)
+
+**Status: proposed, awaiting the owner's decision.** The visible parts of issues #326 and #327, both in
+`RichEditor`. Recommended: inside a link the link dialog is titled "Edit link", holds the current target
+and has "Remove link" at the start of its footer (1-A), against a bar under the link (1-B); and the
+mention list says "Loading…" after 250 ms and "No one found" in one line of the search select's look
+(2-A), against the loading line alone (2-B). No new contrast entry. Nothing is built.
+
 ## Today, weekends, low rows, a second line and a phone's name line (`issues-318-320-month-and-hours.html`, 2026-12-31)
 
 **Status: approved by the owner on 2026-12-31 as recommended (1-A, 2-A, 3-A, 4-A, 5-A), and built.**

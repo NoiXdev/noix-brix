@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — editing a link, and a mention list that answers</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code,.opt code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.sec>header p+p{margin-top:var(--s2)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes and option cards ------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr));gap:24px 28px}
+.opts.one{grid-template-columns:1fr}
+.opt{min-width:0;display:grid;gap:10px;align-content:start}
+.opt>h3{font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.opt>h3 .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted-foreground);font-weight:600}
+.opt>p{font-size:13px;color:var(--muted-foreground)}
+.opt>p b{color:var(--foreground)}
+.opt .cost{font-size:12.5px;color:var(--foreground)}
+.opt .cost::before{content:"What it costs: ";font-weight:700}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:4px 0 2px}
+.measure{font-size:11px;color:var(--muted-foreground);margin-top:2px;font-variant-numeric:tabular-nums}
+/* review annotations, not part of the design */
+.rvn{position:absolute;z-index:20;display:grid;place-items:center;width:15px;height:15px;border-radius:99px;background:var(--foreground);color:var(--background);font:700 9.5px/1 system-ui,sans-serif;pointer-events:none}
+
+/* ---- the editor's parts, restated ------------------------------------------- */
+.scr{position:relative;padding:26px 18px;border-radius:12px;background:color-mix(in oklab,var(--foreground) 14%,var(--background));display:grid;place-items:center}
+.dlg{width:min(100%,384px);border-radius:12px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 16px 40px rgb(0 0 0/.18);padding:20px;display:grid;gap:14px;font-size:13px}
+.dlg h4{font-size:15px;font-weight:700}
+.dlg .hint{font-size:12px;color:var(--muted-foreground)}
+.dlg label{font-size:12.5px;font-weight:600;display:grid;gap:6px}
+.dlg .in{height:36px;border:1px solid var(--muted-foreground);border-radius:8px;padding:0 10px;display:flex;align-items:center;font-weight:400;background:transparent;overflow:hidden;white-space:nowrap}
+.dlg .in.f{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.dlg .in.bad{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+.dlg .err{font-size:12px;color:var(--destructive);font-weight:400}
+.ft{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.ft .st0{margin-inline-end:auto}
+.b{height:34px;padding:0 12px;border-radius:8px;font:600 12.5px/1 inherit;display:inline-flex;align-items:center;border:1px solid var(--border);background:var(--background);color:var(--foreground);white-space:nowrap}
+.b.p{background:var(--primary);color:var(--primary-foreground);border-color:transparent}
+.ed{border:1px solid var(--muted-foreground);border-radius:8px;background:var(--background);font-size:13px;overflow:visible}
+.ed .tb{display:flex;gap:4px;padding:5px 8px;border-bottom:1px solid var(--input);background:color-mix(in oklab,var(--muted) 50%,transparent);border-radius:8px 8px 0 0;font-size:12px}
+.ed .tb span{min-width:26px;height:24px;display:grid;place-items:center;border-radius:6px}
+.ed .tb .on{background:var(--muted);color:var(--foreground)}
+.ed .tx{padding:12px 12px 14px;line-height:1.6}
+.ed a{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
+.car{display:inline-block;width:1.5px;height:1.1em;background:var(--foreground);vertical-align:-.18em}
+.ml{margin:2px 0 0 86px;width:256px;border-radius:10px;padding:4px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 6px 16px rgb(0 0 0/.12);font-size:12.5px}
+.ml .r{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px}
+.ml .r.hi{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.ml .av{width:22px;height:22px;border-radius:99px;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);display:grid;place-items:center;font-size:9px;font-weight:700}
+.ml .s{padding:6px 8px;font-size:12px;color:var(--muted-foreground)}
+.ml .h{padding:6px 10px 4px;font-size:11px;color:var(--muted-foreground)}
+.bub{display:inline-flex;gap:8px;align-items:center;margin:4px 0 0 60px;padding:6px 8px 6px 12px;border-radius:10px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 6px 16px rgb(0 0 0/.12);font-size:12.5px;max-width:100%;flex-wrap:wrap}
+</style>
+</head>
+<body class="mark">
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+<h1>Editing a link, and a mention list that answers</h1>
+<p class="lede"><b>Awaiting the owner's decision.</b> The visible parts of issues #326 and #327, both in <code>RichEditor</code>. Nothing on this page is built. New parts are outlined by the review bar.</p>
+<p class="toc"><a class="lk" href="#s1">1 The link under the caret</a><a class="lk" href="#s2">2 While people are searched, and when no one is found</a></p>
+<section class="sec" id="s1"><header><p class="n">#326 · the link</p><h2>1 The link under the caret</h2><p>Today the dialog opens with <code>https://</code> even inside a link, and nothing removes one. A rule of the application, <code>isAllowedLink</code>, comes with either answer: the dialog, a paste and the automatic link all follow it, and a refused target shows the message the dialog has today.</p></header>
+<div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">1-A</span>The same dialog, filled, with "Remove link"<span class="prop rec">recommended</span></h3><p>The link button opens the dialog as always. Inside a link it is titled "Edit link", holds the current target, selected, and has "Remove link" at the start of its footer. Removing keeps the text, closes the dialog and is one step of undo.</p><div class="scr"><div class="dlg"><h4>Edit link</h4><p class="hint">The text of the link stays as it is.</p><label>Link target<span class="in f">https://example.com/wheels</span></label><div class="ft"><span class="b st0" data-new>Remove link</span><span class="b">Cancel</span><span class="b p">Save link</span></div></div></div><div class="scr"><div class="dlg"><h4>Edit link</h4><p class="hint">The text of the link stays as it is.</p><label>Link target<span class="in bad">ftp://example.com/plan.pdf</span><span class="err">This link target is not allowed.</span></label><div class="ft"><span class="b st0" data-new>Remove link</span><span class="b">Cancel</span><span class="b p">Save link</span></div></div></div><p class="cost">removing a link takes two presses, the link button and "Remove link".</p></div><div class="opt"><h3><span class="id">1-B</span>A small bar under the link</h3><p>While the caret is in a link, a bar under it shows the target with Edit and Remove. Edit opens the dialog of 1-A without "Remove link".</p><div><div class="ed"><div class="tb"><span><b>B</b></span><span><i>I</i></span><span><u>U</u></span><span class="on">🔗</span></div><div class="tx">Dear Ida, the parts are <a>on this p<span class="car"></span>age</a>.</div></div><div class="bub" data-new><span>example.com/wheels</span><span class="b">Edit</span><span class="b">Remove</span></div></div><p class="cost">a second floating part beside the mention list, which covers the line below whenever the caret passes a link, and needs a way in for the keyboard.</p></div></div></div></section>
+<section class="sec" id="s2"><header><p class="n">#327 · the mention list</p><h2>2 While people are searched, and when no one is found</h2><p>Today the list appears only once it has rows, so a slow search and no result look the same: nothing.</p></header>
+<div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">2-A</span>One quiet line in the list<span class="prop rec">recommended</span></h3><p>The panel opens with a line in the search select's own look: "Loading…" once a search takes longer than 250 ms, so a quick one never flickers, and "No one found" when nothing matches. Both are said to a screen reader. With no row there is nothing to choose, so Enter makes a new line as always, and Escape closes the list. "No one found" leaves by itself once a space is typed.</p><div><div class="ed"><div class="tb"><span><b>B</b></span><span><i>I</i></span><span><u>U</u></span><span class="on">🔗</span></div><div class="tx">Hello @<span>mir</span><span class="car"></span></div></div><div class="ml" data-new><div class="s">Loading…</div></div></div><div><div class="ed"><div class="tb"><span><b>B</b></span><span><i>I</i></span><span><u>U</u></span><span class="on">🔗</span></div><div class="tx">Hello @<span>mir</span><span class="car"></span></div></div><div class="ml" data-new><div class="s">No one found</div></div></div><div><div class="ed"><div class="tb"><span><b>B</b></span><span><i>I</i></span><span><u>U</u></span><span class="on">🔗</span></div><div class="tx">Hello @<span>mir</span><span class="car"></span></div></div><div class="ml"><div class="r hi"><span class="av">MH</span>Mira Holt</div><div class="h">↑ ↓ to choose · Enter to insert</div></div></div><p class="cost">a word after an @ that was never meant as a mention shows "No one found" until the space.</p></div><div class="opt"><h3><span class="id">2-B</span>Only while searching</h3><p>"Loading…" as in 2-A. With no match the list closes, as today.</p><div><div class="ed"><div class="tb"><span><b>B</b></span><span><i>I</i></span><span><u>U</u></span><span class="on">🔗</span></div><div class="tx">Hello @<span>mir</span><span class="car"></span></div></div><div class="ml" data-new><div class="s">Loading…</div></div></div><p class="cost">a person sees the search end, and has to conclude from the closing list that no one matched.</p></div></div></div></section>
+<section class="sec" id="c"><header><p class="n">For the contract</p><h2>Contrast</h2><p>No new pairing: the dialog's words, its field, its error and its buttons, and the quiet line (the secondary ink on a panel), are drawn today and measured by the contract's own entries.</p></header></section>
+</main>
+<script>
+(function(){
+ var root=document.documentElement,THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']],theme=new URLSearchParams(location.search).get('theme')||'kingfisher';
+ document.querySelectorAll('[data-pane="light"]').forEach(function(p){var d=p.cloneNode(true);d.dataset.pane='dark';d.classList.add('dark');d.querySelector('.pl').textContent='Dark';p.after(d)});
+ document.querySelector('[data-bar="theme"]').innerHTML=THEMES.map(function(t){return '<button type="button" data-bar-v="'+t[0]+'">'+t[1]+'</button>'}).join('');
+ document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.barV){theme=b.dataset.barV;apply()}if(b.dataset.mark){document.body.classList.toggle('mark',b.dataset.mark=='on');document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})}});
+ function apply(){root.setAttribute('data-brix-theme',theme);document.querySelectorAll('[data-pane]').forEach(function(d){d.setAttribute('data-brix-theme',theme)});document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(theme===x.dataset.barV))});document.getElementById('bar-state').textContent='every pane in light and dark';document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px'}
+ addEventListener('resize',apply);apply();
+})();
+</script>
+</body></html>
