@@ -13,6 +13,7 @@ import {
     MenuTrigger,
     PopoverPanel,
     PortalTargetProvider,
+    usePortalTarget,
     type PortalTarget,
 } from './index';
 
@@ -309,5 +310,49 @@ describe('a menu drawn in place', () => {
         await settle();
         expect(at('[data-slot="menu-content"]')).toBeNull();
         expect(document.activeElement).toBe(at('#opener'));
+    });
+});
+
+describe('usePortalTarget', () => {
+    const read = (wrap: (child: ReactNode) => ReactNode): PortalTarget | undefined => {
+        const seen = vi.fn<(target: PortalTarget | undefined) => void>();
+        function Reader() {
+            seen(usePortalTarget());
+            return null;
+        }
+        render(wrap(<Reader />));
+        expect(seen).toHaveBeenCalled();
+        return seen.mock.lastCall![0];
+    };
+
+    it('reads the nearest provider: a selector, an element or null', () => {
+        expect(
+            read((child) => <PortalTargetProvider target="#frame">{child}</PortalTargetProvider>),
+        ).toBe('#frame');
+        expect(
+            read((child) => (
+                <PortalTargetProvider target="#frame">
+                    <PortalTargetProvider target={frame()}>{child}</PortalTargetProvider>
+                </PortalTargetProvider>
+            )),
+        ).toBe(frame());
+        expect(
+            read((child) => (
+                <PortalTargetProvider target="#frame">
+                    <PortalTargetProvider target={null}>{child}</PortalTargetProvider>
+                </PortalTargetProvider>
+            )),
+        ).toBeNull();
+    });
+
+    it('is undefined without a provider and under one that names no target', () => {
+        expect(read((child) => child)).toBeUndefined();
+        expect(
+            read((child) => (
+                <PortalTargetProvider target="#frame">
+                    <PortalTargetProvider>{child}</PortalTargetProvider>
+                </PortalTargetProvider>
+            )),
+        ).toBeUndefined();
     });
 });

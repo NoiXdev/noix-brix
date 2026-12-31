@@ -1,6 +1,6 @@
 import { placePortal, readPortalRotation, type PortalTarget } from '@noix-dev/brix-core';
 import { useLayoutEffect, useState, type ReactNode, type SyntheticEvent } from 'react';
-import { useProvidedPortalRotation, useProvidedPortalTarget } from '../portalTarget';
+import { useProvidedPortalRotation, usePortalTarget } from '../portalTarget';
 import { portalBoundaryProps, type PortalBoundaryEvent } from './portalBoundary';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
@@ -27,7 +27,7 @@ export type PortalPlace =
  * found is kept until the selector changes.
  */
 export function usePortalPlace(prop?: PortalTarget): PortalPlace {
-    const chosen = placePortal(prop, useProvidedPortalTarget());
+    const chosen = placePortal(prop, usePortalTarget());
     const selector =
         chosen.kind === 'target' && typeof chosen.target === 'string' ? chosen.target : null;
     const [found, setFound] = useState<{ selector: string; element: HTMLElement | null } | null>(
@@ -90,7 +90,7 @@ export function boundaryFor(
  * list opens under its trigger).
  */
 export function usePortalTurned(prop?: PortalTarget): boolean {
-    const provided = useProvidedPortalTarget();
+    const provided = usePortalTarget();
     const rotation = useProvidedPortalRotation();
     if (prop !== undefined || provided === null || provided === undefined) return false;
     return Boolean(readPortalRotation(rotation));

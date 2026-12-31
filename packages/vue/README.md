@@ -157,6 +157,10 @@ server rendering give a selector. A template ref is `null` before mount, and `nu
 place, so pass `() => frame.value ?? undefined`. Inside a target the overlays stack by their
 layers; in place, an ancestor with `overflow: hidden` clips them.
 
+`usePortalTarget()` gives a getter for the target the nearest `providePortalTarget` names, else the
+application's, for a layer of your own that has to go where brix's overlays go: a selector, an
+element, `null` for in place, or `undefined` where none is named.
+
 A target inside a container turned by a quarter turn (a screen mounted in portrait, turned with
 `transform: rotate(90deg)`) says so, and the panels anchored in it (the popover panel and the
 pickers on it, the select list, the menus, the context menu, the tooltip) open beside their

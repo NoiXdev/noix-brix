@@ -39,6 +39,10 @@ provided)` decides it for both packages, and it is the one place `undefined` and
   `Symbol.for('noix.brix.portal-target.react')`. Two copies of a package in one dependency tree
   must meet on one key, or every overlay goes back to the body with no error (invariant 7). The
   two keys differ on purpose: a Vue provider does not feed a React tree (ADR 0020).
+- **A consumer reads the provided target with `usePortalTarget()`** (added 2026-12-31, issue #286),
+  for a layer of its own that has to go where the overlays go: the value in React, a getter in Vue,
+  so that a target given as a ref is followed. It is what the parts read, the nearest provider
+  only; the turn stays private.
 - **The shells a consumer places take a `portalTarget` prop**: `Dialog`, `DialogSurface`,
   `PopoverPanel`, `MenuContent`, `MenuSubContent`, `SelectContent`, `Tooltip` and `ToastHost`, in
   both packages. **Every composing family reads the provided value only**, through the shell it is

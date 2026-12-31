@@ -206,8 +206,8 @@ glyph under "Icons".
 - `useToasts`: the live toasts from the core store.
 - `LinkDoorProvider`, with the types `LinkDoor`, `LinkAddressProp` and `LinkTarget`: the link door,
   see "Links through your router" below.
-- `PortalTargetProvider`, with the types `PortalTarget` and `PortalRotation`: where the overlays are drawn, see "Where
-  overlays are drawn" below.
+- `PortalTargetProvider` and `usePortalTarget`, with the types `PortalTarget` and `PortalRotation`:
+  where the overlays are drawn, see "Where overlays are drawn" below.
 - `createUpdateCheck` and `UPDATE_POLL_MS`, with the types `UpdateCheck` and `UpdateCheckOptions`:
   the polling store behind `UpdateNotice`, see "Showing `UpdateNotice`" below.
 
@@ -1394,6 +1394,10 @@ matches nothing draws nothing. An element held in state is `null` until its ref 
 means in place, so pass `frame ?? undefined`. Inside a target the overlays stack by their layers;
 in place, an ancestor with `overflow: hidden` clips them, and their events reach the handlers
 above them.
+
+`usePortalTarget()` gives the target the nearest provider names, for a layer of your own that has to
+go where brix's overlays go: a selector, an element, `null` for in place, or `undefined` where none
+is named.
 
 A target inside a container turned by a quarter turn (a screen mounted in portrait, turned with
 `transform: rotate(90deg)`) says so, and the panels anchored in it (the popover panel and the

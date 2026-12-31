@@ -100,10 +100,13 @@ export function PortalTargetProvider({
 }
 
 /**
- * The target an ancestor provided, or `undefined`. Private to the package: the parts read it
- * through `lib/portalTarget.ts`.
+ * The portal target the nearest `PortalTargetProvider` above names: a selector, an element or
+ * `null` (in place), and `undefined` where none names one, so overlays go to `document.body`. For
+ * a layer of the application's own that has to go where brix's overlays go, or that hands the
+ * target on. Only the nearest provider is read: one without a `target` says `undefined`, whatever
+ * a provider above it names.
  */
-export function useProvidedPortalTarget(): PortalTarget | undefined {
+export function usePortalTarget(): PortalTarget | undefined {
     return useContext(PortalTargetContext);
 }
 

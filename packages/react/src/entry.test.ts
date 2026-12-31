@@ -275,6 +275,7 @@ describe('the root barrel', () => {
             'toneClasses',
             'toneInk',
             'useBreakpoint',
+            'usePortalTarget',
             'useSessionMonitor',
             'useToasts',
             'useUiLabels',

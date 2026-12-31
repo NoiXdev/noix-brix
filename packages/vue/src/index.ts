@@ -735,6 +735,7 @@ export {
 export {
     createPortalTarget,
     providePortalTarget,
+    usePortalTarget,
     type PortalRotation,
     type PortalTarget,
     type PortalTargetOptions,

@@ -14,6 +14,7 @@ import {
     PopoverPanel,
     createPortalTarget,
     providePortalTarget,
+    usePortalTarget,
 } from './index';
 
 // The portal target's delivery (the plugin, the subtree, a ref) and what an overlay drawn in
@@ -320,5 +321,51 @@ describe('a menu drawn in place', () => {
         await settle();
         expect(at('[data-slot="menu-content"]')).toBeNull();
         expect(document.activeElement).toBe(at('#opener'));
+    });
+});
+
+describe('usePortalTarget', () => {
+    const Reader = defineComponent({
+        setup() {
+            const target = usePortalTarget();
+            return () => h('p', { id: 'read' }, String(target()));
+        },
+    });
+    const under = (target: Parameters<typeof providePortalTarget>[0], child: Component) =>
+        defineComponent({
+            setup() {
+                providePortalTarget(target);
+                return () => h(child);
+            },
+        });
+    const shown = () => at('#read')!.textContent;
+
+    it("reads the application's target, and a nearer provider's before it", () => {
+        const plugins = [createPortalTarget('#frame')];
+        draw(Reader, { global: { plugins } });
+        expect(shown()).toBe('#frame');
+        document.body.innerHTML = '';
+        draw(under('#bench', Reader), { global: { plugins } });
+        expect(shown()).toBe('#bench');
+        document.body.innerHTML = '';
+        draw(under(null, Reader), { global: { plugins } });
+        expect(shown()).toBe('null');
+    });
+
+    it('is undefined without a provider and under one that names no target', () => {
+        draw(Reader);
+        expect(shown()).toBe('undefined');
+        document.body.innerHTML = '';
+        draw(under('#frame', under(undefined, Reader)));
+        expect(shown()).toBe('undefined');
+    });
+
+    it('follows a target given as a ref', async () => {
+        const target = ref<PortalTarget | undefined>('#frame');
+        draw(under(target, Reader));
+        expect(shown()).toBe('#frame');
+        target.value = '#bench';
+        await nextTick();
+        expect(shown()).toBe('#bench');
     });
 });

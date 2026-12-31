@@ -1,6 +1,6 @@
 import { placePortal, readPortalRotation, type PortalTarget } from '@noix-dev/brix-core';
 import { computed, type ComputedRef } from 'vue';
-import { injectPortalRotation, injectPortalTarget } from '../portalTarget';
+import { injectPortalRotation, usePortalTarget } from '../portalTarget';
 
 /** What a part hands its portal: reka's `*Portal` and Vue's `Teleport` take the same three. */
 export interface PortalBinding {
@@ -24,7 +24,7 @@ export interface PortalBinding {
 export function usePortalBinding(
     prop: () => PortalTarget | undefined = () => undefined,
 ): ComputedRef<PortalBinding> {
-    const provided = injectPortalTarget();
+    const provided = usePortalTarget();
     return computed(() => {
         const chosen = placePortal(prop(), provided());
         if (chosen.kind === 'body') return { to: undefined, disabled: false, defer: false };
@@ -42,7 +42,7 @@ export function usePortalBinding(
 export function usePortalTurned(
     prop: () => PortalTarget | undefined = () => undefined,
 ): ComputedRef<boolean> {
-    const provided = injectPortalTarget();
+    const provided = usePortalTarget();
     const rotation = injectPortalRotation();
     return computed(() => {
         if (prop() !== undefined) return false;

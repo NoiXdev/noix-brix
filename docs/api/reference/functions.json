@@ -242,6 +242,13 @@
             "signature": "(target: MaybeRefOrGetter<PortalTarget | undefined>, options?: PortalTargetOptions) => void",
             "value": null,
             "description": "Sets where every overlay below the calling component is drawn, in place of the application's: a selector, an element, or `null` for in place (see `PortalTarget`). The dialog, the popover panel and the pickers on it, the menus, the select list, the tooltip, the toast stack, the date field's calendar, the navigation flyout, the blocking screen's overlay and the rich editor's mention list all read it; the shells a consumer places (`Dialog`, `DialogSurface`, `PopoverPanel`, `MenuContent`, `MenuSubContent`, `SelectContent`, `Tooltip`, `ToastHost`) take a `portal-target` prop of their own that wins over it."
+          },
+          {
+            "name": "usePortalTarget",
+            "kind": "hook",
+            "signature": "() => () => PortalTarget | undefined",
+            "value": null,
+            "description": "A getter for the portal target the nearest `providePortalTarget` above names, else the application's (`createPortalTarget`): a selector, an element or `null` (in place), and `undefined` where none names one, so overlays go to `document.body`. For a layer of the application's own that has to go where brix's overlays go, or that hands the target on. Call it in `setup` and the getter while rendering or in a `computed`, so that a target given as a ref is followed. Only the nearest provider is read: one whose target is `undefined` says `undefined`, whatever a provider above it names. A component that provides a target itself reads the one above it."
           }
         ],
         "types": ["PortalRotation", "PortalTarget", "PortalTargetOptions"]
@@ -1409,6 +1416,13 @@
             "signature": "({ target, rotation, children }: { target?: PortalTarget; rotation?: PortalRotation; children: ReactNode; }) => ReactElement",
             "value": null,
             "description": "Sets where every overlay below it is drawn, the counterpart of the Vue package's `createPortalTarget` plugin and `providePortalTarget`: `<PortalTargetProvider target=\"#workshop-frame\">`. `target` is a selector, an element, or `null` for in place (see `PortalTarget`); left out, every overlay goes to `document.body`, as before the target existed. Rendered once at the root of the tree it is the install-once form, and a provider further down names a subtree's own. It touches no `window` or `document`, so it renders on a server too."
+          },
+          {
+            "name": "usePortalTarget",
+            "kind": "hook",
+            "signature": "() => PortalTarget | undefined",
+            "value": null,
+            "description": "The portal target the nearest `PortalTargetProvider` above names: a selector, an element or `null` (in place), and `undefined` where none names one, so overlays go to `document.body`. For a layer of the application's own that has to go where brix's overlays go, or that hands the target on. Only the nearest provider is read: one without a `target` says `undefined`, whatever a provider above it names."
           }
         ],
         "types": ["PortalRotation", "PortalTarget"]
