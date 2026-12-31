@@ -585,3 +585,90 @@ describe('DashboardGrid by keyboard', () => {
         expect(document.activeElement).toBe(handle);
     });
 });
+
+describe('compact="vertical"', () => {
+    /** One column of three, with two gaps in it. */
+    const GAPPED: DashboardItem[] = [
+        { id: 'P', label: 'On the bench', x: 0, y: 0, w: 4, h: 2 },
+        { id: 'Q', label: 'Due today', x: 0, y: 3, w: 4, h: 2 },
+        { id: 'R', label: 'Ready for pick-up', x: 0, y: 8, w: 4, h: 1 },
+    ];
+    const rows = () => ['P', 'Q', 'R'].map(rowOf);
+
+    it('draws a layout with gaps without them, and writes nothing for it', async () => {
+        await make(<Host start={GAPPED} />);
+        expect(rows()).toEqual(['1 / span 2', '4 / span 2', '9 / span 1']);
+        cleanup();
+        await make(<Host compact="vertical" start={GAPPED} />);
+        expect(rows()).toEqual(['1 / span 2', '3 / span 2', '5 / span 1']);
+        expect(written).toEqual([]);
+        // Picked up and put down where it is: still nothing.
+        moveOf('Q').focus();
+        await keys(' ', ' ');
+        expect(liveText()).toBe('Due today dropped at column 1 of 12, row 3.');
+        resizeOf('Q').focus();
+        await keys(' ', ' ');
+        expect(written).toEqual([]);
+        expect(moves).toEqual([]);
+        expect(resizes).toEqual([]);
+    });
+
+    it('goes from place to place, draws, says and drops the row the widget ends in', async () => {
+        await make(<Host compact="vertical" start={GAPPED} />);
+        moveOf('P').focus();
+        await keys(' ', 'ArrowDown');
+        expect(rows()).toEqual(['3 / span 2', '1 / span 2', '5 / span 1']);
+        expect(liveText()).toBe('Column 1 of 12, row 3.');
+        await keys('ArrowDown');
+        expect(rows()).toEqual(['4 / span 2', '1 / span 2', '3 / span 1']);
+        expect(liveText()).toBe('Column 1 of 12, row 4.');
+        // The last place: it stays, and says so.
+        await keys('ArrowDown');
+        expect(liveText()).toBe('Column 1 of 12, row 4.');
+        await keys(' ');
+        expect(liveText()).toBe('On the bench dropped at column 1 of 12, row 4.');
+        expect(written).toHaveLength(1);
+        expect(written[0]!.map((item) => [item.id, item.y])).toEqual([
+            ['P', 3],
+            ['Q', 0],
+            ['R', 2],
+        ]);
+        expect(moves).toEqual([{ id: 'P', from: { x: 0, y: 0 }, to: { x: 0, y: 3 } }]);
+    });
+
+    it('says what it pushed down on the way up, and Escape puts everything back', async () => {
+        await make(<Host compact="vertical" start={GAPPED} />);
+        moveOf('R').focus();
+        await keys(' ', 'ArrowUp');
+        expect(liveText()).toBe('Column 1 of 12, row 3. Pushed down: 1.');
+        await keys('Escape');
+        expect(rows()).toEqual(['1 / span 2', '3 / span 2', '5 / span 1']);
+        expect(liveText()).toBe('Cancelled. Ready for pick-up is back at column 1 of 12, row 5.');
+        expect(written).toEqual([]);
+    });
+
+    it('raises a widget made narrower than what held it, and says its new place', async () => {
+        const start: DashboardItem[] = [
+            { id: 'P', label: 'On the bench', x: 2, y: 0, w: 2, h: 2 },
+            { id: 'Q', label: 'Due today', x: 0, y: 2, w: 3, h: 1 },
+        ];
+        await make(<Host compact="vertical" start={start} />);
+        resizeOf('Q').focus();
+        await keys(' ', 'ArrowLeft');
+        expect(rowOf('Q')).toBe('1 / span 1');
+        expect(liveText()).toBe('2 wide, 1 tall. Column 1 of 12, row 1.');
+        await keys(' ');
+        expect(liveText()).toBe('Due today is 2 wide, 1 tall. Column 1 of 12, row 1.');
+        expect(written[0]!.map((item) => item.y)).toEqual([0, 0]);
+    });
+
+    it('orders the widgets by the layout as it is drawn', async () => {
+        const start: DashboardItem[] = [
+            { id: 'P', label: 'On the bench', x: 0, y: 0, w: 4, h: 3 },
+            { id: 'Q', label: 'Due today', x: 0, y: 3, w: 4, h: 1 },
+            { id: 'R', label: 'Ready for pick-up', x: 4, y: 4, w: 4, h: 1 },
+        ];
+        await make(<Host compact="vertical" start={start} />);
+        expect(order()).toEqual(['P', 'R', 'Q']);
+    });
+});

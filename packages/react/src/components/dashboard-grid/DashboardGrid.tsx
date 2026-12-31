@@ -18,6 +18,7 @@ import {
     sizeLimits,
     type CarryEscapeGuard,
     type DashboardCell,
+    type DashboardCompact,
     type DashboardGridKey,
     type DashboardGridLabels,
     type DashboardItem,
@@ -92,6 +93,12 @@ export type DashboardGridProps<T extends DashboardItem> = Omit<
     label: string;
     /** The width of the grid below which it is drawn in one column; `false` never. */
     collapseBelow?: 'sm' | 'md' | 'lg' | false;
+    /**
+     * `'vertical'` closes the gaps between the widgets: each one rises until it touches the top or
+     * a widget above it, at rest, while one is carried and after a drop. Off when not given:
+     * nothing moves up, and a gap stays until a widget is put in it.
+     */
+    compact?: DashboardCompact;
     /** Wording laid over the family's labels key by key. */
     labels?: Partial<DashboardGridLabels>;
     /** A widget's content; the widget's label when not given. */
@@ -182,6 +189,19 @@ function itemStyle(item: DashboardItem): CSSProperties {
  * written back only once a person moves or resizes something: `onValueChange` takes the whole
  * layout in the model's order, then `onMove` or `onResize` says what changed. A cancel calls
  * neither.
+ *
+ * With `compact="vertical"` every widget rises until it touches the top or a widget above it, and
+ * nothing passes another widget by itself. A layout with gaps is drawn without them, on a server
+ * too, and nothing is written back for that: the next drop or resize that changes something hands
+ * the whole layout on as it is drawn, and a widget put down where it was hands on nothing. While
+ * one is carried, the preview, the slot, the words and the drop all name the row it **ends** in. A
+ * carry goes from place to place: ArrowDown passes the rows the widget would rise from again and goes to
+ * the next row it can stay in, and at the last one it stays and says so again; ArrowLeft and
+ * ArrowRight may end higher up. "Pushed down" counts the widgets that went down; those that rose are
+ * not said. A widget made narrower than what held it rises, and the words then name its new place;
+ * its size is still measured from the row it began in, so its corner can leave the pointer. The
+ * order in the document and the single narrow column follow the layout as it is drawn. No widget can
+ * be locked to a row: equal limits fix a size, never a place.
  */
 export function DashboardGrid<T extends DashboardItem>({
     value,
@@ -194,6 +214,7 @@ export function DashboardGrid<T extends DashboardItem>({
     editing = false,
     label,
     collapseBelow = 'md',
+    compact,
     labels: given,
     item: renderItem,
     chrome,
@@ -243,7 +264,7 @@ export function DashboardGrid<T extends DashboardItem>({
     }, []);
 
     /** The caller's layout, made valid: what is drawn at rest. */
-    const settled = normaliseLayout(model, columns);
+    const settled = normaliseLayout(model, columns, compact);
     const place = (entry: DashboardItem) => ({
         label: entry.label,
         column: entry.x + 1,
@@ -299,8 +320,13 @@ export function DashboardGrid<T extends DashboardItem>({
     /** The layout a carry would drop, from the caller's current layout. */
     const previewOf = (current: Carry) =>
         current.mode === 'move'
-            ? moveTo(model, current.id, current.at, columns)
-            : resizeTo(model, current.id, current.size, columns);
+            ? moveTo(model, current.id, current.at, columns, compact)
+            : resizeTo(model, current.id, current.size, columns, compact);
+    /** The cell a moved widget would end in. */
+    const endOf = (current: Carry): DashboardCell => {
+        const end = previewOf(current).find((entry) => entry.id === current.id);
+        return end === undefined ? current.at : { x: end.x, y: end.y };
+    };
     /** The layout a carry would drop, or the caller's at rest. */
     const preview = carry === null ? settled : previewOf(carry);
     /** Whether a pointer is moving a widget: it then stays at its place, and a slot shows the cell. */
@@ -464,8 +490,11 @@ export function DashboardGrid<T extends DashboardItem>({
         const next = previewOf(current);
         const end = next.find((entry) => entry.id === current.id);
         if (end === undefined) return;
+        // A compact grid is drawn without the model's gaps, so what a drop changed is read against
+        // what was drawn: a widget put down where it was writes nothing.
+        const before = compact === undefined ? model : settled;
         const changed = next.some((entry) => {
-            const was = modelOf(entry.id);
+            const was = before.find((other) => other.id === entry.id);
             return (
                 was === undefined ||
                 was.x !== entry.x ||
@@ -477,7 +506,7 @@ export function DashboardGrid<T extends DashboardItem>({
         say(
             current.mode === 'move'
                 ? formatLabel(labels.dashboardGridDropped, place(end))
-                : formatLabel(labels.dashboardGridResizeDone, size(end)),
+                : `${formatLabel(labels.dashboardGridResizeDone, size(end))}${risen(next, current.id)}`,
         );
         if (changed) {
             setModel(next);
@@ -517,7 +546,15 @@ export function DashboardGrid<T extends DashboardItem>({
     const step = (current: Carry, key: DashboardGridKey) => {
         const dir = direction();
         if (current.mode === 'move') {
-            const at = dashboardMoveTarget(settled, current.id, current.at, key, columns, dir);
+            const at = dashboardMoveTarget(
+                settled,
+                current.id,
+                current.at,
+                key,
+                columns,
+                dir,
+                compact,
+            );
             const next = { ...current, at };
             setCarry(next);
             say(movedWords(next));
@@ -536,6 +573,14 @@ export function DashboardGrid<T extends DashboardItem>({
         return `${formatLabel(labels.dashboardGridMoved, place(end))}${pushed(after, current.id)}`;
     }
 
+    /** Where a resized widget is now, when the resize itself raised it (`compact`). */
+    function risen(after: readonly DashboardItem[], id: string): string {
+        const end = after.find((entry) => entry.id === id);
+        const was = settled.find((entry) => entry.id === id);
+        if (end === undefined || was === undefined || end.y === was.y) return '';
+        return ` ${formatLabel(labels.dashboardGridMoved, place(end))}`;
+    }
+
     /** A resize's step in words: the limit it reached, or the size and what it pushed down. */
     function resizedWords(current: Carry): string {
         const { w: width, h: height } = current.size;
@@ -549,7 +594,7 @@ export function DashboardGrid<T extends DashboardItem>({
             return formatLabel(words, { label: current.label, width, height });
         }
         const after = previewOf(current);
-        return `${formatLabel(labels.dashboardGridResized, { width, height })}${pushed(after, current.id)}`;
+        return `${formatLabel(labels.dashboardGridResized, { width, height })}${risen(after, current.id)}${pushed(after, current.id)}`;
     }
 
     // While a widget is carried, an Escape from anywhere inside the grid ends the carry and is
@@ -699,10 +744,12 @@ export function DashboardGrid<T extends DashboardItem>({
                 y: origin.top + dy,
             };
             const cell = cellAt(corner, rect, columns, rowHeight, GAP, dir);
-            const at = {
+            const asked = {
                 x: Math.min(Math.max(cell.x, 0), Math.max(0, columns - home.w)),
                 y: Math.max(0, cell.y),
             };
+            // On a compact grid many cells end in one place, which is then said once.
+            const at = compact === undefined ? asked : endOf({ ...current, at: asked });
             if (at.x === current.at.x && at.y === current.at.y) return;
             const next = { ...current, at };
             setCarry(next);

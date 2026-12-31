@@ -8954,7 +8954,7 @@
           {
             "name": "dashboardMoveTarget",
             "kind": "function",
-            "signature": "(items: readonly DashboardItem[], id: string, at: DashboardCell, key: DashboardGridKey, columns: number, dir?: \"ltr\" | \"rtl\") => DashboardCell",
+            "signature": null,
             "value": null,
             "description": "The carried widget's next start cell for `key`. `items` is the layout the carry began from (the carried widget's own place in it is ignored) and `at` the cell it is at now. ArrowLeft and ArrowRight go one column in the reading direction (in `rtl` ArrowLeft goes to the next column), kept so that the widget fits; ArrowUp goes one row up, not above row 0; ArrowDown one row down, not past the lowest bottom of the other widgets, and a widget already below it stays; Home and End go to the first and the last column the widget fits, on the same row."
           },
@@ -8970,28 +8970,28 @@
             "kind": "function",
             "signature": "(items: readonly DashboardItem[], size: DashboardSize, columns: number) => DashboardCell",
             "value": null,
-            "description": "The first cell, by row and then by column, where a widget of `size` overlaps nothing; its width is kept from 1 to the columns. `{ x: 0, y: 0 }` on an empty layout. A caller adds a widget there."
+            "description": "The first cell, by row and then by column, where a widget of `size` overlaps nothing; its width is kept from 1 to the columns. `{ x: 0, y: 0 }` on an empty layout. A caller adds a widget there. For a compact grid pass the layout as it is drawn, `normaliseLayout(items, columns, 'vertical')`: a gap in the caller's own layout is not on the screen."
           },
           {
             "name": "moveTo",
             "kind": "function",
-            "signature": "<T extends DashboardItem>(items: readonly T[], id: string, cell: DashboardCell, columns: number) => T[]",
+            "signature": "<T extends DashboardItem>(items: readonly T[], id: string, cell: DashboardCell, columns: number, compact?: DashboardCompact) => T[]",
             "value": null,
             "description": "The layout with the widget `id` moved to start at `cell`, clamped to the columns and to row 0. The layout is normalised first; the moved widget is placed first, and every other widget, in reading order of its place, keeps it unless it overlaps something already placed, and is then pushed down. Nothing moves up. An unknown `id` returns the normalised layout."
           },
           {
             "name": "normaliseLayout",
             "kind": "function",
-            "signature": "<T extends DashboardItem>(items: readonly T[], columns: number) => T[]",
+            "signature": "<T extends DashboardItem>(items: readonly T[], columns: number, compact?: DashboardCompact) => T[]",
             "value": null,
-            "description": "The layout made valid: every widget's size kept within its limits (`sizeLimits`), its start column so that it fits the columns, its row not under 0, all rounded (a place that is not a finite number reads as 0); then every overlap resolved by placing the widgets one by one in reading order, each pushed down below what it overlaps. A valid layout comes back equal, each item a copy; the input's order and every extra field are kept."
+            "description": "The layout made valid: every widget's size kept within its limits (`sizeLimits`), its start column so that it fits the columns, its row not under 0, all rounded (a place that is not a finite number reads as 0); then every overlap resolved by placing the widgets one by one in reading order, each pushed down below what it overlaps. A valid layout comes back equal, each item a copy; the input's order and every extra field are kept. With `compact` the gaps between the widgets are closed as well (`DashboardCompact`), and a valid layout without gaps comes back equal."
           },
           {
             "name": "pushedCount",
             "kind": "function",
             "signature": "(before: readonly DashboardItem[], after: readonly DashboardItem[], id: string) => number",
             "value": null,
-            "description": "How many widgets other than `id` are on another row in `after` than in `before`, matched by id: the count a step announces as pushed down."
+            "description": "How many widgets other than `id` are on a lower row in `after` than in `before`, matched by id: the count a step announces as pushed down. A widget that rose is not counted."
           },
           {
             "name": "readingOrder",
@@ -9003,9 +9003,9 @@
           {
             "name": "resizeTo",
             "kind": "function",
-            "signature": "<T extends DashboardItem>(items: readonly T[], id: string, size: DashboardSize, columns: number) => T[]",
+            "signature": "<T extends DashboardItem>(items: readonly T[], id: string, size: DashboardSize, columns: number, compact?: DashboardCompact) => T[]",
             "value": null,
-            "description": "The layout with the widget `id` kept at its place and given `size`, within its limits (`clampSize`); what it now overlaps is pushed down as `moveTo` pushes. An unknown `id` returns the normalised layout."
+            "description": "The layout with the widget `id` kept at its place and given `size`, within its limits (`clampSize`); what it now overlaps is pushed down as `moveTo` pushes. An unknown `id` returns the normalised layout. With `compact` the gaps are closed as well: the widget keeps its row unless it was made narrower and nothing it still shares a column with holds it there, and then it rises."
           },
           {
             "name": "sizeLimits",
@@ -9017,6 +9017,7 @@
         ],
         "types": [
           "DashboardCell",
+          "DashboardCompact",
           "DashboardGridKey",
           "DashboardItem",
           "DashboardSize",

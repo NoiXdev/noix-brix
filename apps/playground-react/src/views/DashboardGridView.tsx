@@ -1,4 +1,4 @@
-import { firstFreePlace, type DashboardItem } from '@noix-dev/brix-core';
+import { firstFreePlace, normaliseLayout, type DashboardItem } from '@noix-dev/brix-core';
 import { useState } from 'react';
 import {
     Button,
@@ -93,6 +93,14 @@ function Glyph({ paths }: { paths: string[] }) {
     );
 }
 
+/** Three widgets above one another; without the first, the two below it leave a gap. */
+const STACKED: Widget[] = [
+    { ...OVERVIEW[2]!, x: 0, y: 0, w: 6, h: 2 },
+    { ...OVERVIEW[4]!, value: '29', x: 0, y: 2, w: 6, h: 3 },
+    { ...OVERVIEW[5]!, value: '2', x: 6, y: 0, w: 6, h: 3 },
+    { ...OVERVIEW[3]!, x: 6, y: 5, w: 6, h: 2 },
+];
+
 const copy = (widgets: Widget[]) => widgets.map((widget) => ({ ...widget }));
 
 const strips = (): number =>
@@ -159,6 +167,22 @@ export function DashboardGridView() {
         copy(OVERVIEW.slice(0, 3)).map((widget, at) => ({ ...widget, x: at * 4, w: 4 })),
     );
 
+    const [stacked, setStacked] = useState<Widget[]>(() => copy(STACKED));
+    const [closeGaps, setCloseGaps] = useState(true);
+    const compact = closeGaps ? 'vertical' : undefined;
+    const hasParts = stacked.some((widget) => widget.id === 'parts');
+
+    /** Removes the parts tile, or puts it in the first free place of the layout as it is drawn. */
+    const toggleParts = () => {
+        const [parts] = STACKED;
+        if (hasParts) {
+            setStacked(stacked.filter((widget) => widget.id !== parts!.id));
+            return;
+        }
+        const drawn = normaliseLayout(stacked, 12, compact);
+        setStacked([...drawn, { ...parts!, ...firstFreePlace(drawn, parts!, 12) }]);
+    };
+
     const add = () => {
         const next = [...OVERVIEW, ...SPARE].find(
             (widget) => !layout.some((placed) => placed.id === widget.id),
@@ -184,95 +208,124 @@ export function DashboardGridView() {
             openStates={openStates}
             lead="Widgets placed on a column grid with a fixed row height. The plain view draws nothing of its own. Edit mode draws a guide per column and a strip above each widget with a move handle and the caller's controls, and a resize handle in its corner. Space picks a widget up, the arrow keys move it or change its size, what is in the way is pushed down, and Space drops it. A pointer drags either handle the same way."
             variants={
-                <DemoBlock
-                    title="The workshop overview"
-                    note="Four stat tiles, a trend and the jobs due today, on 12 columns of 56px rows. Arrange turns edit mode on: each widget takes a 32px strip on `--popover` with the grip, a settings and a remove button, and a resize handle in its corner; the guides are the board tray's 40% `--muted` wash."
-                >
-                    <div className="grid gap-3">
-                        <div
-                            data-testid="dg-controls"
-                            className="flex flex-wrap items-center gap-3"
-                        >
-                            <SwitchField
-                                value={editing}
-                                onValueChange={setEditing}
-                                label="Arrange"
-                            />
-                            <Button variant="outline" size="sm" onClick={add}>
-                                <Glyph paths={PLUS} />
-                                Add a widget
-                            </Button>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                    setLayout([]);
-                                    setSaid('The overview is empty.');
-                                }}
+                <>
+                    <DemoBlock
+                        title="The workshop overview"
+                        note="Four stat tiles, a trend and the jobs due today, on 12 columns of 56px rows. Arrange turns edit mode on: each widget takes a 32px strip on `--popover` with the grip, a settings and a remove button, and a resize handle in its corner; the guides are the board tray's 40% `--muted` wash."
+                    >
+                        <div className="grid gap-3">
+                            <div
+                                data-testid="dg-controls"
+                                className="flex flex-wrap items-center gap-3"
                             >
-                                Clear
-                            </Button>
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => {
-                                    setLayout(copy(OVERVIEW));
-                                    setSaid('');
-                                }}
-                            >
-                                Reset
-                            </Button>
-                            <span
-                                data-testid="dg-said"
-                                className="text-muted-foreground text-sm"
-                                role="status"
-                            >
-                                {said}
-                            </span>
+                                <SwitchField
+                                    value={editing}
+                                    onValueChange={setEditing}
+                                    label="Arrange"
+                                />
+                                <Button variant="outline" size="sm" onClick={add}>
+                                    <Glyph paths={PLUS} />
+                                    Add a widget
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                        setLayout([]);
+                                        setSaid('The overview is empty.');
+                                    }}
+                                >
+                                    Clear
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => {
+                                        setLayout(copy(OVERVIEW));
+                                        setSaid('');
+                                    }}
+                                >
+                                    Reset
+                                </Button>
+                                <span
+                                    data-testid="dg-said"
+                                    className="text-muted-foreground text-sm"
+                                    role="status"
+                                >
+                                    {said}
+                                </span>
+                            </div>
+                            <div data-testid="dg-overview">
+                                <DashboardGrid
+                                    value={layout}
+                                    onValueChange={setLayout}
+                                    editing={editing}
+                                    label="Workshop overview"
+                                    item={(item) => <Content item={item} />}
+                                    chrome={(item) => (
+                                        <>
+                                            <Button
+                                                variant="ghost"
+                                                size="icon-xs"
+                                                aria-label={`Settings for ${item.label}`}
+                                                onClick={() =>
+                                                    setSaid(
+                                                        `${item.label} has no settings in this demo.`,
+                                                    )
+                                                }
+                                            >
+                                                <Glyph paths={PEN} />
+                                            </Button>
+                                            <Button
+                                                variant="ghost"
+                                                size="icon-xs"
+                                                aria-label={`Remove ${item.label}`}
+                                                onClick={() => remove(item)}
+                                            >
+                                                <Glyph paths={CLOSE} />
+                                            </Button>
+                                        </>
+                                    )}
+                                    empty={() => (
+                                        <div className="grid justify-items-center gap-2">
+                                            <span>Nothing on the overview yet.</span>
+                                            <Button variant="outline" size="sm" onClick={add}>
+                                                Add a widget
+                                            </Button>
+                                        </div>
+                                    )}
+                                />
+                            </div>
                         </div>
-                        <div data-testid="dg-overview">
+                    </DemoBlock>
+                    <DemoBlock
+                        title="No gaps"
+                        note="With `compact` set to `vertical` every widget rises until it touches the top or a widget above it: the caller's layout here has a gap on the right, and removing the parts tile leaves one on the left. With the switch off both stay. A carry goes to the row the widget ends in."
+                    >
+                        <div className="grid gap-3" data-testid="dg-compact">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <SwitchField
+                                    value={closeGaps}
+                                    onValueChange={setCloseGaps}
+                                    label="Close the gaps"
+                                />
+                                <Button variant="outline" size="sm" onClick={toggleParts}>
+                                    {hasParts ? 'Remove the parts tile' : 'Put the parts tile back'}
+                                </Button>
+                            </div>
                             <DashboardGrid
-                                value={layout}
-                                onValueChange={setLayout}
-                                editing={editing}
-                                label="Workshop overview"
-                                item={(item) => <Content item={item} />}
-                                chrome={(item) => (
-                                    <>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon-xs"
-                                            aria-label={`Settings for ${item.label}`}
-                                            onClick={() =>
-                                                setSaid(
-                                                    `${item.label} has no settings in this demo.`,
-                                                )
-                                            }
-                                        >
-                                            <Glyph paths={PEN} />
-                                        </Button>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon-xs"
-                                            aria-label={`Remove ${item.label}`}
-                                            onClick={() => remove(item)}
-                                        >
-                                            <Glyph paths={CLOSE} />
-                                        </Button>
-                                    </>
-                                )}
-                                empty={() => (
-                                    <div className="grid justify-items-center gap-2">
-                                        <span>Nothing on the overview yet.</span>
-                                        <Button variant="outline" size="sm" onClick={add}>
-                                            Add a widget
-                                        </Button>
-                                    </div>
+                                value={stacked}
+                                onValueChange={setStacked}
+                                editing
+                                compact={compact}
+                                label="An overview without gaps"
+                                item={(item) => (
+                                    <StatTile label={item.label} value={item.value ?? null} />
                                 )}
                             />
                         </div>
-                    </div>
-                </DemoBlock>
+                    </DemoBlock>
+                </>
             }
             states={
                 <>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { firstFreePlace, type DashboardItem } from '@noix-dev/brix-core';
+import { firstFreePlace, normaliseLayout, type DashboardItem } from '@noix-dev/brix-core';
 import {
     Button,
     Card,
@@ -11,7 +11,7 @@ import {
     StatTile,
     SwitchField,
 } from '@noix-dev/brix-vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
@@ -76,6 +76,14 @@ const PLUS = ['M12 5v14', 'M5 12h14'];
 const CLOSE = ['M18 6 6 18', 'm6 6 12 12'];
 const PEN = ['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'];
 
+/** Three widgets above one another; without the first, the two below it leave a gap. */
+const STACKED: Widget[] = [
+    { ...OVERVIEW[2]!, x: 0, y: 0, w: 6, h: 2 },
+    { ...OVERVIEW[4]!, value: '29', x: 0, y: 2, w: 6, h: 3 },
+    { ...OVERVIEW[5]!, value: '2', x: 6, y: 0, w: 6, h: 3 },
+    { ...OVERVIEW[3]!, x: 6, y: 5, w: 6, h: 2 },
+];
+
 const copy = (widgets: Widget[]) => widgets.map((widget) => ({ ...widget }));
 
 const editing = ref(false);
@@ -112,6 +120,21 @@ function clear(): void {
 function reset(): void {
     layout.value = copy(OVERVIEW);
     said.value = '';
+}
+
+const stacked = ref<Widget[]>(copy(STACKED));
+const closeGaps = ref(true);
+const compact = computed(() => (closeGaps.value ? 'vertical' : undefined));
+
+/** Removes the parts tile, or puts it in the first free place of the layout as it is drawn. */
+function toggleParts(): void {
+    const [parts] = STACKED;
+    if (stacked.value.some((widget) => widget.id === parts!.id)) {
+        stacked.value = stacked.value.filter((widget) => widget.id !== parts!.id);
+        return;
+    }
+    const drawn = normaliseLayout(stacked.value, 12, compact.value);
+    stacked.value = [...drawn, { ...parts!, ...firstFreePlace(drawn, parts!, 12) }];
 }
 
 const narrow = ref<Widget[]>(copy(OVERVIEW.slice(0, 4)));
@@ -274,6 +297,34 @@ const openStates: OpenState[] = [
                             </template>
                         </DashboardGrid>
                     </div>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="No gaps"
+                note="With `compact` set to `vertical` every widget rises until it touches the top or a widget above it: the caller's layout here has a gap on the right, and removing the parts tile leaves one on the left. With the switch off both stay. A carry goes to the row the widget ends in."
+            >
+                <div class="grid gap-3" data-testid="dg-compact">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <SwitchField v-model="closeGaps" label="Close the gaps" />
+                        <Button variant="outline" size="sm" @click="toggleParts">
+                            {{
+                                stacked.some((widget) => widget.id === 'parts')
+                                    ? 'Remove the parts tile'
+                                    : 'Put the parts tile back'
+                            }}
+                        </Button>
+                    </div>
+                    <DashboardGrid
+                        v-model="stacked"
+                        editing
+                        :compact="compact"
+                        label="An overview without gaps"
+                    >
+                        <template #item="{ item }">
+                            <StatTile :label="item.label" :value="item.value ?? null" />
+                        </template>
+                    </DashboardGrid>
                 </div>
             </DemoBlock>
         </template>

@@ -102,6 +102,7 @@ const Host = defineComponent({
     props: {
         start: { type: Array as PropType<DashboardItem[]>, default: () => BASE },
         editing: { type: Boolean, default: true },
+        compact: { type: String as PropType<'vertical'>, default: undefined },
     },
     setup(props, { expose, slots }) {
         const items = ref(props.start.slice());
@@ -113,6 +114,7 @@ const Host = defineComponent({
                     modelValue: items.value,
                     label: 'Workshop overview',
                     editing: props.editing,
+                    compact: props.compact,
                     'onUpdate:modelValue': (next: DashboardItem[]) => {
                         written.push(next);
                         items.value = next;
@@ -559,5 +561,43 @@ describe('DashboardGrid by pointer', () => {
         expect(readout()?.textContent).toBe('4 × 3');
         await releaseAt(208, 186);
         expect(resizes).toEqual([{ id: 'C', from: { w: 3, h: 2 }, to: { w: 4, h: 3 } }]);
+    });
+});
+
+describe('compact="vertical" under a pointer', () => {
+    const GAPPED: DashboardItem[] = [
+        { id: 'P', label: 'On the bench', x: 0, y: 0, w: 4, h: 2 },
+        { id: 'Q', label: 'Due today', x: 0, y: 3, w: 4, h: 2 },
+        { id: 'R', label: 'Ready for pick-up', x: 0, y: 8, w: 4, h: 1 },
+    ];
+
+    it('marks the row the widget ends in, says it once and drops it there', async () => {
+        layOut();
+        const wrapper = mount(Host, {
+            props: { start: GAPPED, compact: 'vertical' },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper as VueWrapper);
+        await wait();
+        await pressAt(moveOf('P'), 20, 16);
+        // One row down it would rise again: the slot stays where the widget is.
+        await moveTo(20, 16 + 68);
+        expect(rowOf(slot()!)).toBe('1 / span 2');
+        await moveTo(20, 16 + 2 * 68);
+        expect(rowOf(slot()!)).toBe('3 / span 2');
+        expect(rowOf(itemOf('Q'))).toBe('1 / span 2');
+        // Below the last widget there is one place, however far down the pointer is.
+        await moveTo(20, 16 + 5 * 68);
+        expect(rowOf(slot()!)).toBe('4 / span 2');
+        await wait(330);
+        expect(liveText()).toBe('Column 1 of 12, row 4.');
+        const said = document.querySelector('[data-slot="dashboard-grid-live"]')!.textContent;
+        await moveTo(20, 16 + 6 * 68);
+        await wait(330);
+        expect(document.querySelector('[data-slot="dashboard-grid-live"]')!.textContent).toBe(said);
+        await releaseAt(20, 16 + 6 * 68);
+        expect(liveText()).toBe('On the bench dropped at column 1 of 12, row 4.');
+        expect(written.at(-1)!.map((item) => item.y)).toEqual([3, 0, 2]);
+        expect(moves.at(-1)).toEqual({ id: 'P', from: { x: 0, y: 0 }, to: { x: 0, y: 3 } });
     });
 });

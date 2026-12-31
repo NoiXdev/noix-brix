@@ -28,6 +28,7 @@ describe('the dashboard grid page', () => {
         const text = page.text();
         for (const title of [
             'The workshop overview',
+            'No gaps',
             'Moving and resizing',
             'Empty',
             'A narrow frame',
@@ -57,6 +58,23 @@ describe('the dashboard grid page', () => {
         expect(document.querySelector('[data-testid="dg-said"]')!.textContent).toBe(
             'Due today added.',
         );
+    });
+
+    it('closes the gap a removed widget leaves, and leaves it with the switch off', async () => {
+        await make();
+        const demo = document.querySelector<HTMLElement>('[data-testid="dg-compact"]')!;
+        const rowOf = (id: string) =>
+            demo
+                .querySelector<HTMLElement>(`[data-item="${id}"]`)!
+                .style.getPropertyValue('--dashboard-grid-row');
+        expect(rowOf('turnaround')).toBe('4 / span 2');
+        button('Remove the parts tile').click();
+        await flushPromises();
+        expect(rowOf('trend')).toBe('1 / span 3');
+        demo.querySelector<HTMLElement>('[role="switch"]')!.click();
+        await flushPromises();
+        expect(rowOf('trend')).toBe('3 / span 3');
+        expect(rowOf('turnaround')).toBe('6 / span 2');
     });
 
     it('reaches the empty state with Clear', async () => {

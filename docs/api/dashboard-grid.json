@@ -75,6 +75,15 @@
             "source": "brix"
           },
           {
+            "name": "compact",
+            "type": "DashboardCompact",
+            "required": false,
+            "default": "undefined",
+            "description": "`'vertical'` closes the gaps between the widgets: each one rises until it touches the top or a widget above it, at rest, while one is carried and after a drop. Off when not given: nothing moves up, and a gap stays until a widget is put in it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "labels",
             "type": "Partial<DashboardGridLabels>",
             "required": false,
@@ -227,6 +236,15 @@
             "required": false,
             "default": "'md'",
             "description": "The width of the grid below which it is drawn in one column; `false` never.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compact",
+            "type": "DashboardCompact",
+            "required": false,
+            "default": null,
+            "description": "`'vertical'` closes the gaps between the widgets: each one rises until it touches the top or a widget above it, at rest, while one is carried and after a drop. Off when not given: nothing moves up, and a gap stays until a widget is put in it.",
             "kind": "prop",
             "source": "brix"
           },

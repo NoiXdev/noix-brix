@@ -1,6 +1,6 @@
 // The props types of the family's components, apart from the components so that a module
 // that names one never names a `.vue` file for a type.
-import type { DashboardGridLabels, DashboardItem } from '@noix-dev/brix-core';
+import type { DashboardCompact, DashboardGridLabels, DashboardItem } from '@noix-dev/brix-core';
 
 export interface DashboardGridProps<T extends DashboardItem> {
     /**
@@ -18,6 +18,12 @@ export interface DashboardGridProps<T extends DashboardItem> {
     label: string;
     /** The width of the grid below which it is drawn in one column; `false` never. */
     collapseBelow?: 'sm' | 'md' | 'lg' | false;
+    /**
+     * `'vertical'` closes the gaps between the widgets: each one rises until it touches the top or
+     * a widget above it, at rest, while one is carried and after a drop. Off when not given:
+     * nothing moves up, and a gap stays until a widget is put in it.
+     */
+    compact?: DashboardCompact;
     /** Wording laid over the family's labels key by key. */
     labels?: Partial<DashboardGridLabels>;
     class?: string;

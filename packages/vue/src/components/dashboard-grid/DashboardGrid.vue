@@ -103,6 +103,19 @@ import type { DashboardGridProps } from './props';
  * written back only once a person moves or resizes something: `update:modelValue` takes the
  * whole layout in the model's order, then `move` or `resize` says what changed. A cancel emits
  * nothing.
+ *
+ * With `compact="vertical"` every widget rises until it touches the top or a widget above it, and
+ * nothing passes another widget by itself. A layout with gaps is drawn without them, on a server
+ * too, and nothing is written back for that: the next drop or resize that changes something hands
+ * the whole layout on as it is drawn, and a widget put down where it was emits nothing. While one is
+ * carried, the preview, the slot, the words and the drop all name the row it **ends** in. A carry
+ * goes from place to place: ArrowDown passes the rows the widget would rise from again and goes to
+ * the next row it can stay in, and at the last one it stays and says so again; ArrowLeft and
+ * ArrowRight may end higher up. "Pushed down" counts the widgets that went down; those that rose are
+ * not said. A widget made narrower than what held it rises, and the words then name its new place;
+ * its size is still measured from the row it began in, so its corner can leave the pointer. The
+ * order in the document and the single narrow column follow the layout as it is drawn. No widget can
+ * be locked to a row: equal limits fix a size, never a place.
  */
 const props = withDefaults(
     defineProps<DashboardGridProps<T> & /* @vue-ignore */ ElementPassThrough>(),
@@ -111,6 +124,7 @@ const props = withDefaults(
         rowHeight: 56,
         editing: false,
         collapseBelow: 'md',
+        compact: undefined,
         labels: undefined,
         class: undefined,
     },
@@ -164,7 +178,9 @@ const carry = shallowRef<{
 } | null>(null);
 
 /** The caller's layout, made valid: what is drawn at rest. */
-const settled = computed<T[]>(() => normaliseLayout(props.modelValue, props.columns));
+const settled = computed<T[]>(() =>
+    normaliseLayout(props.modelValue, props.columns, props.compact),
+);
 const modelOf = (id: string) => props.modelValue.find((item) => item.id === id);
 /** The carried widget as the model holds it now, or `null` once it has left. */
 const carried = computed(() => {
@@ -175,8 +191,14 @@ const carried = computed(() => {
 /** The layout a carry would drop, from the caller's current model. */
 function previewOf(current: NonNullable<typeof carry.value>): T[] {
     return current.mode === 'move'
-        ? moveTo(props.modelValue, current.id, current.at, props.columns)
-        : resizeTo(props.modelValue, current.id, current.size, props.columns);
+        ? moveTo(props.modelValue, current.id, current.at, props.columns, props.compact)
+        : resizeTo(props.modelValue, current.id, current.size, props.columns, props.compact);
+}
+
+/** The cell a moved widget would end in. */
+function endOf(current: NonNullable<typeof carry.value>): DashboardCell {
+    const end = previewOf(current).find((item) => item.id === current.id);
+    return end === undefined ? current.at : { x: end.x, y: end.y };
 }
 
 /** The layout a carry would drop, or the caller's at rest. */
@@ -385,8 +407,11 @@ function commit(focus: boolean): void {
     carry.value = null;
     const end = next?.find((item) => item.id === current.id);
     if (next === null || end === undefined) return;
+    // A compact grid is drawn without the model's gaps, so what a drop changed is read against what
+    // was drawn: a widget put down where it was writes nothing.
+    const before = props.compact === undefined ? props.modelValue : settled.value;
     const changed = next.some((item) => {
-        const was = modelOf(item.id);
+        const was = before.find((entry) => entry.id === item.id);
         return (
             was === undefined ||
             was.x !== item.x ||
@@ -398,7 +423,7 @@ function commit(focus: boolean): void {
     say(
         current.mode === 'move'
             ? formatLabel(labels.value.dashboardGridDropped, place(end))
-            : formatLabel(labels.value.dashboardGridResizeDone, size(end)),
+            : `${formatLabel(labels.value.dashboardGridResizeDone, size(end))}${risen(next, current.id)}`,
     );
     if (changed) {
         emit('update:modelValue', next);
@@ -446,6 +471,7 @@ function step(current: NonNullable<typeof carry.value>, key: DashboardGridKey): 
             key,
             props.columns,
             dir,
+            props.compact,
         );
         const next = { ...current, at };
         carry.value = next;
@@ -472,6 +498,14 @@ function movedWords(current: NonNullable<typeof carry.value>): string {
     return `${formatLabel(labels.value.dashboardGridMoved, place(end))}${pushed(after, current.id)}`;
 }
 
+/** Where a resized widget is now, when the resize itself raised it (`compact`). */
+function risen(after: readonly DashboardItem[], id: string): string {
+    const end = after.find((item) => item.id === id);
+    const was = settled.value.find((item) => item.id === id);
+    if (end === undefined || was === undefined || end.y === was.y) return '';
+    return ` ${formatLabel(labels.value.dashboardGridMoved, place(end))}`;
+}
+
 /** A resize's step in words: the limit it reached, or the size and what it pushed down. */
 function resizedWords(current: NonNullable<typeof carry.value>): string {
     const { w: width, h: height } = current.size;
@@ -485,7 +519,7 @@ function resizedWords(current: NonNullable<typeof carry.value>): string {
         return formatLabel(words, { label: current.label, width, height });
     }
     const after = previewOf(current);
-    return `${formatLabel(labels.value.dashboardGridResized, { width, height })}${pushed(after, current.id)}`;
+    return `${formatLabel(labels.value.dashboardGridResized, { width, height })}${risen(after, current.id)}${pushed(after, current.id)}`;
 }
 
 function onHandleKeydown(event: KeyboardEvent, item: T, mode: Mode): void {
@@ -674,10 +708,12 @@ function followPointer(state: DragState, mode: Mode): void {
     if (mode === 'move') {
         const corner = { x: (dir === 'rtl' ? origin.right : origin.left) + dx, y: origin.top + dy };
         const cell = cellAt(corner, rect, props.columns, props.rowHeight, GAP, dir);
-        const at = {
+        const asked = {
             x: Math.min(Math.max(cell.x, 0), Math.max(0, props.columns - home.w)),
             y: Math.max(0, cell.y),
         };
+        // On a compact grid many cells end in one place, which is then said once.
+        const at = props.compact === undefined ? asked : endOf({ ...current, at: asked });
         if (at.x === current.at.x && at.y === current.at.y) return;
         const next = { ...current, at };
         carry.value = next;

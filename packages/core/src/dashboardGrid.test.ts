@@ -12,6 +12,8 @@ import {
     readingOrder,
     resizeTo,
     sizeLimits,
+    type DashboardCell,
+    type DashboardGridKey,
     type DashboardItem,
 } from './dashboardGrid';
 
@@ -204,6 +206,171 @@ describe('sizeLimits and clampSize', () => {
         });
         expect(clampSize(base[1]!, { w: 4, h: 0 }, 12).limit).toBe('atLeastTall');
         expect(clampSize(base[1]!, { w: 4, h: 3 }, 12).limit).toBeNull();
+    });
+});
+
+describe('a compact grid', () => {
+    const box = (id: string, x: number, y: number, w: number, h: number): DashboardItem => ({
+        id,
+        label: id,
+        x,
+        y,
+        w,
+        h,
+    });
+    /** One column of three with two gaps in it. */
+    const gapped = [box('P', 0, 0, 4, 2), box('Q', 0, 3, 4, 2), box('R', 0, 8, 4, 1)];
+    const rows = (items: readonly DashboardItem[]) =>
+        Object.fromEntries(items.map((item) => [item.id, item.y]));
+
+    it('closes the gaps, keeps the order of the input and passes no widget', () => {
+        const next = normaliseLayout([gapped[2]!, gapped[0]!, gapped[1]!], 12, 'vertical');
+        expect(next.map((item) => [item.id, item.y])).toEqual([
+            ['R', 4],
+            ['P', 0],
+            ['Q', 2],
+        ]);
+        // Without it nothing moves up.
+        expect(rows(normaliseLayout(gapped, 12))).toEqual({ P: 0, Q: 3, R: 8 });
+        // A wide widget holds what is under it down, a gap beside its support included.
+        const held = [box('S', 0, 0, 1, 2), box('W', 0, 5, 2, 1), box('T', 1, 9, 1, 1)];
+        expect(rows(normaliseLayout(held, 2, 'vertical'))).toEqual({ S: 0, W: 2, T: 3 });
+    });
+
+    it('swaps two neighbours once the asked row is past the other, and never before', () => {
+        expect(rows(moveTo(gapped, 'P', { x: 0, y: 1 }, 12, 'vertical'))).toEqual({
+            P: 0,
+            Q: 2,
+            R: 4,
+        });
+        expect(rows(moveTo(gapped, 'P', { x: 0, y: 2 }, 12, 'vertical'))).toEqual({
+            Q: 0,
+            P: 2,
+            R: 4,
+        });
+        // Far below everything it ends on the last widget, not where it was asked.
+        expect(rows(moveTo(gapped, 'P', { x: 0, y: 40 }, 12, 'vertical'))).toEqual({
+            Q: 0,
+            R: 2,
+            P: 3,
+        });
+    });
+
+    it('returns the layout as it was for a widget that ends where it was', () => {
+        // T could rise beside S while M is away; M put back must not leave it there.
+        const start = [box('S', 0, 0, 1, 1), box('M', 0, 1, 2, 1), box('T', 1, 2, 1, 1)];
+        expect(moveTo(start, 'M', { x: 0, y: 1 }, 2, 'vertical')).toEqual(start);
+    });
+
+    it('raises a widget made narrower than what held it', () => {
+        const start = [box('S', 2, 0, 2, 2), box('W', 0, 2, 4, 1)];
+        expect(rows(resizeTo(start, 'W', { w: 3, h: 1 }, 12, 'vertical'))).toEqual({ S: 0, W: 2 });
+        expect(rows(resizeTo(start, 'W', { w: 2, h: 1 }, 12, 'vertical'))).toEqual({ S: 0, W: 0 });
+        expect(rows(resizeTo(start, 'W', { w: 2, h: 1 }, 12))).toEqual({ S: 0, W: 2 });
+    });
+
+    it('counts only the widgets pushed down, not the ones that rose', () => {
+        const start = normaliseLayout(gapped, 12, 'vertical');
+        expect(pushedCount(start, moveTo(start, 'P', { x: 0, y: 2 }, 12, 'vertical'), 'P')).toBe(0);
+        expect(pushedCount(start, moveTo(start, 'R', { x: 0, y: 0 }, 12, 'vertical'), 'R')).toBe(2);
+    });
+
+    it('walks ArrowDown over the rows the widget would rise from, and stops at the last place', () => {
+        const step = (at: DashboardCell, key: DashboardGridKey) =>
+            dashboardMoveTarget(gapped, 'P', at, key, 12, 'ltr', 'vertical');
+        expect(step({ x: 0, y: 0 }, 'ArrowDown')).toEqual({ x: 0, y: 2 });
+        expect(step({ x: 0, y: 2 }, 'ArrowDown')).toEqual({ x: 0, y: 3 });
+        expect(step({ x: 0, y: 3 }, 'ArrowDown')).toEqual({ x: 0, y: 3 });
+        expect(step({ x: 0, y: 3 }, 'ArrowUp')).toEqual({ x: 0, y: 2 });
+        expect(step({ x: 0, y: 2 }, 'ArrowUp')).toEqual({ x: 0, y: 0 });
+        expect(step({ x: 0, y: 0 }, 'ArrowUp')).toEqual({ x: 0, y: 0 });
+        // Off the column nothing holds it, so it ends in row 0.
+        expect(step({ x: 0, y: 3 }, 'End')).toEqual({ x: 8, y: 0 });
+        expect(step({ x: 0, y: 3 }, 'ArrowRight')).toEqual({ x: 1, y: 3 });
+    });
+
+    /** Layouts from a fixed seed, so a failure is the same failure on every run. */
+    function layouts(count: number): { items: DashboardItem[]; columns: number }[] {
+        let seed = 331;
+        const below = (n: number) => {
+            seed = (seed * 48271) % 2147483647;
+            return seed % n;
+        };
+        return Array.from({ length: count }, () => {
+            const columns = 2 + below(4);
+            const items = Array.from({ length: 2 + below(5) }, (_, index) => {
+                const w = 1 + below(Math.min(3, columns));
+                return box('ABCDEFG'[index]!, below(columns - w + 1), below(6), w, 1 + below(3));
+            });
+            return { items, columns };
+        });
+    }
+
+    it('gives one valid, gapless layout per cell, and says the row the widget ends in', () => {
+        for (const { items, columns } of layouts(400)) {
+            const start = normaliseLayout(items, columns, 'vertical');
+            const settled = (next: DashboardItem[]) => {
+                expect(noOverlap(next)).toBe(true);
+                expect(normaliseLayout(next, columns, 'vertical')).toEqual(next);
+            };
+            settled(start);
+            const a = at(start, 'A');
+            const floor = Math.max(...start.map((item) => item.y + item.h));
+            for (let x = 0; x <= columns - a.w; x += 1) {
+                const ends = new Set<number>();
+                for (let y = 0; y <= floor + 1; y += 1) {
+                    const next = moveTo(items, 'A', { x, y }, columns, 'vertical');
+                    settled(next);
+                    const end = at(next, 'A');
+                    expect(end.x).toBe(x);
+                    if (x !== a.x || end.y !== a.y) expect(end.y).toBeLessThanOrEqual(y);
+                    // The cell it ends in gives the same layout when it is asked for itself.
+                    expect(moveTo(items, 'A', { x, y: end.y }, columns, 'vertical')).toEqual(next);
+                    ends.add(end.y);
+                }
+                // ArrowDown from the top visits every row it can end in, once, and then stays.
+                const walked: number[] = [];
+                let cell: DashboardCell = { x, y: 0 };
+                for (;;) {
+                    walked.push(cell.y);
+                    const down = dashboardMoveTarget(
+                        items,
+                        'A',
+                        cell,
+                        'ArrowDown',
+                        columns,
+                        'ltr',
+                        'vertical',
+                    );
+                    if (down.y === cell.y) break;
+                    cell = down;
+                }
+                expect(walked).toEqual([...ends].sort((one, two) => one - two));
+                // And ArrowUp walks the same rows back.
+                for (const row of walked.slice(0, -1).reverse()) {
+                    cell = dashboardMoveTarget(
+                        items,
+                        'A',
+                        cell,
+                        'ArrowUp',
+                        columns,
+                        'ltr',
+                        'vertical',
+                    );
+                    expect(cell).toEqual({ x, y: row });
+                }
+            }
+            for (let w = 1; w <= columns; w += 1) {
+                for (let h = 1; h <= 4; h += 1) {
+                    const next = resizeTo(items, 'A', { w, h }, columns, 'vertical');
+                    settled(next);
+                    const end = at(next, 'A');
+                    if (end.w >= a.w) expect(end.y).toBe(a.y);
+                    else expect(end.y).toBeLessThanOrEqual(a.y);
+                    if (end.w === a.w && end.h === a.h) expect(next).toEqual(start);
+                }
+            }
+        }
     });
 });
 

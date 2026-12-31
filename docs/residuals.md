@@ -7570,6 +7570,12 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
 
 ## Dashboard grid: left for later, and what the owner holds
 
+- **A resize that raises its own widget leaves the pointer** (`compact="vertical"`, #331): made
+  narrower than what held it, the widget rises, and its height is still measured from the row it
+  began in, so its corner is no longer under the pointer. Measured from the new row it would
+  change size without the pointer moving.
+- **Widgets that rise are not announced** (`compact="vertical"`): the step says where the carried
+  widget ends and how many went down. A count of the risen ones would need a label of its own.
 - **Whether the touch handles should be 48px** rather than the 44px the page draws: the page's
   open question, not decided. The strip is 48px tall at the touch size, its controls 44 by 44.
 - **A pushed widget moves without a tween**, and the ghost at 40% can overlap a pushed widget at
