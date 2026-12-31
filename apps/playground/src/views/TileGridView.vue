@@ -10,7 +10,7 @@ import {
 } from '@noix-dev/brix-vue';
 import { InboxIcon, DownloadIcon, Trash2Icon } from '@noix-dev/brix-vue/icons';
 import { readDragItems } from '@noix-dev/brix-core';
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import { BENCH_FOLDERS, benchPhotos, type BenchItem } from '../fixtures/benchPhotos';
@@ -24,6 +24,10 @@ const chosen = ref<Key[]>([]);
 const open = ref<string | null>('photo-2');
 const said = ref('');
 const list = ref<HTMLElement | null>(null);
+// The grids below bring their current tile into view as they mount, which scrolled the whole page.
+onMounted(() => {
+    document.documentElement.scrollTop = 0;
+});
 const width = ref('full');
 const widths = [
     { value: 'full', label: 'Full' },
@@ -118,7 +122,7 @@ const found = computed(() =>
                         @clear="chosen = []"
                         @select-all="chosen = items.map(key)"
                     >
-                        <Button>Add photos</Button>
+                        <div><Button>Add photos</Button></div>
                     </SelectionBar>
                     <div ref="list" class="mt-3">
                         <TileGrid

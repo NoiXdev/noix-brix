@@ -9,7 +9,7 @@ import {
     type RowMenuAction,
 } from '@noix-dev/brix-react';
 import { InboxIcon, DownloadIcon, Trash2Icon } from '@noix-dev/brix-react/icons';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
     BENCH_FOLDERS,
     benchPhotos,
@@ -49,6 +49,10 @@ export function TileGridView() {
     const [open, setOpen] = useState<string | null>('photo-2');
     const [said, setSaid] = useState('');
     const [width, setWidth] = useState('full');
+    // The grids below bring their current tile into view as they mount, which scrolled the whole page.
+    useLayoutEffect(() => {
+        document.documentElement.scrollTop = 0;
+    }, []);
     const list = useRef<HTMLDivElement>(null);
 
     const remove = (keys: Key[], word: string): void => {
@@ -132,7 +136,9 @@ export function TileGridView() {
                                 onClear={() => setChosen([])}
                                 onSelectAll={() => setChosen(items.map(keyOf))}
                             >
-                                <Button>Add photos</Button>
+                                <div>
+                                    <Button>Add photos</Button>
+                                </div>
                             </SelectionBar>
                             <div ref={list} className="mt-3">
                                 <TileGrid
