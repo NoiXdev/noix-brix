@@ -27,6 +27,13 @@ export interface RichEditorMentions {
     /**
      * Called with the text typed after the trigger, again on every change. A newer query aborts
      * the older one's `signal`; what an aborted call resolves to is never drawn.
+     *
+     * Read live, as the merge fields are: a query asks the function given at that moment. When
+     * another one is given while an answer is awaited, that answer is dropped and the new function
+     * is asked for the same query. Rows already drawn stay until the next character. So give one
+     * that keeps its identity while its source does: a function written anew on every render has
+     * each query asked again after the edit that typed it. A query is asked three times at the
+     * most; the third answer is drawn whatever was given since.
      */
     items: (
         query: string,

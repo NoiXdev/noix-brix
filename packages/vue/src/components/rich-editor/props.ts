@@ -96,7 +96,8 @@ export interface RichEditorProps<F extends RichEditorFormat = 'html'> {
     invalid?: boolean;
     /**
      * Mentions: typing the trigger (`'@'`) opens a list of the items `items` answers for the
-     * text typed after it, and Enter, Tab or a press inserts one as an atom. Read once.
+     * text typed after it, and Enter, Tab or a press inserts one as an atom.
+     * The preset and its trigger are read once; `items` is read live.
      */
     mentions?: RichEditorMentions;
     /** A "Table" menu on the toolbar, and tables in the schema. Read once. */

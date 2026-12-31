@@ -1064,12 +1064,12 @@
       "@tiptap/suggestion",
       "@tiptap/vue-3"
     ],
-    "files": 33,
+    "files": 34,
     "fixed": 0,
-    "lines": 10815,
+    "lines": 10977,
     "roles": 48,
     "source": "brix",
-    "tests": 14
+    "tests": 15
   },
   "row-actions": {
     "composes": {},

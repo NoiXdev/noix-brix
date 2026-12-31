@@ -233,7 +233,8 @@ export type RichEditorProps<F extends RichEditorFormat = 'html'> = Omit<
     invalid?: boolean;
     /**
      * Mentions: typing the trigger (`'@'`) opens a list of the items `items` answers for the
-     * text typed after it, and Enter, Tab or a press inserts one as an atom. Read once.
+     * text typed after it, and Enter, Tab or a press inserts one as an atom.
+     * The preset and its trigger are read once; `items` is read live.
      */
     mentions?: RichEditorMentions;
     /** A "Table" menu on the toolbar, and tables in the schema. Read once. */
@@ -736,10 +737,12 @@ export function RichEditor({
             running: () => Editor | null;
             labels: RichEditorLabels;
             fields: readonly MergeField[];
+            items: RichEditorMentions['items'] | undefined;
         }>({
             running: () => null,
             labels,
             fields: mergeFieldsProp?.fields ?? [],
+            items: mentionsProp?.items,
         }),
     );
     // The tokens already named on the console for their shape, so each is named once.
@@ -911,7 +914,13 @@ export function RichEditor({
                             });
                   const result = await loaded.loadPresets(
                       {
-                          mentions,
+                          mentions:
+                              mentions === undefined
+                                  ? undefined
+                                  : {
+                                        items: () => live.get().items ?? mentions.items,
+                                        trigger: mentions.trigger,
+                                    },
                           mentionBridge,
                           tables,
                           upload: made === undefined ? undefined : { plugin: made.plugin },
@@ -977,6 +986,8 @@ export function RichEditor({
             running: () => running(editorRef.current),
             labels,
             fields: mergeFieldsProp?.fields ?? [],
+            // The preset outlives a parent that stops giving it, with the last function given.
+            items: mentionsProp?.items ?? live.get().items,
         });
     });
     // The field list and the chip's words, live: every chip is drawn again, and nothing is

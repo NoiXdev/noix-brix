@@ -37,7 +37,7 @@ describe('the list subscriptions of the presets', () => {
         const field = counted();
         const { extensions } = await loadPresets(
             {
-                mentions: { items: async () => [] },
+                mentions: { items: () => async () => [] },
                 mentionBridge: mention.bridge,
                 tables: false,
                 mergeFields: {

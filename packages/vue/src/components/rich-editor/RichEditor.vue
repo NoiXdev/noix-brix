@@ -519,6 +519,8 @@ function holdUnread(current: Editor, bad: boolean): void {
 
 // The four presets, read once as `features` is.
 const mentions = props.mentions;
+// The preset outlives a parent that stops giving it, with the last function given.
+let mentionItems = mentions?.items;
 const tables = props.tables === true;
 const upload = props.upload;
 const allowImageSrc = props.allowImageSrc;
@@ -738,7 +740,16 @@ async function loadRuntime(): Promise<void> {
                   });
         const result = await loaded.loadPresets(
             {
-                mentions,
+                mentions:
+                    mentions === undefined
+                        ? undefined
+                        : {
+                              items: () => {
+                                  mentionItems = props.mentions?.items ?? mentionItems;
+                                  return mentionItems ?? mentions.items;
+                              },
+                              trigger: mentions.trigger,
+                          },
                 mentionBridge,
                 tables,
                 upload: made === undefined ? undefined : { plugin: made.plugin },

@@ -11,6 +11,7 @@ import {
     clampSpan,
     createMentionBridge,
     isAllowedSource,
+    type RichEditorMentionItem,
     type RichEditorMentions,
 } from './presets';
 import type { PmModules } from './richEditorUpload';
@@ -59,7 +60,8 @@ export { default as RichEditorFieldMenu } from './RichEditorFieldMenu.vue';
 
 /** What `loadPresets` builds from. */
 export interface PresetInputs {
-    mentions?: RichEditorMentions;
+    /** The mentions: `items` answers the caller's function as it is now; the trigger is fixed. */
+    mentions?: { items: () => RichEditorMentions['items']; trigger?: string };
     mentionBridge?: ReturnType<typeof createMentionBridge>;
     tables: boolean;
     upload?: {
@@ -168,6 +170,32 @@ function tableView({ node }: { node: ViewNode }) {
     };
 }
 
+/** How often one query is asked while the caller's function keeps changing. */
+const MOST_ASKS = 3;
+
+/**
+ * The answer to one query from the function the caller gives now. When another function was given
+ * while the answer was awaited, a rejection included, the answer is dropped and the new one is
+ * asked. Bounded, because a function written anew on every render, or one that sets the parent's
+ * state, changes each time it is asked: the last answer is then taken as it is.
+ */
+async function askLive(
+    items: () => RichEditorMentions['items'],
+    query: string,
+    signal: AbortSignal,
+): Promise<RichEditorMentionItem[]> {
+    for (let asked = 1; ; asked += 1) {
+        const ask = items();
+        const last = () => signal.aborted || asked >= MOST_ASKS || items() === ask;
+        try {
+            const answer = await ask(query, { signal });
+            if (last()) return [...answer];
+        } catch (error) {
+            if (last()) throw error;
+        }
+    }
+}
+
 /** The `@tiptap/pm` modules, loaded once per build that needs them. */
 async function loadPm(): Promise<PmModules> {
     const [state, view] = await Promise.all([
@@ -234,9 +262,8 @@ export async function loadPresets(
                     char: trigger,
                     pluginKey,
                     decorationClass: mentionQueryClass,
-                    items: async ({ query, signal }: { query: string; signal: AbortSignal }) => [
-                        ...(await items(query, { signal })),
-                    ],
+                    items: ({ query, signal }: { query: string; signal: AbortSignal }) =>
+                        askLive(items, query, signal),
                     render: bridge.renderer,
                     // `flip` is the plugin's default; the shift keeps the panel off the side edges.
                     floatingUi: { middleware: [keepInViewport()] },

@@ -1070,12 +1070,12 @@
       "@tiptap/starter-kit",
       "@tiptap/suggestion"
     ],
-    "files": 32,
+    "files": 33,
     "fixed": 0,
-    "lines": 11714,
+    "lines": 11891,
     "roles": 48,
     "source": "brix",
-    "tests": 14
+    "tests": 15
   },
   "row-actions": {
     "composes": {},
