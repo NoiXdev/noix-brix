@@ -13302,8 +13302,8 @@ popover, for the drop bar inside a dialog, enforced at 3:1 and reading 9.34 10.7
 - **A drag that begins shuts an open list**, which would otherwise lie over the lines it opens.
 - **A drag has no reach limit**, as in the sortable list: a release anywhere takes the nearest
   place, and Escape puts the chip back.
-- **The remove button's chevron specimen at the touch size is a drawing error of the page** and is
-  not built: the chevron stays at the box's end. The bar keeps its 22px beside a 48px chip, as the
+- **The field box's chevron stays at the box's end at the touch size.** The page's specimen draws it
+  on a line of its own, which is a drawing error. The bar keeps its 22px beside a 48px chip, as the
   recipient field's does.
 - **`Chip` takes `removeDescribedBy`**, an id that describes its remove button; the page did not
   name the prop the described button needs.
