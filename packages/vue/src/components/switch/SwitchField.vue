@@ -2,6 +2,7 @@
 import type { PlainButtonPassThrough } from '../../lib/passThrough';
 import { computed, useAttrs, useId, watchEffect } from 'vue';
 import type { HTMLAttributes } from 'vue';
+import { aroundLabel } from '../../lib/aroundLabel';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import type { Listener } from '../../lib/consumerFirst';
@@ -48,7 +49,10 @@ defineOptions({ inheritAttrs: false });
  * Disabled, nothing toggles and the label fades. The keyboard is the switch's.
  *
  * The row forwards a press to the switch only when it lands on the row itself or on the
- * description, which is text: a press there toggles. A press on the reason does nothing, because
+ * description, which is text: a press there toggles. With `side="end"` the whole row is the
+ * target, as its pointer says; with `side="start"` only the switch, the words and the row's room
+ * around the switch and the label are, and a press beside short words does nothing, as on
+ * `CheckboxField`. A press on the reason does nothing, because
  * the reason is drawn only with `disabledReason`, and then every press is ignored.
  *
  * `disabledReason` disables the row and says why, and wins over `disabled` given beside it: the
@@ -198,7 +202,13 @@ function onRowClick(event: MouseEvent): void {
     const target = event.target as Node;
     const control = row.querySelector<HTMLButtonElement>('[role="switch"]');
     const description = row.querySelector('[data-slot="switch-field-description"]');
-    if (!control || (target !== row && !description?.contains(target))) {
+    const words = row.querySelector('label');
+    if (!control || !words) return;
+    if (
+        !(target === row
+            ? end.value || aroundLabel(event, control, words)
+            : description?.contains(target))
+    ) {
         return;
     }
     control.click();

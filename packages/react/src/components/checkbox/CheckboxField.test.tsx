@@ -35,14 +35,10 @@ const REASON = 'The customer has no email address on file.';
 
 describe('CheckboxField', () => {
     it("draws SwitchField's leading row with the box in the first column", () => {
-        // The strings are restated in this family; they stay the switch row's, and the label and
-        // the description are only as wide as their words.
+        // The strings are restated in this family; they stay the switch row's.
         expect(CHECKBOX_FIELD_ROW).toBe(SWITCH_FIELD_ROW);
-        expect(CHECKBOX_FIELD_LABEL).toBe(`justify-self-start ${SWITCH_FIELD_LABEL}`);
-        expect(CHECKBOX_FIELD_DESCRIPTION.replace('justify-self-start ', '')).toBe(
-            SWITCH_FIELD_DESCRIPTION,
-        );
-        expect(CHECKBOX_FIELD_DESCRIPTION).toContain('justify-self-start');
+        expect(CHECKBOX_FIELD_LABEL).toBe(SWITCH_FIELD_LABEL);
+        expect(CHECKBOX_FIELD_DESCRIPTION).toBe(SWITCH_FIELD_DESCRIPTION);
         expect(CHECKBOX_FIELD_REASON).toBe(SWITCH_FIELD_REASON);
         const { container } = render(
             <CheckboxField

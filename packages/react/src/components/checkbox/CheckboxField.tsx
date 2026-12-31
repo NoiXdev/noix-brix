@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import type { CSSProperties, MouseEvent } from 'react';
+import { aroundLabel } from '../../lib/aroundLabel';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { Checkbox } from './Checkbox';
@@ -48,21 +49,6 @@ export type CheckboxFieldProps = Omit<
     /** On the row. */
     style?: CSSProperties;
 };
-
-/**
- * Whether a press on the row's own ground is on the room around the box and the label rather than
- * beside the label's words: within their two outer edges, in either reading direction, and, with
- * a line under the label, not below it.
- */
-function aroundLabel(event: MouseEvent, control: HTMLElement, label: HTMLElement): boolean {
-    const box = control.getBoundingClientRect();
-    const words = label.getBoundingClientRect();
-    return (
-        event.clientX >= Math.min(box.left, words.left) &&
-        event.clientX <= Math.max(box.right, words.right) &&
-        (label.nextElementSibling === null || event.clientY <= words.bottom)
-    );
-}
 
 /**
  * A checkbox in a row with its label beside it and an optional description under the label:

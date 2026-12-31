@@ -115,6 +115,78 @@ describe('SwitchField', () => {
         expect(onValueChange.mock.calls).toEqual([[true]]);
     });
 
+    describe('the room beside short words', () => {
+        const rect = (left: number, top: number, width: number, height: number) =>
+            ({ left, top, width, height, right: left + width, bottom: top + height }) as DOMRect;
+        /** jsdom lays nothing out: a 700px row, its 20px switch and a 40px label at its start. */
+        const layOut = (row: Element, rtl = false) => {
+            const place = (part: Element, left: number, width: number) => {
+                const start = rtl ? 700 - left - width : left;
+                part.getBoundingClientRect = () => rect(start, 10, width, 20);
+            };
+            place(row.querySelector('[role="switch"]')!, 0, 20);
+            place(row.querySelector('label')!, 30, 40);
+        };
+        const press = (row: Element, clientX: number, clientY = 20) => {
+            fireEvent.click(row, { clientX, clientY });
+        };
+
+        it('does nothing beside the label or below it, in either direction', () => {
+            for (const rtl of [false, true]) {
+                const onValueChange = vi.fn();
+                const { container } = render(
+                    <SwitchField
+                        side="start"
+                        label="Short"
+                        description="Sends an email when the job is done."
+                        onValueChange={onValueChange}
+                    />,
+                );
+                const row = container.querySelector('[data-slot="switch-field"]')!;
+                layOut(row, rtl);
+                const x = (left: number) => (rtl ? 700 - left : left);
+                press(row, x(400));
+                press(row, x(400), 38);
+                press(row, x(50), 38);
+                expect(onValueChange).toHaveBeenCalledTimes(0);
+                // The gap between the switch and the label is theirs.
+                press(row, x(25));
+                expect(onValueChange).toHaveBeenCalledTimes(1);
+                cleanup();
+            }
+        });
+
+        it('keeps the row over and under a label that stands alone', () => {
+            const onValueChange = vi.fn();
+            const { container } = render(
+                <SwitchField side="start" label="Short" onValueChange={onValueChange} />,
+            );
+            const row = container.querySelector('[data-slot="switch-field"]')!;
+            layOut(row);
+            press(row, 50, 2);
+            press(row, 5, 38);
+            expect(onValueChange).toHaveBeenCalledTimes(2);
+            press(row, 400, 2);
+            expect(onValueChange).toHaveBeenCalledTimes(2);
+        });
+
+        it('keeps the whole settings row', () => {
+            const onValueChange = vi.fn();
+            const { container } = render(
+                <SwitchField
+                    label="Short"
+                    description="Sends an email."
+                    onValueChange={onValueChange}
+                />,
+            );
+            const row = container.querySelector('[data-slot="switch-field"]')!;
+            layOut(row);
+            press(row, 400);
+            press(row, 400, 38);
+            expect(onValueChange).toHaveBeenCalledTimes(2);
+        });
+    });
+
     it('does not toggle when a press ends a text selection in the description', () => {
         const onValueChange = vi.fn();
         const { container } = render(
@@ -235,7 +307,8 @@ describe('SwitchField', () => {
 
         it('keeps the leading row with side start', () => {
             // Pinned from the base revision: `side="start"` draws what the row drew before this
-            // change, with one attribute added, the row's `data-side`.
+            // change, with one attribute added, the row's `data-side`, and the label and the
+            // description only as wide as their words.
             const { container } = render(
                 <SwitchField
                     id="sms"
@@ -494,4 +567,4 @@ describe('SwitchField', () => {
  * The two `data-slot` values on the switch and its thumb were added on main since that revision.
  */
 const BASE_START =
-    '<div data-slot="switch-field" class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-px text-start text-[13.5px]"><button type="button" role="switch" aria-checked="false" data-state="unchecked" value="on" id="sms" aria-describedby="d" data-slot="switch" class="relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-muted-foreground transition-colors data-[state=checked]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 h-5 w-9"><span data-state="unchecked" data-slot="switch-thumb" class="pointer-events-none block rounded-full bg-background shadow transition-transform translate-x-0.5 data-[state=checked]:bg-primary-foreground h-4 w-4 data-[state=checked]:translate-x-4.5"></span></button><label for="sms" class="cursor-pointer font-medium leading-5 text-foreground">Text the customer</label><p data-slot="d" class="col-start-2 text-[12.5px] text-muted-foreground">Sent once, when the job is marked done.</p></div>';
+    '<div data-slot="switch-field" class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-px text-start text-[13.5px]"><button type="button" role="switch" aria-checked="false" data-state="unchecked" value="on" id="sms" aria-describedby="d" data-slot="switch" class="relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-muted-foreground transition-colors data-[state=checked]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 h-5 w-9"><span data-state="unchecked" data-slot="switch-thumb" class="pointer-events-none block rounded-full bg-background shadow transition-transform translate-x-0.5 data-[state=checked]:bg-primary-foreground h-4 w-4 data-[state=checked]:translate-x-4.5"></span></button><label for="sms" class="justify-self-start cursor-pointer font-medium leading-5 text-foreground">Text the customer</label><p data-slot="d" class="col-start-2 justify-self-start text-[12.5px] text-muted-foreground">Sent once, when the job is marked done.</p></div>';
