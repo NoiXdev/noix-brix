@@ -264,6 +264,45 @@ describe('MultiSelect', () => {
         expect(bare.wrapper.get('[data-slot="chip"]').text()).toContain('gone');
     });
 
+    describe('selectedOptions', () => {
+        const known = [
+            { value: 'ines', label: 'Ines Varga', avatar: { initials: 'IV' } },
+            { value: 'mara', label: 'An older name' },
+        ];
+
+        it('draws a chosen value found there as an ordinary chip, and lists none of them', async () => {
+            const { wrapper } = render({
+                modelValue: ['ines', 'gone'],
+                selectedOptions: known,
+                missingLabel: (id: string) => `${id} (missing)`,
+                serverFilter: true,
+            });
+            const [held, missing] = wrapper.findAll('[data-slot="chip"]');
+            expect(held!.get('[data-slot="chip-label"]').text()).toBe('Ines Varga');
+            expect(held!.classes()).not.toContain('italic');
+            expect(held!.text()).toContain('IV');
+            expect(missing!.text()).toContain('gone (missing)');
+            expect(missing!.classes()).toContain('italic');
+            await wrapper.get('input').trigger('keydown', { key: 'ArrowDown' });
+            const listed = wrapper.findAll('[role="option"]').map((o) => o.text());
+            expect(listed.length).toBeGreaterThan(0);
+            expect(listed.join()).not.toContain('Ines Varga');
+        });
+
+        it('lets options win where both hold the value', () => {
+            const { wrapper } = render({ modelValue: ['mara'], selectedOptions: known });
+            expect(wrapper.get('[data-slot="chip-label"]').text()).toBe('Mara Linden');
+        });
+
+        it('announces a removal by the label it holds', async () => {
+            const { wrapper } = render({ modelValue: ['ines'], selectedOptions: known });
+            await wrapper.get('li button').trigger('click');
+            await nextTick();
+            await nextTick();
+            expect(wrapper.get('[role="status"]').text()).toContain('Ines Varga');
+        });
+    });
+
     it('folds past maxVisible', async () => {
         const { wrapper } = render({
             modelValue: ['mara', 'tomas', 'pavel', 'hannah'],

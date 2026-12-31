@@ -94,6 +94,12 @@ export type MultiSelectProps = Omit<
     onCreate?: (term: string) => void;
     /** The options to choose from, each a `value` and a `label`. */
     options: readonly MultiSelectOption[];
+    /**
+     * Chosen options the caller knows but `options` does not hold right now, as while
+     * `serverFilter` holds only the current results. Used for the chips only and never listed;
+     * `options` wins where both hold a value.
+     */
+    selectedOptions?: readonly MultiSelectOption[];
     /** What the chips are called in the chip list's name; the label contract's "Chosen". */
     listLabel?: string;
     /** The most values that can be chosen. At the limit the picker shuts by itself. */
@@ -106,7 +112,10 @@ export type MultiSelectProps = Omit<
     disabled?: boolean;
     /** Draws the chips without remove buttons and never opens the list. */
     readonly?: boolean;
-    /** The label of a chip whose value no option holds. Without it the chip shows the id. */
+    /**
+     * The label of a chip whose value neither `options` nor `selectedOptions` holds. Without it
+     * the chip shows the id.
+     */
     missingLabel?: (id: string) => string;
     /** How many chips are drawn before a "+N more" chip folds the rest away. */
     maxVisible?: number;
@@ -191,8 +200,10 @@ function hasParts(option: MultiSelectOption): boolean {
  * the chosen values. Mark a required field with `aria-required` (a `FormField` hands that one),
  * and send the value from the model.
  *
- * A value the options do not hold stays as a chip, in italic, labelled by `missingLabel(id)`, or
- * by the id without it.
+ * A chosen value that neither `options` nor `selectedOptions` holds stays as a chip, in italic,
+ * labelled by `missingLabel(id)`, or by the id without it. With `serverFilter`, `options` holds
+ * only the current results, so give the chosen options in `selectedOptions` as well: they are
+ * drawn as ordinary chips and never listed.
  *
  * While the suggestion list is open, a press anywhere in the control but the input keeps the focus
  * where it is, and focus that leaves the control by any other means (a script, a focus trap,
@@ -205,6 +216,7 @@ export function MultiSelect({
     onSearch,
     onCreate,
     options,
+    selectedOptions,
     listLabel,
     max,
     pickerDisabled = false,
@@ -264,7 +276,11 @@ export function MultiSelect({
     const pendingFocus = useRef<number | null>(null);
     const scrollToActive = useRef(false);
 
-    const byValue = useMemo(() => new Map(options.map((o) => [o.value, o])), [options]);
+    // What a chip is drawn from: the options, then the chosen ones the caller knows besides.
+    const byValue = useMemo(
+        () => new Map([...(selectedOptions ?? []), ...options].map((o) => [o.value, o])),
+        [options, selectedOptions],
+    );
     const chosen = useMemo(() => new Set(model), [model]);
     // A value may hold one id twice; each chip is keyed by its id and which of those it is.
     const seen = new Map<string, number>();

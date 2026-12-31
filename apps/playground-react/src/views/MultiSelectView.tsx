@@ -100,6 +100,9 @@ const openStates: OpenState[] = [
 export function MultiSelectView() {
     const [onTheJob, setOnTheJob] = useState<string[]>(['mara', 'hannah', 'pavel']);
     const [atLimit, setAtLimit] = useState<string[]>(['mara', 'hannah', 'pavel']);
+    const [ordered, setOrdered] = useState<string[]>(['bp-204', 'ch-110']);
+    // What the last search found; the page stands in for the server.
+    const [found, setFound] = useState<MultiSelectOption[]>([]);
     const [fitted, setFitted] = useState<string[]>([
         'bp-204',
         'ch-10',
@@ -185,6 +188,40 @@ export function MultiSelectView() {
                                         maxVisible={2}
                                         missingLabel={noLongerStocked}
                                         placeholder="Search parts"
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Server search"
+                        note="The shelf is searched on the server, so the options are only what the current
+                      search found. The chosen parts are given beside them, and their chips stay as
+                      they are while the search shows others."
+                    >
+                        <div className="max-w-md">
+                            <FormField label="Parts to order">
+                                {({ attrs }) => (
+                                    <MultiSelect
+                                        {...attrs}
+                                        value={ordered}
+                                        onValueChange={setOrdered}
+                                        options={found}
+                                        selectedOptions={parts.filter((p) =>
+                                            ordered.includes(p.value),
+                                        )}
+                                        serverFilter
+                                        searchOnOpen
+                                        placeholder="Search the shelf"
+                                        onSearch={(term) =>
+                                            setFound(
+                                                parts.filter((p) =>
+                                                    p.label
+                                                        .toLowerCase()
+                                                        .includes(term.trim().toLowerCase()),
+                                                ),
+                                            )
+                                        }
                                     />
                                 )}
                             </FormField>

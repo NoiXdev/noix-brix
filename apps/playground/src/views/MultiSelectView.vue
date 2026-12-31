@@ -56,8 +56,15 @@ const onTheJob = ref<string[]>(['mara', 'hannah', 'pavel']);
 const atLimit = ref<string[]>(['mara', 'hannah', 'pavel']);
 const fitted = ref<string[]>(['bp-204', 'ch-10', 'rt-160', 'ch-110', 'it-28', 'sp-292']);
 const shut = ref<string[]>(['mara']);
+const ordered = ref<string[]>(['bp-204', 'ch-110']);
+/** What the last search found; the page stands in for the server. */
+const found = ref<MultiSelectOption[]>([]);
 const readOnly = ref<string[]>(['mara', 'pavel']);
 const crew = ref<string[]>([]);
+
+function searchShelf(term: string): void {
+    found.value = parts.filter((p) => p.label.toLowerCase().includes(term.trim().toLowerCase()));
+}
 
 /** A part the shelf no longer stocks keeps its chip, labelled by the page. */
 function noLongerStocked(id: string): string {
@@ -168,6 +175,28 @@ const openStates: OpenState[] = [
                             :max-visible="2"
                             :missing-label="noLongerStocked"
                             placeholder="Search parts"
+                        />
+                    </FormField>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Server search"
+                note="The shelf is searched on the server, so the options are only what the current
+                      search found. The chosen parts are given beside them, and their chips stay as
+                      they are while the search shows others."
+            >
+                <div class="max-w-md">
+                    <FormField v-slot="{ attrs }" label="Parts to order">
+                        <MultiSelect
+                            v-bind="attrs"
+                            v-model="ordered"
+                            :options="found"
+                            :selected-options="parts.filter((p) => ordered.includes(p.value))"
+                            server-filter
+                            search-on-open
+                            placeholder="Search the shelf"
+                            @search="searchShelf"
                         />
                     </FormField>
                 </div>

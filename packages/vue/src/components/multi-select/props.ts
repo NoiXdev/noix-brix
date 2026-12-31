@@ -8,6 +8,12 @@ export interface MultiSelectProps {
     modelValue: string[];
     /** The options to choose from, each a `value` and a `label`. */
     options: readonly MultiSelectOption[];
+    /**
+     * Chosen options the caller knows but `options` does not hold right now, as while
+     * `serverFilter` holds only the current results. Used for the chips only and never listed;
+     * `options` wins where both hold a value.
+     */
+    selectedOptions?: readonly MultiSelectOption[];
     /** The query input's id, so a `<label for>` can name it. */
     id?: string;
     /** What the chips are called in the chip list's name; the label contract's "Chosen". */
@@ -22,7 +28,10 @@ export interface MultiSelectProps {
     disabled?: boolean;
     /** Draws the chips without remove buttons and never opens the list. */
     readonly?: boolean;
-    /** The label of a chip whose value no option holds. Without it the chip shows the id. */
+    /**
+     * The label of a chip whose value neither `options` nor `selectedOptions` holds. Without it
+     * the chip shows the id.
+     */
     missingLabel?: (id: string) => string;
     /** How many chips are drawn before a "+N more" chip folds the rest away. */
     maxVisible?: number;

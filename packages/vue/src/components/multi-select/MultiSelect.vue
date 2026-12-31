@@ -96,8 +96,10 @@ import type { MultiSelectProps } from './props';
  * the chosen values. Mark a required field with `aria-required` (a `FormField` hands that one),
  * and send the value from the model.
  *
- * A value the options do not hold stays as a chip, in italic, labelled by `missingLabel(id)`, or
- * by the id without it.
+ * A chosen value that neither `options` nor `selectedOptions` holds stays as a chip, in italic,
+ * labelled by `missingLabel(id)`, or by the id without it. With `serverFilter`, `options` holds
+ * only the current results, so give the chosen options in `selectedOptions` as well: they are
+ * drawn as ordinary chips and never listed.
  *
  * While the suggestion list is open, a press anywhere in the control but the input keeps the focus
  * where it is, and focus that leaves the control by any other means (a script, a focus trap,
@@ -119,6 +121,7 @@ const props = withDefaults(
             >
     >(),
     {
+        selectedOptions: undefined,
         id: undefined,
         listLabel: undefined,
         max: undefined,
@@ -167,12 +170,15 @@ const activeIndex = ref(-1);
 const expanded = ref(false);
 const announcement = ref('');
 
-const byValue = computed(() => new Map(props.options.map((o) => [o.value, o])));
+/** What a chip is drawn from: the options, then the chosen ones the caller knows besides. */
+const byValue = computed(
+    () => new Map([...(props.selectedOptions ?? []), ...props.options].map((o) => [o.value, o])),
+);
 
 const chosen = computed(() => new Set(props.modelValue));
 
 /**
- * Every chosen id as a chip: its option, or the caller's label for a value no option holds. A
+ * Every chosen id as a chip: its option, or the caller's label for a value none holds. A
  * value may hold one id twice; each chip is keyed by its id and which of those it is.
  */
 const chips = computed(() => {

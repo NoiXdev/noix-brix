@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render as mount, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render as mount, screen, waitFor } from '@testing-library/react';
 import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Dialog } from '../dialog';
@@ -224,6 +224,49 @@ describe('MultiSelect', () => {
         cleanup();
         const bare = render({ value: ['gone'] });
         expect(bare.container.querySelector('[data-slot="chip"]')?.textContent).toContain('gone');
+    });
+
+    describe('selectedOptions', () => {
+        const known = [
+            { value: 'ines', label: 'Ines Varga', avatar: { initials: 'IV' } },
+            { value: 'mara', label: 'An older name' },
+        ];
+
+        it('draws a chosen value found there as an ordinary chip, and lists none of them', () => {
+            const { container } = render({
+                value: ['ines', 'gone'],
+                selectedOptions: known,
+                missingLabel: (id: string) => `${id} (missing)`,
+                serverFilter: true,
+            });
+            const [held, missing] = Array.from(container.querySelectorAll('[data-slot="chip"]'));
+            expect(held!.querySelector('[data-slot="chip-label"]')?.textContent).toBe('Ines Varga');
+            expect(held!.className).not.toContain('italic');
+            expect(held!.textContent).toContain('IV');
+            expect(missing!.textContent).toContain('gone (missing)');
+            expect(missing!.className).toContain('italic');
+            fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+            const listed = screen.getAllByRole('option').map((o) => o.textContent);
+            expect(listed.length).toBeGreaterThan(0);
+            expect(listed.join()).not.toContain('Ines Varga');
+        });
+
+        it('lets options win where both hold the value', () => {
+            const { container } = render({ value: ['mara'], selectedOptions: known });
+            expect(container.querySelector('[data-slot="chip-label"]')?.textContent).toBe(
+                'Mara Linden',
+            );
+        });
+
+        it('announces a removal by the label it holds', async () => {
+            const { container } = render({ value: ['ines'], selectedOptions: known });
+            fireEvent.click(container.querySelector('li button')!);
+            await waitFor(() =>
+                expect(container.querySelector('[role="status"]')?.textContent).toContain(
+                    'Ines Varga',
+                ),
+            );
+        });
     });
 
     it('folds past maxVisible', () => {

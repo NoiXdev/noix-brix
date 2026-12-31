@@ -39,6 +39,15 @@
             "source": "brix"
           },
           {
+            "name": "selectedOptions",
+            "type": "readonly MultiSelectOption[]",
+            "required": false,
+            "default": "undefined",
+            "description": "Chosen options the caller knows but `options` does not hold right now, as while `serverFilter` holds only the current results. Used for the chips only and never listed; `options` wins where both hold a value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "id",
             "type": "string",
             "required": false,
@@ -106,7 +115,7 @@
             "type": "(id: string) => string",
             "required": false,
             "default": "undefined",
-            "description": "The label of a chip whose value no option holds. Without it the chip shows the id.",
+            "description": "The label of a chip whose value neither `options` nor `selectedOptions` holds. Without it the chip shows the id.",
             "kind": "prop",
             "source": "brix"
           },
@@ -287,6 +296,15 @@
             "source": "brix"
           },
           {
+            "name": "selectedOptions",
+            "type": "readonly MultiSelectOption[]",
+            "required": false,
+            "default": null,
+            "description": "Chosen options the caller knows but `options` does not hold right now, as while `serverFilter` holds only the current results. Used for the chips only and never listed; `options` wins where both hold a value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "listLabel",
             "type": "string",
             "required": false,
@@ -327,7 +345,7 @@
             "type": "(id: string) => string",
             "required": false,
             "default": null,
-            "description": "The label of a chip whose value no option holds. Without it the chip shows the id.",
+            "description": "The label of a chip whose value neither `options` nor `selectedOptions` holds. Without it the chip shows the id.",
             "kind": "prop",
             "source": "brix"
           },
