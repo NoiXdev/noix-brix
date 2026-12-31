@@ -56,6 +56,8 @@ export interface EditorInputs {
     kitOptions: RichEditorKitOptions;
     /** Whether a feature list was given, which holds every node and mark to its kept attributes. */
     restricted: boolean;
+    /** Whether the kit's paragraph after the last block is kept. Read at the build. */
+    trailingParagraph: boolean;
     /** The consumer's own extensions, after the kit and the link. Read at the build. */
     extensions: readonly AnyExtension[];
     /**
@@ -150,8 +152,8 @@ export interface LoadedPresets {
  * read-only and shows what the plain schema can. An editor that is not editable reports nothing,
  * whatever runs a command on it.
  *
- * `kitOptions`, `restricted` and `extensions` are read at the build, as `defaultValue` is: the schema of a
- * running editor cannot change, so a later change does nothing.
+ * `kitOptions`, `restricted`, `trailingParagraph` and `extensions` are read at the build, as
+ * `defaultValue` is: the schema of a running editor cannot change, so a later change does nothing.
  *
  * WHAT THE EDITABLE AREA IS HANDED is one object, rebuilt whole on every change, because the
  * library's `setOptions` replaces `editorProps` rather than merging it: the attributes, read
@@ -221,12 +223,16 @@ export function useEditorInstance(inputs: EditorInputs): {
             editable = true,
             prepare: (html: string) => string = (html) => html,
         ) => {
-            const { value, defaultValue, attributes, kitOptions, restricted, extensions } =
-                latestRef.current;
+            const { value, defaultValue, attributes, kitOptions, extensions } = latestRef.current;
+            const { restricted, trailingParagraph } = latestRef.current;
             // Read here rather than at the first render, so a value that arrived in between is
             // the one seeded.
             const seeded = value === undefined ? defaultValue : value;
-            const list = [...editorKit(kitOptions, restricted), ...added, ...extensions];
+            const list = [
+                ...editorKit(kitOptions, { restricted, trailingParagraph }),
+                ...added,
+                ...extensions,
+            ];
             const readable =
                 !json || readsJson(seeded as RichEditorJson | null | undefined, getSchema(list));
             built = new Editor({

@@ -193,6 +193,21 @@ export type RichEditorProps<F extends RichEditorFormat = 'html'> = Omit<
      */
     preserve?: readonly RichEditorFeature[];
     /**
+     * Whether the editor keeps an empty paragraph after a last block that is not a paragraph (a
+     * heading, a list, a quote, a code block, a rule, a table, a picture). True when not given: the
+     * paragraph is added by the first change to the document or the selection, so an edit elsewhere
+     * reports it, and a document that is compared or versioned gains a block nobody wrote. False:
+     * the document ends where it was left.
+     *
+     * What a person loses is the empty line to click into below that block. Text is still added
+     * there from the keyboard: Enter in a heading, Enter on an empty line of a list or a quote,
+     * ArrowDown (or Enter three times) at the end of a code block, and after a rule, a table or a
+     * picture the arrow keys reach a cursor between blocks where typing starts a paragraph. That
+     * cursor does not exist after a code block, because its text is reachable. Read once, when the
+     * editor is built.
+     */
+    trailingParagraph?: boolean;
+    /**
      * The consumer's own editor extensions, added after the kit and the link. Read once, when
      * the editor is built. They are outside the `features` allowlist, as the `editor` the ref
      * reaches is: an extension can add back a node the list left out, and the running editor can
@@ -529,7 +544,8 @@ function selectionInCode(editor: Editor): boolean {
  * an untouched empty one is given; `'<p></p>'` given back is the same document and re-seeds
  * nothing. An emptied heading or code block is two blocks, because the editor keeps a paragraph
  * after it, and reports its markup (`<h2></h2><p></p>`), so a check for a blank value reads it with
- * `isBlankBody` rather than comparing it with `''`. The JSON form always reports a document, never
+ * `isBlankBody` rather than comparing it with `''`. With `trailingParagraph` false it is one empty
+ * text block like any other, and reports `''`. The JSON form always reports a document, never
  * `null`, because what it reports is typed as one: an emptied editor reports its one empty block
  * (`{ type: 'doc', content: [{ type: 'paragraph' }] }` for a paragraph), and `null` given back
  * equals that.
@@ -557,6 +573,7 @@ export function RichEditor({
     contentAttributes,
     features: featuresProp,
     preserve: preserveProp,
+    trailingParagraph = true,
     extensions,
     toolbarActions,
     invalid = false,
@@ -870,6 +887,7 @@ export function RichEditor({
             (onValueChange as ((value: string | RichEditorJson) => void) | undefined)?.(next),
         kitOptions,
         restricted: features !== undefined,
+        trailingParagraph,
         extensions: extensions ?? [],
         presets: presets
             ? async () => {

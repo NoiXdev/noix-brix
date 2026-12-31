@@ -84,6 +84,15 @@
             "source": "brix"
           },
           {
+            "name": "trailingParagraph",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the editor keeps an empty paragraph after a last block that is not a paragraph (a heading, a list, a quote, a code block, a rule, a table, a picture). True when not given: the paragraph is added by the first change to the document or the selection, so an edit elsewhere reports it, and a document that is compared or versioned gains a block nobody wrote. False: the document ends where it was left.\n\nWhat a person loses is the empty line to click into below that block. Text is still added there from the keyboard: Enter in a heading, Enter on an empty line of a list or a quote, ArrowDown (or Enter three times) at the end of a code block, and after a rule, a table or a picture the arrow keys reach a cursor between blocks where typing starts a paragraph. That cursor does not exist after a code block, because its text is reachable. Read once, when the editor is built.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "extensions",
             "type": "readonly AnyExtension[]",
             "required": false,
@@ -373,6 +382,15 @@
             "required": false,
             "default": null,
             "description": "The marks and nodes the schema keeps beside `features` for reading only, so a stored value's headings, quotes, struck or code text are drawn and written back unchanged by its first edit, while nothing authors more: what only this list names has no button, no keyboard shortcut, no typed rule and no paste rule, and a link it alone keeps is made from no typed or pasted URL. Copying, pasting and dragging content that already carries it keep it, because the schema reads it, and Enter and Tab still work inside a stored list. It keeps only the attributes a restricted editor keeps. The same tokens as `features`; `clearFormatting`, a button only, is ignored. Without `features` it changes nothing, because the whole kit is there. Read once, as `features` is.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "trailingParagraph",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the editor keeps an empty paragraph after a last block that is not a paragraph (a heading, a list, a quote, a code block, a rule, a table, a picture). True when not given: the paragraph is added by the first change to the document or the selection, so an edit elsewhere reports it, and a document that is compared or versioned gains a block nobody wrote. False: the document ends where it was left.\n\nWhat a person loses is the empty line to click into below that block. Text is still added there from the keyboard: Enter in a heading, Enter on an empty line of a list or a quote, ArrowDown (or Enter three times) at the end of a code block, and after a rule, a table or a picture the arrow keys reach a cursor between blocks where typing starts a paragraph. That cursor does not exist after a code block, because its text is reachable. Read once, when the editor is built.",
             "kind": "prop",
             "source": "brix"
           },

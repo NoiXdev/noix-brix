@@ -53,7 +53,7 @@ const built = (container: HTMLElement): HTMLElement[] => [
 /** Renders the page and waits until every editor, the preset ones included, is built. */
 async function page() {
     const view = render(<RichEditorView />);
-    for (let tries = 0; tries < 100 && built(view.container).length < 17; tries += 1) {
+    for (let tries = 0; tries < 100 && built(view.container).length < 18; tries += 1) {
         await act(() => new Promise<void>((resolve) => setTimeout(resolve, 15)));
     }
     const boxes = [...view.container.querySelectorAll<HTMLElement>('[data-slot="rich-editor"]')];
@@ -68,7 +68,7 @@ describe('the rich editor page', () => {
     it('renders its blocks in the Vue page order, and the usage from the door', async () => {
         const { container } = render(<RichEditorView />);
         // The preset demos build once their libraries have arrived through `import()`.
-        for (let tries = 0; tries < 100 && built(container).length < 17; tries += 1) {
+        for (let tries = 0; tries < 100 && built(container).length < 18; tries += 1) {
             await act(() => new Promise<void>((resolve) => setTimeout(resolve, 15)));
         }
         const text = container.textContent ?? '';
@@ -85,6 +85,7 @@ describe('the rich editor page', () => {
             'Merge fields, read-only',
             "A chip row of the caller's own",
             "A toolbar menu of the workshop's own",
+            'A document as JSON',
             'Empty',
             'Asking for a link',
             'Beside the fields it ships with',
@@ -95,10 +96,10 @@ describe('the rich editor page', () => {
 
         expect(at.every((index) => index >= 0)).toBe(true);
         expect([...at].sort((a, b) => a - b)).toEqual(at);
-        expect(container.querySelectorAll('[data-slot="rich-editor"]')).toHaveLength(17);
-        expect(built(container)).toHaveLength(17);
+        expect(container.querySelectorAll('[data-slot="rich-editor"]')).toHaveLength(18);
+        expect(built(container)).toHaveLength(18);
         // The read-only notice is the one area that is not editable.
-        expect(areas(container)).toHaveLength(16);
+        expect(areas(container)).toHaveLength(17);
         const presetBoxes = container.querySelectorAll('[data-slot="rich-editor"]');
         expect(presetBoxes[5]!.querySelector('[data-type="mention"][data-id="ml"]')).not.toBeNull();
         expect(presetBoxes[6]!.querySelectorAll('th')).toHaveLength(3);
@@ -118,7 +119,7 @@ describe('the rich editor page', () => {
 
     it('hands the field its id and its note on the editable area', () => {
         const { container } = render(<RichEditorView />);
-        const area = areas(container)[7]!;
+        const area = areas(container)[8]!;
         const label = [...container.querySelectorAll('label')].find(
             (element) => element.textContent === 'Job notes',
         )!;
@@ -165,9 +166,9 @@ describe('the rich editor page', () => {
         const { container } = render(<RichEditorView />);
         const boxes = container.querySelectorAll('[data-slot="rich-editor"]');
 
-        expect(boxes[15]!.getAttribute('aria-invalid')).toBe('true');
+        expect(boxes[16]!.getAttribute('aria-invalid')).toBe('true');
         expect(
-            boxes[15]!.querySelector('[contenteditable="true"]')!.getAttribute('aria-invalid'),
+            boxes[16]!.querySelector('[contenteditable="true"]')!.getAttribute('aria-invalid'),
         ).toBe('true');
         expect(container.textContent).toContain('Write what was done on the bike.');
     });
@@ -192,8 +193,8 @@ describe('the rich editor page', () => {
             );
         }
         expect(area(9).getAttribute('contenteditable')).toBe('false');
-        expect(boxes[16]!.getAttribute('aria-invalid')).toBe('true');
-        expect(boxes[16]!.querySelector('[data-testid="rich-editor-fields"]')).not.toBeNull();
+        expect(boxes[17]!.getAttribute('aria-invalid')).toBe('true');
+        expect(boxes[17]!.querySelector('[data-testid="rich-editor-fields"]')).not.toBeNull();
     });
 
     it('inserts a field from the caller’s own chip row', async () => {

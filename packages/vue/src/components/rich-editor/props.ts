@@ -55,6 +55,21 @@ export interface RichEditorProps<F extends RichEditorFormat = 'html'> {
      */
     preserve?: readonly RichEditorFeature[];
     /**
+     * Whether the editor keeps an empty paragraph after a last block that is not a paragraph (a
+     * heading, a list, a quote, a code block, a rule, a table, a picture). True when not given: the
+     * paragraph is added by the first change to the document or the selection, so an edit elsewhere
+     * reports it, and a document that is compared or versioned gains a block nobody wrote. False:
+     * the document ends where it was left.
+     *
+     * What a person loses is the empty line to click into below that block. Text is still added
+     * there from the keyboard: Enter in a heading, Enter on an empty line of a list or a quote,
+     * ArrowDown (or Enter three times) at the end of a code block, and after a rule, a table or a
+     * picture the arrow keys reach a cursor between blocks where typing starts a paragraph. That
+     * cursor does not exist after a code block, because its text is reachable. Read once, when the
+     * editor is built.
+     */
+    trailingParagraph?: boolean;
+    /**
      * The consumer's own editor extensions, added after the kit and the link. Read once, when
      * the editor is built. They are outside the `features` allowlist, as the exposed `editor`
      * is: an extension can add back a node the list left out, and the running editor can do

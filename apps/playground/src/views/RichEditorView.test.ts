@@ -31,7 +31,7 @@ const page = async () => {
     const wrapper = mount(RichEditorView, { attachTo: document.body });
     await flushPromises();
     // The preset demos build once their libraries have arrived through `import()`.
-    for (let tries = 0; tries < 100 && built().length < 17; tries += 1) {
+    for (let tries = 0; tries < 100 && built().length < 18; tries += 1) {
         await new Promise((resolve) => setTimeout(resolve, 15));
     }
     await new Promise((resolve) => setTimeout(resolve, 15));
@@ -57,6 +57,7 @@ describe('the rich editor page', () => {
             'Merge fields, read-only',
             "A chip row of the caller's own",
             "A toolbar menu of the workshop's own",
+            'A document as JSON',
             'Empty',
             'Asking for a link',
             'Beside the fields it ships with',
@@ -66,11 +67,11 @@ describe('the rich editor page', () => {
         ].map((title) => text.indexOf(title));
         expect(at.every((index) => index >= 0)).toBe(true);
         expect([...at].sort((a, b) => a - b)).toEqual(at);
-        expect(boxes()).toHaveLength(17);
-        expect(built()).toHaveLength(17);
+        expect(boxes()).toHaveLength(18);
+        expect(built()).toHaveLength(18);
         // The read-only notice is the one area that is not editable.
         expect(built().filter((el) => el.getAttribute('contenteditable') === 'true')).toHaveLength(
-            16,
+            17,
         );
     });
 
@@ -105,8 +106,8 @@ describe('the rich editor page', () => {
     it('marks the empty work-done field invalid', async () => {
         const view = await page();
 
-        expect(boxes()[15]!.getAttribute('aria-invalid')).toBe('true');
-        expect(area(15).getAttribute('aria-invalid')).toBe('true');
+        expect(boxes()[16]!.getAttribute('aria-invalid')).toBe('true');
+        expect(area(16).getAttribute('aria-invalid')).toBe('true');
         expect(view.text()).toContain('Write what was done on the bike.');
     });
 
@@ -129,8 +130,8 @@ describe('the rich editor page', () => {
         }
         expect(area(9).getAttribute('contenteditable')).toBe('false');
         expect(boxes()[8]!.querySelector('[data-testid="rich-editor-fields"]')).not.toBeNull();
-        expect(boxes()[16]!.getAttribute('aria-invalid')).toBe('true');
-        expect(boxes()[16]!.querySelector('[data-testid="rich-editor-fields"]')).not.toBeNull();
+        expect(boxes()[17]!.getAttribute('aria-invalid')).toBe('true');
+        expect(boxes()[17]!.querySelector('[data-testid="rich-editor-fields"]')).not.toBeNull();
     });
 
     it('inserts a field from the caller’s own chip row', async () => {

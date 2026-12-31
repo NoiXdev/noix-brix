@@ -37,7 +37,7 @@ export interface BlankDoc {
 /**
  * Whether a document is one empty text block: the state the placeholder is drawn in, and the one
  * the HTML form reports as `''`. A heading or a code block is followed by the paragraph the
- * editor keeps at the end, so an emptied one is two blocks, and not this.
+ * editor keeps at the end (`trailingParagraph`), so an emptied one is two blocks, and not this.
  */
 export function isBlank(doc: BlankDoc): boolean {
     return (

@@ -81,8 +81,14 @@ function forReading(extension: AnyExtension, preserved: Preserved): AnyExtension
  * ones, its `class` and `title` are dropped), a numbered list keeps no `start` or `type` and a
  * code block no language class. What `preserved` names alone is kept for reading only
  * (`forReading`), and a link it alone keeps is neither made from a typed nor a pasted URL.
+ *
+ * `trailingParagraph` false leaves out the kit's extension that appends an empty paragraph to a
+ * document whose last block is not one, on the first transaction after the seed.
  */
-export function editorKit(options: RichEditorKitOptions, restricted: boolean): AnyExtension[] {
+export function editorKit(
+    options: RichEditorKitOptions,
+    { restricted, trailingParagraph }: { restricted: boolean; trailingParagraph: boolean },
+): AnyExtension[] {
     const preserved = restricted ? options.preserved : undefined;
     const readOnlyLink = preserved?.link === true;
     const configured = Link.configure({
@@ -105,7 +111,10 @@ export function editorKit(options: RichEditorKitOptions, restricted: boolean): A
         : StarterKit;
     return [
         // The kit bundles a link of its own; this one carries the attributes above.
-        kit.configure(options.kit as Partial<StarterKitOptions>),
+        kit.configure({
+            ...options.kit,
+            ...(trailingParagraph ? {} : { trailingNode: false }),
+        } as Partial<StarterKitOptions>),
         ...(options.link ? [restricted ? keepOnly(link) : link] : []),
     ];
 }

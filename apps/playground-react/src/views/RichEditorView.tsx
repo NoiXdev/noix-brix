@@ -4,6 +4,7 @@ import {
     RichEditor,
     type RichEditorAction,
     type RichEditorFeature,
+    type RichEditorJson,
     type RichEditorMenuAction,
     type RichEditorMentionItem,
     type RichEditorUpload,
@@ -207,6 +208,20 @@ const CRACK_REPORT = '<p>The crack runs along the flange. Paste or drop a photo 
 
 const tableMenu = (): HTMLElement | null =>
     document.querySelector<HTMLElement>('[data-testid="rich-editor-table-menu"]');
+
+const SHEET_FEATURES: readonly RichEditorFeature[] = ['bold', 'orderedList', 'codeBlock'];
+
+/** A torque sheet as it is stored: the library's JSON, ending in a code block. */
+const TORQUE_SHEET: RichEditorJson = {
+    type: 'doc',
+    content: [
+        { type: 'paragraph', content: [{ type: 'text', text: 'Torque, cockpit:' }] },
+        {
+            type: 'codeBlock',
+            content: [{ type: 'text', text: 'stem   5 Nm\nbrakes 6 Nm' }],
+        },
+    ],
+};
 
 const PEN = glyph(['M12 20h9', 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z']);
 const SNIPPET = glyph(['M4 6h16', 'M4 12h16', 'M4 18h10']);
@@ -438,6 +453,7 @@ export function RichEditorView() {
     const [noticeEmpty, setNoticeEmpty] = useState('');
     const [noticeOwnRow, setNoticeOwnRow] = useState('<p>Hello , your bike is ready.</p>');
     const [noticeMenus, setNoticeMenus] = useState(pickUpNotice);
+    const [torqueSheet, setTorqueSheet] = useState<RichEditorJson | null>(TORQUE_SHEET);
     const ownRowEditor = useRef<HandleValue>(null);
 
     /**
@@ -689,6 +705,24 @@ export function RichEditorView() {
                                 className="max-w-2xl"
                             />
                         </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="A document as JSON"
+                        note="`format` set to `json` binds the library's own document instead of HTML, and
+                      `trailingParagraph` false leaves the document ending where it was left: this
+                      sheet ends in a code block, and an edit above it adds no empty paragraph
+                      below. ArrowDown at the end of the block, or Enter three times, still starts
+                      a line there."
+                    >
+                        <RichEditor
+                            format="json"
+                            value={torqueSheet}
+                            onValueChange={setTorqueSheet}
+                            features={SHEET_FEATURES}
+                            trailingParagraph={false}
+                            className="max-w-2xl"
+                        />
                     </DemoBlock>
                 </>
             }

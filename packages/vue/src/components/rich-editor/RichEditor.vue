@@ -162,7 +162,8 @@ type PresetRuntime = typeof import('./presetRuntime');
  * an untouched empty one is given; `'<p></p>'` given back is the same document and re-seeds
  * nothing. An emptied heading or code block is two blocks, because the editor keeps a paragraph
  * after it, and reports its markup (`<h2></h2><p></p>`), so a check for a blank value reads it with
- * `isBlankBody` rather than comparing it with `''`. The JSON form always reports a document, never
+ * `isBlankBody` rather than comparing it with `''`. With `trailingParagraph` false it is one empty
+ * text block like any other, and reports `''`. The JSON form always reports a document, never
  * `null`, because what it reports is typed as one: an emptied editor reports its one empty block
  * (`{ type: 'doc', content: [{ type: 'paragraph' }] }` for a paragraph), and `null` given back
  * equals that.
@@ -180,7 +181,11 @@ type PresetRuntime = typeof import('./presetRuntime');
  * @slot link-icon - - The link button's glyph.
  */
 
-const props = defineProps<RichEditorProps<F> & /* @vue-ignore */ ElementPassThrough>();
+// Named, because an absent boolean prop reads as `false`: `trailingParagraph` not given is true.
+const props = withDefaults(
+    defineProps<RichEditorProps<F> & /* @vue-ignore */ ElementPassThrough>(),
+    { trailingParagraph: true },
+);
 
 const emit = defineEmits<{
     /** Called with the document after every edit: HTML, or with `format="json"` its JSON. */
@@ -656,7 +661,10 @@ let unmounted = false;
  */
 function build(added: readonly AnyExtension[], editable = true): boolean {
     const extensions = [
-        ...editorKit(kitOptions, features !== undefined),
+        ...editorKit(kitOptions, {
+            restricted: features !== undefined,
+            trailingParagraph: props.trailingParagraph,
+        }),
         ...added,
         // Read once, as the schema is.
         ...(props.extensions ?? []),
