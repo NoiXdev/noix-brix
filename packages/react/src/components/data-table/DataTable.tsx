@@ -155,6 +155,7 @@ import {
 import {
     CARD,
     CARD_ACTIONS,
+    CARD_ACTIONS_WRAP,
     CARD_EMPTY,
     CARD_EXTRA,
     CARD_FIELD,
@@ -317,6 +318,15 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     footerCells?: Partial<Record<string, () => ReactNode>>;
     /** The trailing per-row actions cell. Given, the column is drawn; the column menu never lists it. */
     actions?: (state: { row: T }) => ReactNode;
+    /**
+     * Lets the text of the `actions` cell take several lines instead of one that forces a sideways
+     * scroll. The column is then 12rem wide, or as wide as the widest thing in it that cannot
+     * break: a `Button` keeps its one line, and buttons that do not fit side by side wrap onto the
+     * next. Every cell of a row sits at its top, as beside a column with `wrap`. On a card the
+     * actions take half of the head line at the most and wrap there. Without `actions` it does
+     * nothing, and a windowed table (`virtual`) ignores it, with one warning in development.
+     */
+    actionsWrap?: boolean;
     /**
      * The caller's toolbar row (its filters etc.). `columnMenu` is the table's column menu, to be
      * placed in it; left out, the menu is not drawn. Not given, the menu is drawn alone,
@@ -1178,6 +1188,13 @@ type BodyEntry<T> =
  * changes nothing there. Every class is direction-neutral, and on paper the column wraps as on
  * screen.
  *
+ * WRAPPING ACTIONS (`actionsWrap`). The trailing `actions` cell then wraps on the same terms: its
+ * head takes the 12rem floor, which is the column's width, also where `flush` pins it, and `virtual`
+ * ignores it with a warning of its own. A `Button` in it never breaks (its label is
+ * `whitespace-nowrap`), and one that does not fit beside the last starts a new line. On a card the
+ * actions take half of the head line at the most (`CARD_ACTIONS_WRAP`), so a long reason never
+ * pushes the title off it.
+ *
  * SELECTION. Passing `selectedKeys` is the column's switch: passed, `[]` included, a box leads
  * every row and one leads the head; left out (or passed as `undefined`), the table draws, spans
  * and reports exactly what it did without it. The header box works on the PAGE KEYS, the keys
@@ -1425,6 +1442,7 @@ export function DataTable<T>({
     cells,
     footerCells,
     actions,
+    actionsWrap = false,
     toolbar,
     expanded,
     group,
@@ -1869,19 +1887,24 @@ export function DataTable<T>({
         column.wrap === true && column.truncate !== true;
     const wrapsColumn = (column: DataTableColumn): boolean => asksWrap(column) && !windowed;
     // The drawn columns that wrap (`keys`), those whose head keeps the floor because the caller
-    // gave no length (`floors`), and whether any wraps (`table`), which sets every cell of a row at
-    // its top.
+    // gave no length (`floors`), whether the actions wrap, and whether any of them does (`table`),
+    // which sets every cell of a row at its top.
     const wrapOn = visibleColumns.filter(wrapsColumn);
+    // The actions cell wraps the caller's content; the kebab alone has no line to break.
+    const asksActionsWrap = actionsWrap && actions !== undefined;
+    const wrapsActions = asksActionsWrap && !windowed;
     const wrapping = {
-        table: wrapOn.length > 0,
+        table: wrapOn.length > 0 || wrapsActions,
+        actions: wrapsActions,
         keys: new Set(wrapOn.map((column) => column.key)),
         floors: new Set(wrapOn.filter(floorsHead).map((column) => column.key)),
     };
-    const warnedWrap = useRef({ truncate: false, virtual: false });
+    const warnedWrap = useRef({ truncate: false, virtual: false, actions: false });
     const wrapTruncated = columns.some(
         (column) => column.wrap === true && column.truncate === true,
     );
     const wrapWindowed = windowed && columns.some(asksWrap);
+    const actionsWindowed = windowed && asksActionsWrap;
     useEffect(() => {
         if (process.env.NODE_ENV === 'production') {
             return;
@@ -1899,7 +1922,13 @@ export function DataTable<T>({
                 'Warning: `DataTable` with `virtual` draws every row on one line, so a column with `wrap` does not wrap.\n\nGive it `truncate`, or drop `virtual`.',
             );
         }
-    }, [wrapTruncated, wrapWindowed]);
+        if (actionsWindowed && !warned.actions) {
+            warned.actions = true;
+            console.warn(
+                'Warning: `DataTable` with `virtual` draws every row on one line, so `actionsWrap` does not wrap the actions.\n\nDrop one of the two.',
+            );
+        }
+    }, [wrapTruncated, wrapWindowed, actionsWindowed]);
     // The totals row: drawn while a footer cell is given and a column is left to put it under.
     const hasTotals =
         footerCells !== undefined &&
@@ -3376,7 +3405,10 @@ export function DataTable<T>({
                     </span>
                 ) : null}
                 {hasActions ? (
-                    <span data-actions-cell="" className={CARD_ACTIONS}>
+                    <span
+                        data-actions-cell=""
+                        className={cn(CARD_ACTIONS, wrapping.actions && CARD_ACTIONS_WRAP)}
+                    >
                         {actions?.({ row })}
                         {items.length > 0 ? (
                             <span ref={menuCellRef} data-slot="row-actions" className="inline-flex">
@@ -3925,6 +3957,7 @@ export function DataTable<T>({
                                     data-testid="data-table-actions-head"
                                     className={cn(
                                         'w-px',
+                                        wrapping.actions && HEAD_WRAP_FLOOR,
                                         flush && [PINNED_CELL, PINNED_CELL_WASH],
                                         stickyHeadClass(sticky, surfaceSticky, stickySurface),
                                     )}
@@ -4365,6 +4398,8 @@ export function DataTable<T>({
                                                                     <TableCell
                                                                         className={cn(
                                                                             'text-right',
+                                                                            wrapping.actions &&
+                                                                                CELL_WRAP,
                                                                             wrapping.table &&
                                                                                 CELL_TOP,
                                                                             flush && [

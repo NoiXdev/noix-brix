@@ -176,7 +176,7 @@ describe('the data table page', () => {
         ).toHaveLength(3);
         expect(
             container.querySelectorAll('[data-demo="column-wrap"] td.wrap-anywhere'),
-        ).toHaveLength(5);
+        ).toHaveLength(10);
         // The listing's toolbar: the stage filter, the count, the clear button and the menu.
         const toolbar = container.querySelector(
             '[data-testid="datatable-main"] [data-testid="data-table-toolbar"]',

@@ -1540,7 +1540,7 @@ wins; its head keeps its one line and, without a width of the caller's, a 12rem 
 (`min-w-48`) merged before the caller's head classes; and a wrapping row link draws its ring
 round each line (`box-decoration-clone`), `--ring` against the page and a card as before (4.09 at
 worst, noix light). A windowed table ignores `wrap`, because it measures one row's height, and
-`truncate` wins on the same column, each with one warning in development.
+`truncate` wins on the same column, each with one warning in development. The trailing `actions` cell wraps with `actionsWrap` (#323) on the same terms: its head takes the 12rem floor, which is then the column's width, pinned under `flush` or not, and `virtual` ignores it with a warning of its own; on a card the actions take half of the head line at the most (`CARD_ACTIONS_WRAP`). A plain `TableCell` takes `wrap` for the same three classes and sets no width.
 
 **One pair arrived with the data table's current row** (#269, `currentKey`), the hundred-and-twenty-fifth of `pairs`: `--muted-foreground` on an opaque `--muted`, enforced at 4.5:1, 5.05 5.84 5.13 6.21 5.09 6.56 in house order, kingfisher light the thinnest. The current row and the current card take the opaque `--muted` the chosen row takes (`ROW_CURRENT`, `CARD_CURRENT`, `CARD_CURRENT_FLUSH`, `data-table/currentRowClasses.ts`) and keep their secondary ink there, where a chosen row's turns `--foreground`: a card's field labels, hints and empty dash, a flat tree row's path and a caller's own `text-muted-foreground` in a cell. The entry also names the four sites item 2 of "Five pairings this system drew that nothing measured" lists, which it now measures. Everything else the row reads by was an entry already and names it: `--foreground` on `--muted` (the twenty-fourth of `pairs`, 12.18 at worst, graphite dark), the badges' tones over a chosen row's `--muted` (the ninety-fifth to the ninety-eighth), a caller's own `--primary-on-wash` link in a cell (the eighty-sixth, 5.32 at worst, noix light), the 3px `--primary` bar and a ticked box against `--muted` (the twenty-seventh of `indicators`, 5.32 at worst, noix light), the bar's outer side against a card and the page (the thirty-third and thirty-fourth, 5.79 at worst, noix light), an empty box, an expand caret and the kebab at rest against `--muted` (the forty-fifth), and the inset ring against `--muted` (the eighty-fifth, 3.76 at worst, noix light); the bar steps 2px in under that ring, and its cell's `relative` sits in `:where()`, at no weight, so a caller's own `sticky` first column stays pinned. A drop-marked current row takes the drop mark's fill and keeps its bar, the drop entries. Figures are the gate's own, pair path, in all three themes and both dark preludes.
 
@@ -3097,7 +3097,7 @@ the press and leaves the menu open.
 **A tooltip that repeats a control's name stays out of its description.** The shipped tooltip adds
 its id to its trigger's `aria-describedby` while it is open. `TimerChip`'s controls, whose tooltips
 show their own name and stop's `stopHint`, drop that id and name the hint's hidden element instead,
-so the name and the hint are each heard once, open or shut.
+so the name and the hint are each heard once, open or shut. A chip with a `label` names it in all three (`timerChipPauseFor`, `timerChipResumeFor`, `timerChipStopFor`), except where an application worded only the plain name: that word is kept, one button at a time, while the `…For` word is still the default.
 They open on hover and keyboard focus only: `trackPointer` (`timer-chip/focusHandoff.ts`, once per
 package) keeps them shut for a press on a refused control and for a focus the chip hands on after a
 pointer press, which both engines would take for the keyboard's.
@@ -3837,7 +3837,7 @@ code:
   are the Tab loop a panel with a region of controls beside its rows draws (`UserMenu` with
   `content`), because neither menu engine gives one. The toast's clock is the same kind of helper: `toastClockLength` and `startToastClock`
   are in `packages/core/src/toastClock.ts`, and both `ToastHost`s draw their countdown from it.
-  The copy field's copy by hand is one too: `selectsWholeText` (`packages/core/src/copySelection.ts`)
+  The floors of a filling chart are one too: `chartFillFloor` (`packages/core/src/chartFill.ts`) turns `minHeight` into the inline `min-height` of the chart and of the plot beside its legend. The copy field's copy by hand is another: `selectsWholeText` (`packages/core/src/copySelection.ts`)
   says whether a selection takes the whole shown value, and both `CopyField`s ask it.
   The data table's five pure modules (`types`, `columns`, `rowActivation`, `selection`, `sort`)
   are such helpers too, in `packages/core/src/dataTable/`, with their suites beside them; both

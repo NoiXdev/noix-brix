@@ -161,6 +161,7 @@ import {
 import {
     CARD,
     CARD_ACTIONS,
+    CARD_ACTIONS_WRAP,
     CARD_EMPTY,
     CARD_EXTRA,
     CARD_FIELD,
@@ -429,6 +430,13 @@ defineOptions({ inheritAttrs: false });
  * changes nothing there. Every class is direction-neutral, and on paper the column wraps as on
  * screen.
  *
+ * WRAPPING ACTIONS (`actionsWrap`). The trailing `actions` cell then wraps on the same terms: its
+ * head takes the 12rem floor, which is the column's width, also where `flush` pins it, and `virtual`
+ * ignores it with a warning of its own. A `Button` in it never breaks (its label is
+ * `whitespace-nowrap`), and one that does not fit beside the last starts a new line. On a card the
+ * actions take half of the head line at the most (`CARD_ACTIONS_WRAP`), so a long reason never
+ * pushes the title off it.
+ *
  * CARDS (`cardsBelow`). While the viewport is narrower than the breakpoint named (`'md'` asks
  * `(max-width: 767px)`), or while the media query a string in parentheses matches, the rows are
  * drawn as a list of cards in the table's place: the table element is not drawn at all (core's
@@ -577,6 +585,7 @@ const props = withDefaults(
         rowLinkColumn: undefined,
         rowLabel: undefined,
         rowActions: undefined,
+        actionsWrap: false,
         parentKey: undefined,
         // No default: `undefined` is the switch that has the table hold the open rows.
         openKeys: undefined,
@@ -2243,12 +2252,17 @@ const asksWrap = (column: DataTableColumn): boolean =>
 function wrapsColumn(column: DataTableColumn): boolean {
     return asksWrap(column) && !windowed.value;
 }
+// The actions cell wraps the caller's content; the kebab alone has no line to break.
+const asksActionsWrap = (): boolean => props.actionsWrap && slots.actions !== undefined;
 // The drawn columns that wrap (`keys`), those whose head keeps the floor because the caller gave
-// no length (`floors`), and whether any wraps (`table`), which sets every cell of a row at its top.
+// no length (`floors`), whether the actions wrap, and whether any of them does (`table`), which sets every
+// cell of a row at its top.
 const wrapping = computed(() => {
     const on = visibleColumns.value.filter(wrapsColumn);
+    const actions = asksActionsWrap() && !windowed.value;
     return {
-        table: on.length > 0,
+        table: on.length > 0 || actions,
+        actions,
         keys: new Set(on.map((column) => column.key)),
         floors: new Set(on.filter(floorsHead).map((column) => column.key)),
     };
@@ -2260,6 +2274,10 @@ warnOnce(
 warnOnce(
     () => windowed.value && props.columns.some(asksWrap),
     'Warning: `DataTable` with `virtual` draws every row on one line, so a column with `wrap` does not wrap.\n\nGive it `truncate`, or drop `virtual`.',
+);
+warnOnce(
+    () => windowed.value && asksActionsWrap(),
+    'Warning: `DataTable` with `virtual` draws every row on one line, so `actionsWrap` does not wrap the actions.\n\nDrop one of the two.',
 );
 
 // The box scrolls on both axes inside a bounded height; the browser's scroll anchoring would fight
@@ -3332,10 +3350,14 @@ function cardHead(row: T, items: RowMenuAction[]): VNode {
                       ),
                   ];
         head.push(
-            h('span', { 'data-actions-cell': '', class: CARD_ACTIONS }, [
-                ...cardContent(slots.actions?.({ row }) ?? []),
-                ...kebab,
-            ]),
+            h(
+                'span',
+                {
+                    'data-actions-cell': '',
+                    class: cn(CARD_ACTIONS, wrapping.value.actions && CARD_ACTIONS_WRAP),
+                },
+                [...cardContent(slots.actions?.({ row }) ?? []), ...kebab],
+            ),
         );
     }
     return h('div', { 'data-slot': 'data-table-card-head', class: CARD_HEAD }, head);
@@ -3841,7 +3863,14 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     <TableHead
                         v-if="hasActions"
                         data-testid="data-table-actions-head"
-                        :class="cn('w-px', flush && [PINNED_CELL, PINNED_CELL_WASH], stickyHead)"
+                        :class="
+                            cn(
+                                'w-px',
+                                wrapping.actions && HEAD_WRAP_FLOOR,
+                                flush && [PINNED_CELL, PINNED_CELL_WASH],
+                                stickyHead,
+                            )
+                        "
                         v-bind="frozenHead('actions')"
                     >
                         <span class="sr-only">{{ labels.tableActions }}</span>
@@ -4143,6 +4172,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                         :class="
                                             cn(
                                                 'text-right',
+                                                wrapping.actions && CELL_WRAP,
                                                 wrapping.table && CELL_TOP,
                                                 flush && [PINNED_CELL, PINNED_CELL_HOVER_WASH],
                                                 flush && hasSelection && PINNED_CELL_SELECTED_WASH,

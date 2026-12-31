@@ -6115,6 +6115,12 @@ never read as saying anything about the scripts.
   has no separator. **From the pointer nothing is highlighted until the pointer moves**, the mockup
   says; the shipped menu focuses the first action on either path, and that is kept.
 
+## Data table: the wrapping actions cell
+
+- **The width of a wrapping actions column has not been seen in a browser** (`actionsWrap`, #323).
+  Its head carries `w-px` and the 12rem floor (`min-w-48`), and the body cell breaks anywhere, so the
+  column should settle at the floor, pinned under `flush` or not; the suites pin the class strings.
+
 ## Data table: the target row
 
 - **A flush table's pinned actions cell takes the held wash** only while the row's menu is open:

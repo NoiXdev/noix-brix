@@ -342,6 +342,15 @@
             "source": "brix"
           },
           {
+            "name": "actionsWrap",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the text of the `actions` slot take several lines instead of one that forces a sideways scroll. The column is then 12rem wide, or as wide as the widest thing in it that cannot break: a `Button` keeps its one line, and buttons that do not fit side by side wrap onto the next. Every cell of a row sits at its top, as beside a column with `wrap`. On a card the actions take half of the head line at the most and wrap there. Without `actions` it does nothing, and a windowed table (`virtual`) ignores it, with one warning in development.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "parentKey",
             "type": "(row: T) => string | number | null",
             "required": false,
@@ -1354,6 +1363,15 @@
             "default": null,
             "description": "The trailing per-row actions cell. Given, the column is drawn; the column menu never lists it.",
             "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "actionsWrap",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the text of the `actions` cell take several lines instead of one that forces a sideways scroll. The column is then 12rem wide, or as wide as the widest thing in it that cannot break: a `Button` keeps its one line, and buttons that do not fit side by side wrap onto the next. Every cell of a row sits at its top, as beside a column with `wrap`. On a card the actions take half of the head line at the most and wrap there. Without `actions` it does nothing, and a windowed table (`virtual`) ignores it, with one warning in development.",
+            "kind": "prop",
             "source": "brix"
           },
           {

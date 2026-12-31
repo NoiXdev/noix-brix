@@ -334,7 +334,7 @@ describe('the data table page, stage 3 sections', () => {
         ).toHaveLength(3);
         expect(
             document.querySelectorAll('[data-demo="column-wrap"] td.wrap-anywhere'),
-        ).toHaveLength(5);
+        ).toHaveLength(10);
         expect(
             document.querySelector('[data-testid="datatable-row-menu"] [data-slot="row-actions"]'),
         ).not.toBeNull();

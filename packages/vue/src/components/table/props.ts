@@ -24,6 +24,14 @@ export interface TableCaptionProps {
 
 export interface TableCellProps {
     class?: HTMLAttributes['class'];
+    /**
+     * Lets the cell's text take several lines, long words broken anywhere, instead of one line
+     * that forces a sideways scroll, and sets it at the row's top. The cell sets no width: give
+     * its `TableHead` one (`min-w-48`, 12rem), or the one-line columns beside it squeeze it. A
+     * one-line cell of the same row stays in the middle unless it takes `wrap` or `align-top` too.
+     * A class of the caller's still wins.
+     */
+    wrap?: boolean;
 }
 
 export interface TableEmptyProps {

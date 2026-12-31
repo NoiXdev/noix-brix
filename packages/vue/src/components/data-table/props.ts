@@ -134,6 +134,15 @@ export interface DataTableProps<T> {
     /** A row's menu: a kebab in the actions cell, and a right-click on the row. */
     rowActions?: (row: T) => RowMenuAction[];
     /**
+     * Lets the text of the `actions` slot take several lines instead of one that forces a sideways
+     * scroll. The column is then 12rem wide, or as wide as the widest thing in it that cannot
+     * break: a `Button` keeps its one line, and buttons that do not fit side by side wrap onto the
+     * next. Every cell of a row sits at its top, as beside a column with `wrap`. On a card the
+     * actions take half of the head line at the most and wrap there. Without `actions` it does
+     * nothing, and a windowed table (`virtual`) ignores it, with one warning in development.
+     */
+    actionsWrap?: boolean;
+    /**
      * The key of the row a row is drawn under, or `null` for a row at the top. Given, the
      * table draws its rows as a tree. It answers the same type `rowKey` does: `'1'` names no
      * row keyed `1`. A key given twice keeps its first row in a tree.

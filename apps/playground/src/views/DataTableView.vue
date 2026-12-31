@@ -1082,13 +1082,16 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                 note="A column's `wrap` breaks its cells' lines, and long words, instead of a
                       sideways scroll. Its head keeps one line, the column keeps at least 12rem
                       and takes the room the others leave, and every cell of a row sits at its
-                      top. `truncate` wins on the same column; a windowed table keeps one line."
+                      top. `truncate` wins on the same column; a windowed table keeps one line.
+                      `actionsWrap` does the same for the actions cell, pinned here in a 12rem
+                      column: the reason a job stays open wraps, a button keeps its one line."
             >
                 <div class="max-w-2xl" data-demo="column-wrap">
                     <Card class="gap-0 py-3">
                         <DataTable
                             v-model:selected-keys="noteChosen"
                             flush
+                            actions-wrap
                             aria-label="Jobs on the bench, with their notes"
                             :sort="null"
                             :column-menu="false"
@@ -1100,6 +1103,12 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                             <template #cell:bike="{ row }">{{ row.bike }}</template>
                             <template #cell:note="{ row }">{{ row.note }}</template>
                             <template #cell:hours="{ row }">{{ formatHours(row.hours) }}</template>
+                            <template #actions="{ row }">
+                                <template v-if="row === noteRows[1]"
+                                    >Stays open: the brake pads for it are still on order</template
+                                >
+                                <Button v-else size="sm" variant="outline">Close job</Button>
+                            </template>
                         </DataTable>
                     </Card>
                 </div>

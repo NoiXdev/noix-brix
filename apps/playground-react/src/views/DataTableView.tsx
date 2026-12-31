@@ -1294,7 +1294,7 @@ export function DataTableView() {
                     </DemoBlock>
                     <DemoBlock
                         title="Notes that wrap"
-                        note="A column's `wrap` breaks its cells' lines, and long words, instead of a sideways scroll. Its head keeps one line, the column keeps at least 12rem and takes the room the others leave, and every cell of a row sits at its top. `truncate` wins on the same column; a windowed table keeps one line."
+                        note="A column's `wrap` breaks its cells' lines, and long words, instead of a sideways scroll. Its head keeps one line, the column keeps at least 12rem and takes the room the others leave, and every cell of a row sits at its top. `truncate` wins on the same column; a windowed table keeps one line. `actionsWrap` does the same for the actions cell, pinned here in a 12rem column: the reason a job stays open wraps, a button keeps its one line."
                     >
                         <div className="max-w-2xl" data-demo="column-wrap">
                             <Card className="gap-0 py-3">
@@ -1309,6 +1309,16 @@ export function DataTableView() {
                                     selectedKeys={noteChosen}
                                     onSelectedKeysChange={setNoteChosen}
                                     cells={noteCells}
+                                    actionsWrap
+                                    actions={({ row }) =>
+                                        row === noteRows[1] ? (
+                                            'Stays open: the brake pads for it are still on order'
+                                        ) : (
+                                            <Button size="sm" variant="outline">
+                                                Close job
+                                            </Button>
+                                        )
+                                    }
                                 />
                             </Card>
                         </div>

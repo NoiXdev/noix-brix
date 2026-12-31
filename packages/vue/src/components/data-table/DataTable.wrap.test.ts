@@ -467,3 +467,91 @@ describe('DataTable, wrap where it cannot hold', () => {
         app.unmount();
     });
 });
+
+// The `actions` cell's `actionsWrap` (issue #323): a reason beside or in place of the buttons takes
+// several lines, in a column of 12rem, on the terms of a column's `wrap`.
+describe('DataTable, a wrapping actions cell', () => {
+    const REASON = 'Cannot be closed: the brake pads for it are still on order';
+    const menu = { rowActions: () => [{ label: 'Print the tag', handler: () => undefined }] };
+    const reason = { actions: () => h('span', { class: 'reason' }, REASON) };
+    const actionCells = () => Array.from(document.querySelectorAll('td[data-actions-cell]'));
+    const actionsHead = () =>
+        classes(document.querySelector('[data-testid="data-table-actions-head"]')!);
+
+    // Fails if: the cell keeps its one line, its column loses the floor, or a row's cells do not
+    // sit at its top.
+    it('wraps the cell in a column of 12rem and sets the row at its top', () => {
+        mountTable({ actionsWrap: true }, { ...reason, ...totals });
+        expect(actionCells()).toHaveLength(3);
+        for (const cell of actionCells()) {
+            expect(classes(cell)).toEqual(
+                expect.arrayContaining(['whitespace-normal', 'wrap-anywhere', 'text-right']),
+            );
+            expect(classes(cell)).not.toContain('whitespace-nowrap');
+        }
+        expect(actionsHead()).toEqual(expect.arrayContaining(['w-px', 'min-w-48']));
+        for (const tr of bodyRows()) {
+            expect(allTop(tr)).toBe(true);
+            expect(classes(cellOf(tr, 'note'))).toContain('whitespace-nowrap');
+        }
+        expect(allTop(document.querySelector('[data-testid="data-table-totals"]')!)).toBe(true);
+    });
+
+    // Fails if: a flush table's pinned cell loses its place or its wash while it wraps.
+    it('keeps the pinned cell of a flush table pinned', () => {
+        mountTable({ actionsWrap: true, flush: true, ...menu }, reason);
+        for (const cell of [...actionCells().map(classes), actionsHead()]) {
+            expect(cell).toEqual(expect.arrayContaining(['sticky', 'right-0']));
+        }
+        expect(classes(actionCells()[0]!)).toContain('wrap-anywhere');
+        expect(actionsHead()).toContain('min-w-48');
+        expect(actionCells()[0]!.querySelector('[data-slot="row-actions"]')).not.toBeNull();
+    });
+
+    // Fails if: the table changes without the prop, or with nothing in the cell that can break.
+    it('changes nothing without actionsWrap, or with the kebab alone', async () => {
+        const drawn = (props: Record<string, unknown>, slots = {}) => {
+            const wrapper = mountTable(props, slots);
+            const out = wrapper.html().replace(/id="reka-[^"]*"/g, '');
+            wrapper.unmount();
+            mounted.splice(0);
+            return out;
+        };
+        expect(drawn({ ...menu, actionsWrap: true })).toBe(drawn(menu));
+        expect(drawn({ actionsWrap: true })).toBe(drawn({}));
+        mountTable({}, reason);
+        expect(classes(actionCells()[0]!)).toContain('whitespace-nowrap');
+        expect(actionsHead()).not.toContain('min-w-48');
+        expect(noneTop(bodyRows()[0]!)).toBe(true);
+    });
+
+    // Fails if: a windowed table wraps the cell, or the reason is not said once.
+    it('ignores it in a windowed table, with one warning', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const wrapper = mountTable({ actionsWrap: true, virtual: true }, reason);
+        await nextTick();
+        expect(classes(actionCells()[0]!)).not.toContain('wrap-anywhere');
+        expect(actionsHead()).not.toContain('min-w-48');
+        expect(noneTop(bodyRows()[0]!)).toBe(true);
+        await wrapper.setProps({ rows: rows.slice(1) } as never);
+        const said = warn.mock.calls.filter(([text]) =>
+            String(text).includes('`actionsWrap` does not wrap the actions'),
+        );
+        expect(said).toHaveLength(1);
+    });
+
+    // Fails if: a card's actions keep their whole width, which pushes the title off its line.
+    it('gives a card its actions half of the head line at the most', async () => {
+        phone();
+        const cards = { cardsBelow: 'md', cardTitleColumn: 'bike' };
+        const held = () => classes(document.querySelector('span[data-actions-cell]')!);
+        const plainCards = mountTable(cards, reason);
+        await nextTick();
+        expect(held()).toEqual(['flex', 'shrink-0', 'items-center', 'gap-1']);
+        plainCards.unmount();
+        mounted.splice(0);
+        mountTable({ ...cards, actionsWrap: true }, reason);
+        await nextTick();
+        expect(held()).toEqual(expect.arrayContaining(['max-w-1/2', 'flex-wrap', 'wrap-anywhere']));
+    });
+});

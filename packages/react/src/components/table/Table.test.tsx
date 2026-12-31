@@ -8,7 +8,7 @@ import { RowActions } from '../row-actions';
 import { Table } from './Table';
 import { TableBody } from './TableBody';
 import { TableCaption } from './TableCaption';
-import { TableCell } from './TableCell';
+import { TableCell, type TableCellProps } from './TableCell';
 import { TableEmpty } from './TableEmpty';
 import { TableFooter } from './TableFooter';
 import { TableHead } from './TableHead';
@@ -564,5 +564,39 @@ describe('Table names', () => {
         const { table, container } = named({});
         expect(table.hasAttribute('aria-rowcount')).toBe(false);
         expect(container.hasAttribute('aria-rowcount')).toBe(false);
+    });
+});
+
+describe('TableCell, wrap', () => {
+    const cellClasses = (props: TableCellProps) => {
+        const { container } = render(
+            inTable(
+                <TableRow>
+                    <TableCell {...props} />
+                </TableRow>,
+            ),
+        );
+        const cell = container.querySelector('td')!;
+        expect(cell.hasAttribute('wrap')).toBe(false);
+        return classesOf(cell);
+    };
+
+    it('takes several lines at the top of the row, and one line without it', () => {
+        const wrapping = cellClasses({ wrap: true });
+        for (const token of ['whitespace-normal', 'wrap-anywhere', 'align-top']) {
+            expect(wrapping).toContain(token);
+        }
+        for (const token of ['whitespace-nowrap', 'align-middle']) {
+            expect(wrapping).not.toContain(token);
+            expect(cellClasses({})).toContain(token);
+        }
+    });
+
+    it("lets the caller's class win", () => {
+        const own = cellClasses({ wrap: true, className: 'align-bottom whitespace-pre-line' });
+        expect(own).toContain('align-bottom');
+        expect(own).toContain('whitespace-pre-line');
+        expect(own).not.toContain('align-top');
+        expect(own).not.toContain('whitespace-normal');
     });
 });

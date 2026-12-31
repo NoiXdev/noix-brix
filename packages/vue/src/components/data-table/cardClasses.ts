@@ -62,6 +62,8 @@ export const CARD_STATUS = 'flex shrink-0 items-center';
 
 /** The actions slot's content and the kebab, at the end of the head line. */
 export const CARD_ACTIONS = 'flex shrink-0 items-center gap-1';
+/** What `CARD_ACTIONS` takes while the actions wrap: half the line at the most, over several lines. */
+export const CARD_ACTIONS_WRAP = 'max-w-1/2 flex-wrap justify-end text-end wrap-anywhere';
 
 /** The fields: one line per field, the label at the start and the value at the end. */
 export const CARD_FIELDS = 'm-0 grid grid-cols-[minmax(0,1fr)] gap-1 text-[13px]';

@@ -482,3 +482,31 @@ describe('Table names', () => {
         expect(container.hasAttribute('aria-rowcount')).toBe(false);
     });
 });
+
+describe('TableCell, wrap', () => {
+    const cellClasses = (props: Record<string, unknown>) => {
+        const cell = mount(TableCell, { attachTo: document.createElement('tr'), props });
+        mounted.push(cell);
+        expect(cell.attributes('wrap')).toBeUndefined();
+        return cell.classes();
+    };
+
+    it('takes several lines at the top of the row, and one line without it', () => {
+        const wrapping = cellClasses({ wrap: true });
+        for (const token of ['whitespace-normal', 'wrap-anywhere', 'align-top']) {
+            expect(wrapping).toContain(token);
+        }
+        for (const token of ['whitespace-nowrap', 'align-middle']) {
+            expect(wrapping).not.toContain(token);
+            expect(cellClasses({})).toContain(token);
+        }
+    });
+
+    it("lets the caller's class win", () => {
+        const own = cellClasses({ wrap: true, class: 'align-bottom whitespace-pre-line' });
+        expect(own).toContain('align-bottom');
+        expect(own).toContain('whitespace-pre-line');
+        expect(own).not.toContain('align-top');
+        expect(own).not.toContain('whitespace-normal');
+    });
+});
