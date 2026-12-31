@@ -100,7 +100,8 @@ describe('accentRoles', () => {
         // the month navigator's ring against a card and against a popover, and a data table
         // card's outset ring against the page; and the enforced entries that read a wash against
         // it, the ring as their ground: the calendar's info block (the unbound info tone falls
-        // back to the primary) and the drop-marked data table row over the page and over a card.
+        // back to the primary), the drop-marked data table row over the page and over a card, and
+        // today's column of an availability grid.
         expect(ring.readings.map((each) => each.against)).toEqual([
             '--background',
             '--card',
@@ -110,11 +111,11 @@ describe('accentRoles', () => {
             '--background',
             '10% --primary over --background',
             '10% --primary over --card',
+            '5% --primary over --card',
         ]);
         for (const reading of ring.readings) {
-            const ground = reading.against.startsWith('10% ')
-                ? wash('#0d4f4f', '#ffffff', 0.1)
-                : '#ffffff';
+            const share = /^(\d+)% /.exec(reading.against)?.[1];
+            const ground = share ? wash('#0d4f4f', '#ffffff', Number(share) / 100) : '#ffffff';
             expect(reading.ratio).toBeCloseTo(contrastRatio(roles['--ring']!, ground), 6);
             expect(reading.min).toBe(3);
             expect(reading.passes).toBe(true);
