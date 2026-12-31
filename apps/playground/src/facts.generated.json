@@ -252,9 +252,9 @@
       "icon": { "deps": [], "files": 92, "fixed": 0, "lines": 3419, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 23,
+    "files": 24,
     "fixed": 0,
-    "lines": 5026,
+    "lines": 5030,
     "roles": 29,
     "source": "brix",
     "tests": 10

@@ -76,6 +76,7 @@ describe('the props types, as a consumer reads them', () => {
 
 const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8')) as {
     exports: Record<string, string>;
+    peerDependenciesMeta: Record<string, { optional?: boolean }>;
 };
 const apiDir = resolve(__dirname, '../../../docs/api');
 const families = readdirSync(apiDir)
@@ -116,10 +117,11 @@ describe('every public component', () => {
 /**
  * Every `.ts` module the barrel or a door reaches, through relative `.ts` imports and re-exports:
  * a `.vue` file is not entered, because a consumer's plain `tsc`, behind a shim that declares a
- * `.vue` module's default export only, reads no further than that.
+ * `.vue` module's default export only, reads no further than that. With `components` it is entered
+ * too, as a consumer's `vue-tsc` does.
  */
-function reachedModules(): string[] {
-    const starts = Object.values(pkg.exports)
+function reachedModules(targets = Object.values(pkg.exports), components = false): string[] {
+    const starts = targets
         .filter((target): target is string => typeof target === 'string' && target.endsWith('.ts'))
         .map((target) => resolve(__dirname, '..', target));
     const seen = new Set<string>();
@@ -130,7 +132,7 @@ function reachedModules(): string[] {
         seen.add(file);
         const text = readFileSync(file, 'utf8');
         for (const [, spec = ''] of text.matchAll(/\bfrom\s*'(\.[^']*)'/g)) {
-            if (spec.endsWith('.vue') || /\.(css|json)$/.test(spec)) continue;
+            if ((spec.endsWith('.vue') && !components) || /\.(css|json)$/.test(spec)) continue;
             const base = resolve(dirname(file), spec);
             const found = [`${base}.ts`, resolve(base, 'index.ts'), base].find(
                 (path) => existsSync(path) && statSync(path).isFile(),
@@ -169,4 +171,32 @@ describe('the modules the barrel and the doors reach', () => {
             expect(named).toEqual([]);
         },
     );
+});
+
+// A consumer installs an optional peer only for the door that needs it, and their `vue-tsc` reads
+// every module the barrel reaches, a type-only import included. So a barrel module that names a
+// door's library, or a module of a door that does, fails their type check (TS2307).
+describe('the modules the barrel alone reaches', () => {
+    const modules = reachedModules([pkg.exports['.']!], true);
+    const peers = Object.entries(pkg.peerDependenciesMeta)
+        .filter(([, meta]) => meta.optional === true)
+        .map(([name]) => name);
+
+    it('enters the components and knows the optional peers', () => {
+        expect(modules.filter((file) => file.endsWith('.vue')).length).toBeGreaterThan(200);
+        expect(peers).toContain('@tiptap/vue-3');
+    });
+
+    it('name no optional peer, not even for a type', () => {
+        const named = modules.flatMap((file) => {
+            const text = readFileSync(file, 'utf8');
+            return [...text.matchAll(/^\s*(?:import|export|\})[^;'"]*\bfrom\s*'([^'.][^']*)'/gm)]
+                .map(([, spec = '']) => spec)
+                .filter((spec) =>
+                    peers.some((peer) => spec === peer || spec.startsWith(`${peer}/`)),
+                )
+                .map((spec) => `${file.slice(__dirname.length + 1)}: ${spec}`);
+        });
+        expect(named).toEqual([]);
+    });
 });

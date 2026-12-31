@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { h } from 'vue';
 import type { RichEditorExposed, RichEditorJson } from '../rich-editor';
 import CommentComposer from './CommentComposer.vue';
-import type { CommentComposerProps } from './props';
+import type { CommentComposerProps } from './composerProps';
 
 /**
  * What the composer hands the editor inside and what it asks of it: a body as JSON, the editor's

@@ -17,7 +17,7 @@ import { isBlankBody } from './commentBody';
 import { documentText, isBlankDocument, sameBody } from './commentJson';
 import { levelByKey, levelOptions, levelTone, narrowestLevel, toneInk } from './commentLevels';
 import type { ElementPassThrough } from '../../lib/passThrough';
-import type { CommentComposerProps } from './props';
+import type { CommentComposerProps } from './composerProps';
 
 /**
  * The box a comment is written in: the editor, a footer carrying who will be able to read it, and
