@@ -1514,6 +1514,25 @@ describe('ToastHost: the warning and the neutral kind', () => {
         expect(wrapper.find('[data-testid="toast-neutral"]').exists()).toBe(false);
     });
 
+    it("draws a neutral toast's second line as the other kinds draw theirs, and none for a blank one", async () => {
+        const wrapper = mountHost();
+        toast.warning('Two parts are running low', 'Brake pads are under their reorder level.');
+        toast.neutral('Draft kept', 'The job is still open.');
+        toast.neutral('Draft kept', ' ');
+        await nextTick();
+
+        const [blank, neutral] = wrapper.findAll('[data-testid="toast-neutral"]');
+        const line = neutral!.get('[data-testid="toast-message"]');
+        expect(line.text()).toBe('The job is still open.');
+        expect(line.attributes('class')).toBe(
+            wrapper
+                .get('[data-testid="toast-warning"] [data-testid="toast-message"]')
+                .attributes('class'),
+        );
+        expect(neutral!.attributes('role')).toBe('status');
+        expect(blank!.find('[data-testid="toast-message"]').exists()).toBe(false);
+    });
+
     it('draws the warning tone: edge, badge and countdown, on the muted track', async () => {
         const wrapper = mountHost();
         toast.warning('Two parts are running low');

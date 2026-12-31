@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TOAST_MAX, apiErrorMessage, getToasts, subscribeToasts, toast } from './toast';
+import {
+    TOAST_MAX,
+    apiErrorMessage,
+    getToasts,
+    subscribeToasts,
+    toast,
+    type ToastOptions,
+} from './toast';
 
 describe('toast queue', () => {
     afterEach(() => toast.clear());
@@ -516,6 +523,41 @@ describe('the warning and the neutral toast', () => {
             duration: undefined,
         });
         expect(again?.duration).toBe(2000);
+    });
+
+    it('takes a second line on a neutral toast, before the options, as a warning does', () => {
+        toast.neutral('Draft kept', 'The job is still open.');
+        toast.neutral('Draft kept', 'The job is still open.', { duration: null });
+        toast.neutral('Draft kept', null, { duration: 2000 });
+
+        const [bare, stays, plain] = getToasts();
+        expect(plain).toMatchObject({
+            kind: 'neutral',
+            title: 'Draft kept',
+            message: 'The job is still open.',
+            link: null,
+            progress: null,
+            duration: undefined,
+        });
+        expect(stays).toMatchObject({ message: 'The job is still open.', duration: null });
+        expect(bare).toMatchObject({ message: null, duration: 2000 });
+    });
+
+    it('reads the options wherever a neutral toast names no second line', () => {
+        const options: ToastOptions | undefined = undefined;
+        toast.neutral('No options', options);
+        toast.neutral('Stays', { duration: null });
+        toast.neutral('Undefined line', undefined, { duration: 2000 });
+
+        const [line, stays, none] = getToasts();
+        expect(none).toMatchObject({ message: null, duration: undefined });
+        expect(stays).toMatchObject({ message: null, duration: null });
+        expect(line).toMatchObject({ message: null, duration: 2000 });
+    });
+
+    it('stores a blank second line of a neutral toast as none, as for every kind', () => {
+        toast.neutral('Draft kept', '  ');
+        expect(getToasts()[0]?.message).toBe('');
     });
 
     it('settles a task into a warning in place, with its message and duration', () => {

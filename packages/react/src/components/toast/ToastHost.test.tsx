@@ -1648,6 +1648,24 @@ describe('ToastHost: the warning and the neutral kind', () => {
         expect(at('toast-neutral')).toBeNull();
     });
 
+    it("draws a neutral toast's second line as the other kinds draw theirs, and none for a blank one", () => {
+        render(<ToastHost />);
+        raise(() => {
+            toast.warning('Two parts are running low', 'Brake pads are under their reorder level.');
+            toast.neutral('Draft kept', 'The job is still open.');
+            toast.neutral('Draft kept', ' ');
+        });
+
+        const [blank, neutral] = document.querySelectorAll('[data-testid="toast-neutral"]');
+        const line = neutral!.querySelector('[data-testid="toast-message"]')!;
+        expect(line.textContent).toBe('The job is still open.');
+        expect(line.className).toBe(
+            at('toast-warning')!.querySelector('[data-testid="toast-message"]')!.className,
+        );
+        expect(neutral!.getAttribute('role')).toBe('status');
+        expect(blank!.querySelector('[data-testid="toast-message"]')).toBeNull();
+    });
+
     it('draws the warning tone: edge, badge and countdown, on the muted track', () => {
         render(<ToastHost />);
         raise(() => toast.warning('Two parts are running low'));

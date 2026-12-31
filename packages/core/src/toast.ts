@@ -268,6 +268,36 @@ function createTask(title: string, message: string | null): ToastTask {
 }
 
 /**
+ * A plain notice, neither good nor bad news, with an optional second line under the title, drawn
+ * as the other kinds draw theirs; `null`, `''` and omitted show the title alone. It takes the
+ * host's duration, as a success without a link does, unless `options` names one. A polite status.
+ *
+ * `options` comes third, as for `warning` and `error`, or second where there is no second line.
+ */
+function neutral(title: string, message?: string | null, options?: ToastOptions): void;
+function neutral(title: string, options?: ToastOptions): void;
+function neutral(
+    title: string,
+    second: string | ToastOptions | null = null,
+    third?: ToastOptions,
+): void {
+    if (onServer()) {
+        return;
+    }
+    // An object in the second place is the options of a call that names no second line.
+    const [message, options] =
+        typeof second === 'object' && second !== null ? [null, second] : [second, third];
+    push({
+        kind: 'neutral',
+        title,
+        message,
+        link: null,
+        progress: null,
+        duration: options?.duration,
+    });
+}
+
+/**
  * Shows a toast from anywhere: `success`, `error`, `warning`, `neutral`, `task` (a running toast
  * the caller settles),
  * `promise` (a task that settles as the given work does), `dismiss` by id, and `clear`. Every
@@ -331,23 +361,7 @@ export const toast = {
             duration: options?.duration,
         });
     },
-    /**
-     * A plain notice, neither good nor bad news: its title alone. It takes the host's duration, as
-     * a success without a link does, unless `options` names one. A polite status.
-     */
-    neutral(title: string, options?: ToastOptions): void {
-        if (onServer()) {
-            return;
-        }
-        push({
-            kind: 'neutral',
-            title,
-            message: null,
-            link: null,
-            progress: null,
-            duration: options?.duration,
-        });
-    },
+    neutral,
     task(title: string, message: string | null = null): ToastTask {
         if (onServer()) {
             return SERVER_TASK;

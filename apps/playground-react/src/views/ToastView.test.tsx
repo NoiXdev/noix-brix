@@ -62,6 +62,7 @@ describe('the toast page', () => {
         await press(buttonReading('Post a notice'));
         expect(at('toast-warning')?.textContent).toContain('The chain is nearly worn');
         expect(at('toast-neutral')?.textContent).toContain('The workshop closes at six today');
+        expect(at('toast-neutral')?.textContent).toContain('Jobs can be picked up until then.');
     });
 
     it('keeps three of four raised successes, the oldest gone', async () => {

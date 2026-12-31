@@ -185,7 +185,7 @@ function warned(): void {
     toast.warning('The chain is nearly worn', 'Swap it at the next service.');
 }
 function noticed(): void {
-    toast.neutral('The workshop closes at six today');
+    toast.neutral('The workshop closes at six today', 'Jobs can be picked up until then.');
 }
 
 const PARTS = 120;
@@ -324,8 +324,8 @@ export function ToastView() {
                             note="A warning takes the warning tone, for something the person should
                           know that did not fail, and stays ten seconds whatever the host's duration
                           is, because it is read rather than glanced at. A plain notice is neither
-                          good nor bad news: a grey edge and a speech bubble, and it closes like a
-                          success."
+                          good nor bad news: a grey edge and a speech bubble, with a second line
+                          where one is given, and it closes like a success."
                         >
                             <div className="flex flex-wrap gap-3">
                                 <Button variant="outline" onClick={warned}>
