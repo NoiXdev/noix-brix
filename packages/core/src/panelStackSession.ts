@@ -6,7 +6,13 @@ import {
     restoreContentScroll,
     type ContentPlace,
 } from './movedContent';
-import { panelStackNext, type PanelStackLayout, type PanelStackStop } from './panelStack';
+import {
+    PANEL_STACK_METRICS,
+    panelStackNext,
+    type PanelStackLayout,
+    type PanelStackMetrics,
+    type PanelStackStop,
+} from './panelStack';
 
 /**
  * What a stack of panels does to the page round its markup, shared by the two component packages:
@@ -51,7 +57,19 @@ export interface PanelStackSession {
     settle(event: Event): void;
     /** Where the focus goes once `id` has been closed, for a layer that returns it later. */
     successor(id: string): HTMLElement | null;
-    /** Starts listening on the page for the focus and for compositions; returns the stop. */
+    /**
+     * Reads the width and the metrics the stack is laid out by, or `null` where it is not laid out.
+     * It also says how high the stack is, room round it included, in `--brix-panel-stack-height` on
+     * the page's root, or on the element round it where that one is a frame of its own for a fixed box.
+     */
+    measure(): { room: number; metrics: PanelStackMetrics } | null;
+    /** The stack leaves the page: takes its height back. */
+    release(): void;
+    /**
+     * Starts listening on the page for the focus, for compositions and for F6; returns the stop. F6
+     * goes from the page to the panel used last and back to the control it came from. It is taken
+     * only while the stack holds something, without a modifier, and not under a modal layer.
+     */
     listen(): () => void;
 }
 
@@ -59,6 +77,13 @@ const slotOf = (part: string): string => `[data-slot="panel-stack-${part}"]`;
 
 /** A layer that is open over the page and does not hold the focus itself, such as a tooltip. */
 const OPEN_LAYERS = '[data-slot="tooltip"], [data-dismissable-layer]:not([data-state="closed"])';
+
+/** A layer over the page: focus in one is not a place on the page to come back to. */
+const LAYERS = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+
+/** The length the stack says its height in, and the space it keeps above itself, in pixels. */
+const HEIGHT = '--brix-panel-stack-height';
+const ROOM_ABOVE = 16;
 
 /** How long a menu whose row opened a panel has to hand the focus to its trigger, in ms. */
 const MENU_RETURN_MS = 500;
@@ -72,6 +97,32 @@ const usable = (element: HTMLElement | undefined): element is HTMLElement =>
 
 const alike = (a: PanelStackLayout, b: PanelStackLayout): boolean =>
     a === b || JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The element `root` is drawn straight into, where a fixed box stands in that element and not in the
+ * window, as in a transformed frame; a plain container of overlays is none.
+ */
+function frameOf(root: HTMLElement): HTMLElement | null {
+    const parent = root.parentElement;
+    if (parent === null || parent === document.body) return null;
+    const style = getComputedStyle(parent);
+    const frames = [style.transform, style.translate, style.perspective, style.filter].some(
+        (value) => value !== undefined && value !== '' && value !== 'none',
+    );
+    return frames || /paint|layout|strict|content/.test(style.contain ?? '') ? parent : null;
+}
+
+/** A metric the control size may have set on the stack, in pixels, else the approved one. */
+function readMetrics(root: HTMLElement): PanelStackMetrics {
+    const style = getComputedStyle(root);
+    const read = (name: string, usual: number): number =>
+        parseFloat(style.getPropertyValue(name)) || usual;
+    return {
+        ...PANEL_STACK_METRICS,
+        barMin: read('--brix-panel-stack-bar-min', PANEL_STACK_METRICS.barMin),
+        more: read('--brix-panel-stack-more', PANEL_STACK_METRICS.more),
+    };
+}
 
 /** `layout` with only the panels `ids` names. */
 function without(layout: PanelStackLayout, ids: readonly string[]): PanelStackLayout {
@@ -111,6 +162,11 @@ export function createPanelStackSession(): PanelStackSession {
     let trying = false;
     /** The dialog's slot, while one is on the page. */
     let dialog: { id: string; slot: HTMLElement } | null = null;
+    /** For F6: the panel the focus was in last, and the control outside the stack it was on last. */
+    let lastIn: string | null = null;
+    let lastOut: HTMLElement | null = null;
+    /** The element that says the stack's height. */
+    let told: HTMLElement | null = null;
     let composing: string | null = null;
     let held: (() => void) | null = null;
 
@@ -232,9 +288,35 @@ export function createPanelStackSession(): PanelStackSession {
         const target = event.target;
         if (trying || !(target instanceof HTMLElement)) return;
         const id = owner(target);
-        if (id === null || !contents.get(id)?.contains(target)) return;
+        if (id === null) {
+            if (!root?.contains(target) && target.closest(LAYERS) === null) lastOut = target;
+            return;
+        }
+        if (!contents.get(id)?.contains(target)) return;
+        lastIn = id;
         const body = parts(id)?.body;
         if (body?.contains(target)) last.set(id, target);
+    }
+    function onKeyDown(event: KeyboardEvent): void {
+        if (event.key !== 'F6' || event.defaultPrevented) return;
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (drawn === null || drawn.order.length === 0 || covered()) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (owner(target) !== null || root?.contains(target)) {
+            if (!lastOut?.isConnected) return;
+            event.preventDefault();
+            // Scrolled to: the page may have moved meanwhile.
+            if (!event.repeat) lastOut.focus();
+            return;
+        }
+        // Another stack's, which takes the key back to the page.
+        if (target?.closest('[data-slot="panel-stack"]')) return;
+        event.preventDefault();
+        if (event.repeat) return;
+        const { open, bars } = drawn;
+        const panel = lastIn !== null && open.includes(lastIn) ? lastIn : open.at(-1);
+        if (panel === undefined) barButton(bars.at(-1) ?? '')?.focus({ preventScroll: true });
+        else into(panel);
     }
     function onCompositionStart(event: Event): void {
         composing = owner(event.target);
@@ -408,13 +490,30 @@ export function createPanelStackSession(): PanelStackSession {
             }
             return found.opener ?? null;
         },
+        measure() {
+            if (root === null) return null;
+            const holder = frameOf(root) ?? document.documentElement;
+            if (holder !== told) told?.style.removeProperty(HEIGHT);
+            told = holder;
+            const below = parseFloat(getComputedStyle(root).bottom) || 0;
+            const height = root.offsetHeight === 0 ? 0 : root.offsetHeight + below + ROOM_ABOVE;
+            holder.style.setProperty(HEIGHT, `${Math.ceil(height)}px`);
+            const room = root.clientWidth;
+            return room > 0 ? { room, metrics: readMetrics(root) } : null;
+        },
+        release() {
+            told?.style.removeProperty(HEIGHT);
+            told = null;
+        },
         listen() {
             const page = document;
+            page.addEventListener('keydown', onKeyDown);
             page.addEventListener('focusin', onFocusIn, true);
             page.addEventListener('compositionstart', onCompositionStart, true);
             page.addEventListener('compositionend', onCompositionEnd, true);
             return () => {
                 waiting?.();
+                page.removeEventListener('keydown', onKeyDown);
                 page.removeEventListener('focusin', onFocusIn, true);
                 page.removeEventListener('compositionstart', onCompositionStart, true);
                 page.removeEventListener('compositionend', onCompositionEnd, true);

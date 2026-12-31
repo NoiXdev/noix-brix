@@ -255,6 +255,9 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     // 72px high, as wide as the grid's column (at least 72px, `minmax(4.5rem, 1fr)`).
     // A conversation row (stage 13): 64px high, the option a press lands on.
     "[data-slot='conversation-list-row']": {},
+    // A panel stack's bar (its name is the button a press opens it by) and its "+N" button.
+    "[data-slot='panel-stack-bar-name']": {},
+    "[data-slot='panel-stack-more']": { width: true },
     // The button an idle timer chip draws, a 48px chip of its own.
     "[data-slot='timer-chip-start']": {},
     "[data-slot='numeric-keypad-key']": { width: true },
@@ -500,6 +503,12 @@ const NOT_A_TARGET = new Set([
     "[data-slot='description-value'][data-wrap]:has(+ [data-slot='copy-button'])",
     "[data-slot='checkbox-indicator'] svg",
     "[data-slot='message-list-check'] svg",
+    // A panel stack's lengths for its script, its header and a bar's box: the buttons in them are
+    // the targets.
+    "[data-slot='panel-stack']",
+    "[data-slot='panel-stack-head']",
+    "[data-slot='panel-stack-title']",
+    "[data-slot='panel-stack-bar']",
     // The selection bar's place keeps its buttons' 48px, and its count is read, not pressed.
     "[data-slot='selection-bar-toolbar']",
     "[data-slot='selection-bar-selection-count']",

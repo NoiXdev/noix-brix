@@ -52,7 +52,7 @@
             "type": "string | null",
             "required": false,
             "default": "null",
-            "description": "The id of the panel drawn large over the page, or `null`. A phone ignores it.",
+            "description": "The id of the panel drawn large over the page, or `null`. A phone does not follow it.",
             "kind": "prop",
             "source": "brix"
           }
@@ -162,7 +162,7 @@
             "type": "string | null",
             "required": false,
             "default": null,
-            "description": "The id of the panel drawn large over the page, or `null`, controlled. A phone ignores it.",
+            "description": "The id of the panel drawn large over the page, or `null`, controlled. A phone does not follow it.",
             "kind": "prop",
             "source": "brix"
           },

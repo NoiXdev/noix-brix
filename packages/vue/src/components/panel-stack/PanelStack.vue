@@ -64,14 +64,17 @@ import StackPanel from './StackPanel.vue';
  * KEYBOARD. Tab goes through the menu, the bars and the panels and on. Escape in a panel minimises
  * it, after anything open inside it; it never closes one. Opening goes to the panel's first
  * field, or to the field that had the focus before; minimising goes to the bar; closing goes to the
- * next panel, then the bars, then the control that opened it.
+ * next panel, then the bars, then the control that opened it. F6 goes from the page to the panel used
+ * last and back to the control it came from; while the stack holds something, the page takes that key
+ * from the browser.
  *
  * ENLARGED, a panel is drawn in the shipped dialog, modal and with its scrim, while its place in the
  * row stays free. Shrink, Escape and a press on the scrim put it back, and the next Escape folds it.
  *
  * ON A PHONE, below 640px, one panel is open at a time and fills the screen in that same dialog;
- * minimising it or Escape goes back to the page. `enlarged` says nothing there and is left alone. A
- * panel that is open from the start covers the page, so start it as a bar.
+ * minimising it or Escape goes back to the page. It neither follows `enlarged` nor sets it to a
+ * panel; folding or closing that panel clears it as elsewhere. A panel that is open from the start
+ * covers the page, so start it as a bar.
  *
  * WHAT A PANEL KEEPS. Its content is built once and stays on the page: what is typed, a rich editor's
  * undo history and how far a list is scrolled stay in a bar, in the row and in the dialog. Enlarging,
@@ -83,10 +86,15 @@ import StackPanel from './StackPanel.vue';
  * in it; the header has both.
  *
  * ON THE PAGE. It stands on layer 40, under every dialog and menu. `--brix-panel-stack-start` and
- * `--brix-panel-stack-bottom`, lengths set on the page, keep room at its start and under it for what
- * else is there. It is not printed. A server draws it only in place (`:portal-target="null"`);
- * elsewhere it appears once the application has mounted. Declare a dialog of your own that a panel
- * opens, such as a question before closing, after the stack: it lies over an enlarged panel then.
+ * `--brix-panel-stack-bottom`, lengths set on the page, keep room at its start and under it for
+ * what else is there. `--brix-panel-stack-height` says how much of the page's foot the stack takes,
+ * on the document root, or on a portal target that is a frame of its own, such as a transformed
+ * box. Use it twice where the page scrolls, as `scroll-padding-block-end` and as room at the end,
+ * so that a control reached with Tab is never left behind a panel. One stack to a page: a second
+ * one says its height over the first. It is not printed. A server draws it only in place
+ * (`:portal-target="null"`); elsewhere it appears once the application has mounted. Declare a
+ * dialog of your own that a panel opens, such as a question before closing, after the stack: it
+ * lies over an enlarged panel then.
  *
  * @slot panel { panel: T } - A panel's content, below the stack's own header; drawn once per panel.
  */
@@ -104,7 +112,7 @@ defineSlots<{ panel?(props: { panel: T }): unknown }>();
 
 /** The ids of the panels that are bars, also of one that folded for want of room. */
 const minimised = defineModel<string[]>('minimised', { default: () => [] });
-/** The id of the panel drawn large over the page, or `null`. A phone ignores it. */
+/** The id of the panel drawn large over the page, or `null`. A phone does not follow it. */
 const largeId = defineModel<string | null>('enlarged', { default: null });
 
 const attrs = useAttrs();
@@ -120,13 +128,14 @@ const titleOf = (id: string): string => byId.value.get(id)?.title ?? '';
 
 // The order is the stack's own, kept from the last lists it saw.
 const order = ref(ids.value);
-const room = ref<number | null>(null);
+const measured = shallowRef<ReturnType<typeof session.measure>>(null);
 const wanted = computed(() =>
     panelStackLayout({
         order: order.value,
         minimised: minimised.value,
         enlarged: largeId.value,
-        room: room.value,
+        room: measured.value?.room ?? null,
+        metrics: measured.value?.metrics,
         phone: phone.value,
     }),
 );
@@ -143,10 +152,24 @@ function redraw(): void {
     drawn.value = next;
 }
 watch(wanted, redraw);
-watch(drawn, (layout) => session.afterDraw(layout), { flush: 'post' });
+watch(
+    drawn,
+    (layout) => {
+        session.afterDraw(layout);
+        measure();
+    },
+    { flush: 'post' },
+);
 
 const onPage = ref(false);
 const park = useTemplateRef<HTMLElement>('park');
+function measure(): void {
+    const found = session.measure();
+    // A stack that is not laid out now, as on paper, keeps its last answer.
+    if (found !== null && JSON.stringify(found) !== JSON.stringify(measured.value)) {
+        measured.value = found;
+    }
+}
 let observer: ResizeObserver | undefined;
 let stop: (() => void) | undefined;
 watch(
@@ -157,10 +180,6 @@ watch(
         session.attach(root, element);
         if (root === null) return;
         session.afterDraw(drawn.value);
-        const measure = (): void => {
-            // A stack that is not laid out now, as on paper, keeps its last answer.
-            if (root.clientWidth > 0) room.value = root.clientWidth;
-        };
         measure();
         if (typeof ResizeObserver === 'undefined') return;
         observer = new ResizeObserver(measure);
@@ -174,6 +193,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
     observer?.disconnect();
+    session.release();
     stop?.();
 });
 
@@ -315,6 +335,7 @@ function onMenuClosed(event: Event): void {
             >
                 <button
                     type="button"
+                    data-slot="panel-stack-bar-name"
                     aria-expanded="false"
                     :class="PANEL_STACK_BAR_NAME"
                     @click="reopen(id)"

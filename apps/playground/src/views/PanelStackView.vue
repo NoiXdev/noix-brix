@@ -63,7 +63,7 @@ const idle = (): void => {};
                 note="Open more notes than fit: the one open longest folds to a bar, and the oldest
                       bars go into the menu at the start. Escape in a note minimises it. Enlarge one and
                       it is the same note in a dialog. Closing a
-                      note asks first; that question is this page's, not the stack's."
+                      note asks first; that question is this page's, not the stack's. F6 goes from the page to a note and back."
             >
                 <ul class="divide-border divide-y" data-testid="panel-stack-jobs">
                     <li v-for="job in jobs" :key="job.id" class="flex items-center gap-3 py-2">

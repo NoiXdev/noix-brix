@@ -109,7 +109,11 @@ export function StackPanel({
                           onKeyDown={onKeyDown}
                       >
                           <div data-slot="panel-stack-head" className={PANEL_STACK_HEAD}>
-                              <span id={titleId} className={PANEL_STACK_TITLE}>
+                              <span
+                                  id={titleId}
+                                  data-slot="panel-stack-title"
+                                  className={PANEL_STACK_TITLE}
+                              >
                                   {title}
                               </span>
                               <Button

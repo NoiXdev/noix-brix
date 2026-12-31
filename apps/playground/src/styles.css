@@ -23,3 +23,12 @@
 @import '@noix-dev/brix-tokens/themes/graphite.css';
 @import '@noix-dev/brix-tokens/themes/noix.css';
 @import '@noix-dev/brix-vue/styles.css';
+
+/* Room for a panel stack at the foot of the page: a control reached with Tab is scrolled clear of the
+   panels, and the last one has somewhere to go. Zero on a page without one. */
+html {
+    scroll-padding-block-end: var(--brix-panel-stack-height, 0px);
+}
+body {
+    padding-block-end: var(--brix-panel-stack-height, 0px);
+}

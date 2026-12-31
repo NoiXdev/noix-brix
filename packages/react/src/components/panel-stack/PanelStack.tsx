@@ -75,7 +75,7 @@ export type PanelStackProps<T extends PanelStackPanel = PanelStackPanel> = Omit<
     defaultMinimised?: string[];
     /** Which panels are bars has changed, also because one folded for want of room. */
     onMinimisedChange?: (ids: string[]) => void;
-    /** The id of the panel drawn large over the page, or `null`, controlled. A phone ignores it. */
+    /** The id of the panel drawn large over the page, or `null`, controlled. A phone does not follow it. */
     enlarged?: string | null;
     /** The enlarged panel at the start, uncontrolled. */
     defaultEnlarged?: string | null;
@@ -131,14 +131,17 @@ class Commit extends Component<{
  * KEYBOARD. Tab goes through the menu, the bars and the panels and on. Escape in a panel minimises
  * it, after anything open inside it; it never closes one. Opening goes to the panel's first
  * field, or to the field that had the focus before; minimising goes to the bar; closing goes to the
- * next panel, then the bars, then the control that opened it.
+ * next panel, then the bars, then the control that opened it. F6 goes from the page to the panel used
+ * last and back to the control it came from; while the stack holds something, the page takes that key
+ * from the browser.
  *
  * ENLARGED, a panel is drawn in the shipped dialog, modal and with its scrim, while its place in the
  * row stays free. Shrink, Escape and a press on the scrim put it back, and the next Escape folds it.
  *
  * ON A PHONE, below 640px, one panel is open at a time and fills the screen in that same dialog;
- * minimising it or Escape goes back to the page. `enlarged` says nothing there and is left alone. A
- * panel that is open from the start covers the page, so start it as a bar.
+ * minimising it or Escape goes back to the page. It neither follows `enlarged` nor sets it to a
+ * panel; folding or closing that panel clears it as elsewhere. A panel that is open from the start
+ * covers the page, so start it as a bar.
  *
  * WHAT A PANEL KEEPS. Its content is built once and stays on the page: what is typed, a rich editor's
  * undo history and how far a list is scrolled stay in a bar, in the row and in the dialog. Enlarging,
@@ -150,8 +153,12 @@ class Commit extends Component<{
  * in it; the header has both.
  *
  * ON THE PAGE. It stands on layer 40, under every dialog and menu. `--brix-panel-stack-start` and
- * `--brix-panel-stack-bottom`, lengths set on the page, keep room at its start and under it for what
- * else is there. It is not printed. A server draws no panel's content.
+ * `--brix-panel-stack-bottom`, lengths set on the page, keep room at its start and under it for
+ * what else is there. `--brix-panel-stack-height` says how much of the page's foot the stack takes,
+ * on the document root, or on a portal target that is a frame of its own, such as a transformed
+ * box. Use it twice where the page scrolls, as `scroll-padding-block-end` and as room at the end,
+ * so that a control reached with Tab is never left behind a panel. One stack to a page: a second
+ * one says its height over the first. It is not printed. A server draws no panel's content.
  */
 export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
     panels,
@@ -190,7 +197,7 @@ export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
     const phone = useDialogFullscreen({ fullscreenBelow: 'sm' });
     const [session] = useState(createPanelStackSession);
     const [, redraw] = useReducer((count: number) => count + 1, 0);
-    const [room, setRoom] = useState<number | null>(null);
+    const [measured, setMeasured] = useState<ReturnType<typeof session.measure>>(null);
     const [status, setStatus] = useState('');
 
     // The order is the stack's own, kept from the last lists it saw; set during render, which React
@@ -203,7 +210,14 @@ export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
     }
 
     // What is asked for is drawn at once, but for a composition it would cut.
-    const wanted = panelStackLayout({ order, minimised, enlarged, room, phone });
+    const wanted = panelStackLayout({
+        order,
+        minimised,
+        enlarged,
+        room: measured?.room ?? null,
+        metrics: measured?.metrics,
+        phone,
+    });
     const [drawn, setDrawn] = useState(wanted);
     const layout = session.next(drawn, wanted, redraw);
     if (layout !== drawn) setDrawn(layout);
@@ -215,26 +229,31 @@ export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
         setParked(element);
     }, []);
     const root = parked?.parentElement ?? null;
+    const measure = useCallback(() => {
+        const found = session.measure();
+        // A stack that is not laid out now, as on paper, keeps its last answer.
+        if (found !== null) {
+            setMeasured((now) => (JSON.stringify(now) === JSON.stringify(found) ? now : found));
+        }
+    }, [session]);
     const after = useCallback(
         (next: PanelStackLayout) => {
             session.attach(park.current?.parentElement ?? null, park.current);
             session.afterDraw(next);
+            measure();
         },
-        [session],
+        [measure, session],
     );
     useEffect(() => session.listen(), [session]);
     useLayoutEffect(() => {
         if (root === null) return;
-        const measure = (): void => {
-            // A stack that is not laid out now, as on paper, keeps its last answer.
-            if (root.clientWidth > 0) setRoom(root.clientWidth);
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+        observer?.observe(root);
+        return () => {
+            observer?.disconnect();
+            session.release();
         };
-        measure();
-        if (typeof ResizeObserver === 'undefined') return;
-        const observer = new ResizeObserver(measure);
-        observer.observe(root);
-        return () => observer.disconnect();
-    }, [root]);
+    }, [measure, root, session]);
 
     const byId = new Map(panels.map((panel) => [panel.id, panel]));
     const titleOf = (id: string): string => byId.get(id)?.title ?? '';
@@ -375,6 +394,7 @@ export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
                     >
                         <button
                             type="button"
+                            data-slot="panel-stack-bar-name"
                             aria-expanded={false}
                             className={PANEL_STACK_BAR_NAME}
                             onClick={() => reopen(id)}

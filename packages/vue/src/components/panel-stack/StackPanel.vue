@@ -47,7 +47,9 @@ const away = computed(() => !props.open || (props.enlarged && props.phone));
         <div data-slot="panel-stack-slot" :class="PANEL_STACK_SLOT">
             <div ref="content" data-slot="panel-stack-content" :class="PANEL_STACK_CONTENT">
                 <div data-slot="panel-stack-head" :class="PANEL_STACK_HEAD">
-                    <span :id="titleId" :class="PANEL_STACK_TITLE">{{ title }}</span>
+                    <span :id="titleId" data-slot="panel-stack-title" :class="PANEL_STACK_TITLE">{{
+                        title
+                    }}</span>
                     <Button
                         variant="ghost"
                         size="icon-sm"

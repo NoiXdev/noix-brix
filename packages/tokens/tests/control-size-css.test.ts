@@ -1010,6 +1010,32 @@ describe('control size CSS beside a page density', () => {
         ]);
     });
 
+    it('draws a panel stack with 58px bars, and says to its script what it folds by', () => {
+        const declared = (part: string) =>
+            Object.fromEntries(
+                rules
+                    .filter((rule) =>
+                        rule.selectors.includes(
+                            `[data-brix-control-size='touch'] [data-slot='panel-stack${part}']`,
+                        ),
+                    )
+                    .flatMap((rule) => rule.declarations.map((d) => [d.property, d.value])),
+            );
+        expect(declared('')).toEqual({
+            '--brix-panel-stack-bar-min': '200px',
+            '--brix-panel-stack-more': '64px',
+        });
+        expect(declared('-head')).toEqual({ 'padding-block': '0.25rem' });
+        expect(declared('-title')).toEqual({ 'font-size': '1.125rem' });
+        expect(declared('-bar')).toEqual({ height: '3.625rem', width: '16.25rem' });
+        expect(declared('-bar-name')).toEqual({ 'min-height': '3rem', 'font-size': '1.125rem' });
+        expect(declared('-more')).toEqual({
+            'min-width': '4rem',
+            'min-height': '3.625rem',
+            'font-size': '1.125rem',
+        });
+    });
+
     it("gives the message header's recipient toggle a 48px hit area", () => {
         const declared = (selector: string) =>
             Object.fromEntries(

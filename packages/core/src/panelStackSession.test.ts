@@ -260,3 +260,110 @@ describe('the Escape of a panel in the row', () => {
         expect(session.escape(press({ key: 'a' }))).toBeNull();
     });
 });
+
+describe('F6', () => {
+    const f6 = (init: KeyboardEventInit = {}): KeyboardEvent => {
+        const event = new KeyboardEvent('keydown', {
+            key: 'F6',
+            bubbles: true,
+            cancelable: true,
+            ...init,
+        });
+        document.activeElement!.dispatchEvent(event);
+        return event;
+    };
+    const opener = () => document.querySelector<HTMLElement>('#opener')!;
+
+    it('goes to the panel used last and back to the control it came from', () => {
+        draw(lay({ order: ['a', 'b'] }));
+        field('a').focus();
+        opener().focus();
+        expect(f6().defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(field('a'));
+        expect(f6().defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(opener());
+    });
+
+    it('goes to a bar where no panel is open', () => {
+        draw(lay({ order: ['a', 'b'], minimised: ['a', 'b'] }));
+        opener().focus();
+        f6();
+        expect(document.activeElement).toBe(find('bar', 'b')!.querySelector('button'));
+    });
+
+    it('is taken once for a held key', () => {
+        draw(lay({ order: ['a'] }));
+        opener().focus();
+        expect(f6({ repeat: true }).defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(opener());
+    });
+
+    it("is the browser's with nothing in the stack, with a modifier and under a modal layer", () => {
+        opener().focus();
+        expect(f6().defaultPrevented).toBe(false);
+        draw(lay({ order: ['a'] }));
+        opener().focus();
+        expect(f6({ shiftKey: true }).defaultPrevented).toBe(false);
+        root.setAttribute('aria-hidden', 'true');
+        expect(f6().defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(opener());
+    });
+
+    it('comes back to the page, not to a dialog that was open meanwhile', () => {
+        draw(lay({ order: ['a'] }));
+        opener().focus();
+        const layer = document.createElement('div');
+        layer.setAttribute('role', 'dialog');
+        layer.innerHTML = '<button>yes</button>';
+        document.body.append(layer);
+        layer.querySelector('button')!.focus();
+        field('a').focus();
+        f6();
+        expect(document.activeElement).toBe(opener());
+    });
+});
+
+describe('measure', () => {
+    const size = (width: number, height: number): void => {
+        Object.defineProperty(root, 'clientWidth', { configurable: true, value: width });
+        Object.defineProperty(root, 'offsetHeight', { configurable: true, value: height });
+    };
+    const told = (element = document.documentElement) =>
+        element.style.getPropertyValue('--brix-panel-stack-height');
+
+    it('says how high the stack is, and takes it back', () => {
+        root.style.bottom = '12px';
+        size(1000, 480);
+        expect(session.measure()?.room).toBe(1000);
+        expect(told()).toBe('508px');
+        size(1000, 0);
+        session.measure();
+        expect(told()).toBe('0px');
+        // A plain container of overlays is not a frame; a transformed one is.
+        const frame = document.createElement('div');
+        document.body.append(frame);
+        frame.append(root);
+        session.measure();
+        expect([told(), told(frame)]).toEqual(['0px', '']);
+        frame.style.transform = 'translateZ(0)';
+        session.measure();
+        expect([told(), told(frame)]).toEqual(['', '0px']);
+        session.release();
+        expect(told(frame)).toBe('');
+    });
+
+    it('reads what the control size says, and nothing where the stack is not laid out', () => {
+        size(1000, 40);
+        const { metrics } = session.measure()!;
+        root.style.setProperty('--brix-panel-stack-bar-min', '200px');
+        root.style.setProperty('--brix-panel-stack-more', '64px');
+        expect(session.measure()!.metrics).toEqual({
+            ...metrics,
+            barMin: 200,
+            more: 64,
+        });
+        size(0, 0);
+        expect(session.measure()).toBeNull();
+        session.release();
+    });
+});

@@ -58,6 +58,7 @@ import {
     NotificationList,
     PinField,
     RadioGroup,
+    PanelStack,
     SelectionBar,
     RowActions,
     SearchField,
@@ -2694,5 +2695,33 @@ describe('the touch size reaches the tile grid', () => {
             );
         }
         expect(declared(one(root, '[data-slot="checkbox"]')).size).toBeGreaterThan(0);
+    });
+});
+
+describe('the touch size reaches the panel stack', () => {
+    const panels = [
+        { id: 'ida', title: 'Note to Ida' },
+        { id: 'otto', title: 'Note to Otto' },
+    ];
+    it('its header, its bars and the lengths it folds by', async () => {
+        touch(() =>
+            h(
+                PanelStack,
+                { panels, minimised: ['ida'], portalTarget: null },
+                { panel: () => h('input') },
+            ),
+        );
+        await flushPromises();
+        const at = (part: string) => one(document.body, `[data-slot="panel-stack${part}"]`);
+        expect(declared(at(''))).toEqual(
+            new Set(['--brix-panel-stack-bar-min', '--brix-panel-stack-more']),
+        );
+        expect(declared(at('-head'))).toEqual(new Set(['padding-block']));
+        expect(declared(at('-title'))).toEqual(new Set(['font-size']));
+        expect(declared(at('-bar'))).toEqual(new Set(['height', 'width']));
+        expect(declared(at('-bar-name'))).toEqual(new Set(['min-height', 'font-size']));
+        for (const button of at('-head').querySelectorAll('button')) {
+            expect(button.getAttribute('data-slot')).toBe('button');
+        }
     });
 });

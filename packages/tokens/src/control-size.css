@@ -1697,3 +1697,31 @@
 [data-brix-control-size='touch'] [data-slot='tile-grid-secondary'] {
     font-size: 0.875rem;
 }
+
+/* A stack of panels: the 48px buttons are the button's own touch size, the bars and the "+N" button
+   round them 58px high, and the type 18px. What the script folds by is said here too, so no script
+   reads the size (`readMetrics` in core's `panelStackSession.ts`), in pixels, which is what it
+   reads. */
+[data-brix-control-size='touch'] [data-slot='panel-stack'] {
+    --brix-panel-stack-bar-min: 200px;
+    --brix-panel-stack-more: 64px;
+}
+[data-brix-control-size='touch'] [data-slot='panel-stack-head'] {
+    padding-block: 0.25rem;
+}
+[data-brix-control-size='touch'] [data-slot='panel-stack-title'] {
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='panel-stack-bar'] {
+    height: 3.625rem;
+    width: 16.25rem;
+}
+[data-brix-control-size='touch'] [data-slot='panel-stack-bar-name'] {
+    min-height: 3rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='panel-stack-more'] {
+    min-width: 4rem;
+    min-height: 3.625rem;
+    font-size: 1.125rem;
+}
