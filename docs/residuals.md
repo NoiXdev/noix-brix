@@ -8844,10 +8844,18 @@ they leave. Figures are the gate's own maths, in house order where six are given
 
 ## Panel stack: what no browser has seen, and what is left
 
-- **The built part has not been in a browser.** The trial before it drove the move in Chromium with
-  real focus. Not seen by anyone: the phone form with a screen keyboard up, the stack drawn in place,
-  an input method composing while a panel is folded, F6 (which some browsers keep for themselves),
-  a page scrolled clear by `--brix-panel-stack-height`, right to left, and Safari and Firefox at all.
+- **Seen in Chromium on 2026-12-31, in both packages:** folding, the "+N" menu, enlarging and
+  shrinking by pointer and by key with the text and the scroll kept, F6 both ways, and a page
+  scrolled clear by `--brix-panel-stack-height`; closing an enlarged panel through a question and the
+  phone form in Vue only; dark, right to left and the touch size in React only. Not seen by anyone:
+  a screen keyboard up, the stack drawn in place, an input method composing while a panel is folded,
+  print, and Safari and Firefox at all.
+- **Without `Element.moveBefore` a tooltip opens on the button that enlarged a panel**, because the
+  focus is given back by script there and both tooltips take that for the keyboard's. The first Escape
+  then closes the tooltip and the second one shrinks the panel. Measured with the method taken away.
+  Under React's StrictMode, in development, the focus also went to the first field there.
+- **A control size changed on a running page is read at the stack's next change**, since nothing
+  resizes: until then the touch size can push the oldest bar past the page's edge.
 - **Undo in plain text fields ends with a move**, by the owner's decision (ADR 0046).
 - **An embedded page in a panel loads again** on a move in a browser without `Element.moveBefore`.
 - **A rich editor's drawn selection in React** after a scripted focus failed one check of the trial,

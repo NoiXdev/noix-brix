@@ -446,11 +446,14 @@ export function createPanelStackSession(): PanelStackSession {
                 places.delete(id);
             }
             if (intent !== null) apply();
-            // A move that keeps the focus tells the dialog's focus trap nothing: say it once.
+            // A move that keeps the focus tells the dialog's focus trap nothing: say it once. It is
+            // marked as dealt with, because no focus arrived: a tooltip would open on it otherwise,
+            // and take the next Escape from the dialog.
             setTimeout(() => {
-                if (holds(slot)) {
-                    active()?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
-                }
+                if (!holds(slot)) return;
+                const told = new FocusEvent('focusin', { bubbles: true, cancelable: true });
+                told.preventDefault();
+                active()?.dispatchEvent(told);
             }, 0);
         },
         fromDialog(id) {

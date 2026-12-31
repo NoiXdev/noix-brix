@@ -221,6 +221,23 @@ describe('createPanelStackSession', () => {
         expect(find('panel', 'a')!.contains(contents.get('a')!)).toBe(true);
         expect(document.activeElement).toBe(field('a'));
     });
+
+    it("tells the dialog's focus trap of the move, as no focus that arrived", () => {
+        vi.useFakeTimers();
+        draw(lay({ order: ['a'] }));
+        field('a').focus();
+        const slot = document.createElement('div');
+        document.body.append(slot);
+        const big = lay({ order: ['a'], enlarged: 'a' });
+        session.beforeDraw(drawn, big);
+        session.toDialog('a', slot);
+        session.afterDraw(big);
+        const told = vi.fn((event: Event) => [event.target, event.defaultPrevented]);
+        document.addEventListener('focusin', told);
+        vi.advanceTimersByTime(0);
+        document.removeEventListener('focusin', told);
+        expect(told.mock.results.map(({ value }) => value)).toEqual([[field('a'), true]]);
+    });
 });
 
 describe('the Escape of a panel in the row', () => {
