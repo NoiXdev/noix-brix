@@ -47,5 +47,10 @@ describe('the message reader page', () => {
         const { container, getByTestId } = render(<MessageReaderView />);
         fireEvent.click(container.querySelector('[data-action="reply"]')!);
         expect(getByTestId('reader-log').textContent).toBe('Last action: action reply');
+        const middle = new MouseEvent('auxclick', { bubbles: true, button: 1 });
+        fireEvent(container.querySelector('[data-action="reply"]')!, middle);
+        expect(getByTestId('reader-log').textContent).toBe(
+            'Last action: action reply, in a new tab',
+        );
     });
 });

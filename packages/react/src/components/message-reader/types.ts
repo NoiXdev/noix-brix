@@ -30,6 +30,13 @@ export interface MessageAction {
      */
     primary?: boolean;
     /**
+     * Reports a middle press too: `onAction` is then called with the `auxclick` (`button` of 1). Off by
+     * default, because a caller that reads only the key would archive or delete on it. Set it on an
+     * action that opens something, a reply in a new tab say. Not read on an action with `children`,
+     * which reports nothing itself; a child carries its own.
+     */
+    middlePress?: boolean;
+    /**
      * The actions it opens, one level deep: in "More" the action is a row that opens a sub-panel of
      * them, and as a button it opens a menu of them. Choosing one reports the child's own key; the
      * action itself reports nothing. An empty list draws the action disabled, and with

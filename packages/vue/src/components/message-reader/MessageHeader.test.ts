@@ -55,6 +55,9 @@ function render(props: Record<string, unknown> = {}) {
     return wrapper;
 }
 
+/** The keys `action` was emitted with, in order. */
+const keysOf = (header: VueWrapper) => header.emitted('action')?.map((each) => each[0]);
+
 describe('MessageHeader', () => {
     it('draws the subject as an h2 by default, at the level asked for, and an empty one muted', () => {
         expect(render().get('[data-slot="message-header-subject"]').element.tagName).toBe('H2');
@@ -162,7 +165,7 @@ describe('MessageHeader', () => {
         ]);
         expect(header.get('[data-action="more"]').attributes('aria-label')).toBe('More actions');
         await header.get('[data-action="reply"]').trigger('click');
-        expect(header.emitted('action')).toEqual([['reply']]);
+        expect(keysOf(header)).toEqual(['reply']);
     });
 
     it('names an icon-only action by its label and keeps a reasoned one focusable', () => {
@@ -534,7 +537,7 @@ describe('MessageHeader', () => {
             await press(row('move'), 'ArrowRight');
             row('bench-two')!.click();
             await flushPromises();
-            expect(header.emitted('action')).toEqual([['bench-two']]);
+            expect(keysOf(header)).toEqual(['bench-two']);
             expect(document.body.querySelector('[role="menu"]')).toBeNull();
         });
 
@@ -606,7 +609,7 @@ describe('MessageHeader', () => {
             expect(header.emitted('action')).toBeUndefined();
             row('bench-one')!.click();
             await flushPromises();
-            expect(header.emitted('action')).toEqual([['bench-one']]);
+            expect(keysOf(header)).toEqual(['bench-one']);
         });
 
         it('draws a visible parent that is disabled or has no children as a disabled button', () => {
@@ -658,7 +661,7 @@ describe('MessageHeader', () => {
                 await settle();
                 row('bench-two')!.click();
                 await settle();
-                expect(header.emitted('action')).toEqual([['bench-two']]);
+                expect(keysOf(header)).toEqual(['bench-two']);
                 expect(document.activeElement).toBe(button);
                 wrapper!.unmount();
                 wrapper = undefined;
@@ -756,7 +759,7 @@ describe('MessageHeader', () => {
                 await settle();
                 row('bench-two')!.click();
                 await settle();
-                expect(header.emitted('action')).toEqual([['bench-two']]);
+                expect(keysOf(header)).toEqual(['bench-two']);
                 expect(document.body.querySelector('[role="menu"]')).toBeNull();
             });
 
@@ -955,5 +958,144 @@ describe('MessageHeader under a server', () => {
         expect(warn).not.toHaveBeenCalled();
         expect(error).not.toHaveBeenCalled();
         app.unmount();
+    });
+});
+
+/** A mouse event as a browser sends it for a press of `button`; `detail` is its click count. */
+const mouse = (type: string, init: MouseEventInit = {}) =>
+    new MouseEvent(type, { bubbles: true, cancelable: true, detail: 1, ...init });
+const keyboard = (type: string, init: KeyboardEventInit) =>
+    new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init });
+
+// Fails if: `action` carries no event, or the engine's own select event or synthetic click in
+// place of what the person did; if one press emits twice; or if a middle press emits unasked (#309).
+describe('MessageHeader: the event an action carries', () => {
+    const ROWS: MessageAction[] = [
+        { key: 'reply', label: 'Reply', middlePress: true },
+        { key: 'archive', label: 'Archive' },
+        { key: 'held', label: 'Forward', middlePress: true, disabledReason: 'Job is locked' },
+        { key: 'shut', label: 'Print', middlePress: true, disabled: true },
+    ];
+    const settle = async () => {
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        await flushPromises();
+    };
+    const row = (key: string) =>
+        document.body.querySelector<HTMLElement>(`[role="menuitem"][data-action="${key}"]`)!;
+    async function openMore(): Promise<VueWrapper> {
+        // One action is always a button; the rest are the rows.
+        const header = render({
+            actions: [{ key: 'first', label: 'Read' }, ...ROWS],
+            visibleActions: 1,
+        });
+        await header.get('[data-action="more"]').trigger('click');
+        await settle();
+        return header;
+    }
+    async function send(target: Element, ...events: Event[]): Promise<void> {
+        for (const event of events) target.dispatchEvent(event);
+        await settle();
+    }
+
+    it('hands on the click of a row button, with the keys held', async () => {
+        const header = render({ actions: ROWS });
+        const click = mouse('click', { shiftKey: true });
+        await send(header.get('[data-action="archive"]').element, click);
+        expect(header.emitted('action')).toEqual([['archive', click]]);
+        expect((header.emitted('action')![0]![1] as MouseEvent).shiftKey).toBe(true);
+    });
+
+    it('hands on the key for a row button pressed by keyboard', async () => {
+        const header = render({ actions: ROWS });
+        const button = header.get('[data-action="archive"]').element;
+        // The click a browser makes of a key has no click count.
+        const enter = keyboard('keydown', { key: 'Enter', ctrlKey: true });
+        await send(button, enter, mouse('click', { detail: 0 }));
+        const space = keyboard('keyup', { key: ' ', shiftKey: true });
+        await send(button, keyboard('keydown', { key: ' ' }), space, mouse('click', { detail: 0 }));
+        expect(header.emitted('action')).toEqual([
+            ['archive', enter],
+            ['archive', space],
+        ]);
+        expect(header.emitted('action')![0]![1]).toBe(enter);
+        expect(header.emitted('action')![1]![1]).toBe(space);
+    });
+
+    it('forgets a key that pressed nothing', async () => {
+        const header = render({ actions: ROWS });
+        const button = header.get('[data-action="archive"]').element;
+        await send(button, keyboard('keydown', { key: 'Enter' }));
+        const click = mouse('click', { detail: 0 });
+        await send(button, click);
+        expect(header.emitted('action')![0]![1]).toBe(click);
+    });
+
+    it('hands on the key that chose a row of More, once, and closes the menu', async () => {
+        for (const key of ['Enter', ' ']) {
+            const header = await openMore();
+            const event = keyboard('keydown', { key, shiftKey: true });
+            await send(row('archive'), event);
+            expect(keysOf(header)).toEqual(['archive']);
+            expect(header.emitted('action')![0]![1]).toBe(event);
+            expect(document.body.querySelector('[role="menu"]')).toBeNull();
+            header.unmount();
+        }
+    });
+
+    it('hands on the click of a row of More, and the release of a press begun elsewhere', async () => {
+        const pointer = (type: string) => mouse(type, { button: 0 });
+        let header = await openMore();
+        const click = mouse('click', { ctrlKey: true });
+        await send(row('archive'), pointer('pointerdown'), pointer('pointerup'), click);
+        expect(keysOf(header)).toEqual(['archive']);
+        expect(header.emitted('action')![0]![1]).toBe(click);
+        header.unmount();
+
+        header = await openMore();
+        const release = mouse('pointerup', { button: 0, metaKey: true });
+        // The engine clicks the row a tick later, off `currentTarget`, which jsdom has cleared by
+        // then for an event a script sends; the click is made here in its place.
+        const target = row('archive');
+        target.dispatchEvent(release);
+        await nextTick();
+        target.click();
+        await settle();
+        expect(keysOf(header)).toEqual(['archive']);
+        expect(header.emitted('action')![0]![1]).toBe(release);
+    });
+
+    it('emits for a middle press of a row button only where the action asks for it', async () => {
+        const header = render({ actions: ROWS });
+        const at = (key: string) => header.get(`[data-action="${key}"]`).element;
+        const middle = () => mouse('auxclick', { button: 1 });
+        for (const key of ['archive', 'held', 'shut']) await send(at(key), middle());
+        await send(at('reply'), mouse('auxclick', { button: 2 }));
+        expect(header.emitted('action')).toBeUndefined();
+        const down = mouse('mousedown', { button: 1 });
+        const press = middle();
+        await send(at('reply'), down, press);
+        expect(header.emitted('action')).toHaveLength(1);
+        expect(header.emitted('action')![0]).toEqual(['reply', press]);
+        expect(header.emitted('action')![0]![1]).toBe(press);
+        // The browser would start scrolling with the wheel.
+        expect(down.defaultPrevented).toBe(true);
+        const other = mouse('mousedown', { button: 1 });
+        await send(at('archive'), other);
+        expect(other.defaultPrevented).toBe(false);
+    });
+
+    it('emits for a middle press of a row of More only where the action asks for it', async () => {
+        const header = await openMore();
+        const middle = () => mouse('auxclick', { button: 1 });
+        for (const key of ['archive', 'held', 'shut']) await send(row(key), middle());
+        await send(row('reply'), mouse('auxclick', { button: 2 }));
+        expect(header.emitted('action')).toBeUndefined();
+        expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+        const press = middle();
+        await send(row('reply'), press);
+        expect(keysOf(header)).toEqual(['reply']);
+        expect(header.emitted('action')![0]![1]).toBe(press);
+        expect(document.body.querySelector('[role="menu"]')).toBeNull();
     });
 });

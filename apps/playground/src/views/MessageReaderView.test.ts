@@ -51,5 +51,9 @@ describe('the message reader page', () => {
         await flushPromises();
         await page.get('[data-action="reply"]').trigger('click');
         expect(page.get('[data-testid="reader-log"]').text()).toBe('Last action: action reply');
+        await page.get('[data-action="reply"]').trigger('auxclick', { button: 1 });
+        expect(page.get('[data-testid="reader-log"]').text()).toBe(
+            'Last action: action reply, in a new tab',
+        );
     });
 });

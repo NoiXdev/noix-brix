@@ -149,7 +149,7 @@ describe('MessageHeader', () => {
         const more = header.querySelector('[data-action="more"]')!;
         expect(more.getAttribute('aria-label')).toBe('More actions');
         fireEvent.click(header.querySelector('[data-action="reply"]')!);
-        expect(onAction).toHaveBeenCalledWith('reply');
+        expect(onAction.mock.calls.map(([key]) => key)).toEqual(['reply']);
         fireEvent.click(more);
         expect(document.querySelector('[role="menu"]')).toBeNull();
         fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: 'mouse' });
@@ -494,7 +494,7 @@ describe('MessageHeader', () => {
             await press(row('move'), 'ArrowRight');
             fireEvent.click(row('bench-two')!);
             await settle();
-            expect(onAction.mock.calls).toEqual([['bench-two']]);
+            expect(onAction.mock.calls.map(([key]) => key)).toEqual(['bench-two']);
             expect(document.querySelector('[role="menu"]')).toBeNull();
         });
 
@@ -570,7 +570,7 @@ describe('MessageHeader', () => {
             expect(onAction).not.toHaveBeenCalled();
             fireEvent.click(row('bench-one')!);
             await settle();
-            expect(onAction.mock.calls).toEqual([['bench-one']]);
+            expect(onAction.mock.calls.map(([key]) => key)).toEqual(['bench-one']);
         });
 
         it('draws a visible parent that is disabled or has no children as a disabled button', () => {
@@ -625,7 +625,7 @@ describe('MessageHeader', () => {
                 await press(button, key);
                 fireEvent.click(row('bench-two')!);
                 await settle();
-                expect(onAction.mock.calls).toEqual([['bench-two']]);
+                expect(onAction.mock.calls.map(([key]) => key)).toEqual(['bench-two']);
                 expect(document.activeElement).toBe(button);
                 cleanup();
             }
@@ -729,7 +729,7 @@ describe('MessageHeader', () => {
                 await press(row('move'), ' ');
                 fireEvent.click(row('bench-two')!);
                 await settle();
-                expect(onAction.mock.calls).toEqual([['bench-two']]);
+                expect(onAction.mock.calls.map(([key]) => key)).toEqual(['bench-two']);
                 expect(document.querySelector('[role="menu"]')).toBeNull();
             });
 
@@ -922,5 +922,143 @@ describe('MessageHeader', () => {
         expect(header.id).toBe('reader-head');
         expect(header.classList.contains('mb-2')).toBe(true);
         expect(header.getAttribute('data-slot')).toBe('message-header');
+    });
+});
+
+/** A mouse event as a browser sends it for a press of `button`; `detail` is its click count. */
+const mouse = (type: string, init: MouseEventInit = {}) =>
+    new MouseEvent(type, { bubbles: true, cancelable: true, detail: 1, ...init });
+const keyboard = (type: string, init: KeyboardEventInit) =>
+    new KeyboardEvent(type, { bubbles: true, cancelable: true, ...init });
+
+// Fails if: `onAction` is given no event, or the engine's own select event or synthetic click in
+// place of what the person did; if one press calls twice; or if a middle press calls unasked (#309).
+describe('MessageHeader: the event an action carries', () => {
+    const ROWS: MessageAction[] = [
+        { key: 'reply', label: 'Reply', middlePress: true },
+        { key: 'archive', label: 'Archive' },
+        { key: 'held', label: 'Forward', middlePress: true, disabledReason: 'Job is locked' },
+        { key: 'shut', label: 'Print', middlePress: true, disabled: true },
+    ];
+    const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+    const row = (key: string) =>
+        document.querySelector<HTMLElement>(`[role="menuitem"][data-action="${key}"]`)!;
+    /** The header, and what it called with: the key, and the native event under React's. */
+    function drawn(props: Partial<MessageHeaderProps> = {}) {
+        const calls: [string, Event][] = [];
+        const header = draw({
+            actions: ROWS,
+            onAction: (key, event) => calls.push([key, event.nativeEvent]),
+            ...props,
+        });
+        const at = (key: string) => header.querySelector<HTMLElement>(`[data-action="${key}"]`)!;
+        return { calls, at };
+    }
+    async function openMore() {
+        // One action is always a button; the rest are the rows.
+        const heard = drawn({
+            actions: [{ key: 'first', label: 'Read' }, ...ROWS],
+            visibleActions: 1,
+        });
+        fireEvent.pointerDown(heard.at('more'), { button: 0, pointerType: 'mouse' });
+        await settle();
+        return heard;
+    }
+    async function send(target: Element, ...events: Event[]): Promise<void> {
+        for (const event of events) fireEvent(target, event);
+        await settle();
+    }
+
+    it('hands on the click of a row button, with the keys held', async () => {
+        const shifts: boolean[] = [];
+        const { at } = drawn({ onAction: (_key, event) => shifts.push(event.shiftKey) });
+        await send(at('archive'), mouse('click', { shiftKey: true }));
+        expect(shifts).toEqual([true]);
+    });
+
+    it('hands on the key for a row button pressed by keyboard', async () => {
+        const { calls, at } = drawn();
+        // The click a browser makes of a key has no click count.
+        const enter = keyboard('keydown', { key: 'Enter', ctrlKey: true });
+        await send(at('archive'), enter, mouse('click', { detail: 0 }));
+        const space = keyboard('keyup', { key: ' ', shiftKey: true });
+        await send(
+            at('archive'),
+            keyboard('keydown', { key: ' ' }),
+            space,
+            mouse('click', { detail: 0 }),
+        );
+        expect(calls.map(([key]) => key)).toEqual(['archive', 'archive']);
+        expect(calls[0]![1]).toBe(enter);
+        expect(calls[1]![1]).toBe(space);
+    });
+
+    it('forgets a key that pressed nothing', async () => {
+        const { calls, at } = drawn();
+        await send(at('archive'), keyboard('keydown', { key: 'Enter' }));
+        const click = mouse('click', { detail: 0 });
+        await send(at('archive'), click);
+        expect(calls[0]![1]).toBe(click);
+    });
+
+    it('hands on the key that chose a row of More, once, and closes the menu', async () => {
+        for (const key of ['Enter', ' ']) {
+            const { calls } = await openMore();
+            const event = keyboard('keydown', { key, shiftKey: true });
+            await send(row('archive'), event);
+            expect(calls.map(([each]) => each)).toEqual(['archive']);
+            expect(calls[0]![1]).toBe(event);
+            expect(document.querySelector('[role="menu"]')).toBeNull();
+            cleanup();
+        }
+    });
+
+    it('hands on the click of a row of More, and the release of a press begun elsewhere', async () => {
+        const pointer = (type: string) => mouse(type, { button: 0 });
+        const pressed = (await openMore()).calls;
+        const click = mouse('click', { ctrlKey: true });
+        await send(row('archive'), pointer('pointerdown'), pointer('pointerup'), click);
+        expect(pressed.map(([key]) => key)).toEqual(['archive']);
+        expect(pressed[0]![1]).toBe(click);
+        cleanup();
+
+        const released = (await openMore()).calls;
+        const release = mouse('pointerup', { button: 0, metaKey: true });
+        await send(row('archive'), release);
+        expect(released.map(([key]) => key)).toEqual(['archive']);
+        expect(released[0]![1]).toBe(release);
+    });
+
+    it('calls for a middle press of a row button only where the action asks for it', async () => {
+        const { calls, at } = drawn();
+        const middle = () => mouse('auxclick', { button: 1 });
+        for (const key of ['archive', 'held', 'shut']) await send(at(key), middle());
+        await send(at('reply'), mouse('auxclick', { button: 2 }));
+        expect(calls).toEqual([]);
+        const down = mouse('mousedown', { button: 1 });
+        const press = middle();
+        await send(at('reply'), down, press);
+        expect(calls).toHaveLength(1);
+        expect(calls[0]![0]).toBe('reply');
+        expect(calls[0]![1]).toBe(press);
+        // The browser would start scrolling with the wheel.
+        expect(down.defaultPrevented).toBe(true);
+        const other = mouse('mousedown', { button: 1 });
+        await send(at('archive'), other);
+        expect(other.defaultPrevented).toBe(false);
+    });
+
+    it('calls for a middle press of a row of More only where the action asks for it', async () => {
+        const { calls } = await openMore();
+        const middle = () => mouse('auxclick', { button: 1 });
+        for (const key of ['archive', 'held', 'shut']) await send(row(key), middle());
+        await send(row('reply'), mouse('auxclick', { button: 2 }));
+        expect(calls).toEqual([]);
+        expect(document.querySelector('[role="menu"]')).not.toBeNull();
+        const press = middle();
+        await send(row('reply'), press);
+        expect(calls.map(([key]) => key)).toEqual(['reply']);
+        expect(calls[0]![1]).toBe(press);
+        expect(document.querySelector('[role="menu"]')).toBeNull();
     });
 });

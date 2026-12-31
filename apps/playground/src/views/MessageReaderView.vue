@@ -31,14 +31,24 @@ const to: MessageAddress[] = [
 ];
 const cc: MessageAddress[] = [{ name: 'Samuel Okonkwo', address: 'sam@spokeworks.example' }];
 const actions: MessageAction[] = [
-    { key: 'reply', label: 'Reply' },
-    { key: 'reply-all', label: 'Reply all' },
+    { key: 'reply', label: 'Reply', middlePress: true },
+    { key: 'reply-all', label: 'Reply all', middlePress: true },
     { key: 'forward', label: 'Forward' },
     { key: 'archive', label: 'Archive' },
     { key: 'print', label: 'Print' },
     { key: 'spam', label: 'Mark as spam' },
     { key: 'move', label: 'Move to…', disabledReason: 'No other folder yet' },
 ];
+/** What a mail application would do with a press: a new tab, a new window, or in place. */
+function placeOf(event: {
+    button?: number;
+    ctrlKey: boolean;
+    metaKey: boolean;
+    shiftKey: boolean;
+}) {
+    if (event.button === 1 || event.ctrlKey || event.metaKey) return ', in a new tab';
+    return event.shiftKey ? ', in a new window' : '';
+}
 const expanded = ref(false);
 
 const picture =
@@ -83,7 +93,8 @@ const blocked = ref(0);
                 note="Each list shows three names and one toggle opens every list with the
                       addresses. Five actions are buttons and the rest are in More; a reasoned
                       action stays focusable. Under 480px of its own width the actions fold to the
-                      first and More."
+                      first and More. Reply with Shift, with Ctrl or Cmd, or with the middle
+                      button: the line below reads the event the action carries."
             >
                 <div class="ring-foreground/10 max-w-3xl rounded-xl ring-1">
                     <MessageHeader
@@ -97,7 +108,7 @@ const blocked = ref(0);
                         :now="now"
                         :attachments="2"
                         :actions="actions"
-                        @action="(key) => (log = `action ${key}`)"
+                        @action="(key, event) => (log = `action ${key}${placeOf(event)}`)"
                     />
                 </div>
                 <p class="text-muted-foreground mt-2 text-xs" data-testid="reader-log">

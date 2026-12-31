@@ -1,5 +1,5 @@
 import { Fragment, createElement, useEffect, useId, useRef, useState } from 'react';
-import type { ComponentProps, FocusEvent, KeyboardEvent, ReactNode } from 'react';
+import type { ComponentProps, FocusEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import {
     MESSAGE_HEADER_COLLAPSE_AFTER,
     MESSAGE_HEADER_NARROW,
@@ -56,6 +56,7 @@ import {
     MESSAGE_HEADER_WHO,
     MESSAGE_READER_HIDDEN,
 } from './messageReaderClasses';
+import { createPressOrigin, type PressEvent } from './pressOrigin';
 import type { MessageAction } from './types';
 
 export type MessageHeaderProps = Omit<ComponentProps<'div'>, 'children'> & {
@@ -104,8 +105,12 @@ export type MessageHeaderProps = Omit<ComponentProps<'div'>, 'children'> & {
      * icon-only ones counted; at least 1, and a value that is not a finite number is 1.
      */
     narrowVisibleActions?: number;
-    /** Called with an action's key when it is pressed, from the row or from "More". */
-    onAction?: (key: string) => void;
+    /**
+     * Called when an action is pressed, from the row or from "More", with its key and the event
+     * that did it: a `KeyboardEvent` for Enter and Space, else a `MouseEvent` (an `auxclick` for a
+     * middle press).
+     */
+    onAction?: (key: string, event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => void;
     /** Extra items for the meta line: a label, a folder name, the body's blocked state. */
     meta?: ReactNode;
 };
@@ -185,7 +190,9 @@ function names(
  * the first `narrowVisibleActions` (1) and "More", wrapping rather than overflowing when those do
  * not fit, and stay under the recipients, aligned to the start, where they are read; the face drops
  * to `sm` and the indent goes. Crossing 480px moves them and remounts nothing, so a focused action
- * and an open "More" stay. Pressing one calls `onAction` with its key. One worded action may carry
+ * and an open "More" stay. Pressing one calls `onAction` with its key and the event that pressed it,
+ * once, so a caller reads the keys held with it (a reply in a new window with Shift, say). A middle
+ * press calls it only for an action with `middlePress`. One worded action may carry
  * emphasis (`primary`, the first that sets it): it is the primary button at size `sm` while it is a
  * button, narrow too, and an ordinary row in "More". There is no destructive look: a delete is a
  * ghost icon button. A disabled action with a reason stays focusable and says why: a button by the
@@ -451,6 +458,23 @@ export function MessageHeader({
         );
     }
 
+    const [press] = useState(createPressOrigin);
+    // What the click that chose a row was made of; the engine's own select event does not say.
+    const chosenBy = useRef<PressEvent | null>(null);
+    const onKey = (event: KeyboardEvent<HTMLElement>) => {
+        if (event.key === 'Enter' || event.key === ' ') press.from(event);
+    };
+    /** Whether a middle press is this action's to report: asked for, and the action available. */
+    const takesMiddle = (action: MessageAction, event: MouseEvent): boolean =>
+        event.button === 1 &&
+        action.middlePress === true &&
+        action.disabled !== true &&
+        !action.disabledReason;
+    /** Keeps the browser from scrolling with the wheel on a middle press the action takes. */
+    const onMiddleDown = (action: MessageAction, event: MouseEvent) => {
+        if (takesMiddle(action, event)) event.preventDefault();
+    };
+
     /** One command row, in "More", in a sub-panel or in a button's menu; `place` makes its ids. */
     function menuRow(action: MessageAction, place: string): ReactNode {
         const reason = action.disabledReason;
@@ -464,9 +488,25 @@ export function MessageHeader({
                 aria-labelledby={reason ? `${labelId}-i:${place}` : undefined}
                 aria-describedby={reason ? `${reasonId}-i:${place}` : undefined}
                 data-action={action.key}
+                // These run before the engine's, which clicks the row for most of them.
+                onKeyDown={onKey}
+                onPointerUp={press.from}
+                onClick={(event) => {
+                    chosenBy.current = press.of(event);
+                }}
+                onMouseDown={(event) => onMiddleDown(action, event)}
+                // Clicked as the engine clicks it, so the menu chooses once, closes and returns
+                // the focus.
+                onAuxClick={(event) => {
+                    if (!takesMiddle(action, event)) return;
+                    press.from(event);
+                    event.currentTarget.click();
+                }}
                 onSelect={(event) => {
+                    const by = chosenBy.current;
+                    chosenBy.current = null;
                     if (reason) event.preventDefault();
-                    else onAction?.(action.key);
+                    else if (by !== null) onAction?.(action.key, by);
                 }}
             >
                 {labelOf(action, reason ? `${labelId}-i:${place}` : undefined)}
@@ -514,7 +554,13 @@ export function MessageHeader({
                 // A plain button; one whose children are disabled or none is disabled itself.
                 disabled={(action.disabled || opens(action)) && !action.disabledReason}
                 disabledReason={action.disabledReason || undefined}
-                onClick={() => onAction?.(action.key)}
+                onKeyDown={onKey}
+                onKeyUp={onKey}
+                onClick={(event) => onAction?.(action.key, press.of(event))}
+                onMouseDown={(event) => onMiddleDown(action, event)}
+                onAuxClick={(event) => {
+                    if (takesMiddle(action, event)) onAction?.(action.key, event);
+                }}
             >
                 {content}
             </Button>

@@ -315,8 +315,8 @@
           },
           {
             "name": "action",
-            "payload": "key: string",
-            "description": "An action was pressed, from the row or from \"More\".",
+            "payload": "key: string, event: MouseEvent | KeyboardEvent",
+            "description": "An action was pressed, from the row or from \"More\": its key, and the event that did it, a `KeyboardEvent` for Enter and Space, else a `MouseEvent` (an `auxclick` for a middle press).",
             "source": "brix"
           }
         ],
@@ -663,10 +663,10 @@
           },
           {
             "name": "onAction",
-            "type": "(key: string) => void",
+            "type": "(key: string, event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => void",
             "required": false,
             "default": null,
-            "description": "Called with an action's key when it is pressed, from the row or from \"More\".",
+            "description": "Called when an action is pressed, from the row or from \"More\", with its key and the event that did it: a `KeyboardEvent` for Enter and Space, else a `MouseEvent` (an `auxclick` for a middle press).",
             "kind": "callback",
             "source": "brix"
           },

@@ -22,8 +22,8 @@ const TO: MessageAddress[] = [
 ];
 const CC: MessageAddress[] = [{ name: 'Samuel Okonkwo', address: 'sam@spokeworks.example' }];
 const ACTIONS: MessageAction[] = [
-    { key: 'reply', label: 'Reply' },
-    { key: 'reply-all', label: 'Reply all' },
+    { key: 'reply', label: 'Reply', middlePress: true },
+    { key: 'reply-all', label: 'Reply all', middlePress: true },
     { key: 'forward', label: 'Forward' },
     { key: 'archive', label: 'Archive' },
     { key: 'print', label: 'Print' },
@@ -51,6 +51,17 @@ const PLAIN_TEXT = `Hello bench,
 Thursday after 3 works. I will bring the spare wheel too.
 
 Mara`;
+
+/** What a mail application would do with a press: a new tab, a new window, or in place. */
+function placeOf(event: {
+    button?: number;
+    ctrlKey: boolean;
+    metaKey: boolean;
+    shiftKey: boolean;
+}) {
+    if (event.button === 1 || event.ctrlKey || event.metaKey) return ', in a new tab';
+    return event.shiftKey ? ', in a new window' : '';
+}
 
 /**
  * The approved page of stage 13 (`docs/design/stage-13-message-reader.html`), as the Vue
@@ -81,7 +92,9 @@ export function MessageReaderView() {
                         note="Each list shows three names and one toggle opens every list with the
                               addresses. Five actions are buttons and the rest are in More; a
                               reasoned action stays focusable. Under 480px of its own width the
-                              actions fold to the first and More."
+                              actions fold to the first and More. Reply with Shift, with Ctrl or Cmd, or
+                              with the middle button: the line below reads the event the action
+                              carries."
                     >
                         <div className={FRAME}>
                             <MessageHeader
@@ -96,7 +109,7 @@ export function MessageReaderView() {
                                 now={now}
                                 attachments={2}
                                 actions={ACTIONS}
-                                onAction={(key) => setLog(`action ${key}`)}
+                                onAction={(key, event) => setLog(`action ${key}${placeOf(event)}`)}
                             />
                         </div>
                         <p className="text-muted-foreground mt-2 text-xs" data-testid="reader-log">

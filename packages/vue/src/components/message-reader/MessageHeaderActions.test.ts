@@ -10,7 +10,7 @@ describe('MessageHeaderActions', () => {
         });
         expect(beside.classes()).toContain('ms-auto');
         await beside.get('[data-action="reply"]').trigger('click');
-        expect(beside.emitted('action')).toEqual([['reply']]);
+        expect(beside.emitted('action')?.map(([key]) => key)).toEqual(['reply']);
         const below = mount(MessageHeaderActions, {
             props: { split, below: true, moreLabel: 'More actions', backLabel: 'Back to {label}' },
         });

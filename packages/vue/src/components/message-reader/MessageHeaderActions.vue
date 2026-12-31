@@ -22,6 +22,7 @@ import {
     MESSAGE_HEADER_MENU_ICON,
     MESSAGE_HEADER_MENU_LABEL,
 } from './messageReaderClasses';
+import { createPressOrigin } from './pressOrigin';
 import type { MessageAction } from './types';
 
 /**
@@ -67,8 +68,8 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    /** An action was pressed, from the row or from "More". */
-    (e: 'action', key: string): void;
+    /** An action was pressed, from the row or from "More": its key, and the event that did it. */
+    (e: 'action', key: string, event: MouseEvent | KeyboardEvent): void;
 }>();
 
 const uid = useId();
@@ -199,12 +200,50 @@ watch(
     { flush: 'post' },
 );
 
+const press = createPressOrigin();
+/** What the click that chose a row was made of; the engine's own `select` event does not say. */
+let chosenBy: MouseEvent | KeyboardEvent | null = null;
+
+function onKey(event: KeyboardEvent): void {
+    if (event.key === 'Enter' || event.key === ' ') press.from(event);
+}
+/** Whether a middle press is this action's to report: asked for, and the action available. */
+const takesMiddle = (action: MessageAction, event: MouseEvent): boolean =>
+    event.button === 1 &&
+    action.middlePress === true &&
+    action.disabled !== true &&
+    !action.disabledReason;
+/** Keeps the browser from scrolling with the wheel on a middle press the action takes. */
+function onMiddleDown(action: MessageAction, event: MouseEvent): void {
+    if (takesMiddle(action, event)) event.preventDefault();
+}
+/** The listeners of a row: they run before the engine's, which clicks the row for most of them. */
+const rowPress = (action: MessageAction) => ({
+    onKeydown: onKey,
+    onPointerup: (event: PointerEvent) => press.from(event),
+    onClick: (event: MouseEvent) => {
+        chosenBy = press.of(event);
+    },
+    onMousedown: (event: MouseEvent) => onMiddleDown(action, event),
+    // Clicked as the engine clicks it, so the menu chooses once, closes and returns the focus.
+    onAuxclick: (event: MouseEvent) => {
+        if (!takesMiddle(action, event)) return;
+        press.from(event);
+        (event.currentTarget as HTMLElement).click();
+    },
+});
+
 function choose(action: MessageAction, event: Event): void {
+    const by = chosenBy;
+    chosenBy = null;
     if (action.disabledReason) {
         event.preventDefault();
         return;
     }
-    emit('action', action.key);
+    if (by !== null) emit('action', action.key, by);
+}
+function onButtonMiddle(action: MessageAction, event: MouseEvent): void {
+    if (takesMiddle(action, event)) emit('action', action.key, event);
 }
 
 /** A row's glyph and label, one group at the row's start; faded where the row gives a reason. */
@@ -239,6 +278,7 @@ const ActionRow: FunctionalComponent<{ action: MessageAction; place: string }> =
             'aria-labelledby': reason ? labelId(place) : undefined,
             'aria-describedby': reason ? reasonId(place) : undefined,
             'data-action': action.key,
+            ...rowPress(action),
             onSelect: (event: Event) => choose(action, event),
         },
         () => [
@@ -290,7 +330,11 @@ ActionRow.props = ['action', 'place'];
                 :disabled="(action.disabled || opens(action)) && !action.disabledReason"
                 :disabled-reason="action.disabledReason || undefined"
                 :data-action="action.key"
-                @click="emit('action', action.key)"
+                @keydown="onKey"
+                @keyup="onKey"
+                @click="emit('action', action.key, press.of($event))"
+                @mousedown="onMiddleDown(action, $event)"
+                @auxclick="onButtonMiddle(action, $event)"
             >
                 <component :is="action.icon" v-if="action.icon" aria-hidden="true" />
                 <template v-if="!action.iconOnly">{{ action.label }}</template>

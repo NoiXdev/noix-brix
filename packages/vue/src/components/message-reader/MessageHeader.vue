@@ -78,7 +78,9 @@ defineOptions({ inheritAttrs: false });
  * and "More", wrapping rather than overflowing when those do not fit, and stay under the
  * recipients, aligned to the start, where they are read; the face drops to `sm` and the indent
  * goes. Crossing 480px moves them and remounts nothing, so a focused action and an open "More"
- * stay. Pressing one emits `action` with its key. One worded action may carry emphasis (`primary`,
+ * stay. Pressing one emits `action` with its key and the event that pressed it, once, so a caller
+ * reads the keys held with it (a reply in a new window with Shift, say). A middle press emits only
+ * for an action with `middlePress`. One worded action may carry emphasis (`primary`,
  * the first that sets it): it is the primary button at size `sm` while it is a button, narrow too,
  * and an ordinary row in "More". There is no destructive look: a delete is a ghost icon button. A
  * disabled action with a reason stays focusable and says why: a button by the shipped
@@ -129,8 +131,11 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-    /** An action was pressed, from the row or from "More". */
-    (e: 'action', key: string): void;
+    /**
+     * An action was pressed, from the row or from "More": its key, and the event that did it, a
+     * `KeyboardEvent` for Enter and Space, else a `MouseEvent` (an `auxclick` for a middle press).
+     */
+    (e: 'action', key: string, event: MouseEvent | KeyboardEvent): void;
 }>();
 
 /** Whether every recipient list is open. */
@@ -329,7 +334,7 @@ const hasMeta = () => props.attachments > 0 || hasContent(slots.meta);
             :more-label="labels.moreActions"
             :back-label="labels.messageReaderBack"
             :emphasis="emphasis"
-            @action="emit('action', $event)"
+            @action="(key, event) => emit('action', key, event)"
         />
         <div v-if="hasMeta()" data-slot="message-header-meta" :class="MESSAGE_HEADER_META">
             <span v-if="props.attachments > 0" :class="MESSAGE_HEADER_META_ITEM">
