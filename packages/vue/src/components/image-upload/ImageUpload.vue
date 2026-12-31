@@ -53,6 +53,18 @@ import type { ImageUploadProps } from './props';
  * variants dialog whose picture never loaded, both emit one argument, so `variants` being set
  * decides nothing about the payload and `'crops' in payload` is the question to ask.
  *
+ * USE AS IS. With `allowOriginal` the dialog offers "Use as is" on a fresh pick, under its own
+ * rules: a free ratio and no `variants`, because the whole picture is not a shape those allow.
+ * `select` then carries **one file twice**: `cropped` is the same `File` object as `original`, so a
+ * caller that stores `cropped` stores the original, and `cropped === original` tells the two
+ * answers apart. There is no `crops` key. Nothing is rendered: the name, the type, the size and
+ * the bytes are the picked file's, so `outputType` does not apply, an SVG that `accept` names
+ * stays an SVG, and metadata a crop would have dropped (a photo's place, its orientation) is
+ * still in it. The file has passed the dropzone's `accept` and size limit and no other check. For
+ * a PDF it is the image `convertPdf` gave, which nothing here checks, never the PDF. `round` shows it round, whatever its
+ * shape. A re-crop does not offer it: this component then holds the address `recropUrl` and no
+ * file, and `recrop` promises one. The caller already has that original.
+ *
  * WORDING. Everything comes from the labels contract (`uploadDropzone`, `uploadHint` with a
  * converter and `uploadHintImages` without one,
  * `uploadRecrop`, `uploadRemove`, `uploadConverting`, `uploadConvertError`, `uploadPdfUnsupported`,
@@ -77,6 +89,7 @@ const props = withDefaults(defineProps<ImageUploadProps & /* @vue-ignore */ Elem
     accept: undefined,
     round: false,
     outputType: 'image/jpeg',
+    allowOriginal: false,
 });
 
 const contract = useFamilyLabels(IMAGE_UPLOAD_LABELS);
@@ -130,7 +143,8 @@ const roundDropzoneClass =
 const emit = defineEmits<{
     /**
      * A new picture was picked and cropped: the cropped file, the original (a PDF converted to an
-     * image) and, with `variants`, every named crop.
+     * image) and, with `variants`, every named crop. After "Use as is" (`allowOriginal`) `cropped`
+     * is the original itself, the same `File`.
      */
     (e: 'select', payload: { cropped: File; original: File; crops?: CropResult[] }): void;
     /**
@@ -251,6 +265,16 @@ function handleApply(cropped: File, crops?: CropResult[]): void {
     closeDialog();
 }
 
+// "Use as is": the picked file is the answer, untouched. A re-crop holds no file to answer with,
+// and its dialog draws no such button.
+function handleOriginal(): void {
+    const original = pendingOriginal.value;
+    if (original) {
+        emit('select', { cropped: original, original });
+    }
+    closeDialog();
+}
+
 function handleRemove(): void {
     if (isBlocked.value) {
         return;
@@ -323,7 +347,9 @@ onBeforeUnmount(revokeCreatedUrl);
             :labels="cropDialogLabels"
             :output-type="outputType"
             :variants="variants"
+            :allow-original="allowOriginal && !isRecrop"
             @apply="handleApply"
+            @apply-original="handleOriginal"
             @cancel="closeDialog"
         />
     </div>

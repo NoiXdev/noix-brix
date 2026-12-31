@@ -640,7 +640,8 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   the crop and the original on. It is controlled: `hasFile`, `previewUrl` and `recropUrl` say
   what is stored. A picked file calls `onSelect({ cropped, original, crops })`, a re-crop of the
   stored picture `onRecrop({ cropped, crops })`, and the remove button `onRemove`; `crops` is
-  there only with `variants`. `convertPdf` turns a PDF into an image first, and its failure
+  there only with `variants`. `allowOriginal` offers Use as is on a fresh pick, which answers with
+  the picked file itself as both `cropped` and `original`. `convertPdf` turns a PDF into an image first, and its failure
   calls `onError(message)`. `round` draws the dropzone and the thumbnail circular without
   touching the crop, and `labels` replaces the wording of the whole chain.
 - `Chart`: `BarChart` and `StackedBarChart`, from `@noix-dev/brix-react/chart` (see "Families

@@ -75,6 +75,7 @@ describe('the image upload page', () => {
         const text = container.textContent ?? '';
         const order = [
             'Pick, crop, keep',
+            'Use as is, for a logo',
             'Round, for an avatar',
             'Images only',
             'Named shapes, in one pick',

@@ -145,6 +145,15 @@
             "description": "Named crop shapes cut from the one photograph, handed to the dialog as given. `select` and `recrop` then carry the dialog's `crops` beside `cropped`, which is the first variant's file.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "allowOriginal",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Offers the crop dialog's \"Use as is\" on a fresh pick: `select` then carries the picked file itself as `cropped` and as `original`, not re-encoded. Not offered with a readable `aspectRatio`, with `variants`, or when the stored picture is cropped again.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -164,7 +173,7 @@
           {
             "name": "select",
             "payload": "payload: { cropped: File; original: File; crops?: CropResult[] }",
-            "description": "A new picture was picked and cropped: the cropped file, the original (a PDF converted to an image) and, with `variants`, every named crop.",
+            "description": "A new picture was picked and cropped: the cropped file, the original (a PDF converted to an image) and, with `variants`, every named crop. After \"Use as is\" (`allowOriginal`) `cropped` is the original itself, the same `File`.",
             "source": "brix"
           },
           {
@@ -320,11 +329,20 @@
             "source": "brix"
           },
           {
+            "name": "allowOriginal",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Offers the crop dialog's \"Use as is\" on a fresh pick: `onSelect` then carries the picked file itself as `cropped` and as `original`, not re-encoded. Not offered with a readable `aspectRatio`, with `variants`, or when the stored picture is cropped again.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "onSelect",
             "type": "(payload: { cropped: File; original: File; crops?: CropResult[] }) => void",
             "required": false,
             "default": null,
-            "description": "A new picture was picked and cropped: the cropped file, the original (a PDF converted to an image) and, with `variants`, every named crop.",
+            "description": "A new picture was picked and cropped: the cropped file, the original (a PDF converted to an image) and, with `variants`, every named crop. After \"Use as is\" (`allowOriginal`) `cropped` is the original itself, the same `File`.",
             "kind": "callback",
             "source": "brix"
           },

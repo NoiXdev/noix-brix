@@ -47,7 +47,7 @@ export interface ImageUploadLabels {
     cropVariantsStatus: string;
     cropVariantsPending: string;
     cropApplyAll: string;
-    /** The crop dialog's Use as is and its hint, forwarded for completeness: this family does not offer it. */
+    /** The crop dialog's Use as is and the sentence that describes it (`allowOriginal`). */
     cropUseOriginal: string;
     cropUseOriginalHint: string;
 }
@@ -105,4 +105,10 @@ export interface ImageUploadProps {
      * `recrop` then carry the dialog's `crops` beside `cropped`, which is the first variant's file.
      */
     variants?: CropVariant[];
+    /**
+     * Offers the crop dialog's "Use as is" on a fresh pick: `select` then carries the picked file
+     * itself as `cropped` and as `original`, not re-encoded. Not offered with a readable
+     * `aspectRatio`, with `variants`, or when the stored picture is cropped again.
+     */
+    allowOriginal?: boolean;
 }

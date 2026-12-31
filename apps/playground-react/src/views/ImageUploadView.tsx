@@ -54,7 +54,7 @@ interface Kept {
     preview: string;
     recrop: string;
 }
-type Slot = 'kept' | 'avatar' | 'customer' | 'shapes' | 'field';
+type Slot = 'kept' | 'logo' | 'avatar' | 'customer' | 'shapes' | 'field';
 type Store = Record<Slot, Kept | null>;
 
 /**
@@ -154,9 +154,11 @@ const openStates: OpenState[] = [
 export function ImageUploadView() {
     const [event, setEvent] = useState('nothing yet');
     const [saved, setSaved] = useState('none yet');
+    const [logoSaid, setLogoSaid] = useState('nothing yet');
     const [carried, setCarried] = useState('nothing picked yet');
     const [store, setStore] = useState<Store>({
         kept: null,
+        logo: null,
         avatar: null,
         customer: null,
         shapes: null,
@@ -202,6 +204,16 @@ export function ImageUploadView() {
         }));
         setEvent(`select: ${payload.cropped.name}, original ${payload.original.name}`);
         carry(slot, payload);
+    }
+
+    /** The logo upload's answer: the picked file itself after Use as is, or a new file. */
+    function keepLogo(payload: { cropped: File; original: File }): void {
+        keep('logo', payload);
+        setLogoSaid(
+            payload.cropped === payload.original
+                ? `the original, ${payload.cropped.name}`
+                : `a crop, ${payload.cropped.name}`,
+        );
     }
 
     function recropped(slot: Slot, payload: { cropped: File; crops?: CropResult[] }): void {
@@ -264,6 +276,27 @@ export function ImageUploadView() {
                             />
                         </div>
                         <p className="text-muted-foreground mt-2 text-xs">Last event: {event}</p>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Use as is, for a logo"
+                        note="A company logo is often small and already right. With `allowOriginal` the
+                          dialog of a fresh pick offers Use as is, and `onSelect` then carries the
+                          picked file itself as `cropped`: the same name, type and bytes. The line says
+                          which of the two came back."
+                    >
+                        <div className="max-w-xl">
+                            <ImageUpload
+                                data-testid="image-upload-logo"
+                                {...bound('logo')}
+                                convertPdf={undefined}
+                                outputType="image/png"
+                                allowOriginal
+                                label="Workshop logo"
+                                onSelect={keepLogo}
+                            />
+                        </div>
+                        <p className="text-muted-foreground mt-2 text-xs">Came back: {logoSaid}</p>
                     </DemoBlock>
 
                     <DemoBlock

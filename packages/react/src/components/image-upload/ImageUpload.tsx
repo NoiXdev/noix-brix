@@ -61,7 +61,7 @@ export interface ImageUploadLabels {
     cropVariantsStatus: string;
     cropVariantsPending: string;
     cropApplyAll: string;
-    /** The crop dialog's Use as is and its hint, forwarded for completeness: this family does not offer it. */
+    /** The crop dialog's Use as is and the sentence that describes it (`allowOriginal`). */
     cropUseOriginal: string;
     cropUseOriginalHint: string;
 }
@@ -119,8 +119,15 @@ export type ImageUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelec
      */
     variants?: CropVariant[];
     /**
+     * Offers the crop dialog's "Use as is" on a fresh pick: `onSelect` then carries the picked file
+     * itself as `cropped` and as `original`, not re-encoded. Not offered with a readable
+     * `aspectRatio`, with `variants`, or when the stored picture is cropped again.
+     */
+    allowOriginal?: boolean;
+    /**
      * A new picture was picked and cropped: the cropped file, the original (a PDF converted to an
-     * image) and, with `variants`, every named crop.
+     * image) and, with `variants`, every named crop. After "Use as is" (`allowOriginal`) `cropped`
+     * is the original itself, the same `File`.
      */
     onSelect?: (payload: { cropped: File; original: File; crops?: CropResult[] }) => void;
     /**
@@ -182,6 +189,18 @@ const roundDropzoneClass =
  * variants dialog whose picture never loaded, both call `onApply` with one argument, so `variants`
  * being set decides nothing about the payload and `'crops' in payload` is the question to ask.
  *
+ * USE AS IS. With `allowOriginal` the dialog offers "Use as is" on a fresh pick, under its own
+ * rules: a free ratio and no `variants`, because the whole picture is not a shape those allow.
+ * `onSelect` then carries **one file twice**: `cropped` is the same `File` object as `original`, so a
+ * caller that stores `cropped` stores the original, and `cropped === original` tells the two
+ * answers apart. There is no `crops` key. Nothing is rendered: the name, the type, the size and
+ * the bytes are the picked file's, so `outputType` does not apply, an SVG that `accept` names
+ * stays an SVG, and metadata a crop would have dropped (a photo's place, its orientation) is
+ * still in it. The file has passed the dropzone's `accept` and size limit and no other check. For
+ * a PDF it is the image `convertPdf` gave, which nothing here checks, never the PDF. `round` shows it round, whatever its
+ * shape. A re-crop does not offer it: this component then holds the address `recropUrl` and no
+ * file, and `onRecrop` promises one. The caller already has that original.
+ *
  * WORDING. Everything comes from the labels contract (`uploadDropzone`, `uploadHint` with a
  * converter and `uploadHintImages` without one,
  * `uploadRecrop`, `uploadRemove`, `uploadConverting`, `uploadConvertError`, `uploadPdfUnsupported`,
@@ -218,6 +237,7 @@ export function ImageUpload({
     outputType = 'image/jpeg',
     convertPdf,
     variants,
+    allowOriginal = false,
     onSelect,
     onRecrop,
     onRemove,
@@ -284,10 +304,11 @@ export function ImageUpload({
         ) as Partial<ImageCropDialogLabels>;
     }, [labels]);
 
-    // What the dialog is drawn with.
-    const [dialog, setDialog] = useState<{ open: boolean; src: string | null }>({
+    // What the dialog is drawn with; `fresh` while it is open on a pick rather than on `recropUrl`.
+    const [dialog, setDialog] = useState<{ open: boolean; src: string | null; fresh: boolean }>({
         open: false,
         src: null,
+        fresh: false,
     });
     const [convertingPdf, setConvertingPdf] = useState(false);
 
@@ -331,7 +352,7 @@ export function ImageUpload({
     }
 
     function closeDialog(): void {
-        setDialog({ open: false, src: null });
+        setDialog({ open: false, src: null, fresh: false });
         pendingOriginal.current = null;
         isRecrop.current = false;
         revokeCreatedUrl();
@@ -373,7 +394,7 @@ export function ImageUpload({
         isRecrop.current = false;
         const url = URL.createObjectURL(original);
         createdObjectUrl.current = url;
-        setDialog({ open: true, src: url });
+        setDialog({ open: true, src: url, fresh: true });
     }
 
     function openRecrop(): void {
@@ -383,7 +404,7 @@ export function ImageUpload({
         revokeCreatedUrl();
         pendingOriginal.current = null;
         isRecrop.current = true;
-        setDialog({ open: true, src: recropUrl });
+        setDialog({ open: true, src: recropUrl, fresh: false });
     }
 
     // `crops` is present in the payload only when the dialog sent it: a variants dialog whose
@@ -394,6 +415,16 @@ export function ImageUpload({
             onRecrop?.({ cropped, ...carried });
         } else if (pendingOriginal.current) {
             onSelect?.({ cropped, original: pendingOriginal.current, ...carried });
+        }
+        closeDialog();
+    }
+
+    // "Use as is": the picked file is the answer, untouched. A re-crop holds no file to answer
+    // with, and its dialog draws no such button.
+    function handleOriginal(): void {
+        const original = pendingOriginal.current;
+        if (original) {
+            onSelect?.({ cropped: original, original });
         }
         closeDialog();
     }
@@ -476,7 +507,9 @@ export function ImageUpload({
                 labels={cropDialogLabels}
                 outputType={outputType}
                 variants={variants}
+                allowOriginal={allowOriginal && dialog.fresh}
                 onApply={handleApply}
+                onApplyOriginal={handleOriginal}
                 onCancel={closeDialog}
             />
         </div>

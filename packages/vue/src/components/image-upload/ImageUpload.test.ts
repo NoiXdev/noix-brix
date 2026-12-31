@@ -67,8 +67,18 @@ const ImageCropDialogStub = {
     name: 'ImageCropDialog',
     // `round` is declared so a forward would land as a prop; a stub without it would take it as
     // an attribute and the assertion on it could not fail.
-    props: ['open', 'src', 'aspectRatio', 'title', 'labels', 'outputType', 'round', 'variants'],
-    emits: ['apply', 'cancel'],
+    props: [
+        'open',
+        'src',
+        'aspectRatio',
+        'title',
+        'labels',
+        'outputType',
+        'round',
+        'variants',
+        'allowOriginal',
+    ],
+    emits: ['apply', 'apply-original', 'cancel'],
     template: '<div data-testid="crop-dialog-stub" />',
 };
 
@@ -343,6 +353,76 @@ describe('ImageUpload', () => {
         expect(payload.original).toBe(original);
         expect(payload.cropped.name).toBe('cropped.jpg');
         expect(payload.cropped.type).toBe('image/jpeg');
+    });
+
+    describe('use as is', () => {
+        it('does not offer it by default', async () => {
+            const wrapper = mountUpload();
+            await pick(wrapper, makeFile());
+            expect(byId('crop-apply')).not.toBeNull();
+            expect(byId('crop-original')).toBeNull();
+        });
+
+        it('answers with the picked file itself, through the real dialog', async () => {
+            const wrapper = mountUpload({ allowOriginal: true, outputType: 'image/png' });
+            const original = makeFile('logo.jpg', 'image/jpeg');
+            await pick(wrapper, original);
+            document
+                .querySelector('[data-testid="crop-stage"] img')!
+                .dispatchEvent(new Event('load'));
+            await flushPromises();
+            need('crop-original').click();
+            await flushPromises();
+
+            expect(wrapper.emitted('select')).toHaveLength(1);
+            const [payload] = wrapper.emitted('select')![0] as [{ cropped: File; original: File }];
+            expect(payload.cropped).toBe(original);
+            expect(payload.original).toBe(original);
+            expect('crops' in payload).toBe(false);
+            expect(mockSelection.$toCanvas).not.toHaveBeenCalled();
+            expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-0');
+            expect(byId('crop-original')).toBeNull();
+        });
+
+        it('answers with the converted image for a PDF, never the PDF', async () => {
+            const converted = makeFile('page.png', 'image/png');
+            const wrapper = mountStubbed({
+                allowOriginal: true,
+                convertPdf: vi.fn().mockResolvedValue(converted),
+            });
+            await pick(wrapper, makeFile('doc.pdf', 'application/pdf'));
+            await findDialog(wrapper).vm.$emit('apply-original');
+
+            const [payload] = wrapper.emitted('select')![0] as [{ cropped: File; original: File }];
+            expect(payload.cropped).toBe(converted);
+            expect(payload.original).toBe(converted);
+        });
+
+        it('offers it on a fresh pick and not on a re-crop, which holds no file', async () => {
+            const fresh = mountStubbed({ allowOriginal: true });
+            await pick(fresh, makeFile());
+            expect(findDialog(fresh).props('allowOriginal')).toBe(true);
+
+            const stored = mountStubbed({
+                allowOriginal: true,
+                hasFile: true,
+                previewUrl: 'https://example.test/img.jpg',
+                recropUrl: 'https://example.test/full.jpg',
+            });
+            await stored.get('[data-testid="image-upload-recrop"]').trigger('click');
+            expect(findDialog(stored).props('open')).toBe(true);
+            expect(findDialog(stored).props('allowOriginal')).toBe(false);
+        });
+
+        it.each([
+            ['a fixed ratio', { aspectRatio: 1 }],
+            ['variants', { variants: [{ name: 'tile', label: 'Tile', ratios: [] }] }],
+        ] as const)('draws no button with %s', async (_name, props) => {
+            const wrapper = mountUpload({ allowOriginal: true, ...props } as Props);
+            await pick(wrapper, makeFile());
+            expect(byId('crop-apply')).not.toBeNull();
+            expect(byId('crop-original')).toBeNull();
+        });
     });
 
     describe('round', () => {

@@ -421,6 +421,78 @@ describe('ImageUpload', () => {
         expect(payload.cropped.type).toBe('image/jpeg');
     });
 
+    describe('use as is', () => {
+        it('does not offer it by default', async () => {
+            mountUpload();
+            await pick(makeFile());
+            expect(byId('crop-apply')).not.toBeNull();
+            expect(byId('crop-original')).toBeNull();
+        });
+
+        it('answers with the picked file itself, through the real dialog', async () => {
+            const onSelect = vi.fn();
+            mountUpload({ allowOriginal: true, outputType: 'image/png', onSelect });
+            const original = makeFile('logo.jpg', 'image/jpeg');
+            await pick(original);
+            fireEvent.load(document.querySelector('[data-testid="crop-stage"] img')!);
+            await flush();
+            fireEvent.click(need('crop-original'));
+            await flush();
+
+            expect(onSelect).toHaveBeenCalledTimes(1);
+            const payload = onSelect.mock.calls[0]![0] as { cropped: File; original: File };
+            expect(payload.cropped).toBe(original);
+            expect(payload.original).toBe(original);
+            expect('crops' in payload).toBe(false);
+            expect(mockSelection.$toCanvas).not.toHaveBeenCalled();
+            expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-0');
+            expect(byId('crop-original')).toBeNull();
+        });
+
+        it('answers with the converted image for a PDF, never the PDF', async () => {
+            const onSelect = vi.fn();
+            const converted = makeFile('page.png', 'image/png');
+            mountStubbed({
+                allowOriginal: true,
+                convertPdf: vi.fn().mockResolvedValue(converted),
+                onSelect,
+            });
+            await pick(makeFile('doc.pdf', 'application/pdf'));
+            await act(async () => dialog().onApplyOriginal?.());
+
+            const payload = onSelect.mock.calls[0]![0] as { cropped: File; original: File };
+            expect(payload.cropped).toBe(converted);
+            expect(payload.original).toBe(converted);
+        });
+
+        it('offers it on a fresh pick and not on a re-crop, which holds no file', async () => {
+            mountStubbed({ allowOriginal: true });
+            await pick(makeFile());
+            expect(dialog().allowOriginal).toBe(true);
+            cleanup();
+
+            mountStubbed({
+                allowOriginal: true,
+                hasFile: true,
+                previewUrl: 'https://example.test/img.jpg',
+                recropUrl: 'https://example.test/full.jpg',
+            });
+            fireEvent.click(need('image-upload-recrop'));
+            expect(dialog().open).toBe(true);
+            expect(dialog().allowOriginal).toBe(false);
+        });
+
+        it.each([
+            ['a fixed ratio', { aspectRatio: 1 }],
+            ['variants', { variants: [{ name: 'tile', label: 'Tile', ratios: [] }] }],
+        ] as [string, Props][])('draws no button with %s', async (_name, props) => {
+            mountUpload({ allowOriginal: true, ...props });
+            await pick(makeFile());
+            expect(byId('crop-apply')).not.toBeNull();
+            expect(byId('crop-original')).toBeNull();
+        });
+    });
+
     describe('round', () => {
         it('renders the empty dropzone circular', () => {
             const { container } = mountStubbed({ hasFile: false, round: true });

@@ -5279,9 +5279,9 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 
 ## Crop dialog: Use as is (stage 3d)
 
-- **`ImageUpload` forwards two words it cannot draw.** `cropUseOriginal` and `cropUseOriginalHint`
-  are in `ImageUploadLabels` because its suite holds that no string of the dialog is unreachable,
-  but `ImageUpload` passes no `allowOriginal`, so no consumer of it reaches the button.
+- **`ImageUpload` offers Use as is on a fresh pick only** (#330). A re-crop opens on `recropUrl`, an
+  address of the caller's, so there is no `File` to answer with; a person who wants the stored
+  original whole again has to remove it and pick it again.
 - **Use as is has no in-flight state of its own.** A caller that keeps the dialog open more than
   half a second after `apply-original` (awaiting an upload) can be handed a second one, or an
   `apply` after it; Apply in rect mode has the same shape.

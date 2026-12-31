@@ -25,6 +25,21 @@ describe('the image upload page', () => {
         expect(page.text()).toContain('Images only');
     });
 
+    it('offers Use as is on the logo and says that the original came back', async () => {
+        URL.createObjectURL = vi.fn(() => 'blob:page');
+        URL.revokeObjectURL = vi.fn();
+        const page = mount(ImageUploadView, { attachTo: document.body });
+        await flushPromises();
+        const upload = page
+            .findAllComponents({ name: 'ImageUpload' })
+            .find((found) => found.attributes('data-testid') === 'image-upload-logo')!;
+        expect(upload.props('allowOriginal')).toBe(true);
+        const logo = new File(['x'], 'logo.png', { type: 'image/png' });
+        upload.vm.$emit('select', { cropped: logo, original: logo });
+        await flushPromises();
+        expect(page.text()).toContain('Came back: the original, logo.png');
+    });
+
     it('offers images only for the customer avatar, and refuses a dropped PDF under the dropzone', async () => {
         const page = mount(ImageUploadView, { attachTo: document.body });
         await flushPromises();

@@ -53,14 +53,18 @@ const SHAPES: CropVariant[] = [
 
 const event = ref('nothing yet');
 const saved = ref('none yet');
+const logoSaid = ref('nothing yet');
 
 /** What the interactive demos keep: the cropped picture to show, and the original to re-crop. */
 interface Kept {
     preview: string;
     recrop: string;
 }
-const store = reactive<Record<'kept' | 'avatar' | 'customer' | 'shapes' | 'field', Kept | null>>({
+const store = reactive<
+    Record<'kept' | 'logo' | 'avatar' | 'customer' | 'shapes' | 'field', Kept | null>
+>({
     kept: null,
+    logo: null,
     avatar: null,
     customer: null,
     shapes: null,
@@ -113,6 +117,15 @@ function keep(slot: Slot, payload: { cropped: File; original: File; crops?: Crop
     };
     event.value = `select: ${payload.cropped.name}, original ${payload.original.name}`;
     carry(slot, payload);
+}
+
+/** The logo upload's answer: the picked file itself after Use as is, or a new file. */
+function keepLogo(payload: { cropped: File; original: File }): void {
+    keep('logo', payload);
+    logoSaid.value =
+        payload.cropped === payload.original
+            ? `the original, ${payload.cropped.name}`
+            : `a crop, ${payload.cropped.name}`;
 }
 
 function recropped(slot: Slot, payload: { cropped: File; crops?: CropResult[] }): void {
@@ -262,6 +275,30 @@ const openStates: OpenState[] = [
                     />
                 </div>
                 <p class="text-muted-foreground mt-2 text-xs">Last event: {{ event }}</p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Use as is, for a logo"
+                note="A company logo is often small and already right. With `allow-original` the
+                      dialog of a fresh pick offers Use as is, and `select` then carries the picked
+                      file itself as `cropped`: the same name, type and bytes. The line says which
+                      of the two came back."
+            >
+                <div class="max-w-xl">
+                    <ImageUpload
+                        data-testid="image-upload-logo"
+                        :has-file="store.logo !== null"
+                        :preview-url="store.logo?.preview ?? null"
+                        :recrop-url="store.logo?.recrop ?? null"
+                        output-type="image/png"
+                        allow-original
+                        label="Workshop logo"
+                        @select="keepLogo"
+                        @recrop="recropped('logo', $event)"
+                        @remove="removed('logo')"
+                    />
+                </div>
+                <p class="text-muted-foreground mt-2 text-xs">Came back: {{ logoSaid }}</p>
             </DemoBlock>
 
             <DemoBlock
