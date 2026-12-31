@@ -1077,8 +1077,9 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   chosen option's value or `null`, with `defaultValue` and `onValueChange`; matching is local, or
   with `serverFilter` the control reports `onSearch` after a quarter of a second and `options` is
   whatever you answer with. With `creatable`, a term that matches nothing offers a quick-create row
-  and `onCreate` receives it. The arrows stop at the ends of the list, and `chevronIcon`,
-  `searchIcon` and `clearIcon` draw your own glyphs.
+  and `onCreate` receives it. `moreText` says under the list that more match than are listed. The
+  arrows stop at the ends of the list, and `chevronIcon`, `searchIcon` and `clearIcon` draw your own
+  glyphs.
 - `TimeZoneSelect`: the search select for a time zone. `value` is the zone id (`'Europe/Berlin'`) or
   `null`, with `defaultValue` and `onValueChange`. Zones are grouped by region and named by city,
   with their generic name and their offset now; the device's zone comes first. Search finds a

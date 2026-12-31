@@ -7,5 +7,6 @@
   "createOptionEmpty": "Creați",
   "selectPlaceholder": "Selectați…",
   "selectUnavailable": "Indisponibil",
-  "selectNone": "Nicio selecție"
+  "selectNone": "Nicio selecție",
+  "resultWindowCount": "Rezultate: {count}"
 }

@@ -20,6 +20,7 @@ import {
     OPTION_ACTION,
     OPTION_ACTION_GLYPH,
     OPTION_ACTION_RULE,
+    OPTION_ACTIONS_BELOW,
     OPTION_CREATE,
     OPTION_CREATE_ACTIVE,
     OPTION_DESCRIPTION,
@@ -31,6 +32,7 @@ import {
     OPTION_LOADING,
     OPTION_MARK_DOT,
     OPTION_MARK_GLYPH,
+    OPTION_MORE,
     OPTION_PATH,
     OPTION_PANEL,
     OPTION_ROW,
@@ -131,6 +133,16 @@ import type { SearchSelectProps } from './props';
  * while a term is typed: the first row after typing is then still the first match. The clear
  * button is unchanged, and the trigger still reads the placeholder while the value is `null`.
  *
+ * **More match than are listed.** `moreText` is drawn under the list rather than in it, so it is
+ * seen from the first option on; it wraps where the words need it. The options then scroll in a
+ * list of their own, and `actions` follow the line in a second one, always in view, both inside
+ * the one listbox that owns their rows, so the keyboard walks them as before. The quick-create row
+ * stays at the end of the options, above the line, and alone it draws no line: with nothing listed
+ * there is nothing more than it. The line itself is hidden from assistive technology, because a
+ * listbox holds options only; a polite live region in the panel says the number of options listed
+ * and then the words, half a second after the options last changed, so an answer is said once and
+ * a list filtered on every key once the typing rests.
+ *
  * `class` lands on the outer box, which is what the panel is measured against.
  */
 const props = withDefaults(
@@ -157,6 +169,7 @@ const props = withDefaults(
         createLabel: undefined,
         actions: undefined,
         serverFilter: false,
+        moreText: undefined,
     },
 );
 
@@ -641,10 +654,17 @@ const showEmpty = computed(
         !((actionList.value.length > 0 || lead.value > 0) && term.value.trim() === ''),
 );
 
-/** The rule above the actions, drawn only when something stands above it. */
+/** The line under the list that says more match: only below options, never while loading. */
+const showMore = computed(() => !!props.moreText && !props.loading && drawn.value.length > 0);
+
+/**
+ * The rule above the actions, drawn only when something stands above it; under the more line their
+ * own list's edge is the rule.
+ */
 const showActionRule = computed(
     () =>
         actionList.value.length > 0 &&
+        !showMore.value &&
         (props.loading ||
             lead.value > 0 ||
             drawn.value.length > 0 ||
@@ -941,6 +961,90 @@ const ActionRows: FunctionalComponent = () => {
     });
     return nodes;
 };
+
+/** The one slot of `ListBox`. */
+const LIST_ROWS = 'default';
+
+/**
+ * The list in the panel: `rows` in the one scrolling list, the actions after them. While the more
+ * line is shown the listbox is a box around it instead, with the options and the actions each in a
+ * list of their own that has no role, so the listbox still owns every row. Drawn by a render
+ * function, so a list without `moreText` is the markup it was before the line arrived.
+ */
+const ListBox: FunctionalComponent = (_, { slots: rows }) => {
+    const box = { id: listId, role: 'listbox', tabindex: '-1' };
+    const list = !showMore.value
+        ? h('ul', { ...box, key: 'list', class: OPTION_LIST }, [rows.default?.(), h(ActionRows)])
+        : h('div', { ...box, key: 'box' }, [
+              h('ul', { role: 'presentation', tabindex: '-1', class: OPTION_LIST }, [
+                  rows.default?.(),
+              ]),
+              h(
+                  'div',
+                  { 'data-slot': 'search-select-more', 'aria-hidden': 'true', class: OPTION_MORE },
+                  props.moreText,
+              ),
+              ...(actionList.value.length > 0
+                  ? [
+                        h(
+                            'ul',
+                            {
+                                role: 'presentation',
+                                tabindex: '-1',
+                                'data-slot': 'search-select-actions',
+                                class: cn(OPTION_LIST, OPTION_ACTIONS_BELOW),
+                            },
+                            [h(ActionRows)],
+                        ),
+                    ]
+                  : []),
+          ]);
+    if (!props.moreText) {
+        return list;
+    }
+    return [
+        list,
+        h(
+            'span',
+            { key: 'live', role: 'status', 'aria-live': 'polite', class: 'sr-only' },
+            announcement.value,
+        ),
+    ];
+};
+
+/** How long the options have to rest before the more line is said. */
+const MORE_SAID_AFTER = 500;
+
+/** What the live region says; empty until the options have rested, so it is a change. */
+const announcement = ref('');
+let saying: ReturnType<typeof setTimeout> | undefined;
+
+/** The words to say for the options listed, and which options those are: one answer, one value. */
+const moreAnswer = computed(() => {
+    if (!open.value || !showMore.value) return null;
+    const count = formatLabel(labels.value.resultWindowCount, { count: drawn.value.length });
+    return JSON.stringify([`${count}. ${props.moreText}`, drawn.value.map((o) => o.value)]);
+});
+
+watch(moreAnswer, (answer) => {
+    clearTimeout(saying);
+    announcement.value = '';
+    if (answer === null) return;
+    saying = setTimeout(() => {
+        announcement.value = (JSON.parse(answer) as [string, unknown])[0];
+    }, MORE_SAID_AFTER);
+});
+onBeforeUnmount(() => clearTimeout(saying));
+
+// The line makes the panel taller and redraws the list, so the panel is placed again and the
+// highlighted row brought back into view.
+watch(showMore, () => {
+    if (!open.value) return;
+    void nextTick(() => {
+        position();
+        scrollActiveIntoView();
+    });
+});
 
 function clear(): void {
     emit('update:modelValue', null);
@@ -1363,60 +1467,73 @@ function onRootFocusout(event: FocusEvent): void {
             </div>
             <!-- The list never takes focus: the root holds mousedown so a click cannot move it,
                  and tabindex -1 keeps a scrolling list from being a tab stop in Chrome. -->
-            <ul :id="listId" role="listbox" tabindex="-1" :class="OPTION_LIST">
-                <NoneRow />
-                <li v-if="props.loading" :class="OPTION_LOADING">
-                    {{ labels.loadingResults }}
-                </li>
-                <template v-else>
-                    <!-- A row's parts are drawn by a render function, so it draws no comment node
+            <!-- A dynamic slot name, so the rows are drawn again whenever this component is: a
+                 stable slot would keep the marks of an `option-mark` a render function replaced. -->
+            <ListBox>
+                <template #[LIST_ROWS]>
+                    <NoneRow />
+                    <li v-if="props.loading" :class="OPTION_LOADING">
+                        {{ labels.loadingResults }}
+                    </li>
+                    <template v-else>
+                        <!-- A row's parts are drawn by a render function, so it draws no comment node
                          for each part it does not have. The inks and their figures are in
                          `optionRowClasses.ts`. -->
-                    <!-- One row, drawn from two places: inside a group and in the unheaded run. It is
+                        <!-- One row, drawn from two places: inside a group and in the unheaded run. It is
                          defined here, where it is used, so the root stays one element. -->
-                    <DefineRow v-slot="{ option, index, mark }">
-                        <li
-                            :id="rowId(index)"
-                            :data-testid="`search-select-option-${option.value}`"
-                            :data-active="index === activeIndex ? '' : undefined"
-                            role="option"
-                            :aria-selected="option.value === props.modelValue"
-                            :aria-disabled="option.disabled ? true : undefined"
-                            :aria-label="rowName(option)"
-                            :aria-describedby="describedBy(option, index)"
-                            :style="indentStyle(option)"
-                            :class="
-                                cn(
-                                    OPTION_ROW,
-                                    followsState(option, mark) && OPTION_ROW_PARTS,
-                                    option.hint && OPTION_ROW_HINTED,
-                                    mark !== null && OPTION_ROW_MARKED,
-                                    option.value === props.modelValue && OPTION_ROW_CHOSEN,
-                                    option.disabled && OPTION_ROW_DISABLED,
-                                    index === activeIndex && OPTION_ROW_ACTIVE,
-                                )
-                            "
-                            @click="pick(option, $event)"
-                            @mousemove="!option.disabled && (activeIndex = index)"
-                        >
-                            <RowBody :option="option" :index="index" :mark="mark" />
-                        </li>
-                    </DefineRow>
-                    <template v-for="section in sections" :key="section.key">
-                        <li
-                            v-if="section.heading !== undefined"
-                            role="group"
-                            data-slot="search-select-group"
-                            :aria-labelledby="section.headingId"
-                        >
-                            <div
-                                :id="section.headingId"
-                                data-slot="search-select-group-heading"
-                                :class="OPTION_GROUP"
+                        <DefineRow v-slot="{ option, index, mark }">
+                            <li
+                                :id="rowId(index)"
+                                :data-testid="`search-select-option-${option.value}`"
+                                :data-active="index === activeIndex ? '' : undefined"
+                                role="option"
+                                :aria-selected="option.value === props.modelValue"
+                                :aria-disabled="option.disabled ? true : undefined"
+                                :aria-label="rowName(option)"
+                                :aria-describedby="describedBy(option, index)"
+                                :style="indentStyle(option)"
+                                :class="
+                                    cn(
+                                        OPTION_ROW,
+                                        followsState(option, mark) && OPTION_ROW_PARTS,
+                                        option.hint && OPTION_ROW_HINTED,
+                                        mark !== null && OPTION_ROW_MARKED,
+                                        option.value === props.modelValue && OPTION_ROW_CHOSEN,
+                                        option.disabled && OPTION_ROW_DISABLED,
+                                        index === activeIndex && OPTION_ROW_ACTIVE,
+                                    )
+                                "
+                                @click="pick(option, $event)"
+                                @mousemove="!option.disabled && (activeIndex = index)"
                             >
-                                {{ section.heading }}
-                            </div>
-                            <ul role="none">
+                                <RowBody :option="option" :index="index" :mark="mark" />
+                            </li>
+                        </DefineRow>
+                        <template v-for="section in sections" :key="section.key">
+                            <li
+                                v-if="section.heading !== undefined"
+                                role="group"
+                                data-slot="search-select-group"
+                                :aria-labelledby="section.headingId"
+                            >
+                                <div
+                                    :id="section.headingId"
+                                    data-slot="search-select-group-heading"
+                                    :class="OPTION_GROUP"
+                                >
+                                    {{ section.heading }}
+                                </div>
+                                <ul role="none">
+                                    <ReuseRow
+                                        v-for="row in section.rows"
+                                        :key="row.option.value"
+                                        :option="row.option"
+                                        :index="row.index"
+                                        :mark="markOf(row.option, 'row')"
+                                    />
+                                </ul>
+                            </li>
+                            <template v-else>
                                 <ReuseRow
                                     v-for="row in section.rows"
                                     :key="row.option.value"
@@ -1424,45 +1541,35 @@ function onRootFocusout(event: FocusEvent): void {
                                     :index="row.index"
                                     :mark="markOf(row.option, 'row')"
                                 />
-                            </ul>
-                        </li>
-                        <template v-else>
-                            <ReuseRow
-                                v-for="row in section.rows"
-                                :key="row.option.value"
-                                :option="row.option"
-                                :index="row.index"
-                                :mark="markOf(row.option, 'row')"
-                            />
+                            </template>
                         </template>
+                        <li v-if="showEmpty" :class="OPTION_EMPTY">
+                            {{ emptyMessage }}
+                        </li>
+                        <li
+                            v-if="showCreate"
+                            :id="rowId(createIndex)"
+                            data-testid="search-select-create"
+                            :data-active="createIndex === activeIndex ? '' : undefined"
+                            role="option"
+                            aria-selected="false"
+                            :class="
+                                cn(
+                                    // The figures and the recipe deviation are in `optionRowClasses.ts`.
+                                    OPTION_CREATE,
+                                    createIndex === activeIndex && OPTION_CREATE_ACTIVE,
+                                )
+                            "
+                            @click="create($event)"
+                            @mousemove="activeIndex = createIndex"
+                        >
+                            <!-- Text, not an icon, so it has no slot; hidden so it is not read as part of the name. -->
+                            <span aria-hidden="true" class="font-bold">＋</span>
+                            <span>{{ createText }}</span>
+                        </li>
                     </template>
-                    <li v-if="showEmpty" :class="OPTION_EMPTY">
-                        {{ emptyMessage }}
-                    </li>
-                    <li
-                        v-if="showCreate"
-                        :id="rowId(createIndex)"
-                        data-testid="search-select-create"
-                        :data-active="createIndex === activeIndex ? '' : undefined"
-                        role="option"
-                        aria-selected="false"
-                        :class="
-                            cn(
-                                // The figures and the recipe deviation are in `optionRowClasses.ts`.
-                                OPTION_CREATE,
-                                createIndex === activeIndex && OPTION_CREATE_ACTIVE,
-                            )
-                        "
-                        @click="create($event)"
-                        @mousemove="activeIndex = createIndex"
-                    >
-                        <!-- Text, not an icon, so it has no slot; hidden so it is not read as part of the name. -->
-                        <span aria-hidden="true" class="font-bold">＋</span>
-                        <span>{{ createText }}</span>
-                    </li>
                 </template>
-                <ActionRows />
-            </ul>
+            </ListBox>
         </div>
     </div>
 </template>

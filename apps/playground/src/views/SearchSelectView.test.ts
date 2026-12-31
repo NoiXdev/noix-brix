@@ -23,6 +23,7 @@ describe('the search select page', () => {
         expect(page.findComponent(FamilyPage).props('family')).toBe('search-select');
         const text = page.text();
         for (const title of [
+            'More match than are listed',
             'Descriptions and hints',
             'Groups',
             'A none row',
@@ -55,6 +56,19 @@ describe('the search select page', () => {
                 .find('[data-slot="search-select-clear"]')
                 .classes(),
         ).toContain('right-[26px]');
+    });
+
+    it('says that more match under a first page, and not under a whole answer', async () => {
+        const page = await mounted();
+        await page.get('#search-select-first-page').trigger('click');
+        const panel = () => page.get('[data-testid="search-select-panel"]');
+        expect(panel().findAll('[data-testid^="search-select-option-"]')).toHaveLength(4);
+        expect(panel().get('[data-slot="search-select-more"]').text()).toContain('More match');
+        await panel().get('[data-testid="search-select-search"]').setValue('okafor');
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        await flushPromises();
+        expect(panel().findAll('[data-testid^="search-select-option-"]')).toHaveLength(1);
+        expect(panel().find('[data-slot="search-select-more"]').exists()).toBe(false);
     });
 
     it('draws the grouped shelf under its three headings', async () => {

@@ -21,6 +21,10 @@ const customers: SearchSelectOption[] = [
 
 const NONE: SearchSelectOption[] = [];
 
+// What a first page lists at the most, and the action under it.
+const PAGE = 4;
+const pagedActions = [{ id: 'new', label: 'New customer…', onSelect: () => {} }];
+
 // The compact size's filter bar: the mechanics on the bench.
 const benchMechanics: SearchSelectOption[] = [
     { value: 'jonas', label: 'Jonas Weber' },
@@ -159,6 +163,7 @@ const mechanics: SearchSelectOption[] = [
 const WITH_A_VALUE = 'search-select-with-a-value';
 const CREATABLE = 'search-select-creatable';
 const SHELF = 'search-select-shelf';
+const FIRST_PAGE = 'search-select-first-page';
 /** Nothing in the list matches it, so the quick-create row is the only row left. */
 const UNKNOWN_NAME = 'Alex Nakamura';
 
@@ -213,6 +218,14 @@ function row(selector: string, what: string): HTMLElement {
 }
 
 const openStates: OpenState[] = [
+    {
+        name: 'the list open over a first page, with the line that says more match',
+        open: async () => {
+            await openPanel(FIRST_PAGE);
+            row('[data-slot="search-select-more"]', 'line that says more match');
+        },
+        close: () => closePanel(FIRST_PAGE),
+    },
     {
         // Opening over a value starts the highlight on that value; the pointer then takes it
         // to a row of its own, so this one state covers the plain row, the chosen row and the
@@ -287,6 +300,16 @@ export function SearchSelectView() {
         [term],
     );
     const [remote, setRemote] = useState<string | number | null>(null);
+
+    // A first page: the page answers with four matches at the most and says when there are more.
+    const [pageTerm, setPageTerm] = useState('');
+    const matches = useMemo(
+        () =>
+            customers.filter((c) => c.label.toLowerCase().includes(pageTerm.trim().toLowerCase())),
+        [pageTerm],
+    );
+    const firstPage = useMemo(() => matches.slice(0, PAGE), [matches]);
+    const [paged, setPaged] = useState<string | number | null>(null);
 
     const [part, setPart] = useState<string | number | null>(null);
     const [groupedPart, setGroupedPart] = useState<string | number | null>('ch-110');
@@ -393,6 +416,29 @@ export function SearchSelectView() {
                                 serverFilter
                                 placeholder="Search the customer book"
                                 onSearch={setTerm}
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="More match than are listed"
+                        note="The page answers a term with the first four of its matches, and while there are more it gives `moreText`. The line stays under the scrolling options and above the action, wraps where it has to, and is read with the number of options listed; the arrow keys pass it by."
+                    >
+                        <div className="grid max-w-xs gap-3">
+                            <SearchSelect
+                                id={FIRST_PAGE}
+                                value={paged}
+                                onValueChange={setPaged}
+                                options={firstPage}
+                                serverFilter
+                                searchOnOpen
+                                moreText={
+                                    matches.length > PAGE
+                                        ? 'More match than are listed. Type on to narrow the search.'
+                                        : undefined
+                                }
+                                actions={pagedActions}
+                                placeholder="Search the first page"
+                                onSearch={setPageTerm}
                             />
                         </div>
                     </DemoBlock>

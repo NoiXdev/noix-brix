@@ -24,6 +24,9 @@ export const loadingResults: UiLabels['loadingResults'] = 'Loading…';
 /** The `noMatches` label's English default. */
 export const noMatches: UiLabels['noMatches'] = 'No matches';
 
+/** The `resultWindowCount` label's English default. */
+export const resultWindowCount: UiLabels['resultWindowCount'] = 'Results: {count}';
+
 /** The `createOption` label's English default. */
 export const createOption: UiLabels['createOption'] = 'Create “{term}”';
 

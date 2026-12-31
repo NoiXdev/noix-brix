@@ -42,6 +42,21 @@ const served = computed(() =>
 );
 const remote = ref<number | string | null>(null);
 
+// A first page: the page answers with four matches at the most and says when there are more.
+const PAGE = 4;
+const pageTerm = ref('');
+const matches = computed(() =>
+    customers.filter((c) => c.label.toLowerCase().includes(pageTerm.value.trim().toLowerCase())),
+);
+const firstPage = computed(() => matches.value.slice(0, PAGE));
+const moreText = computed(() =>
+    matches.value.length > PAGE
+        ? 'More match than are listed. Type on to narrow the search.'
+        : undefined,
+);
+const paged = ref<number | string | null>(null);
+const pagedActions = [{ id: 'new', label: 'New customer…', onSelect: () => {} }];
+
 // Parts on the shelf: a sentence under the label, a part number at the row's end, a group.
 const shelf: SearchSelectOption[] = [
     {
@@ -192,6 +207,7 @@ const customerError = computed(() =>
 const WITH_A_VALUE = 'search-select-with-a-value';
 const CREATABLE = 'search-select-creatable';
 const SHELF = 'search-select-shelf';
+const FIRST_PAGE = 'search-select-first-page';
 /** Nothing in the list matches it, so the quick-create row is the only row left. */
 const UNKNOWN_NAME = 'Alex Nakamura';
 
@@ -256,6 +272,14 @@ const compactChosen = ref<number | string | null>('jonas');
 const compactEmpty = ref<number | string | null>(null);
 
 const openStates: OpenState[] = [
+    {
+        name: 'the list open over a first page, with the line that says more match',
+        open: async () => {
+            await openPanel(FIRST_PAGE);
+            row('[data-slot="search-select-more"]', 'line that says more match');
+        },
+        close: () => closePanel(FIRST_PAGE),
+    },
     {
         // Opening over a value starts the highlight on that value; the pointer then takes it
         // to a row of its own, so this one state covers the plain row, the chosen row and the
@@ -359,6 +383,24 @@ const openStates: OpenState[] = [
                         server-filter
                         placeholder="Search the customer book"
                         @search="term = $event"
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="More match than are listed"
+                note="The page answers a term with the first four of its matches, and while there are more it gives `more-text`. The line stays under the scrolling options and above the action, wraps where it has to, and is read with the number of options listed; the arrow keys pass it by."
+            >
+                <div class="grid max-w-xs gap-3">
+                    <SearchSelect
+                        :id="FIRST_PAGE"
+                        v-model="paged"
+                        :options="firstPage"
+                        server-filter
+                        search-on-open
+                        :more-text="moreText"
+                        :actions="pagedActions"
+                        placeholder="Search the first page"
+                        @search="pageTerm = $event"
                     />
                 </div>
             </DemoBlock>

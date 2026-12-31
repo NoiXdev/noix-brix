@@ -39,6 +39,7 @@ import {
     OPTION_ACTION,
     OPTION_ACTION_GLYPH,
     OPTION_ACTION_RULE,
+    OPTION_ACTIONS_BELOW,
     OPTION_CREATE,
     OPTION_CREATE_ACTIVE,
     OPTION_DESCRIPTION,
@@ -50,6 +51,7 @@ import {
     OPTION_LOADING,
     OPTION_MARK_DOT,
     OPTION_MARK_GLYPH,
+    OPTION_MORE,
     OPTION_PATH,
     OPTION_PANEL,
     OPTION_ROW,
@@ -178,6 +180,14 @@ export type SearchSelectProps = Omit<
     // When true the component stops filtering locally and defers to the parent,
     // which reacts to `onSearch` and feeds back a pre-filtered `options` list.
     serverFilter?: boolean;
+    /**
+     * Says that more options match than are listed: the caller's words, on one line under the
+     * scrolling options and above any `actions`, in view without scrolling. Give it while it is
+     * true, usually beside a first page under `serverFilter`. Not drawn while `loading` or when no
+     * option is listed; it is no option, and the keys pass it by. Said once per answer after the
+     * number of options listed. Without it the list is drawn as before.
+     */
+    moreText?: string;
     /** Lands on the outer box, which is what the panel is measured against. */
     className?: string;
     /**
@@ -202,6 +212,9 @@ export type SearchSelectProps = Omit<
 
 /** The gap between the trigger and the panel. */
 const GAP = 4;
+
+/** How long the options have to rest before the more line is said. */
+const MORE_SAID_AFTER = 500;
 
 /** No actions, one array, so a select given none keeps one value across renders. */
 const NO_ACTIONS: readonly SearchSelectAction[] = [];
@@ -357,6 +370,16 @@ interface Placed {
  * while a term is typed: the first row after typing is then still the first match. The clear
  * button is unchanged, and the trigger still reads the placeholder while the value is `null`.
  *
+ * **More match than are listed.** `moreText` is drawn under the list rather than in it, so it is
+ * seen from the first option on; it wraps where the words need it. The options then scroll in a
+ * list of their own, and `actions` follow the line in a second one, always in view, both inside
+ * the one listbox that owns their rows, so the keyboard walks them as before. The quick-create row
+ * stays at the end of the options, above the line, and alone it draws no line: with nothing listed
+ * there is nothing more than it. The line itself is hidden from assistive technology, because a
+ * listbox holds options only; a polite live region in the panel says the number of options listed
+ * and then the words, half a second after the options last changed, so an answer is said once and
+ * a list filtered on every key once the typing rests.
+ *
  * `className` lands on the outer box, which is what the panel is measured against. Every other
  * DOM prop lands on the trigger, and a handler a consumer passes (`onClick`, `onKeyDown`) runs
  * beside this component's own. The trigger's own `type`, `role`, `aria-haspopup`,
@@ -391,6 +414,7 @@ export function SearchSelect({
     createLabel,
     actions,
     serverFilter = false,
+    moreText,
     className,
     chevronIcon,
     searchIcon,
@@ -566,9 +590,14 @@ export function SearchSelect({
         !showCreate &&
         !((actionList.length > 0 || lead > 0) && term.trim() === '');
 
-    // The rule above the actions, drawn only when something stands above it.
+    // The line under the list that says more match: only below options, never while loading.
+    const showMore = !!moreText && !loading && drawn.length > 0;
+
+    // The rule above the actions, drawn only when something stands above it; under the more line
+    // their own list's edge is the rule.
     const showActionRule =
         actionList.length > 0 &&
+        !showMore &&
         (loading || lead > 0 || drawn.length > 0 || showCreate || showEmpty);
 
     const rowId = (index: number): string => `${listId}-row-${index}`;
@@ -780,6 +809,37 @@ export function SearchSelect({
         document.getElementById(rowId(activeIndex))?.scrollIntoView?.({ block: 'nearest' });
         // eslint-disable-next-line react-hooks/exhaustive-deps -- `rowId` is derived from `listId`
     }, [activeIndex, open, listId]);
+
+    // The line makes the panel taller and redraws the list, so the panel is placed again and the
+    // highlighted row brought back into view.
+    useLayoutEffect(() => {
+        if (!open) return;
+        position();
+        if (activeIndex < 0) return;
+        document.getElementById(rowId(activeIndex))?.scrollIntoView?.({ block: 'nearest' });
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the line comes or goes
+    }, [showMore]);
+
+    // What the live region says: the number of options listed and the more line, once the options
+    // have rested. It is empty until then, so it is a change. The answer names the options too, so
+    // two answers of one length are two.
+    const [said, setSaid] = useState('');
+    const moreCount = formatLabel(labels.resultWindowCount, { count: drawn.length });
+    const moreAnswer =
+        open && showMore
+            ? JSON.stringify([`${moreCount}. ${moreText}`, drawn.map((o) => o.value)])
+            : null;
+    useEffect(() => {
+        if (moreAnswer === null) return;
+        const saying = setTimeout(
+            () => setSaid((JSON.parse(moreAnswer) as [string, unknown])[0]),
+            MORE_SAID_AFTER,
+        );
+        return () => {
+            clearTimeout(saying);
+            setSaid('');
+        };
+    }, [moreAnswer]);
 
     // Whether the list is open as far as `onOpenChange` was told, read in the same event.
     const listOpen = useRef(false);
@@ -1224,6 +1284,124 @@ export function SearchSelect({
         );
     }
 
+    /** What the list holds, drawn into the one scrolling list or, under the more line, its own. */
+    const listRows = !open ? null : (
+        <>
+            {/* The none row takes the option row's own strings and inks. */}
+            {lead > 0 ? (
+                <li
+                    id={rowId(0)}
+                    data-slot="search-select-none"
+                    data-testid="search-select-none"
+                    data-active={activeIndex === 0 ? '' : undefined}
+                    role="option"
+                    aria-selected={model === null}
+                    className={cn(
+                        OPTION_ROW,
+                        model === null && OPTION_ROW_CHOSEN,
+                        activeIndex === 0 && OPTION_ROW_ACTIVE,
+                    )}
+                    onClick={(event) => pickNone(event)}
+                    onMouseMove={() => setActiveIndex(0)}
+                >
+                    {noneText}
+                </li>
+            ) : null}
+            {loading ? (
+                <li className={OPTION_LOADING}>{labels.loadingResults}</li>
+            ) : (
+                <>
+                    {sections.map((section) =>
+                        section.heading !== undefined ? (
+                            <li
+                                key={section.key}
+                                role="group"
+                                data-slot="search-select-group"
+                                aria-labelledby={section.headingId}
+                            >
+                                <div
+                                    id={section.headingId}
+                                    data-slot="search-select-group-heading"
+                                    className={OPTION_GROUP}
+                                >
+                                    {section.heading}
+                                </div>
+                                <ul role="none">
+                                    {section.rows.map((row) => renderRow(row.option, row.index))}
+                                </ul>
+                            </li>
+                        ) : (
+                            <Fragment key={section.key}>
+                                {section.rows.map((row) => renderRow(row.option, row.index))}
+                            </Fragment>
+                        ),
+                    )}
+                    {showEmpty ? <li className={OPTION_EMPTY}>{emptyMessage}</li> : null}
+                    {showCreate ? (
+                        <li
+                            id={rowId(createIndex)}
+                            data-testid="search-select-create"
+                            data-active={createIndex === activeIndex ? '' : undefined}
+                            role="option"
+                            aria-selected="false"
+                            className={cn(
+                                // The figures and the recipe deviation are in
+                                // `optionRowClasses.ts`.
+                                OPTION_CREATE,
+                                createIndex === activeIndex && OPTION_CREATE_ACTIVE,
+                            )}
+                            onClick={(event) => createFromTerm(event)}
+                            onMouseMove={() => setActiveIndex(createIndex)}
+                        >
+                            {/* Text, not an icon, so it has no slot; hidden so it is not read as part of the name. */}
+                            <span aria-hidden="true" className="font-bold">
+                                ＋
+                            </span>
+                            <span>{createText}</span>
+                        </li>
+                    ) : null}
+                </>
+            )}
+        </>
+    );
+    const actionRows = !open ? null : (
+        <>
+            {showActionRule ? (
+                <li
+                    role="presentation"
+                    aria-hidden="true"
+                    data-slot="search-select-action-rule"
+                    className={OPTION_ACTION_RULE}
+                />
+            ) : null}
+            {/* The inks and their figures are in `optionRowClasses.ts`. */}
+            {actionList.map((action, place) => {
+                const index = actionStart + place;
+                const Icon = action.icon as
+                    ComponentType<{ className?: string; 'aria-hidden'?: 'true' }> | undefined;
+                return (
+                    <li
+                        key={action.id}
+                        id={rowId(index)}
+                        data-slot="search-select-action"
+                        data-action-id={action.id}
+                        data-active={index === activeIndex ? '' : undefined}
+                        role="option"
+                        aria-selected="false"
+                        className={cn(OPTION_ACTION, index === activeIndex && OPTION_ROW_ACTIVE)}
+                        onClick={(event) => act(action, event)}
+                        onMouseMove={() => setActiveIndex(index)}
+                    >
+                        {Icon !== undefined ? (
+                            <Icon className={OPTION_ACTION_GLYPH} aria-hidden="true" />
+                        ) : null}
+                        {action.label}
+                    </li>
+                );
+            })}
+        </>
+    );
+
     return (
         <div
             ref={rootRef}
@@ -1363,126 +1541,40 @@ export function SearchSelect({
                     </div>
                     {/* The list never takes focus: the root holds mousedown so a click cannot move
                         it, and tabindex -1 keeps a scrolling list from being a tab stop in Chrome. */}
-                    <ul id={listId} role="listbox" tabIndex={-1} className={OPTION_LIST}>
-                        {/* The none row takes the option row's own strings and inks. */}
-                        {lead > 0 ? (
-                            <li
-                                id={rowId(0)}
-                                data-slot="search-select-none"
-                                data-testid="search-select-none"
-                                data-active={activeIndex === 0 ? '' : undefined}
-                                role="option"
-                                aria-selected={model === null}
-                                className={cn(
-                                    OPTION_ROW,
-                                    model === null && OPTION_ROW_CHOSEN,
-                                    activeIndex === 0 && OPTION_ROW_ACTIVE,
-                                )}
-                                onClick={(event) => pickNone(event)}
-                                onMouseMove={() => setActiveIndex(0)}
-                            >
-                                {noneText}
-                            </li>
-                        ) : null}
-                        {loading ? (
-                            <li className={OPTION_LOADING}>{labels.loadingResults}</li>
-                        ) : (
-                            <>
-                                {sections.map((section) =>
-                                    section.heading !== undefined ? (
-                                        <li
-                                            key={section.key}
-                                            role="group"
-                                            data-slot="search-select-group"
-                                            aria-labelledby={section.headingId}
-                                        >
-                                            <div
-                                                id={section.headingId}
-                                                data-slot="search-select-group-heading"
-                                                className={OPTION_GROUP}
-                                            >
-                                                {section.heading}
-                                            </div>
-                                            <ul role="none">
-                                                {section.rows.map((row) =>
-                                                    renderRow(row.option, row.index),
-                                                )}
-                                            </ul>
-                                        </li>
-                                    ) : (
-                                        <Fragment key={section.key}>
-                                            {section.rows.map((row) =>
-                                                renderRow(row.option, row.index),
-                                            )}
-                                        </Fragment>
-                                    ),
-                                )}
-                                {showEmpty ? (
-                                    <li className={OPTION_EMPTY}>{emptyMessage}</li>
-                                ) : null}
-                                {showCreate ? (
-                                    <li
-                                        id={rowId(createIndex)}
-                                        data-testid="search-select-create"
-                                        data-active={createIndex === activeIndex ? '' : undefined}
-                                        role="option"
-                                        aria-selected="false"
-                                        className={cn(
-                                            // The figures and the recipe deviation are in
-                                            // `optionRowClasses.ts`.
-                                            OPTION_CREATE,
-                                            createIndex === activeIndex && OPTION_CREATE_ACTIVE,
-                                        )}
-                                        onClick={(event) => createFromTerm(event)}
-                                        onMouseMove={() => setActiveIndex(createIndex)}
-                                    >
-                                        {/* Text, not an icon, so it has no slot; hidden so it is not read as part of the name. */}
-                                        <span aria-hidden="true" className="font-bold">
-                                            ＋
-                                        </span>
-                                        <span>{createText}</span>
-                                    </li>
-                                ) : null}
-                            </>
-                        )}
-                        {showActionRule ? (
-                            <li
-                                role="presentation"
+                    {showMore ? (
+                        <div id={listId} role="listbox" tabIndex={-1}>
+                            <ul role="presentation" tabIndex={-1} className={OPTION_LIST}>
+                                {listRows}
+                            </ul>
+                            <div
+                                data-slot="search-select-more"
                                 aria-hidden="true"
-                                data-slot="search-select-action-rule"
-                                className={OPTION_ACTION_RULE}
-                            />
-                        ) : null}
-                        {/* The inks and their figures are in `optionRowClasses.ts`. */}
-                        {actionList.map((action, place) => {
-                            const index = actionStart + place;
-                            const Icon = action.icon as
-                                | ComponentType<{ className?: string; 'aria-hidden'?: 'true' }>
-                                | undefined;
-                            return (
-                                <li
-                                    key={action.id}
-                                    id={rowId(index)}
-                                    data-slot="search-select-action"
-                                    data-action-id={action.id}
-                                    data-active={index === activeIndex ? '' : undefined}
-                                    role="option"
-                                    aria-selected="false"
-                                    className={cn(
-                                        OPTION_ACTION,
-                                        index === activeIndex && OPTION_ROW_ACTIVE,
-                                    )}
-                                    onClick={(event) => act(action, event)}
-                                    onMouseMove={() => setActiveIndex(index)}
+                                className={OPTION_MORE}
+                            >
+                                {moreText}
+                            </div>
+                            {actionList.length > 0 ? (
+                                <ul
+                                    role="presentation"
+                                    tabIndex={-1}
+                                    data-slot="search-select-actions"
+                                    className={cn(OPTION_LIST, OPTION_ACTIONS_BELOW)}
                                 >
-                                    {Icon !== undefined ? (
-                                        <Icon className={OPTION_ACTION_GLYPH} aria-hidden="true" />
-                                    ) : null}
-                                    {action.label}
-                                </li>
-                            );
-                        })}
-                    </ul>
+                                    {actionRows}
+                                </ul>
+                            ) : null}
+                        </div>
+                    ) : (
+                        <ul id={listId} role="listbox" tabIndex={-1} className={OPTION_LIST}>
+                            {listRows}
+                            {actionRows}
+                        </ul>
+                    )}
+                    {moreText ? (
+                        <span role="status" aria-live="polite" className="sr-only">
+                            {said}
+                        </span>
+                    ) : null}
                 </div>
             ) : null}
         </div>

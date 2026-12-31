@@ -133,3 +133,14 @@ export const OPTION_ACTION =
 
 /** An action row's glyph, 16px, in the row's ink. */
 export const OPTION_ACTION_GLYPH = 'size-4 shrink-0';
+
+/**
+ * The line under the scrolling options that says more match than are listed (`moreText`), parted
+ * by the search row's hairline. Its words start where a row's do: the list's 4px and a row's 8px.
+ * `--muted-foreground` on the panel's `--popover` is the resting second line's gated pair.
+ */
+export const OPTION_MORE =
+    'border-t border-border px-3 py-1.5 text-xs text-muted-foreground wrap-break-word';
+
+/** The action rows' own list while the more line stands above them, parted from it the same way. */
+export const OPTION_ACTIONS_BELOW = 'border-t border-border';

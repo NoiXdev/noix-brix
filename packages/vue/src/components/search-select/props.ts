@@ -94,5 +94,13 @@ export interface SearchSelectProps {
     // When true the component stops filtering locally and defers to the parent,
     // which reacts to `search` and feeds back a pre-filtered `options` list.
     serverFilter?: boolean;
+    /**
+     * Says that more options match than are listed: the caller's words, on one line under the
+     * scrolling options and above any `actions`, in view without scrolling. Give it while it is
+     * true, usually beside a first page under `serverFilter`. Not drawn while `loading` or when no
+     * option is listed; it is no option, and the keys pass it by. Said once per answer after the
+     * number of options listed. Without it the list is drawn as before.
+     */
+    moreText?: string;
     class?: HTMLAttributes['class'];
 }

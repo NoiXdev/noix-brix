@@ -1138,12 +1138,12 @@
       "icon": { "deps": [], "files": 92, "fixed": 0, "lines": 3151, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 11,
+    "files": 12,
     "fixed": 0,
-    "lines": 5238,
-    "roles": 56,
+    "lines": 5492,
+    "roles": 59,
     "source": "brix",
-    "tests": 7
+    "tests": 8
   },
   "section-nav": {
     "composes": {
@@ -1414,7 +1414,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 574,
+    "lines": 575,
     "roles": 0,
     "source": "brix",
     "tests": 1

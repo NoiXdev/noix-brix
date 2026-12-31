@@ -6,6 +6,7 @@ import {
     createOption,
     loadingResults,
     noMatches,
+    resultWindowCount,
     search,
     selectPlaceholder,
 } from './common';
@@ -16,6 +17,7 @@ const searchSelect = {
     clearSelection,
     loadingResults,
     noMatches,
+    resultWindowCount,
     createOption,
     createOptionEmpty: 'Create new',
     selectPlaceholder,

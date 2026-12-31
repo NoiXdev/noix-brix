@@ -3964,6 +3964,16 @@ Object]`. A caller formats such a value first.
 - **The row's DOM id changed form** (from the option's id to its place in the list). It was
   never documented, but a consumer's test that matched it breaks.
 
+## SearchSelect: what the line that says more match leaves open
+
+- **Neither seen in a browser nor heard** (#334): the line under a flipped panel, a line that wraps
+  to two rows, the actions pinned under it, and the live region's sentence in VoiceOver or NVDA.
+- **The options are drawn anew when the line comes or goes**, because the listbox changes from the
+  scrolling list to the box round it. The highlight keeps its option and is scrolled back into
+  view; a list the pointer had scrolled with nothing highlighted starts at its top again.
+- **The number of options is said only with `moreText`.** A list without it still says nothing
+  about how many matched.
+
 ## MorphSelect: what string entry ids leave open
 
 - **`ComponentProps<typeof MorphSelect>` (and of `Combobox`) reads the id type at its constraint**,

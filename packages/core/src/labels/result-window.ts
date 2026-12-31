@@ -1,6 +1,7 @@
 // Type-only on purpose: a family's module graph must not reach the module that holds the whole
 // table of defaults.
 import type { UiLabels } from '../labels';
+import { resultWindowCount } from './common';
 
 // Declared first, so its values are typed `string` rather than their literal wording.
 const resultWindow = {
@@ -9,7 +10,7 @@ const resultWindow = {
     resultWindowPlaceholder: 'Type to search',
     resultWindowEmpty: 'No results',
     resultWindowFailed: 'The results could not be loaded',
-    resultWindowCount: 'Results: {count}',
+    resultWindowCount,
     resultWindowScope: 'Showing: {scope}',
     resultWindowHintMove: 'Move',
     resultWindowHintOpen: 'Open',

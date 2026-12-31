@@ -43,6 +43,7 @@ export type TimeZoneSelectProps = Omit<
     | 'createLabel'
     | 'actions'
     | 'serverFilter'
+    | 'moreText'
     | 'placeholder'
 > & {
     /** The zone id, or `null` for none. `null` is a controlled, empty field. */

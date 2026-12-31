@@ -15,6 +15,7 @@ describe('the search select page', () => {
         expect(text).toContain('Filtered by the caller');
         expect(text).toContain('Focus, loading, no matches and disabled');
         expect(text).toContain('Among its neighbours, with an error');
+        expect(text).toContain('More match than are listed');
         expect(text).toContain('Descriptions and hints');
         expect(text).toContain('Groups');
         expect(text).toContain('A none row');
@@ -24,7 +25,7 @@ describe('the search select page', () => {
         expect(text).toContain('A kept value');
         expect(text).toContain('Search from open');
         expect(text).toContain('The compact size, for a filter bar');
-        expect(container.querySelectorAll('[role="combobox"]').length).toBe(26);
+        expect(container.querySelectorAll('[role="combobox"]').length).toBe(27);
     });
 
     it('draws the compact filter bar and the trigger states at sm', () => {
@@ -64,6 +65,17 @@ describe('the search select page', () => {
         expect(row().textContent).toBe('No mechanic yet');
         fireEvent.click(row());
         expect(trigger.textContent).toContain('Assign a mechanic');
+    });
+
+    it('says that more match under a first page', () => {
+        const { container } = render(<SearchSelectView />);
+        fireEvent.click(container.querySelector('#search-select-first-page')!);
+        expect(container.querySelectorAll('[data-testid^="search-select-option-"]')).toHaveLength(
+            4,
+        );
+        expect(container.querySelector('[data-slot="search-select-more"]')!.textContent).toContain(
+            'More match',
+        );
     });
 
     it('draws the grouped shelf under its three headings', () => {

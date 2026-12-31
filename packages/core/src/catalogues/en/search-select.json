@@ -7,5 +7,6 @@
   "createOptionEmpty": "Create new",
   "selectPlaceholder": "Select…",
   "selectUnavailable": "Unavailable",
-  "selectNone": "None"
+  "selectNone": "None",
+  "resultWindowCount": "Results: {count}"
 }

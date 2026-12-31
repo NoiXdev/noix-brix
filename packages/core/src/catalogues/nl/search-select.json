@@ -7,5 +7,6 @@
   "createOptionEmpty": "Nieuw aanmaken",
   "selectPlaceholder": "Kiezen…",
   "selectUnavailable": "Niet beschikbaar",
-  "selectNone": "Geen selectie"
+  "selectNone": "Geen selectie",
+  "resultWindowCount": "Resultaten: {count}"
 }
