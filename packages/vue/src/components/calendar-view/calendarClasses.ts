@@ -320,7 +320,7 @@ export const CALENDAR_MORE =
 /** A crowded day's list in its panel. */
 export const CALENDAR_MORE_PANEL = 'w-64 p-2';
 export const CALENDAR_MORE_HEADING = 'px-1.5 pb-1 text-xs font-semibold';
-export const CALENDAR_MORE_LIST = 'grid gap-0.5';
+export const CALENDAR_MORE_LIST = 'grid grid-cols-[minmax(0,1fr)] gap-0.5';
 
 /** The week: the hour column beside the seven day columns, scrolling inside the box. */
 export const CALENDAR_WEEK_SCROLL = 'flex max-h-[30rem] overflow-y-auto';
