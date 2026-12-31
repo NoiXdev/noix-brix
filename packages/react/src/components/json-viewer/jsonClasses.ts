@@ -7,8 +7,13 @@ import type { JsonToken } from '@noix-dev/brix-core';
 export const JSON_ROOT =
     'relative min-w-0 rounded-[10px] bg-(--code-surface) font-mono text-[12.5px] leading-5 text-(--code-foreground)';
 
+/**
+ * The scrolling region. `relative`, so the copy buttons' hidden status lines (`sr-only`, which is
+ * absolutely positioned) are clipped and scrolled with it: against the root they sat past its edge
+ * and widened the page on a phone. Nothing else in it is positioned.
+ */
 export const JSON_REGION =
-    'overflow-auto rounded-[10px] py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+    'relative overflow-auto rounded-[10px] py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 export const JSON_BODY = 'w-max min-w-full';
 

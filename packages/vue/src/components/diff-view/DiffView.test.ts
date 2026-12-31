@@ -118,6 +118,14 @@ describe('DiffView', () => {
         expect(gutters[1]!.text()).toBe('');
     });
 
+    // The words after the markers are absolutely positioned. Fails if: the region that clips them is
+    // not their containing block, and the split layout's far side widens the page.
+    it('holds the hidden words inside its scrolling region', () => {
+        const region = render().get('[data-slot="diff-view-surface"] [role="region"]');
+        expect(region.findAll('.sr-only').length).toBeGreaterThan(0);
+        expect(region.classes()).toEqual(expect.arrayContaining(['relative', 'overflow-auto']));
+    });
+
     it('is one named region', () => {
         const region = render().find('[data-slot="diff-view-surface"] [role="region"]');
         expect(region.attributes('aria-label')).toBe('Changes to the service checklist');

@@ -25,9 +25,13 @@ export const DIFF_CALLOUT = 'mb-2';
 export const DIFF_SURFACE =
     'relative rounded-[10px] bg-(--code-surface) font-mono text-[12.5px] leading-5 text-(--code-foreground)';
 
-/** The scrolling region, a tab stop with the recipe's own ring: that ring sits on the page. */
+/**
+ * The scrolling region, a tab stop with the recipe's own ring: that ring sits on the page.
+ * `relative`, so the hidden words after its markers (`sr-only`, which is absolutely positioned) are
+ * clipped and scrolled with it rather than widening the page from the split layout's far side.
+ */
 export const DIFF_REGION =
-    'overflow-auto rounded-[10px] py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+    'relative overflow-auto rounded-[10px] py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 /** Holds the rows at the widest row's width, so every wash runs the whole scroll width. */
 export const DIFF_BODY = 'w-max min-w-full';
