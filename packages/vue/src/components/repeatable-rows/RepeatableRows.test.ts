@@ -1515,3 +1515,41 @@ describe('RepeatableRows and its view', () => {
         expect(emitted).toHaveLength(0);
     });
 });
+
+describe('RepeatableRows and its wording', () => {
+    it('says what the add button adds, with and without rows', async () => {
+        await make({ addLabel: 'Add a part' }, [PARTS[0]!]);
+        expect(byName('Add a part').textContent!.trim()).toBe('Add a part');
+        await click(byName('Remove row 1: Brake pads'));
+        expect(rows()).toHaveLength(0);
+        expect(document.activeElement).toBe(byName('Add a part'));
+        await click(byName('Add a part'));
+        expect(rows()).toHaveLength(1);
+    });
+
+    it('names a row by its item in the announcements and the row names', async () => {
+        await make({ itemLabel: 'Part', reorder: true, rowLabel: undefined });
+        expect(rows()[1]!.getAttribute('aria-label')).toBe('Part 2 of 3');
+        await click(byName('Add a row'));
+        expect(live()).toBe('Part 4 added');
+        await click(byName('Remove row 2'));
+        expect(live()).toBe('Part 2 removed');
+        const handle = byName('Reorder row 1');
+        handle.focus();
+        await press(handle, ' ');
+        expect(live()).toBe('Part 1 of 3 picked up, position 1 of 3.');
+    });
+
+    it('keeps the name of a row after its item', async () => {
+        await make({ itemLabel: 'Part' });
+        await click(byName('Remove row 2: Chain'));
+        expect(live()).toBe('Part 2 removed: Chain');
+    });
+
+    it('reads blank words as none', async () => {
+        await make({ itemLabel: ' ', addLabel: ' ' });
+        expect(rows()[1]!.getAttribute('aria-label')).toBe('Row 2 of 3');
+        await click(byName('Add a row'));
+        expect(live()).toBe('Row 4 added');
+    });
+});

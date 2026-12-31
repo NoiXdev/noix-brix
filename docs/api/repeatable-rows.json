@@ -192,6 +192,24 @@
             "source": "brix"
           },
           {
+            "name": "addLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "What the add button says; the label contract's \"Add a row\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "itemLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The word for one row, \"Part\": it stands in the announcements (\"Part 2 added\") and in a row's default name (\"Part 2 of 3\"). The label contract's \"Row\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -405,6 +423,24 @@
             "required": false,
             "default": "undefined",
             "description": "What the empty state says; the label contract's line when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "addLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "What the add button says; the label contract's \"Add a row\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "itemLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The word for one row, \"Part\": it stands in the announcements (\"Part 2 added\") and in a row's default name (\"Part 2 of 3\"). The label contract's \"Row\" when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -659,6 +695,24 @@
             "source": "brix"
           },
           {
+            "name": "addLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What the add button says; the label contract's \"Add a row\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "itemLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The word for one row, \"Part\": it stands in the announcements (\"Part 2 added\") and in a row's default name (\"Part 2 of 3\"). The label contract's \"Row\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -875,6 +929,24 @@
             "required": false,
             "default": null,
             "description": "What the empty state says; the label contract's line when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "addLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What the add button says; the label contract's \"Add a row\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "itemLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The word for one row, \"Part\": it stands in the announcements (\"Part 2 added\") and in a row's default name (\"Part 2 of 3\"). The label contract's \"Row\" when not given.",
             "kind": "prop",
             "source": "brix"
           },

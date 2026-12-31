@@ -115,6 +115,10 @@ import type { RepeatableRowsProps } from './props';
  * view is the exception, and says nothing of its own: a locked row deleted from the text leaves the
  * value like any other, because text names no row, so the caller checks the value it is given, or
  * refuses the text in `parse`, whose message is shown while the text is kept.
+ *
+ * `addLabel` is the add button's text and `itemLabel` the list's own word for a row, in what is
+ * announced as one is added or removed and in a row's default name; a blank one is none. The names
+ * of the buttons and the fields keep the label contract's "row".
  */
 const props = withDefaults(
     defineProps<RepeatableRowsProps<T> & /* @vue-ignore */ ElementPassThrough>(),
@@ -135,6 +139,8 @@ const props = withDefaults(
         defaultText: undefined,
         label: undefined,
         emptyText: undefined,
+        addLabel: undefined,
+        itemLabel: undefined,
         disabled: false,
         errors: undefined,
         rowKey: undefined,
@@ -337,6 +343,14 @@ function say(text: string): void {
 }
 const named = (text: string, name: string) => (name ? `${text}: ${name}` : text);
 const nameOf = (row: T, index: number) => props.rowLabel?.(row, index) ?? '';
+const addText = computed(() => props.addLabel?.trim() || labels.value.repeatableRowsAdd);
+/** One of the label contract's row lines, with the list's own word for a row where it has one. */
+function rowLine(line: 'Added' | 'Removed' | 'Row', values: Record<string, number>): string {
+    const item = props.itemLabel?.trim();
+    return item
+        ? formatLabel(labels.value[`repeatableRowsItem${line}`], { ...values, item })
+        : formatLabel(labels.value[`repeatableRows${line}`], values);
+}
 
 const rowId = (draft: Draft) => `${uid}-row-${draft.key}`;
 const fieldId = (draft: Draft, key: string) => `${rowId(draft)}-${key}`;
@@ -392,12 +406,7 @@ function add(): void {
     const draft: Draft = { key: nextKey++, value: props.create() };
     const list = [...drafts.value, draft];
     commit(list);
-    say(
-        named(
-            formatLabel(labels.value.repeatableRowsAdded, { index: list.length }),
-            nameOf(draft.value, list.length - 1),
-        ),
-    );
+    say(named(rowLine('Added', { index: list.length }), nameOf(draft.value, list.length - 1)));
     void nextTick(() => firstControl(draft.key)?.focus());
 }
 
@@ -424,12 +433,7 @@ function remove(draft: Draft): void {
     cancel(false);
     const list = drafts.value.filter((_, at) => at !== index);
     commit(list);
-    say(
-        named(
-            formatLabel(labels.value.repeatableRowsRemoved, { index: index + 1 }),
-            nameOf(removed.value, index),
-        ),
-    );
+    say(named(rowLine('Removed', { index: index + 1 }), nameOf(removed.value, index)));
     // The row that took its place, else the row above, else the add button.
     const target = list[index] ?? list[index - 1];
     void nextTick(() => {
@@ -510,8 +514,7 @@ function removeName(draft: Draft, index: number): string {
 
 // The handle: the sortable list's keyboard and words, over the rows.
 const carriedName = (draft: Draft, index: number) =>
-    nameOf(draft.value, index) ||
-    formatLabel(labels.value.repeatableRowsRow, { index: index + 1, count: shown.value.length });
+    nameOf(draft.value, index) || rowLine('Row', { index: index + 1, count: shown.value.length });
 
 const handleOf = (key: number) =>
     rowElement(key)?.querySelector<HTMLElement>('[data-slot="repeatable-rows-handle"] button') ??
@@ -1007,9 +1010,7 @@ const countText = computed(() => {
                 v-for="(draft, index) in shown"
                 :key="draft.key"
                 role="group"
-                :aria-label="
-                    formatLabel(labels.repeatableRowsRow, { index: index + 1, count: shown.length })
-                "
+                :aria-label="rowLine('Row', { index: index + 1, count: shown.length })"
                 data-slot="repeatable-rows-row"
                 :data-row="draft.key"
                 :class="rowClass(draft)"
@@ -1160,7 +1161,7 @@ const countText = computed(() => {
                         @click="add"
                     >
                         <PlusIcon />
-                        {{ labels.repeatableRowsAdd }}
+                        {{ addText }}
                     </Button>
                 </span>
                 <span v-if="countText" data-slot="repeatable-rows-count" :class="RR_COUNT">{{
@@ -1179,7 +1180,7 @@ const countText = computed(() => {
                     @click="add"
                 >
                     <PlusIcon />
-                    {{ labels.repeatableRowsAdd }}
+                    {{ addText }}
                 </Button>
             </span>
         </div>

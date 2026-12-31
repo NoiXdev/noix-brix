@@ -35,6 +35,8 @@ const props = withDefaults(
         canRemove: undefined,
         label: undefined,
         emptyText: undefined,
+        addLabel: undefined,
+        itemLabel: undefined,
         disabled: false,
         class: undefined,
     },
@@ -104,6 +106,8 @@ const parse = (text: string) =>
         :default-text="props.defaultText"
         :label="props.label"
         :empty-text="props.emptyText"
+        :add-label="props.addLabel"
+        :item-label="props.itemLabel"
         :disabled="props.disabled"
         :class="props.class"
         v-bind="passOn"

@@ -285,13 +285,16 @@ export function RepeatableRowsView() {
                     <DemoBlock
                         title="A row that must stay"
                         note="`canRemove` locks single rows. A text disables the remove button with that
-                      reason, shown on hover and on focus; `false` disables it without one."
+                      reason, shown on hover and on focus; `false` disables it without one. `addLabel` says what the add button adds, and
+                      `itemLabel` names a row in what is announced (Fitting 3 added)."
                     >
                         <div className="max-w-xl">
                             <KeyValueRows
                                 value={fitted}
                                 onValueChange={setFitted}
                                 label="Fitted parts"
+                                addLabel="Add a fitting"
+                                itemLabel="Fitting"
                                 canRemove={canRemoveFitting}
                             />
                         </div>

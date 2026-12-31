@@ -4260,6 +4260,10 @@ already draws; no new ink, ground or edge, so **Contract. No new entry.** above 
   and a carry ends then. `defaultText` hands over a stored text: one `parse` refuses opens the text
   view (unless `view` or `defaultView` says otherwise) with its message, and gives no rows; one it
   reads is left for the value. A refused text is kept while the caller shows the rows over it.
+- **A list's own words (`addLabel`, `itemLabel`, 2026-12-31, #301)**: the add button's text, and the
+  word for a row in "Part 2 added", "Part 2 removed" and a row's default name "Part 2 of 3", through
+  three label templates of their own (`repeatableRowsItemAdded`, `repeatableRowsItemRemoved`,
+  `repeatableRowsItemRow`). A visible label (`showLabel`) is not built: it waits for a design.
 
 ## Files and time (stage 3d, `stage-3d-additions.html`, 2026-12-10)
 

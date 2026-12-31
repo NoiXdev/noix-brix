@@ -189,4 +189,11 @@ describe('KeyValueRows', () => {
         expect(views).toEqual(['rows']);
         expect(byName('Specs as text')).toBeInstanceOf(HTMLTextAreaElement);
     });
+
+    it('takes its own words for the add button and a row', async () => {
+        await make({ addLabel: 'Add a spec', itemLabel: 'Spec' });
+        expect(document.querySelector('[aria-label="Spec 2 of 2"]')).not.toBeNull();
+        await click(byName('Add a spec'));
+        expect(document.querySelector('[role="status"]')!.textContent).toBe('Spec 3 added');
+    });
 });

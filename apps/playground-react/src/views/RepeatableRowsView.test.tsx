@@ -18,6 +18,7 @@ describe('the repeatable rows page', () => {
             'A name used twice',
             'No rows yet',
             'A row that must stay',
+            'Add a fitting',
             'A stored text that cannot be read',
             'In a form',
         ])

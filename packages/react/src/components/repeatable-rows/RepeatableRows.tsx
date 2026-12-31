@@ -115,6 +115,13 @@ export type RepeatableRowsProps<T> = Omit<
     label?: string;
     /** What the empty state says; the label contract's line when not given. */
     emptyText?: string;
+    /** What the add button says; the label contract's "Add a row" when not given. */
+    addLabel?: string;
+    /**
+     * The word for one row, "Part": it stands in the announcements ("Part 2 added") and in a row's
+     * default name ("Part 2 of 3"). The label contract's "Row" when not given.
+     */
+    itemLabel?: string;
     /** Disables every control the family draws, and the built-in pair's fields. */
     disabled?: boolean;
     /**
@@ -237,6 +244,10 @@ type ServerErrors = Readonly<Record<string | number, RowErrors>>;
  * view is the exception, and says nothing of its own: a locked row deleted from the text leaves the
  * value like any other, because text names no row, so the caller checks the value it is given, or
  * refuses the text in `parse`, whose message is shown while the text is kept.
+ *
+ * `addLabel` is the add button's text and `itemLabel` the list's own word for a row, in what is
+ * announced as one is added or removed and in a row's default name; a blank one is none. The names
+ * of the buttons and the fields keep the label contract's "row".
  */
 export function RepeatableRows<T>({
     value,
@@ -261,6 +272,8 @@ export function RepeatableRows<T>({
     defaultText,
     label,
     emptyText,
+    addLabel,
+    itemLabel,
     disabled = false,
     errors: serverGiven,
     rowKey,
@@ -470,6 +483,12 @@ export function RepeatableRows<T>({
     };
 
     const nameOf = (row: T, index: number) => rowLabel?.(row, index) ?? '';
+    const item = itemLabel?.trim();
+    /** One of the label contract's row lines, with the list's own word for a row where it has one. */
+    const rowLine = (line: 'Added' | 'Removed' | 'Row', values: Record<string, number>) =>
+        item
+            ? formatLabel(labels[`repeatableRowsItem${line}`], { ...values, item })
+            : formatLabel(labels[`repeatableRows${line}`], values);
 
     const rowId = (draft: Draft<T>) => `${uid}-row-${draft.key}`;
     const fieldId = (draft: Draft<T>, key: string) => `${rowId(draft)}-${key}`;
@@ -541,12 +560,7 @@ export function RepeatableRows<T>({
         const draft: Draft<T> = seed([create()])[0]!;
         const list = [...draftsRef.current, draft];
         commit(list);
-        say(
-            named(
-                formatLabel(labels.repeatableRowsAdded, { index: list.length }),
-                nameOf(draft.value, list.length - 1),
-            ),
-        );
+        say(named(rowLine('Added', { index: list.length }), nameOf(draft.value, list.length - 1)));
         pendingFocus.current = () => firstControl(draft.key)?.focus();
     }
 
@@ -573,12 +587,7 @@ export function RepeatableRows<T>({
         if (carry !== null) cancel(carry, false);
         const list = current.filter((_, at) => at !== index);
         commit(list);
-        say(
-            named(
-                formatLabel(labels.repeatableRowsRemoved, { index: index + 1 }),
-                nameOf(removed.value, index),
-            ),
-        );
+        say(named(rowLine('Removed', { index: index + 1 }), nameOf(removed.value, index)));
         // The row that took its place, else the row above, else the add button.
         const target = list[index] ?? list[index - 1];
         pendingFocus.current = () => {
@@ -661,8 +670,7 @@ export function RepeatableRows<T>({
 
     // The handle: the sortable list's keyboard and words, over the rows.
     const carriedName = (draft: Draft<T>, index: number, count: number) =>
-        nameOf(draft.value, index) ||
-        formatLabel(labels.repeatableRowsRow, { index: index + 1, count });
+        nameOf(draft.value, index) || rowLine('Row', { index: index + 1, count });
 
     function lift(draft: Draft<T>, index: number, by: Carry['by'] = 'key'): void {
         setCarry({
@@ -913,7 +921,7 @@ export function RepeatableRows<T>({
                 onClick={add}
             >
                 <PlusIcon />
-                {labels.repeatableRowsAdd}
+                {addLabel?.trim() || labels.repeatableRowsAdd}
             </Button>
         </span>
     );
@@ -1141,7 +1149,7 @@ export function RepeatableRows<T>({
                         <div
                             key={draft.key}
                             role="group"
-                            aria-label={formatLabel(labels.repeatableRowsRow, {
+                            aria-label={rowLine('Row', {
                                 index: index + 1,
                                 count: shown.length,
                             })}

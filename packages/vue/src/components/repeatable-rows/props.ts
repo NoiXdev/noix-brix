@@ -48,6 +48,13 @@ export interface RepeatableRowsProps<T> {
     label?: string;
     /** What the empty state says; the label contract's line when not given. */
     emptyText?: string;
+    /** What the add button says; the label contract's "Add a row" when not given. */
+    addLabel?: string;
+    /**
+     * The word for one row, "Part": it stands in the announcements ("Part 2 added") and in a row's
+     * default name ("Part 2 of 3"). The label contract's "Row" when not given.
+     */
+    itemLabel?: string;
     /** Disables every control the family draws, and the built-in pair's fields. */
     disabled?: boolean;
     /**
@@ -107,6 +114,13 @@ export interface KeyValueRowsProps {
     label?: string;
     /** What the empty state says; the label contract's line when not given. */
     emptyText?: string;
+    /** What the add button says; the label contract's "Add a row" when not given. */
+    addLabel?: string;
+    /**
+     * The word for one row, "Part": it stands in the announcements ("Part 2 added") and in a row's
+     * default name ("Part 2 of 3"). The label contract's "Row" when not given.
+     */
+    itemLabel?: string;
     /** Disables every control the family draws, and the built-in pair's fields. */
     disabled?: boolean;
     class?: string;

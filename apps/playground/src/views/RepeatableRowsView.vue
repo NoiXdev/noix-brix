@@ -283,12 +283,15 @@ const required = ref<KeyValueRow[]>([]);
             <DemoBlock
                 title="A row that must stay"
                 note="`canRemove` locks single rows. A text disables the remove button with that
-                      reason, shown on hover and on focus; `false` disables it without one."
+                      reason, shown on hover and on focus; `false` disables it without one. `addLabel` says what the add button adds, and
+                      `itemLabel` names a row in what is announced (Fitting 3 added)."
             >
                 <div class="max-w-xl">
                     <KeyValueRows
                         v-model="fitted"
                         label="Fitted parts"
+                        add-label="Add a fitting"
+                        item-label="Fitting"
                         :can-remove="canRemoveFitting"
                     />
                 </div>

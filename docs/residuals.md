@@ -5140,6 +5140,10 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 - **A refused text is not reported** (#281): `parse` sees it, and `onViewChange` says the text view
   is shown, but `KeyValueRows` has its own `parse`, so its caller cannot read a text that is not
   `name=value` lines while the person types it.
+- **`itemLabel` reaches the announcements and a row's default name only** (#301): the remove, move
+  and reorder buttons and the fields still say "row 2". The French, Polish and Romanian lines put
+  the word after a colon ("Dodano: Część 2"), because a word of the caller's has a gender and a case
+  the template cannot know, so a named row reads with two colons.
 - **The repeatable rows pages were not looked at in a browser, and the `?dev` instrument was not
   run on them.**
 - **The pointer copy of a row with a details line keeps the row's full height**, so while such a

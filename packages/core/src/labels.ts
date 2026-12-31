@@ -1659,6 +1659,18 @@ export interface UiLabels {
     repeatableRowsRemoved: string;
     /** The name of a row's group; `{index}`, `{count}`. */
     repeatableRowsRow: string;
+    /**
+     * Announced after a row is added to a list with its own word for one; `{item}` is that word
+     * ("Part"), `{index}`. The row's name follows after a colon.
+     */
+    repeatableRowsItemAdded: string;
+    /**
+     * Announced after a row is removed from a list with its own word for one; `{item}`, `{index}`.
+     * The row's name follows after a colon.
+     */
+    repeatableRowsItemRemoved: string;
+    /** The name of a row's group in a list with its own word for a row; `{item}`, `{index}`, `{count}`. */
+    repeatableRowsItemRow: string;
     /** The name of a row's control; `{column}` is the column's heading, `{index}` the row's number. */
     repeatableRowsFieldName: string;
     /** A row's reorder handle; `{index}`. The row's name follows after a colon. */
