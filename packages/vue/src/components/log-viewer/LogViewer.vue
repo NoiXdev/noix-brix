@@ -116,6 +116,7 @@ const props = withDefaults(defineProps<LogViewerProps & /* @vue-ignore */ Elemen
     downloadName: 'log.txt',
     timeZone: undefined,
     locale: undefined,
+    maxHeight: undefined,
     class: undefined,
 });
 
@@ -307,6 +308,9 @@ function settle() {
     if (!follow.value) return;
     if (readerLeft()) askFollow(false);
     else if (!atTail.value && (scroller.value?.clientHeight ?? 0) > 0) toTail();
+    // A box that grew had its position moved by the browser: that is the place to compare with, or
+    // the next shrink reads as a reader who left.
+    else if (scroller.value) placed = scroller.value.scrollTop;
 }
 
 function toTail() {
@@ -539,6 +543,7 @@ onBeforeUnmount(() => {
                 :aria-label="props.label"
                 :aria-live="props.live"
                 :class="LOG_SCROLLER"
+                :style="props.maxHeight ? { maxHeight: props.maxHeight } : undefined"
                 @scroll="onScroll"
                 @keydown="onLogKey"
             >

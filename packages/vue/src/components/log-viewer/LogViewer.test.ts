@@ -64,6 +64,13 @@ describe('LogViewer', () => {
         expect(scroller.attributes('tabindex')).toBe('0');
     });
 
+    it('caps the scrolling box at maxHeight, and writes no style without one', () => {
+        expect(log(render()).attributes('style')).toBeUndefined();
+        expect((log(render({ maxHeight: '60vh' })).element as HTMLElement).style.maxHeight).toBe(
+            '60vh',
+        );
+    });
+
     it('turns politeness on', () => {
         expect(log(render({ live: 'polite' })).attributes('aria-live')).toBe('polite');
     });
@@ -325,6 +332,44 @@ describe('LogViewer', () => {
             await nextTick();
             expect(wrapper.emitted('update:follow')).toBeUndefined();
             expect(scroller.scrollTop).toBe(310);
+        });
+
+        it('stays at the tail while maxHeight grows and shrinks, and holds a paused view', async () => {
+            let resized: () => void = () => {};
+            vi.stubGlobal(
+                'ResizeObserver',
+                class {
+                    constructor(callback: () => void) {
+                        resized = callback;
+                    }
+                    observe() {}
+                    disconnect() {}
+                },
+            );
+            const wrapper = render({ lines: numbered(40), maxHeight: '100px' });
+            const scroller = log(wrapper).element as HTMLElement;
+            const box = laidOut(scroller);
+            await wrapper.setProps({ lines: numbered(41) });
+            await nextTick();
+            for (const size of [300, 60]) {
+                await wrapper.setProps({ maxHeight: `${size}px` });
+                box.resize(size);
+                resized();
+                scroller.dispatchEvent(new Event('scroll'));
+                expect(scroller.style.maxHeight).toBe(`${size}px`);
+                expect(scroller.scrollTop).toBe(820 - size);
+            }
+            expect(wrapper.emitted('update:follow')).toBeUndefined();
+            scroller.scrollTop = 200;
+            scroller.dispatchEvent(new Event('scroll'));
+            expect(wrapper.emitted('update:follow')).toEqual([[false]]);
+            await wrapper.setProps({ maxHeight: '200px' });
+            box.resize(200);
+            resized();
+            expect(scroller.scrollTop).toBe(200);
+            await wrapper.get('[data-slot="log-viewer-jump"]').trigger('click');
+            await nextTick();
+            expect(scroller.scrollTop).toBe(620);
         });
 
         it('counts the new lines from the ones it was mounted with, when paused', async () => {

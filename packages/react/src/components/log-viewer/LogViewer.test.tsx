@@ -62,6 +62,12 @@ describe('LogViewer', () => {
         expect(scroller.getAttribute('tabindex')).toBe('0');
     });
 
+    it('caps the scrolling box at maxHeight, and writes no style without one', () => {
+        expect(log(view().container).hasAttribute('style')).toBe(false);
+        cleanup();
+        expect(log(view({ maxHeight: '60vh' }).container).style.maxHeight).toBe('60vh');
+    });
+
     it('turns politeness on', () => {
         expect(log(view({ live: 'polite' }).container).getAttribute('aria-live')).toBe('polite');
     });
@@ -308,6 +314,48 @@ describe('LogViewer', () => {
             rerender({ lines: numbered(23) });
             expect(onFollowChange).not.toHaveBeenCalled();
             expect(scroller.scrollTop).toBe(310);
+        });
+
+        it('stays at the tail while maxHeight grows and shrinks, and holds a paused view', () => {
+            let resized: () => void = () => {};
+            vi.stubGlobal(
+                'ResizeObserver',
+                class {
+                    constructor(callback: () => void) {
+                        resized = callback;
+                    }
+                    observe() {}
+                    disconnect() {}
+                },
+            );
+            const onFollowChange = vi.fn();
+            const { container, rerender } = view({
+                lines: numbered(40),
+                maxHeight: '100px',
+                onFollowChange,
+            });
+            const scroller = log(container);
+            const box = laidOut(scroller);
+            const lines = numbered(41);
+            rerender({ lines });
+            for (const size of [300, 60]) {
+                rerender({ lines, maxHeight: `${size}px` });
+                box.resize(size);
+                act(() => resized());
+                fireEvent.scroll(scroller);
+                expect(scroller.style.maxHeight).toBe(`${size}px`);
+                expect(scroller.scrollTop).toBe(820 - size);
+            }
+            expect(onFollowChange).not.toHaveBeenCalled();
+            scroller.scrollTop = 200;
+            fireEvent.scroll(scroller);
+            expect(onFollowChange.mock.calls).toEqual([[false]]);
+            rerender({ lines, maxHeight: '200px' });
+            box.resize(200);
+            act(() => resized());
+            expect(scroller.scrollTop).toBe(200);
+            fireEvent.click(q(container, '[data-slot="log-viewer-jump"]'));
+            expect(scroller.scrollTop).toBe(620);
         });
 
         it('counts the new lines from the ones it was mounted with, when paused', () => {

@@ -90,6 +90,16 @@ export function LogViewerView() {
                         />
                     </DemoBlock>
                     <DemoBlock
+                        title="A shorter box"
+                        note="`maxHeight` takes any CSS length; without one the box holds about 14 lines. Following and the pill work the same."
+                    >
+                        <LogViewer
+                            lines={live}
+                            maxHeight="8rem"
+                            label="Stock count import, short"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
                         title="Without actions"
                         note="No search field, no copy and no download: the toolbar keeps Follow."
                     >

@@ -26,5 +26,12 @@ export interface LogViewerProps {
     timeZone?: string;
     /** The locale a time is printed in; the runtime's when not given. */
     locale?: string;
+    /**
+     * The tallest the log's scrolling box grows, any CSS length (`20rem`, `60vh`); 18rem, about 14
+     * lines, when not given. It has to bound the box: with `none`, or a percentage of a parent
+     * without a height of its own, nothing scrolls, so there is no tail to follow and a log over
+     * 2 000 lines draws every row.
+     */
+    maxHeight?: string;
     class?: HTMLAttributes['class'];
 }

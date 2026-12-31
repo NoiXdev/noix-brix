@@ -101,6 +101,13 @@ export type LogViewerProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     timeZone?: string;
     /** The locale a time is printed in; the runtime's when not given. */
     locale?: string;
+    /**
+     * The tallest the log's scrolling box grows, any CSS length (`20rem`, `60vh`); 18rem, about 14
+     * lines, when not given. It has to bound the box: with `none`, or a percentage of a parent
+     * without a height of its own, nothing scrolls, so there is no tail to follow and a log over
+     * 2 000 lines draws every row.
+     */
+    maxHeight?: string;
     /** Draws a line's text in place of the family's. It must stay one line high. */
     line?: (context: { line: LogLine; index: number }) => ReactNode;
 };
@@ -287,6 +294,7 @@ export function LogViewer({
     downloadName = 'log.txt',
     timeZone,
     locale,
+    maxHeight,
     line: render,
     className,
     ...rest
@@ -565,6 +573,10 @@ export function LogViewer({
         if (readerLeft()) askFollow(false);
         else if (el.clientHeight > 0 && el.scrollHeight - el.clientHeight - el.scrollTop > 4) {
             toTail();
+        } else {
+            // A box that grew had its position moved by the browser: that is the place to compare
+            // with, or the next shrink reads as a reader who left.
+            placed.current = el.scrollTop;
         }
     };
     const settleRef = useRef(settle);
@@ -684,6 +696,7 @@ export function LogViewer({
                     aria-label={label}
                     aria-live={live}
                     className={LOG_SCROLLER}
+                    style={maxHeight ? { maxHeight } : undefined}
                     onScroll={onScroll}
                     onKeyDown={onLogKey}
                 >
