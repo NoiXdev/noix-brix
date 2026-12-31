@@ -490,6 +490,58 @@ describe('CronField, the builder', () => {
     });
 });
 
+describe('CronField, a `?` in the day fields', () => {
+    it('refuses it by default, and reads it with allowAny, the text as written', async () => {
+        const { heard, input, again } = await mountField({
+            value: '0 7 ? * 1-5',
+            describe: true,
+            preview: true,
+            previewCount: 2,
+            timeZone: 'UTC',
+            locale: 'en-GB',
+            now: NOW,
+        });
+        expect(heard.validity.at(-1)).toMatchObject({ valid: false });
+        expect(q('[data-slot="cron-field-error"]')).not.toBeNull();
+
+        // Read by the other rule, the same text is reported again.
+        const before = heard.validity.length;
+        await again({ allowAny: true });
+        expect(heard.validity.slice(before)).toEqual([{ valid: true, normalized: '0 7 ? * 1-5' }]);
+        expect(q('[data-slot="cron-field-error"]')).toBeNull();
+        expect(q('[data-slot="cron-field-description"]')?.textContent).toBe(
+            'Monday to Friday at 07:00',
+        );
+        expect(
+            [...document.querySelectorAll('time')].map((time) => time.getAttribute('datetime')),
+        ).toEqual(['2026-12-11T07:00:00.000Z', '2026-12-14T07:00:00.000Z']);
+        expect(input.value).toBe('0 7 ? * 1-5');
+        expect(heard.values).toEqual([]);
+
+        type(input, '? 7 * * *');
+        expect(heard.validity.at(-1)).toMatchObject({ valid: false });
+    });
+
+    it('keeps it through the builder: a preset, its custom rows and Apply', async () => {
+        const { heard } = await mountField({ value: '0 7 ? * 1-5', allowAny: true, builder: true });
+        await openBuilder();
+        expect(inDialog('[data-testid="cron-preset-weekly"]')?.getAttribute('aria-checked')).toBe(
+            'true',
+        );
+        await press(applyButton());
+        expect(heard.values).toEqual(['0 7 ? * 1-5']);
+
+        await openBuilder();
+        await press(inDialog('[data-testid="cron-preset-custom"]'));
+        const rows = [...dialog()!.querySelectorAll<HTMLInputElement>('[data-field] input')];
+        expect(rows.map((row) => row.value)).toEqual(['0', '7', '?', '*', '1-5']);
+        expect(inDialog('[data-field] [role="alert"]')).toBeNull();
+        await typeRow(3, '?');
+        expect(inDialog('[data-field="3"] [role="alert"]')).not.toBeNull();
+        expect(applyButton()!.disabled).toBe(true);
+    });
+});
+
 describe('CronField types', () => {
     // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
     it("takes no autoComplete, autoCapitalize or spellCheck, which it writes over a consumer's", () => {

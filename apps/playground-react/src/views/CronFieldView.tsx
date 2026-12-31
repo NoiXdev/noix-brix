@@ -42,6 +42,7 @@ export function CronFieldView() {
     const [previewed, setPreviewed] = useState('0 2 * * *');
     const [built, setBuilt] = useState('');
     const [together, setTogether] = useState('0 6 1 * *');
+    const [anyDay, setAnyDay] = useState('0 7 ? * 1-5');
     const [invalid, setInvalid] = useState('30 25 * * 1-5');
     const [unsupported, setUnsupported] = useState('0 0 L * *');
     const [german, setGerman] = useState('30 7 * * 1-5');
@@ -155,6 +156,28 @@ export function CronFieldView() {
                                         timeZone="Europe/Berlin"
                                         locale="en-GB"
                                         now={NOW}
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A server that writes a question mark"
+                        note="`allowAny` reads a `?` alone in the day of the month or the day of the week
+                      as a star, and keeps it as written, through the builder too. It is refused
+                      by default and in every other field."
+                    >
+                        <div className="grid max-w-md">
+                            <FormField label="Order inner tubes">
+                                {({ attrs }) => (
+                                    <CronField
+                                        {...attrs}
+                                        value={anyDay}
+                                        onValueChange={setAnyDay}
+                                        allowAny
+                                        builder
+                                        describe
+                                        locale="en-GB"
                                     />
                                 )}
                             </FormField>

@@ -2969,9 +2969,9 @@
           {
             "name": "checkCronField",
             "kind": "function",
-            "signature": "(index: number, text: string) => CronError | null",
+            "signature": "(index: number, text: string, options?: CronParseOptions) => CronError | null",
             "value": null,
-            "description": "Checks one field on its own, as the builder's custom rows do: `null` when it reads, else the refusal, with `position` inside `text`. An empty field is refused as `empty`."
+            "description": "Checks one field on its own, as the builder's custom rows do: `null` when it reads, else the refusal, with `position` inside `text`. An empty field is refused as `empty`. `allowAny` takes a `?` in the day fields, as `parseCron` does."
           },
           {
             "name": "CRON_FIELD_RANGES",
@@ -3011,7 +3011,7 @@
           {
             "name": "cronFromPreset",
             "kind": "function",
-            "signature": "(preset: CronPreset) => string",
+            "signature": "(preset: CronPreset, options?: { like?: readonly string[]; }) => string",
             "value": null,
             "description": "A preset as an expression: `{ kind: 'weekly', weekdays: [1, 2, 3, 4, 5], hour: 7, minute: 30 }` is `'30 7 * * 1-5'`. A custom preset joins its fields with single spaces (stars for missing ones). The result is not checked: a weekly preset with no day writes an empty field."
           },
@@ -3025,7 +3025,7 @@
           {
             "name": "cronValidity",
             "kind": "function",
-            "signature": "(text: string) => CronValidity",
+            "signature": "(text: string, options?: CronParseOptions) => CronValidity",
             "value": null,
             "description": "`parseCron` as the field reports it: `{ valid: true, normalized }` or `{ valid: false, error }`."
           },
@@ -3060,9 +3060,9 @@
           {
             "name": "parseCron",
             "kind": "function",
-            "signature": "(text: string) => CronParse",
+            "signature": "(text: string, options?: CronParseOptions) => CronParse",
             "value": null,
-            "description": "Reads a cron expression: five fields, or one of the shorthands. Surrounding and repeated space is ignored; the normalised form is the five fields with single spaces and names in capitals, or the shorthand's five fields. A schedule whose day of the month no month it names has (31 February) is refused as `never-runs`, unless the day of the week is restricted too, which can run it on its own."
+            "description": "Reads a cron expression: five fields, or one of the shorthands. Surrounding and repeated space is ignored; the normalised form is the five fields with single spaces and names in capitals, or the shorthand's five fields. A schedule whose day of the month no month it names has (31 February) is refused as `never-runs`, unless the day of the week is restricted too, which can run it on its own. With `allowAny` a `?` alone in a day field reads as `*` and restricts nothing; `fields` and the normalised form keep it as written."
           }
         ],
         "types": [
@@ -3073,6 +3073,7 @@
           "CronFieldNameLabels",
           "CronFieldRange",
           "CronParse",
+          "CronParseOptions",
           "CronPreset",
           "CronSchedule",
           "CronValidity"

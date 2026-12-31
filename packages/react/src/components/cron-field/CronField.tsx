@@ -65,6 +65,11 @@ export type CronFieldProps = Omit<
     onValueChange?: (value: string) => void;
     /** Called with `{ valid, error?, normalized? }` for every text the field validates. */
     onValidity?: (validity: CronValidity) => void;
+    /**
+     * Reads a `?` alone in the day of the month or the day of the week as `*`, for a server that
+     * stores it so; the text keeps it. Refused without this, and in every other field.
+     */
+    allowAny?: boolean;
     /** Draws the builder button and its dialog. */
     builder?: boolean;
     /** Draws the schedule in plain words under the box. */
@@ -95,8 +100,8 @@ const MINUTE_OPTIONS = numbers(0, 59, pad);
 const HOUR_OPTIONS = numbers(0, 23, pad);
 const DAY_OPTIONS = numbers(1, 31, String);
 
-function tokensOf(expression: string): string[] | null {
-    const reading = parseCron(expression);
+function tokensOf(expression: string, allowAny: boolean): string[] | null {
+    const reading = parseCron(expression, { allowAny });
     if (reading.ok) return [...reading.schedule.fields];
     const tokens = expression.trim().split(/\s+/);
     return tokens.length === 5 ? tokens : null;
@@ -115,6 +120,10 @@ function tokensOf(expression: string): string[] | null {
  * once the typing pauses for 700 ms. `onValidity` receives `{ valid, error?, normalized? }` for
  * every text the field validates. Seconds, a year field, `L`, `W`, `#`, `?` and `@reboot` are
  * refused with reasons of their own.
+ *
+ * `allowAny` is for a server that takes `?` as an alias of `*` in the day of the month and the day of
+ * the week: standing alone there it is read as a star by every part of the field, and kept as
+ * written, in the text and through the builder. Anywhere else it is still refused.
  *
  * THREE OPT-IN PARTS, all off by default, which leaves a validated text field:
  * - `describe` draws the schedule in plain words under the box (`describeCron`), joined to the
@@ -145,6 +154,7 @@ export function CronField({
     defaultValue = '',
     onValueChange,
     onValidity,
+    allowAny = false,
     builder = false,
     describe = false,
     preview = false,
@@ -194,25 +204,27 @@ export function CronField({
 
     useEffect(() => () => clearTimeout(pause.current), []);
 
-    const parsed = parseCron(text);
+    const parsed = parseCron(text, { allowAny });
     const shownError = touched && !parsed.ok ? parsed.error : null;
     const errorFor = (expression: string) => {
-        const reading = parseCron(expression);
+        const reading = parseCron(expression, { allowAny });
         return reading.ok ? '' : describeCronError(reading.error, { labels });
     };
     const errorText = shownError ? describeCronError(shownError, { labels }) : '';
 
-    // Read and written in effects only, so a text is reported once.
-    const reported = useRef<string | null>(null);
+    // Read and written in effects only, so a text is reported once, and again when it is read by
+    // another rule.
+    const reported = useRef<{ text: string; allowAny: boolean } | null>(null);
     const latestValidity = useRef(onValidity);
     useEffect(() => {
         latestValidity.current = onValidity;
     });
     useEffect(() => {
-        if (!touched || reported.current === text) return;
-        reported.current = text;
-        latestValidity.current?.(cronValidity(text));
-    }, [text, touched]);
+        const last = reported.current;
+        if (!touched || (last?.text === text && last.allowAny === allowAny)) return;
+        reported.current = { text, allowAny };
+        latestValidity.current?.(cronValidity(text, { allowAny }));
+    }, [text, touched, allowAny]);
 
     const provided = useUiLanguage();
     const locale =
@@ -227,11 +239,11 @@ export function CronField({
     const count = Math.max(1, Math.min(CRON_PREVIEW_MAX, Math.floor(previewCount) || 1));
 
     const describeText = (expression: string): string | null => {
-        const reading = parseCron(expression);
+        const reading = parseCron(expression, { allowAny });
         return reading.ok ? describeCron(reading.schedule, { locale, labels }) : null;
     };
     const runsOf = (expression: string) => {
-        const reading = parseCron(expression);
+        const reading = parseCron(expression, { allowAny });
         if (!reading.ok) return [];
         const from = now ?? new Date();
         return nextCronRuns(reading.schedule, {
@@ -289,10 +301,12 @@ export function CronField({
     const [day, setDay] = useState(1);
     const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
     const [fields, setFields] = useState<string[]>(['0', '0', '*', '*', '*']);
+    // The fields the builder opened on, so that a preset keeps their `?`.
+    const [like, setLike] = useState<string[] | undefined>(undefined);
 
     function openBuilder(): void {
         if (disabled) return;
-        const reading = parseCron(text);
+        const reading = parseCron(text, { allowAny });
         const preset: CronPreset = reading.ok
             ? cronPresetOf(reading.schedule)
             : text.trim() === ''
@@ -303,26 +317,27 @@ export function CronField({
         setHour('hour' in preset ? preset.hour : 0);
         setDay(preset.kind === 'monthly' ? preset.day : 1);
         setWeekdays(preset.kind === 'weekly' ? [...preset.weekdays] : [1, 2, 3, 4, 5]);
-        setFields(tokensOf(text) ?? ['0', '0', '*', '*', '*']);
+        setFields(tokensOf(text, allowAny) ?? ['0', '0', '*', '*', '*']);
+        setLike(reading.ok ? [...reading.schedule.fields] : undefined);
         setOpen(true);
     }
 
     let draft: string;
     switch (kind) {
         case 'minutely':
-            draft = cronFromPreset({ kind: 'minutely' });
+            draft = cronFromPreset({ kind: 'minutely' }, { like });
             break;
         case 'hourly':
-            draft = cronFromPreset({ kind: 'hourly', minute });
+            draft = cronFromPreset({ kind: 'hourly', minute }, { like });
             break;
         case 'daily':
-            draft = cronFromPreset({ kind: 'daily', hour, minute });
+            draft = cronFromPreset({ kind: 'daily', hour, minute }, { like });
             break;
         case 'weekly':
-            draft = cronFromPreset({ kind: 'weekly', weekdays, hour, minute });
+            draft = cronFromPreset({ kind: 'weekly', weekdays, hour, minute }, { like });
             break;
         case 'monthly':
-            draft = cronFromPreset({ kind: 'monthly', day, hour, minute });
+            draft = cronFromPreset({ kind: 'monthly', day, hour, minute }, { like });
             break;
         default:
             draft = fields.map((field) => field.trim()).join(' ');
@@ -331,17 +346,17 @@ export function CronField({
     function chooseKind(next: string): void {
         // The custom rows start from the draft as it stands, so switching to them loses nothing.
         if (next === 'custom' && kind !== 'custom') {
-            setFields(tokensOf(draft) ?? fields);
+            setFields(tokensOf(draft, allowAny) ?? fields);
         }
         setKind(next as Kind);
     }
 
     const rowErrors = fields.map((field, index) => {
-        const error = checkCronField(index, field);
+        const error = checkCronField(index, field, { allowAny });
         return error ? describeCronError(error, { labels }) : undefined;
     });
     const noDay = kind === 'weekly' && weekdays.length === 0;
-    const draftParsed = parseCron(draft);
+    const draftParsed = parseCron(draft, { allowAny });
     let draftError: string | null = null;
     if (noDay) draftError = labels.cronBuilderNoDay;
     // A custom row names its own refusal beside it; this line takes what no row can.

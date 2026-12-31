@@ -10,7 +10,8 @@
  * names in any case (`JAN`-`DEC`, `SUN`-`SAT`), and the day of the week takes both 0 and 7 for
  * Sunday. The shorthands `@yearly` (`@annually`), `@monthly`, `@weekly`, `@daily` (`@midnight`)
  * and `@hourly` are read as their five fields. What is refused, each with a reason of its own:
- * seconds (six fields), a year (seven), `L`, `W`, `#` and `?`, and `@reboot`.
+ * seconds (six fields), a year (seven), `L`, `W`, `#` and `?`, and `@reboot`. Some servers take a
+ * `?` in the two day fields for "any"; `allowAny` reads it there as the star it stands for.
  */
 import type { UiLabels } from './labels';
 import { CRON_FIELD_LABELS } from './labels/cron-field';
@@ -76,8 +77,9 @@ const RUNS_LIMIT = 1000;
 /**
  * A schedule as sets: each field's values in ascending order, the day of the week from 0 (Sunday)
  * to 6. `dayRestricted` and `weekdayRestricted` say whether the day fields were written as
- * something other than a star (`*` or `*\/n`): when both are, a day runs on either, as classic
- * cron's manual says. `fields` is the normalised text of the five fields.
+ * something other than a star (`*`, `*\/n`, or the `?` that `allowAny` reads as one): when both are,
+ * a day runs on either, as classic cron's manual says. `fields` is the normalised text of the five
+ * fields, a `?` as written.
  */
 export interface CronSchedule {
     minutes: readonly number[];
@@ -88,6 +90,16 @@ export interface CronSchedule {
     dayRestricted: boolean;
     weekdayRestricted: boolean;
     fields: readonly [string, string, string, string, string];
+}
+
+/** How an expression is read, beyond the classic five fields. */
+export interface CronParseOptions {
+    /**
+     * Reads a `?` that stands alone in the day of the month or the day of the week as `*`. Off by
+     * default, and `?` is refused then. In the other fields, in a list and with a step it is refused
+     * either way.
+     */
+    allowAny?: boolean;
 }
 
 /** What `parseCron` returns: the schedule and the normalised expression, or the refusal. */
@@ -162,8 +174,19 @@ function special(index: number, text: string): CronErrorReason | null {
     return null;
 }
 
+/** Whether a field is the `?` that `allowAny` reads as a star: alone, in one of the day fields. */
+function isAny(index: number, text: string, allowAny: boolean | undefined): boolean {
+    return allowAny === true && text === '?' && (index === 2 || index === 4);
+}
+
 /** Reads one field's text, `position` being where it starts in the expression. */
-function readField(index: number, text: string, position: number): FieldReading {
+function readField(
+    index: number,
+    text: string,
+    position: number,
+    allowAny?: boolean,
+): FieldReading {
+    if (isAny(index, text, allowAny)) return readField(index, '*', position);
     const range = CRON_FIELD_RANGES[index]!;
     // A star is the whole range; for the day of the week that is 0 to 6, 7 being Sunday again.
     const top = index === 4 ? 6 : range.max;
@@ -219,14 +242,19 @@ function readField(index: number, text: string, position: number): FieldReading 
 
 /**
  * Checks one field on its own, as the builder's custom rows do: `null` when it reads, else the
- * refusal, with `position` inside `text`. An empty field is refused as `empty`.
+ * refusal, with `position` inside `text`. An empty field is refused as `empty`. `allowAny` takes a
+ * `?` in the day fields, as `parseCron` does.
  */
-export function checkCronField(index: number, text: string): CronError | null {
+export function checkCronField(
+    index: number,
+    text: string,
+    options: CronParseOptions = {},
+): CronError | null {
     if (text.trim() === '') return { field: index, position: 0, reason: 'empty', token: '' };
     if (/\s/.test(text.trim())) {
         return { field: index, position: 0, reason: 'invalid-value', token: text };
     }
-    const reading = readField(index, text.trim(), 0);
+    const reading = readField(index, text.trim(), 0, options.allowAny);
     return 'error' in reading ? { field: index, ...reading.error } : null;
 }
 
@@ -243,9 +271,10 @@ const LONGEST = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
  * is ignored; the normalised form is the five fields with single spaces and names in capitals,
  * or the shorthand's five fields. A schedule whose day of the month no month it names has (31
  * February) is refused as `never-runs`, unless the day of the week is restricted too, which can
- * run it on its own.
+ * run it on its own. With `allowAny` a `?` alone in a day field reads as `*` and restricts nothing;
+ * `fields` and the normalised form keep it as written.
  */
-export function parseCron(text: string): CronParse {
+export function parseCron(text: string, options: CronParseOptions = {}): CronParse {
     const tokens = [...text.matchAll(/\S+/g)].map((match) => ({
         text: match[0],
         position: match.index,
@@ -326,7 +355,7 @@ export function parseCron(text: string): CronParse {
     }
     const sets: number[][] = [];
     for (const [index, token] of tokens.entries()) {
-        const reading = readField(index, token.text, token.position);
+        const reading = readField(index, token.text, token.position, options.allowAny);
         if ('error' in reading) return { ok: false, error: { field: index, ...reading.error } };
         sets.push(reading.values);
     }
@@ -339,8 +368,8 @@ export function parseCron(text: string): CronParse {
         days: sets[2]!,
         months: sets[3]!,
         weekdays: sets[4]!,
-        dayRestricted: !tokens[2]!.text.startsWith('*'),
-        weekdayRestricted: !tokens[4]!.text.startsWith('*'),
+        dayRestricted: !/^[*?]/.test(tokens[2]!.text),
+        weekdayRestricted: !/^[*?]/.test(tokens[4]!.text),
         fields,
     };
     const both = schedule.dayRestricted && schedule.weekdayRestricted;
@@ -610,7 +639,7 @@ export function describeCron<L extends CronDescribeLabels>(
 
 function fieldByField(schedule: CronSchedule, labels: CronDescribeLabels): string {
     const [minute, hour, day, month, weekday] = schedule.fields;
-    const shown = (text: string) => (text === '*' ? labels.cronAny : text);
+    const shown = (text: string) => (text === '*' || text === '?' ? labels.cronAny : text);
     return formatLabel(labels.cronFieldByField, {
         minute: shown(minute),
         hour: shown(hour),
@@ -833,8 +862,25 @@ function listText(values: readonly number[]): string {
  * A preset as an expression: `{ kind: 'weekly', weekdays: [1, 2, 3, 4, 5], hour: 7, minute: 30 }`
  * is `'30 7 * * 1-5'`. A custom preset joins its fields with single spaces (stars for missing
  * ones). The result is not checked: a weekly preset with no day writes an empty field.
+ *
+ * `like` is the fields of the expression the preset was read from: where it has a `?` in a day
+ * field and the preset writes `*` there, the `?` stays.
  */
-export function cronFromPreset(preset: CronPreset): string {
+export function cronFromPreset(
+    preset: CronPreset,
+    options: { like?: readonly string[] } = {},
+): string {
+    const { like } = options;
+    if (like === undefined) return presetText(preset);
+    return presetText(preset)
+        .split(' ')
+        .map((field, index) =>
+            field === '*' && isAny(index, like[index] ?? '', true) ? '?' : field,
+        )
+        .join(' ');
+}
+
+function presetText(preset: CronPreset): string {
     switch (preset.kind) {
         case 'minutely':
             return '* * * * *';
@@ -859,8 +905,8 @@ export interface CronValidity {
 }
 
 /** `parseCron` as the field reports it: `{ valid: true, normalized }` or `{ valid: false, error }`. */
-export function cronValidity(text: string): CronValidity {
-    const parsed = parseCron(text);
+export function cronValidity(text: string, options: CronParseOptions = {}): CronValidity {
+    const parsed = parseCron(text, options);
     return parsed.ok
         ? { valid: true, normalized: parsed.normalized }
         : { valid: false, error: parsed.error };

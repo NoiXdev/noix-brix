@@ -676,3 +676,90 @@ describe('the label shapes the cron helpers accepted before', () => {
         );
     });
 });
+
+describe('a `?` in the day fields', () => {
+    const read = (text: string): CronSchedule => {
+        const parsed = parseCron(text, { allowAny: true });
+        if (!parsed.ok) throw new Error(`${text}: ${parsed.error.reason}`);
+        return parsed.schedule;
+    };
+
+    it('is refused unless it is allowed', () => {
+        for (const text of ['0 0 ? * 1', '0 0 1 * ?']) {
+            expect(failure(text)).toMatchObject({ reason: 'unsupported-any', token: '?' });
+            expect(parseCron(text, { allowAny: false }).ok).toBe(false);
+            expect(cronValidity(text).valid).toBe(false);
+        }
+        expect(checkCronField(2, '?')).toMatchObject({ reason: 'unsupported-any' });
+    });
+
+    it('reads as a star that restricts nothing, and is kept as written', () => {
+        const parsed = parseCron(' 0  7 ? * mon-fri ', { allowAny: true });
+        expect(parsed.ok && parsed.normalized).toBe('0 7 ? * MON-FRI');
+        const monday = read('0 0 ? * 1');
+        expect(monday).toMatchObject({ dayRestricted: false, weekdayRestricted: true });
+        expect(monday.days).toEqual(read('0 0 * * 1').days);
+        const first = read('0 0 1 * ?');
+        expect(first).toMatchObject({ dayRestricted: true, weekdayRestricted: false });
+        expect(first.weekdays).toEqual([0, 1, 2, 3, 4, 5, 6]);
+        expect(cronValidity('0 0 1 * ?', { allowAny: true })).toEqual({
+            valid: true,
+            normalized: '0 0 1 * ?',
+        });
+    });
+
+    // A restricted `?` would take the "or" rule and run on every day.
+    it('runs and is described as the star does', () => {
+        const from = new Date('2026-12-10T12:00:00Z');
+        for (const [any, star] of [
+            ['0 0 ? * 1', '0 0 * * 1'],
+            ['0 0 1 * ?', '0 0 1 * *'],
+            ['30 7 ? * ?', '30 7 * * *'],
+        ] as const) {
+            const runs = (schedule: CronSchedule) =>
+                iso(nextCronRuns(schedule, { from, timeZone: 'UTC' }));
+            expect(runs(read(any))).toEqual(runs(read(star)));
+            expect(describeCron(read(any), { locale: 'en-GB' })).toBe(
+                describeCron(read(star), { locale: 'en-GB' }),
+            );
+            expect(cronPresetOf(read(any))).toEqual(cronPresetOf(read(star)));
+        }
+        // Field by field too, where the text of a field is shown.
+        expect(describeCron(read('*/7 3-5 ? 2 1'), { locale: 'en-GB' })).toBe(
+            describeCron(read('*/7 3-5 * 2 1'), { locale: 'en-GB' }),
+        );
+    });
+
+    it('is refused in the other fields, in a list and with a step even so', () => {
+        for (const [text, field] of [
+            ['? 0 * * *', 0],
+            ['0 ? * * *', 1],
+            ['0 0 * ? *', 3],
+            ['0 0 ?/2 * *', 2],
+            ['0 0 1,? * *', 2],
+            ['0 0 * * ?#2', 4],
+        ] as const) {
+            const parsed = parseCron(text, { allowAny: true });
+            expect(parsed.ok ? null : parsed.error.field).toBe(field);
+        }
+        expect(checkCronField(4, ' ? ', { allowAny: true })).toBeNull();
+        expect(checkCronField(3, '?', { allowAny: true })).toMatchObject({
+            reason: 'unsupported-any',
+        });
+    });
+
+    it('still finds a day no month has', () => {
+        const parsed = parseCron('0 0 31 2 ?', { allowAny: true });
+        expect(parsed.ok ? null : parsed.error.reason).toBe('never-runs');
+    });
+
+    it('stays where a preset writes a star over it', () => {
+        const like = ['0', '7', '?', '*', '1-5'];
+        const at = { hour: 8, minute: 0 };
+        expect(cronFromPreset({ kind: 'weekly', weekdays: [1], ...at }, { like })).toBe(
+            '0 8 ? * 1',
+        );
+        expect(cronFromPreset({ kind: 'monthly', day: 3, ...at }, { like })).toBe('0 8 3 * *');
+        expect(cronFromPreset({ kind: 'daily', ...at })).toBe('0 8 * * *');
+    });
+});

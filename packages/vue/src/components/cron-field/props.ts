@@ -5,6 +5,11 @@ import type { HTMLAttributes } from 'vue';
 export interface CronFieldProps {
     /** The expression as typed. Leave it out and the field keeps its own. */
     modelValue?: string;
+    /**
+     * Reads a `?` alone in the day of the month or the day of the week as `*`, for a server that
+     * stores it so; the text keeps it. Refused without this, and in every other field.
+     */
+    allowAny?: boolean;
     /** Draws the builder button and its dialog. */
     builder?: boolean;
     /** Draws the schedule in plain words under the box. */

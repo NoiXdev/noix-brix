@@ -65,6 +65,10 @@ defineOptions({ inheritAttrs: false });
  * text the field validates. Seconds, a year field, `L`, `W`, `#`, `?` and `@reboot` are refused
  * with reasons of their own.
  *
+ * `allowAny` is for a server that takes `?` as an alias of `*` in the day of the month and the day of
+ * the week: standing alone there it is read as a star by every part of the field, and kept as
+ * written, in the text and through the builder. Anywhere else it is still refused.
+ *
  * THREE OPT-IN PARTS, all off by default, which leaves a validated text field:
  * - `describe` draws the schedule in plain words under the box (`describeCron`), joined to the
  *   input's description;
@@ -102,6 +106,7 @@ const props = withDefaults(
     >(),
     {
         modelValue: undefined,
+        allowAny: false,
         builder: false,
         describe: false,
         preview: false,
@@ -150,19 +155,24 @@ watch(
 
 onBeforeUnmount(() => clearTimeout(pause));
 
-const parsed = computed(() => parseCron(text.value));
+/** How every text of the field is read. */
+const reads = computed(() => ({ allowAny: props.allowAny }));
+const parsed = computed(() => parseCron(text.value, reads.value));
 const shownError = computed(() => (touched.value && !parsed.value.ok ? parsed.value.error : null));
 const errorText = computed(() =>
     shownError.value ? describeCronError(shownError.value, { labels: labels.value }) : '',
 );
 
-let reported: string | null = null;
+// A text is reported once, and again when it is read by another rule.
+let reported: { text: string; allowAny: boolean } | null = null;
 watch(
-    [text, touched],
+    [text, touched, () => props.allowAny],
     () => {
-        if (!touched.value || reported === text.value) return;
-        reported = text.value;
-        emit('validity', cronValidity(text.value));
+        const { allowAny } = props;
+        if (!touched.value) return;
+        if (reported?.text === text.value && reported.allowAny === allowAny) return;
+        reported = { text: text.value, allowAny };
+        emit('validity', cronValidity(text.value, { allowAny }));
     },
     { immediate: true },
 );
@@ -179,14 +189,14 @@ const count = computed(() =>
 );
 
 function describeText(expression: string): string | null {
-    const reading = parseCron(expression);
+    const reading = parseCron(expression, reads.value);
     return reading.ok
         ? describeCron(reading.schedule, { locale: locale.value, labels: labels.value })
         : null;
 }
 
 function runsOf(expression: string): { iso: string; text: string }[] {
-    const reading = parseCron(expression);
+    const reading = parseCron(expression, reads.value);
     if (!reading.ok) return [];
     const from = props.now ?? new Date();
     return nextCronRuns(reading.schedule, {
@@ -282,9 +292,11 @@ const hour = ref(0);
 const day = ref(1);
 const weekdays = ref<number[]>([1, 2, 3, 4, 5]);
 const fields = ref<string[]>(['0', '0', '*', '*', '*']);
+/** The fields the builder opened on, so that a preset keeps their `?`. */
+const like = ref<readonly string[] | undefined>(undefined);
 
 function tokensOf(expression: string): string[] | null {
-    const reading = parseCron(expression);
+    const reading = parseCron(expression, reads.value);
     if (reading.ok) return [...reading.schedule.fields];
     const tokens = expression.trim().split(/\s+/);
     return tokens.length === 5 ? tokens : null;
@@ -292,7 +304,7 @@ function tokensOf(expression: string): string[] | null {
 
 function openBuilder(): void {
     if (isDisabled.value) return;
-    const reading = parseCron(text.value);
+    const reading = parseCron(text.value, reads.value);
     const preset: CronPreset = reading.ok
         ? cronPresetOf(reading.schedule)
         : text.value.trim() === ''
@@ -304,31 +316,24 @@ function openBuilder(): void {
     day.value = preset.kind === 'monthly' ? preset.day : 1;
     weekdays.value = preset.kind === 'weekly' ? [...preset.weekdays] : [1, 2, 3, 4, 5];
     fields.value = tokensOf(text.value) ?? ['0', '0', '*', '*', '*'];
+    like.value = reading.ok ? reading.schedule.fields : undefined;
     open.value = true;
 }
 
 const draft = computed(() => {
+    const at = { hour: hour.value, minute: minute.value };
+    const write = (preset: CronPreset) => cronFromPreset(preset, { like: like.value });
     switch (kind.value) {
         case 'minutely':
-            return cronFromPreset({ kind: 'minutely' });
+            return write({ kind: 'minutely' });
         case 'hourly':
-            return cronFromPreset({ kind: 'hourly', minute: minute.value });
+            return write({ kind: 'hourly', minute: minute.value });
         case 'daily':
-            return cronFromPreset({ kind: 'daily', hour: hour.value, minute: minute.value });
+            return write({ kind: 'daily', ...at });
         case 'weekly':
-            return cronFromPreset({
-                kind: 'weekly',
-                weekdays: weekdays.value,
-                hour: hour.value,
-                minute: minute.value,
-            });
+            return write({ kind: 'weekly', weekdays: weekdays.value, ...at });
         case 'monthly':
-            return cronFromPreset({
-                kind: 'monthly',
-                day: day.value,
-                hour: hour.value,
-                minute: minute.value,
-            });
+            return write({ kind: 'monthly', day: day.value, ...at });
         default:
             return fields.value.map((field) => field.trim()).join(' ');
     }
@@ -343,7 +348,7 @@ function chooseKind(next: string): void {
 }
 
 const noDay = computed(() => kind.value === 'weekly' && weekdays.value.length === 0);
-const draftParsed = computed(() => parseCron(draft.value));
+const draftParsed = computed(() => parseCron(draft.value, reads.value));
 const draftError = computed(() => {
     if (noDay.value) return labels.value.cronBuilderNoDay;
     if (draftParsed.value.ok) return null;
@@ -357,7 +362,7 @@ const canApply = computed(() => draftParsed.value.ok && !noDay.value);
 
 const rowErrors = computed(() =>
     fields.value.map((field, index) => {
-        const error = checkCronField(index, field);
+        const error = checkCronField(index, field, reads.value);
         return error ? describeCronError(error, { labels: labels.value }) : undefined;
     }),
 );

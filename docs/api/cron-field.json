@@ -30,6 +30,15 @@
             "source": "brix"
           },
           {
+            "name": "allowAny",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Reads a `?` alone in the day of the month or the day of the week as `*`, for a server that stores it so; the text keeps it. Refused without this, and in every other field.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "builder",
             "type": "boolean",
             "required": false,
@@ -185,6 +194,15 @@
             "default": null,
             "description": "Called with `{ valid, error?, normalized? }` for every text the field validates.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "allowAny",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Reads a `?` alone in the day of the month or the day of the week as `*`, for a server that stores it so; the text keeps it. Refused without this, and in every other field.",
+            "kind": "prop",
             "source": "brix"
           },
           {

@@ -16,6 +16,7 @@ const described = ref('30 7 * * 1-5');
 const previewed = ref('0 2 * * *');
 const built = ref('');
 const together = ref('0 6 1 * *');
+const anyDay = ref('0 7 ? * 1-5');
 const invalid = ref('30 25 * * 1-5');
 const unsupported = ref('0 0 L * *');
 const german = ref('30 7 * * 1-5');
@@ -149,6 +150,25 @@ function save(): void {
                             time-zone="Europe/Berlin"
                             locale="en-GB"
                             :now="NOW"
+                        />
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A server that writes a question mark"
+                note="`allowAny` reads a `?` alone in the day of the month or the day of the week
+                      as a star, and keeps it as written, through the builder too. It is refused
+                      by default and in every other field."
+            >
+                <div class="grid max-w-md">
+                    <FormField v-slot="{ attrs }" label="Order inner tubes">
+                        <CronField
+                            v-bind="attrs"
+                            v-model="anyDay"
+                            allow-any
+                            builder
+                            describe
+                            locale="en-GB"
                         />
                     </FormField>
                 </div>

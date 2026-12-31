@@ -496,3 +496,59 @@ describe('CronField types', () => {
         expect(written).toHaveLength(3);
     });
 });
+
+describe('CronField, a `?` in the day fields', () => {
+    it('refuses it by default, and reads it with allowAny, the text as written', async () => {
+        const { wrapper, heard, input } = await mountField({
+            modelValue: '0 7 ? * 1-5',
+            describe: true,
+            preview: true,
+            previewCount: 2,
+            timeZone: 'UTC',
+            locale: 'en-GB',
+            now: NOW,
+        });
+        expect(heard.validity.at(-1)).toMatchObject({ valid: false });
+        expect(errorLine(wrapper).exists()).toBe(true);
+
+        // Read by the other rule, the same text is reported again.
+        const before = heard.validity.length;
+        await wrapper.setProps({ allowAny: true });
+        expect(heard.validity.slice(before)).toEqual([{ valid: true, normalized: '0 7 ? * 1-5' }]);
+        expect(errorLine(wrapper).exists()).toBe(false);
+        expect(wrapper.get('[data-slot="cron-field-description"]').text()).toBe(
+            'Monday to Friday at 07:00',
+        );
+        expect(
+            [...document.querySelectorAll('time')].map((time) => time.getAttribute('datetime')),
+        ).toEqual(['2026-12-11T07:00:00.000Z', '2026-12-14T07:00:00.000Z']);
+        expect(input.element.value).toBe('0 7 ? * 1-5');
+        expect(heard.values).toEqual([]);
+
+        await type(input, '? 7 * * *');
+        expect(heard.validity.at(-1)).toMatchObject({ valid: false });
+    });
+
+    it('keeps it through the builder: a preset, its custom rows and Apply', async () => {
+        const { wrapper, heard } = await mountField({
+            modelValue: '0 7 ? * 1-5',
+            allowAny: true,
+            builder: true,
+        });
+        await openBuilder(wrapper);
+        expect(inDialog('[data-testid="cron-preset-weekly"]')?.getAttribute('aria-checked')).toBe(
+            'true',
+        );
+        await press(applyButton());
+        expect(heard.values).toEqual(['0 7 ? * 1-5']);
+
+        await openBuilder(wrapper);
+        await press(inDialog('[data-testid="cron-preset-custom"]'));
+        const rows = [...dialog()!.querySelectorAll<HTMLInputElement>('[data-field] input')];
+        expect(rows.map((row) => row.value)).toEqual(['0', '7', '?', '*', '1-5']);
+        expect(inDialog('[data-field] [role="alert"]')).toBeNull();
+        await typeRow(3, '?');
+        expect(inDialog('[data-field="3"] [role="alert"]')).not.toBeNull();
+        expect(applyButton()!.disabled).toBe(true);
+    });
+});
