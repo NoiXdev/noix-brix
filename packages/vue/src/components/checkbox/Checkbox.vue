@@ -37,7 +37,7 @@ defineSlots<{
         :disabled="disabled"
         :class="
             cn(
-                'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition',
+                'flex h-5 w-5 shrink-0 items-center justify-center rounded-[min(var(--radius)-2px,6px)] border border-muted-foreground transition',
                 'data-[state=checked]:border-primary data-[state=checked]:bg-primary',
                 'data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',

@@ -50,7 +50,7 @@ export const MESSAGE_LIST_DOT = 'size-2 shrink-0 rounded-full';
 export const MESSAGE_LIST_DOT_UNREAD = 'bg-primary';
 /** The box: a picture of the checkbox, not a control. */
 export const MESSAGE_LIST_CHECK =
-    'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground text-primary-foreground';
+    'flex h-5 w-5 shrink-0 items-center justify-center rounded-[min(var(--radius)-2px,6px)] border border-muted-foreground text-primary-foreground';
 export const MESSAGE_LIST_CHECK_ON = 'border-primary bg-primary';
 /** The tick, hidden while the box is empty. */
 export const MESSAGE_LIST_CHECK_GLYPH = 'h-3.5 w-3.5';
@@ -95,7 +95,7 @@ export const MESSAGE_LIST_SKELETON_ROW = 'flex gap-2.5 border-b py-[11px] ps-[22
 export const MESSAGE_LIST_SKELETON_LINES = 'grid flex-1 content-start gap-[7px]';
 export const MESSAGE_LIST_SKELETON = 'rounded-[5px] bg-muted motion-safe:animate-pulse';
 export const MESSAGE_LIST_SKELETON_BAR = 'h-2.5';
-export const MESSAGE_LIST_SKELETON_BOX = 'size-5 rounded-md';
+export const MESSAGE_LIST_SKELETON_BOX = 'size-5 rounded-[min(var(--radius)-2px,6px)]';
 /** The bars' widths, line by line. */
 export const MESSAGE_LIST_SKELETON_WIDTHS = ['w-2/5', 'w-3/4', 'w-full'] as const;
 /** The status a screen reader hears: the selection's count, or the first load. */

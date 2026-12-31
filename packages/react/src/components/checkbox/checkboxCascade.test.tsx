@@ -291,3 +291,12 @@ describe("the field's box, compiled", () => {
         expectBoth(list, ticked, 'background-color', /var\(--color-primary\) 50%/);
     });
 });
+
+// At 20px a theme's own `rounded-md` can reach half the side (10px under noix), and the box is then
+// a circle, which reads as a radio button. The cap is what keeps it a box in every theme.
+it('caps the corner of the box, whatever radius the theme has', () => {
+    const { container } = render(<CheckboxField label="Bell fitted" />);
+    expect(container.querySelector('[data-slot="checkbox"]')!.className).toContain(
+        'rounded-[min(var(--radius)-2px,6px)]',
+    );
+});
