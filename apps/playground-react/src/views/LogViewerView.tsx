@@ -1,6 +1,12 @@
 import { Button, FormField, Input, LogViewer, type LogLine } from '@noix-dev/brix-react';
 import { useEffect, useRef, useState } from 'react';
-import { ansiLog, importLog, liveLine, longLog } from '../../../playground/src/fixtures/logs';
+import {
+    ansiLog,
+    changeLog,
+    importLog,
+    liveLine,
+    longLog,
+} from '../../../playground/src/fixtures/logs';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
@@ -69,6 +75,13 @@ export function LogViewerView() {
                     >
                         <LogViewer lines={importLog} label="Stock count import, finished" />
                     </DemoBlock>
+                    <DemoBlock
+                        title="What changed"
+                        note="Lines that say what changed, in the info tone, beside the ones that found nothing to do. Changed is neither good nor bad news, so it takes neither the success nor the warning ink."
+                    >
+                        <LogViewer lines={changeLog} label="Price list sync" />
+                    </DemoBlock>
+
                     <DemoBlock
                         title="ANSI"
                         note="With ansi on, colour, weight and underline codes are read onto the syntax roles; backgrounds, inverse and extended colours are dropped, and copy and download write the plain text."

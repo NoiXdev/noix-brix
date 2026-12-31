@@ -56,3 +56,13 @@ export function longLog(count = 20_000): LogLine[] {
     }
     return lines;
 }
+
+/** A price list sync: what it changed is information, not a success or a warning. */
+export const changeLog: LogLine[] = [
+    { kind: 'heading', text: 'Price list sync' },
+    { text: 'ok: 38 parts, nothing to do', tone: 'success' },
+    { text: 'changed: brake cable 4.90 to 5.20', tone: 'info' },
+    { text: 'changed: chain 9-speed 18.50 to 17.90', tone: 'info' },
+    { text: 'warn: rear hub 32h has no supplier price', tone: 'warning' },
+    { text: 'done: 2 changed, 1 to check' },
+];

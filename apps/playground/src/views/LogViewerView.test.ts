@@ -17,12 +17,13 @@ describe('the log viewer page', () => {
             'Following',
             'Paused',
             'Tones and headings',
+            'What changed',
             'ANSI',
             'A long log',
             'Without actions',
         ])
             expect(text).toContain(title);
-        expect(page.findAll('[data-slot="log-viewer"]')).toHaveLength(7);
+        expect(page.findAll('[data-slot="log-viewer"]')).toHaveLength(9);
         // The long log is windowed.
         expect(page.findAll('[data-slot="log-viewer-line"]').length).toBeLessThan(1000);
     });

@@ -18,12 +18,13 @@ describe('the log viewer page', () => {
             'Following',
             'Paused',
             'Tones and headings',
+            'What changed',
             'ANSI',
             'A long log',
             'Without actions',
         ])
             expect(text).toContain(title);
-        expect(container.querySelectorAll('[data-slot="log-viewer"]')).toHaveLength(7);
+        expect(container.querySelectorAll('[data-slot="log-viewer"]')).toHaveLength(9);
         expect(container.querySelectorAll('[data-slot="log-viewer-line"]').length).toBeLessThan(
             1000,
         );

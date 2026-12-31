@@ -334,7 +334,7 @@
     "minAgainst": 4.5,
     "minDistance": 0.08,
     "visions": ["normal", "deuteranopia", "protanopia", "tritanopia"],
-    "site": "code-editor/CodeEditor.vue — the eight token colours on the code surface; three of them also draw the diagnostics: --syntax-invalid, --syntax-attribute and --syntax-meta mark an error, a warning and a hint in the lint column, underline its span and draw the mark in the problem list; json-viewer/JsonViewer.vue draws its filter's error line and the filter field's invalid edge in --syntax-invalid on the same surface"
+    "site": "code-editor/CodeEditor.vue — the eight token colours on the code surface; three of them also draw the diagnostics: --syntax-invalid, --syntax-attribute and --syntax-meta mark an error, a warning and a hint in the lint column, underline its span and draw the mark in the problem list; json-viewer/JsonViewer.vue draws its filter's error line and the filter field's invalid edge in --syntax-invalid on the same surface; log-viewer/LogViewer.vue draws a line's tone in five of them on the same surface (info --syntax-tag, success --syntax-string, warning --syntax-attribute, danger --syntax-invalid, muted --syntax-comment), never on a search hit"
   },
   "sets": [
     {

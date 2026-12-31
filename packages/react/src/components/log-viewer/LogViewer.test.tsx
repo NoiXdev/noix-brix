@@ -82,6 +82,18 @@ describe('LogViewer', () => {
         expect(tone('muted', 'comment')).not.toBeNull();
     });
 
+    it('draws an info line in the tag role, and leaves its search hit in the code ink', () => {
+        const { container } = view({
+            lines: [{ text: 'changed: brake cable stock 12 to 9', tone: 'info' }, 'ok: shelf B4'],
+        });
+        const line = q(container, '[data-slot="log-viewer-line"][data-tone="info"]');
+        expect(line.querySelector('.text-\\(--syntax-tag\\)')).not.toBeNull();
+        fireEvent.change(q(container, 'input'), { target: { value: 'stock' } });
+        const hit = q(line as HTMLElement, '[data-slot="log-viewer-hit"]');
+        expect(hit.classList.contains('text-(--code-foreground)')).toBe(true);
+        expect(hit.classList.contains('text-(--syntax-tag)')).toBe(false);
+    });
+
     it('draws headings on the band', () => {
         const heading = q(view().container, '[data-slot="log-viewer-heading"]');
         expect(heading.className).toContain('bg-(color:--code-foreground)/8');

@@ -159,8 +159,12 @@ export function logPieces(
     return pieces;
 }
 
-/** A log line's tone, drawn as a syntax role on the code surface. The level word is the caller's. */
-export type LogTone = 'success' | 'warning' | 'danger' | 'muted';
+/**
+ * A log line's tone, drawn as a syntax role on the code surface. `info` is for a line that is
+ * neither good nor bad news, such as one that says something changed. The level word is the
+ * caller's.
+ */
+export type LogTone = 'info' | 'success' | 'warning' | 'danger' | 'muted';
 
 /** When a line happened: a `Date`, epoch milliseconds or a string `Date` can read. */
 export type LogTime = Date | number | string;

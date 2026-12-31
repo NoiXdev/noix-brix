@@ -3,7 +3,7 @@ import { Button, FormField, Input, LogViewer, type LogLine } from '@noix-dev/bri
 import { onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
-import { ansiLog, importLog, liveLine, longLog } from '../fixtures/logs';
+import { ansiLog, changeLog, importLog, liveLine, longLog } from '../fixtures/logs';
 
 const live = ref<LogLine[]>([...importLog]);
 const following = ref(true);
@@ -62,6 +62,13 @@ const shelf = ref('B4');
                 note="A tone colours the whole line in a syntax role; the level word is the line's own text, so no tone rests on colour alone. Headings sit on the band with their time."
             >
                 <LogViewer :lines="importLog" label="Stock count import, finished" />
+            </DemoBlock>
+
+            <DemoBlock
+                title="What changed"
+                note="Lines that say what changed, in the info tone, beside the ones that found nothing to do. Changed is neither good nor bad news, so it takes neither the success nor the warning ink."
+            >
+                <LogViewer :lines="changeLog" label="Price list sync" />
             </DemoBlock>
 
             <DemoBlock

@@ -90,6 +90,18 @@ describe('LogViewer', () => {
         ).toBe(true);
     });
 
+    it('draws an info line in the tag role, and leaves its search hit in the code ink', async () => {
+        const wrapper = render({
+            lines: [{ text: 'changed: brake cable stock 12 to 9', tone: 'info' }, 'ok: shelf B4'],
+        });
+        const line = wrapper.get('[data-slot="log-viewer-line"][data-tone="info"]');
+        expect(line.find('.text-\\(--syntax-tag\\)').exists()).toBe(true);
+        await wrapper.get('input').setValue('stock');
+        const hit = line.get('[data-slot="log-viewer-hit"]');
+        expect(hit.classes()).toContain('text-(--code-foreground)');
+        expect(hit.classes()).not.toContain('text-(--syntax-tag)');
+    });
+
     it('draws headings on the band', () => {
         const heading = render().get('[data-slot="log-viewer-heading"]');
         expect(heading.classes()).toContain('bg-(color:--code-foreground)/8');

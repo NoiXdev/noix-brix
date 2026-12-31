@@ -54,6 +54,7 @@ export const LOG_UNDERLINE = 'underline';
 
 /** A line's ink by its tone: syntax roles on the code surface (owner decision O1). */
 export const LOG_TONES: Record<LogTone, string> = {
+    info: 'text-(--syntax-tag)',
     success: 'text-(--syntax-string)',
     warning: 'text-(--syntax-attribute)',
     danger: 'text-(--syntax-invalid)',
