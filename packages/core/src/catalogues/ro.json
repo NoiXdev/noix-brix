@@ -78,6 +78,8 @@
   "datePresetLastYear": "Anul trecut",
   "uploadTooLarge": "Fișierul „{name}” este prea mare ({size}) – maximul este {max}.",
   "fileUploadWrongType": "„{name}” nu este un tip de fișier acceptat de acest câmp.",
+  "fileUploadTooMany": "Fișierul „{name}” nu a fost adăugat – numărul maxim de fișiere: {max}.",
+  "fileUploadOverTotal": "Fișierul „{name}” nu a fost adăugat – toate fișierele împreună ar avea {total}, maximul este {max}.",
   "uploadHint": "JPG, PNG sau PDF · max. {max}",
   "uploadHintImages": "JPG sau PNG · max. {max}",
   "uploadRecrop": "Ajustați decuparea",

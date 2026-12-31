@@ -2,7 +2,7 @@ import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick } from 'vue';
+import { defineComponent, h, nextTick, reactive } from 'vue';
 import { createUiLanguage } from '../../language';
 import { FormField } from '../form-field';
 import FileUpload from './FileUpload.vue';
@@ -123,14 +123,14 @@ describe('FileUpload', () => {
     it('takes the contract wording for the label and fills the limit into the hint', () => {
         const wrapper = mount(FileUpload);
         expect(wrapper.text()).toContain(DEFAULT_UI_LABELS.uploadDropzone);
-        expect(wrapper.text()).toContain('JPG, PNG or PDF · max. 100 MB');
+        expect(wrapper.text()).toContain('JPG, PNG or PDF · max. 104.9 MB');
         expect(wrapper.text()).not.toContain('{max}');
     });
 
     it('states its own limit in the hint, so the hint never promises more than it enforces', () => {
         const wrapper = mount(FileUpload, { props: { maxBytes: 2 * MB } });
-        expect(wrapper.text()).toContain('max. 2 MB');
-        expect(wrapper.text()).not.toContain('100 MB');
+        expect(wrapper.text()).toContain('max. 2.1 MB');
+        expect(wrapper.text()).not.toContain('104.9 MB');
     });
 
     it('renders a caller-supplied label and hint in place of the contract wording', () => {
@@ -164,7 +164,7 @@ describe('FileUpload', () => {
             expect(wrapper.emitted('select')).toBeUndefined();
             const message = wrapper.get('[data-testid="file-upload-too-large"]');
             expect(message.text()).toBe(
-                '“report.pdf” is too large (230 MB) – the maximum is 100 MB.',
+                '“report.pdf” is too large (241.2 MB) – the maximum is 104.9 MB.',
             );
             expect(message.attributes('role')).toBe('alert');
             expect(wrapper.get('[role="button"]').attributes('aria-invalid')).toBe('true');
@@ -175,7 +175,7 @@ describe('FileUpload', () => {
             await pick(wrapper, [fileOfSize(101 * MB, 'scan.pdf')]);
 
             expect(wrapper.emitted('select')).toBeUndefined();
-            expect(wrapper.text()).toContain('“scan.pdf” is too large (101 MB)');
+            expect(wrapper.text()).toContain('“scan.pdf” is too large (105.9 MB)');
         });
 
         it('lets a file of exactly the limit through', async () => {
@@ -199,8 +199,8 @@ describe('FileUpload', () => {
             expect(wrapper.emitted('select')).toEqual([[fits]]);
             const lines = wrapper.findAll('[data-testid="file-upload-too-large"]');
             expect(lines.map((l) => l.text())).toEqual([
-                '“a.pdf” is too large (150 MB) – the maximum is 100 MB.',
-                '“b.pdf” is too large (120 MB) – the maximum is 100 MB.',
+                '“a.pdf” is too large (157.3 MB) – the maximum is 104.9 MB.',
+                '“b.pdf” is too large (125.8 MB) – the maximum is 104.9 MB.',
             ]);
         });
 
@@ -219,7 +219,7 @@ describe('FileUpload', () => {
             await drop(wrapper, [fileOfSize(3 * MB, 'logo.png')]);
 
             expect(wrapper.emitted('select')).toBeUndefined();
-            expect(wrapper.text()).toContain('the maximum is 2 MB');
+            expect(wrapper.text()).toContain('the maximum is 2.1 MB');
         });
 
         it('words the message with the provided labels', async () => {
@@ -235,8 +235,96 @@ describe('FileUpload', () => {
             await drop(wrapper, [fileOfSize(230 * MB, 'cv.pdf')]);
 
             expect(wrapper.get('[data-testid="file-upload-too-large"]').text()).toBe(
-                '“cv.pdf” is over the limit (230 MB, allowed 100 MB).',
+                '“cv.pdf” is over the limit (241.2 MB, allowed 104.9 MB).',
             );
+        });
+    });
+
+    describe('the limits on all files together', () => {
+        const stored = (name: string, size?: number) => ({ name, size, type: 'application/pdf' });
+        const handed = (wrapper: VueWrapper) =>
+            (wrapper.emitted('select') ?? []).map(([file]) => (file as File).name);
+        const refusals = (wrapper: VueWrapper) =>
+            wrapper.findAll('[data-testid="file-upload-too-large"]').map((line) => line.text());
+
+        it('counts the stored files with the new ones for maxFiles and names each file past it', async () => {
+            const wrapper = mount(FileUpload, {
+                props: { multiple: true, maxFiles: 3, files: [stored('quote.pdf', 10)] },
+            });
+            await drop(
+                wrapper,
+                ['a.pdf', 'b.pdf', 'c.pdf', 'd.pdf'].map((name) => fileOfSize(10, name)),
+            );
+            expect(handed(wrapper)).toEqual(['a.pdf', 'b.pdf']);
+            expect(refusals(wrapper)).toEqual([
+                '“c.pdf” was not added – maximum number of files: 3.',
+                '“d.pdf” was not added – maximum number of files: 3.',
+            ]);
+            expect(wrapper.get('[role="button"]').attributes('aria-invalid')).toBe('true');
+        });
+
+        it('adds the stored sizes for maxTotalBytes, and takes a later file that still fits', async () => {
+            const wrapper = mount(FileUpload, {
+                props: {
+                    multiple: true,
+                    maxTotalBytes: 5_000_000,
+                    // One with no size counts as nothing.
+                    files: [stored('quote.pdf', 2_000_000), stored('note.pdf')],
+                },
+            });
+            await pick(wrapper, [
+                fileOfSize(2_000_000, 'frame.pdf'),
+                fileOfSize(1_500_000, 'wheel.pdf'),
+                fileOfSize(1_000_000, 'hub.pdf'),
+            ]);
+            expect(handed(wrapper)).toEqual(['frame.pdf', 'hub.pdf']);
+            expect(refusals(wrapper)).toEqual([
+                '“wheel.pdf” was not added – all files together would be 5.5 MB, the maximum is 5 MB.',
+            ]);
+        });
+
+        it('counts what it held before the pick once, though the caller stores as it goes', async () => {
+            const files = reactive([stored('quote.pdf', 10)]);
+            const wrapper = mount(FileUpload, {
+                props: {
+                    multiple: true,
+                    maxFiles: 3,
+                    files,
+                    onSelect: (file: File) => void files.push(stored(file.name, file.size)),
+                },
+            });
+            await drop(wrapper, [fileOfSize(10, 'a.pdf'), fileOfSize(10, 'b.pdf')]);
+            expect(files.map((file) => file.name)).toEqual(['quote.pdf', 'a.pdf', 'b.pdf']);
+            expect(refusals(wrapper)).toEqual([]);
+        });
+
+        it('counts a file that replaces the stored one alone', async () => {
+            const wrapper = mount(FileUpload, {
+                props: {
+                    file: stored('old.pdf', 4_000_000),
+                    maxFiles: 1,
+                    maxTotalBytes: 5_000_000,
+                },
+            });
+            await drop(wrapper, [fileOfSize(4_500_000, 'new.pdf')]);
+            expect(handed(wrapper)).toEqual(['new.pdf']);
+            await drop(wrapper, [fileOfSize(6_000_000, 'huge.pdf')]);
+            expect(handed(wrapper)).toEqual(['new.pdf']);
+            expect(refusals(wrapper)).toHaveLength(1);
+        });
+
+        it('writes one limit one way: in the hint, the refusal and in the language', async () => {
+            const wrapper = mount(FileUpload, { props: { maxBytes: 50 * MB, locale: 'de' } });
+            expect(wrapper.text()).toContain('max. 52,4 MB');
+            await drop(wrapper, [fileOfSize(50 * MB + 1, 'scan.pdf')]);
+            expect(refusals(wrapper)).toEqual([
+                '“scan.pdf” is too large (52,5 MB) – the maximum is 52,4 MB.',
+            ]);
+        });
+
+        it('names the total in the hint where it is the smaller limit', () => {
+            const wrapper = mount(FileUpload, { props: { maxTotalBytes: 25_000_000 } });
+            expect(wrapper.text()).toContain('max. 25 MB');
         });
     });
 
@@ -487,7 +575,7 @@ describe('FileUpload', () => {
         it('shows the uploading words in the headline', () => {
             const w = mount(FileUpload, { props: { uploading: true } });
             expect(headline(w)).toBe('Uploading…');
-            expect(hintText(w)).toBe('JPG, PNG or PDF · max. 100 MB');
+            expect(hintText(w)).toBe('JPG, PNG or PDF · max. 104.9 MB');
         });
 
         it('takes its own uploading words', () => {
@@ -709,7 +797,7 @@ describe('FileUpload', () => {
                 <div role="button" tabindex="0" aria-disabled="false" class="group/dropzone bg-muted/50 text-muted-foreground flex items-center gap-3 rounded-xl border-2 border-dashed px-4 py-3.5 transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary-on-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background border-border aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 cursor-pointer"><input type="file" class="hidden"><span class="bg-primary/10 text-primary-on-wash flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span>
                   <div class="min-w-0">
                     <div class="text-foreground text-sm font-semibold">Choose a file or drag it here</div>
-                    <div class="text-muted-foreground text-xs group-hover/dropzone:text-primary-on-wash">JPG, PNG or PDF · max. 100 MB</div>
+                    <div class="text-muted-foreground text-xs group-hover/dropzone:text-primary-on-wash">JPG, PNG or PDF · max. 104.9 MB</div>
                   </div>
                 </div>
                 <p role="status" data-slot="file-upload-status" class="sr-only"></p>
@@ -720,7 +808,7 @@ describe('FileUpload', () => {
                 <div role="button" tabindex="0" aria-disabled="true" class="group/dropzone bg-muted/50 text-muted-foreground flex items-center gap-3 rounded-xl border-2 border-dashed px-4 py-3.5 transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary-on-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background border-border aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 pointer-events-none cursor-not-allowed opacity-50"><input type="file" class="hidden" disabled=""><span class="bg-primary/10 text-primary-on-wash flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span>
                   <div class="min-w-0">
                     <div class="text-foreground text-sm font-semibold">Choose a file or drag it here</div>
-                    <div class="text-muted-foreground text-xs group-hover/dropzone:text-primary-on-wash">JPG, PNG or PDF · max. 100 MB</div>
+                    <div class="text-muted-foreground text-xs group-hover/dropzone:text-primary-on-wash">JPG, PNG or PDF · max. 104.9 MB</div>
                   </div>
                 </div>
                 <p role="status" data-slot="file-upload-status" class="sr-only"></p>
@@ -731,7 +819,7 @@ describe('FileUpload', () => {
                 <div role="button" tabindex="0" aria-disabled="true" class="group/dropzone bg-muted/50 text-muted-foreground flex items-center gap-3 rounded-xl border-2 border-dashed px-4 py-3.5 transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary-on-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background border-border aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 pointer-events-none cursor-not-allowed opacity-50"><input type="file" class="hidden" disabled=""><span class="bg-primary/10 text-primary-on-wash flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span>
                   <div class="min-w-0">
                     <div class="text-foreground text-sm font-semibold">Choose a file or drag it here</div>
-                    <div class="text-muted-foreground text-xs group-hover/dropzone:text-primary-on-wash">JPG, PNG or PDF · max. 100 MB</div>
+                    <div class="text-muted-foreground text-xs group-hover/dropzone:text-primary-on-wash">JPG, PNG or PDF · max. 104.9 MB</div>
                   </div>
                 </div>
                 <p role="status" data-slot="file-upload-status" class="sr-only"></p>

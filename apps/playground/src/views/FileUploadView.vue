@@ -68,6 +68,14 @@ const jobFiles = ref<StoredFile[]>([
     { name: 'quote-job-1042.pdf', size: 84_000, type: 'application/pdf', url: '#quote-job-1042' },
 ]);
 
+/** The demo of the limits on all files together: what a message to a customer carries. */
+const messageFiles = ref<StoredFile[]>([
+    { name: 'invoice-1042.pdf', size: 1_800_000, type: 'application/pdf' },
+    { name: 'service-plan.pdf', size: 1_200_000, type: 'application/pdf' },
+]);
+const attach = ({ name, size, type }: File) =>
+    (messageFiles.value = [...messageFiles.value, { name, size, type }]);
+
 /** The larger thumbnails' demo: a photo of the frame and the estimate, at `md` and at `lg`. */
 const largerFiles: StoredFile[] = [
     {
@@ -201,6 +209,28 @@ const openStates: OpenState[] = [
                     <FileUpload
                         data-testid="file-upload-drag"
                         @select="received = describe($event)"
+                    />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A limit on all files together"
+                note="`max-files` and `max-total-bytes` count the stored files with the new ones, so a
+                      message to a customer stays under what a mailbox takes. The files that still
+                      fit are handed on, and each one that does not is named with the limit it would
+                      break. Here three files and 5 MB, two of them taken."
+            >
+                <div class="max-w-xl">
+                    <FileUpload
+                        data-testid="file-upload-together"
+                        multiple
+                        label="Add files to the message"
+                        hint="Up to 3 files, 5 MB together"
+                        :max-files="3"
+                        :max-total-bytes="5_000_000"
+                        :files="messageFiles"
+                        @select="attach"
+                        @remove="(gone) => (messageFiles = messageFiles.filter((f) => f !== gone))"
                     />
                 </div>
             </DemoBlock>

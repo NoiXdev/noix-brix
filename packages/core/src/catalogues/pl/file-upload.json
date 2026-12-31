@@ -1,6 +1,8 @@
 {
   "uploadTooLarge": "Plik „{name}” jest za duży ({size}) – maksymalny rozmiar to {max}.",
   "fileUploadWrongType": "Plik „{name}” ma typ, którego to pole nie przyjmuje.",
+  "fileUploadTooMany": "Plik „{name}” nie został dodany – maksymalna liczba plików: {max}.",
+  "fileUploadOverTotal": "Plik „{name}” nie został dodany – wszystkie pliki razem miałyby {total}, maksimum to {max}.",
   "uploadHint": "JPG, PNG lub PDF · maks. {max}",
   "uploadDropzone": "Wybierz plik lub przeciągnij go tutaj",
   "uploadPreviewPending": "Tworzenie podglądu…",

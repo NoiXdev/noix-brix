@@ -3,14 +3,13 @@ import {
     displayFileName,
     FILE_UPLOAD_LABELS,
     fileIsImage,
-    fileTooLarge,
     fileTypeLabel,
     formatBytes,
     formatLabel,
-    formatMegabytes,
     matchesAccept,
     MAX_UPLOAD_BYTES,
     safeHref,
+    uploadRefusal,
 } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, nextTick, ref, useAttrs, useId, watch, watchEffect } from 'vue';
@@ -52,12 +51,13 @@ declare const process: { env: { NODE_ENV?: string } };
 /**
  * A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each
  * accepted file on through `select` — once per file, never as a list — and says under itself
- * which files it refused: of a type `accept` does not name (dropped or picked alike), or over
- * `maxBytes`.
+ * which files it refused: of a type `accept` does not name (dropped or picked alike), over `maxBytes`,
+ * or past `maxFiles` or `maxTotalBytes`, which count the stored files with the new ones.
  *
  * WORDING. The label and the hint come from the labels contract. The hint's limit is filled
- * from this component's own `maxBytes`, so it is true by construction: a hint that spelled
- * out 100 MB would promise what a smaller `maxBytes` then refuses. The accepted types stay
+ * from this component's own `maxBytes`, or `maxTotalBytes` where that is smaller, so it is true
+ * by construction, and it is written as the refusal and the stored rows write a size (core's
+ * `formatBytes`: the default limit, 100 × 1024 × 1024 bytes, reads `104.9 MB`). The accepted types stay
  * as wording in the contract's hint (turning `accept` into prose is editorial); pass `hint`
  * to say something else.
  *
@@ -161,7 +161,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-    /** Handed on, one file at a time, for every file that fits `maxBytes`. */
+    /** Handed on, one file at a time, for every file `accept` and the limits let through. */
     (e: 'select', file: File): void;
     /** The remove button of a stored file was pressed; the field deletes nothing itself. */
     (e: 'remove', file: StoredFile): void;
@@ -173,8 +173,8 @@ const language = computed(() => props.locale || pageLanguage.value);
 const inputRef = ref<HTMLInputElement>();
 const isDragging = ref(false);
 /**
- * One message per file of the last pick that was refused, for its type or its size. The name is
- * older than the type check and is kept with the `file-upload-too-large` test id it draws.
+ * One message per file of the last pick that was refused, for its type or a limit. The name is
+ * older than the other checks and is kept with the `file-upload-too-large` test id it draws.
  */
 const tooLarge = ref<string[]>([]);
 
@@ -351,22 +351,33 @@ watch(
 const shownHint = computed(
     () =>
         props.hint ??
-        formatLabel(labels.value.uploadHint, { max: formatMegabytes(props.maxBytes) }),
+        formatLabel(labels.value.uploadHint, {
+            max: formatBytes(
+                Math.min(props.maxBytes, props.maxTotalBytes ?? Infinity),
+                language.value,
+            ),
+        }),
 );
 
 /**
  * Hands on the files `accept` names that fit and keeps a message for each one that does not: a
- * file of another type is named once, for its type, whatever its size.
+ * file of another type is named once, for its type, whatever its size. The limits on the whole count
+ * what the field held before this pick, unless a new file replaces it, and each file handed on.
  */
 function handOn(files: File[]): void {
     tooLarge.value = [];
     const images: { file: File; seen: boolean }[] = [];
+    const kept = props.multiple ? stored.value : [];
+    let held = {
+        count: kept.length,
+        bytes: kept.reduce((sum, entry) => sum + (entry.size ?? 0), 0),
+    };
     for (const file of files) {
         if (props.accept && !matchesAccept(file, props.accept)) {
             tooLarge.value.push(formatLabel(labels.value.fileUploadWrongType, { name: file.name }));
             continue;
         }
-        const message = fileTooLarge(file, labels.value.uploadTooLarge, props.maxBytes);
+        const message = uploadRefusal(file, held, props, labels.value, language.value);
         if (message) {
             tooLarge.value.push(message);
         } else {
@@ -375,6 +386,7 @@ function handOn(files: File[]): void {
                 const seen = stored.value.some((entry) => entry.name === file.name);
                 images.push({ file, seen });
             }
+            held = { count: held.count + 1, bytes: held.bytes + file.size };
             emit('select', file);
         }
     }

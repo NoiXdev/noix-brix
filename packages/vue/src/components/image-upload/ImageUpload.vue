@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import {
+    formatBytes,
     formatLabel,
-    formatMegabytes,
     IMAGE_UPLOAD_LABELS,
     MAX_UPLOAD_BYTES,
     type CropResult,
 } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import { usePageLanguage } from '../../lib/pageLanguage';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { Button } from '../button';
 import { FilePreview } from '../file-preview';
@@ -159,6 +160,8 @@ const acceptInForce = computed(
         (props.convertPdf ? 'image/jpeg,image/png,application/pdf' : 'image/jpeg,image/png'),
 );
 
+const language = usePageLanguage();
+
 /**
  * The helper line: the caller's `hint`, else `labels.hint`, else the contract's. Without a
  * converter that is `uploadHintImages`, which names no PDF; with one, `FileUpload`'s own
@@ -171,7 +174,7 @@ const hintInForce = computed(
         (props.convertPdf
             ? undefined
             : formatLabel(contract.value.uploadHintImages, {
-                  max: formatMegabytes(MAX_UPLOAD_BYTES),
+                  max: formatBytes(MAX_UPLOAD_BYTES, language.value),
               })),
 );
 

@@ -2,14 +2,13 @@ import {
     displayFileName,
     FILE_UPLOAD_LABELS,
     fileIsImage,
-    fileTooLarge,
     fileTypeLabel,
     formatBytes,
     formatLabel,
-    formatMegabytes,
     matchesAccept,
     MAX_UPLOAD_BYTES,
     safeHref,
+    uploadRefusal,
 } from '@noix-dev/brix-core';
 import {
     useCallback,
@@ -63,7 +62,7 @@ export type FileUploadProps = Omit<
     ComponentProps<'div'>,
     'children' | 'onSelect' | 'role' | 'tabIndex'
 > & {
-    /** Handed on, one file at a time, for every file that fits `maxBytes`. */
+    /** Handed on, one file at a time, for every file `accept` and the limits let through. */
     onSelect?: (file: File) => void;
     /**
      * The file types the field takes, as for `<input type="file" accept>`: the picker offers them,
@@ -94,7 +93,20 @@ export type FileUploadProps = Omit<
     /** Files above this size are not handed on; a message under the dropzone names them. */
     maxBytes?: number;
     /**
-     * The language the stored files' sizes are written in; the provided language, else the page's `<html lang>`, when
+     * How many files the field may hold, the stored ones and the new ones together; unlimited when
+     * left out. The files past it are not handed on, and a message names each. Without `multiple`
+     * a new file replaces the stored one, so it counts alone.
+     */
+    maxFiles?: number;
+    /**
+     * How large the stored files and the new ones may be together, in bytes; unlimited when left
+     * out. A file that would go past it is not handed on, and a message names it; a smaller one
+     * after it in the same pick is still taken when it fits. A stored file with no `size` counts
+     * as 0. Only `files` counts as stored, so keep a file you were handed in it while it uploads.
+     */
+    maxTotalBytes?: number;
+    /**
+     * The language the sizes and the size limit are written in; the provided language, else the page's `<html lang>`, when
      * not given. With none of them, and for a tag `Intl` refuses, the number takes a point.
      */
     locale?: string;
@@ -139,12 +151,13 @@ export type FileUploadProps = Omit<
 /**
  * A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each
  * accepted file on through `onSelect` — once per file, never as a list — and says under itself
- * which files it refused: of a type `accept` does not name (dropped or picked alike), or over
- * `maxBytes`.
+ * which files it refused: of a type `accept` does not name (dropped or picked alike), over `maxBytes`,
+ * or past `maxFiles` or `maxTotalBytes`, which count the stored files with the new ones.
  *
  * WORDING. The label and the hint come from the labels contract. The hint's limit is filled
- * from this component's own `maxBytes`, so it is true by construction: a hint that spelled
- * out 100 MB would promise what a smaller `maxBytes` then refuses. The accepted types stay
+ * from this component's own `maxBytes`, or `maxTotalBytes` where that is smaller, so it is true
+ * by construction, and it is written as the refusal and the stored rows write a size (core's
+ * `formatBytes`: the default limit, 100 × 1024 × 1024 bytes, reads `104.9 MB`). The accepted types stay
  * as wording in the contract's hint (turning `accept` into prose is editorial); pass `hint`
  * to say something else.
  *
@@ -240,6 +253,8 @@ export function FileUpload({
     label,
     hint,
     maxBytes = MAX_UPLOAD_BYTES,
+    maxFiles,
+    maxTotalBytes,
     file = null,
     files,
     replaceLabel,
@@ -295,8 +310,8 @@ export function FileUpload({
     const inputRef = useRef<HTMLInputElement>(null);
     const [isDragging, setIsDragging] = useState(false);
     /**
-     * One message per file of the last pick that was refused, for its type or its size. The name
-     * is older than the type check and is kept with the `file-upload-too-large` test id it draws.
+     * One message per file of the last pick that was refused, for its type or a limit. The name
+     * is older than the other checks and is kept with the `file-upload-too-large` test id it draws.
      */
     const [tooLarge, setTooLarge] = useState<string[]>([]);
 
@@ -465,21 +480,33 @@ export function FileUpload({
         setRemoving(entry);
         onRemove?.(entry);
     }
-    const shownHint = hint ?? formatLabel(labels.uploadHint, { max: formatMegabytes(maxBytes) });
+    const shownHint =
+        hint ??
+        formatLabel(labels.uploadHint, {
+            max: formatBytes(Math.min(maxBytes, maxTotalBytes ?? Infinity), language),
+        });
 
     /**
      * Hands on the files `accept` names that fit and keeps a message for each one that does not:
-     * a file of another type is named once, for its type, whatever its size.
+     * a file of another type is named once, for its type, whatever its size. The limits on the
+     * whole count what the field held before this pick, unless a new file replaces it, and each
+     * file handed on.
      */
     function handOn(files: File[]): void {
         const messages: string[] = [];
         const images: { file: File; seen: boolean }[] = [];
+        const kept = multiple ? stored : [];
+        let held = {
+            count: kept.length,
+            bytes: kept.reduce((sum, entry) => sum + (entry.size ?? 0), 0),
+        };
         for (const file of files) {
             if (accept && !matchesAccept(file, accept)) {
                 messages.push(formatLabel(labels.fileUploadWrongType, { name: file.name }));
                 continue;
             }
-            const message = fileTooLarge(file, labels.uploadTooLarge, maxBytes);
+            const limits = { maxBytes, maxFiles, maxTotalBytes };
+            const message = uploadRefusal(file, held, limits, labels, language);
             if (message) {
                 messages.push(message);
             } else {
@@ -487,6 +514,7 @@ export function FileUpload({
                 if (file.type.startsWith('image/')) {
                     images.push({ file, seen: names.includes(file.name) });
                 }
+                held = { count: held.count + 1, bytes: held.bytes + file.size };
                 onSelect?.(file);
             }
         }

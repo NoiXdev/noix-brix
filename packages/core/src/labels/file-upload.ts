@@ -8,6 +8,9 @@ const fileUpload = {
     uploadPreviewPending,
     uploadTooLarge,
     fileUploadWrongType: '“{name}” is not a file type this field takes.',
+    fileUploadTooMany: '“{name}” was not added – maximum number of files: {max}.',
+    fileUploadOverTotal:
+        '“{name}” was not added – all files together would be {total}, the maximum is {max}.',
     uploadHint: 'JPG, PNG or PDF · max. {max}',
     uploadDropzone: 'Choose a file or drag it here',
     uploadUploading: 'Uploading…',

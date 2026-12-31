@@ -1,6 +1,8 @@
 {
   "uploadTooLarge": "“{name}” is te groot ({size}) – het maximum is {max}.",
   "fileUploadWrongType": "“{name}” is geen bestandstype dat dit veld accepteert.",
+  "fileUploadTooMany": "“{name}” is niet toegevoegd – maximaal aantal bestanden: {max}.",
+  "fileUploadOverTotal": "“{name}” is niet toegevoegd – alle bestanden samen zouden {total} zijn, het maximum is {max}.",
   "uploadHint": "JPG, PNG of PDF · max. {max}",
   "uploadDropzone": "Kies een bestand of sleep het hierheen",
   "uploadPreviewPending": "Voorbeeld maken…",

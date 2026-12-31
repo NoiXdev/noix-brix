@@ -78,6 +78,8 @@
   "datePresetLastYear": "Letztes Jahr",
   "uploadTooLarge": "„{name}“ ist zu groß ({size}) – erlaubt sind max. {max}.",
   "fileUploadWrongType": "„{name}“ ist kein Dateityp, den dieses Feld annimmt.",
+  "fileUploadTooMany": "„{name}“ wurde nicht hinzugefügt – höchste Anzahl an Dateien: {max}.",
+  "fileUploadOverTotal": "„{name}“ wurde nicht hinzugefügt – alle Dateien zusammen wären {total} groß, erlaubt sind max. {max}.",
   "uploadHint": "JPG, PNG oder PDF · max. {max}",
   "uploadHintImages": "JPG oder PNG · max. {max}",
   "uploadRecrop": "Zuschnitt anpassen",

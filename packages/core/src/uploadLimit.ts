@@ -1,4 +1,5 @@
 import { formatLabel } from './labels/format';
+import type { FileUploadLabels } from './labels/file-upload';
 
 /**
  * The largest file any upload field takes: 100 MB. Checked before the upload starts, so a
@@ -27,6 +28,35 @@ export function formatBytes(bytes: number, locale?: string): string {
     return `${writeNumber(value, locale)} ${unit}`;
 }
 
+/**
+ * A size over a limit and that limit, both as `formatBytes` writes them, for a refusal that names
+ * the two. A size that would round to the limit's own text is written one step above it
+ * (`105 MB` over `104.9 MB`), so a file that is refused never reads as one that fits.
+ */
+export function formatOverLimit(
+    bytes: number,
+    maxBytes: number,
+    locale?: string,
+): { size: string; max: string } {
+    const max = formatBytes(maxBytes, locale);
+    const [value, unit] = roundedBytes(bytes);
+    if (bytes <= maxBytes || formatBytes(bytes, locale) !== max) {
+        return { size: formatBytes(bytes, locale), max };
+    }
+    const wide = unit !== 'B' && unit !== 'kB';
+    const next = wide ? Number((value + 0.1).toFixed(1)) : value + 1;
+    const above = UNITS[UNITS.indexOf(unit) + 1];
+    return {
+        size:
+            next >= 1000 && above !== undefined
+                ? `${writeNumber(1, locale)} ${above}`
+                : `${writeNumber(next, locale)} ${unit}`,
+        max,
+    };
+}
+
+const UNITS = ['B', 'kB', 'MB', 'GB', 'TB'];
+
 /** The number a size is written as, already rounded, and its unit. */
 function roundedBytes(bytes: number): [value: number, unit: string] {
     if (!Number.isFinite(bytes) || bytes < 0) {
@@ -38,7 +68,7 @@ function roundedBytes(bytes: number): [value: number, unit: string] {
     if (bytes < 999_500) {
         return [Math.round(bytes / 1000), 'kB'];
     }
-    const units = ['MB', 'GB', 'TB'];
+    const units = UNITS.slice(2);
     let value = bytes / 1_000_000;
     let unit = 0;
     while (value >= 999.95 && unit < units.length - 1) {
@@ -80,4 +110,48 @@ export function fileTooLarge(
         size: formatMegabytes(file.size),
         max: formatMegabytes(maxBytes),
     });
+}
+
+/** What a field already holds when a new file is judged: how many files, and their bytes. */
+export interface UploadHeld {
+    count: number;
+    bytes: number;
+}
+
+/** The limits `uploadRefusal` judges a file by; one left out does not limit. */
+export interface UploadLimits {
+    /** The largest one file may be. */
+    maxBytes?: number;
+    /** How many files the field may hold, the ones it holds already among them. */
+    maxFiles?: number;
+    /** The largest all the files may be together, the ones held already among them. */
+    maxTotalBytes?: number;
+}
+
+/**
+ * Why a field that holds `held` does not take `file`, in the field's own words, or null when it
+ * does. The file's own size is judged first, then the number of files, then their sizes together,
+ * and only the first limit it breaks is named. Sizes are written by `formatOverLimit`.
+ */
+export function uploadRefusal(
+    file: File,
+    held: UploadHeld,
+    limits: UploadLimits,
+    labels: Pick<FileUploadLabels, 'uploadTooLarge' | 'fileUploadTooMany' | 'fileUploadOverTotal'>,
+    locale?: string,
+): string | null {
+    const { maxBytes, maxFiles, maxTotalBytes } = limits;
+    const name = file.name;
+    if (maxBytes !== undefined && file.size > maxBytes) {
+        const sizes = formatOverLimit(file.size, maxBytes, locale);
+        return formatLabel(labels.uploadTooLarge, { name, ...sizes });
+    }
+    if (maxFiles !== undefined && held.count + 1 > maxFiles) {
+        return formatLabel(labels.fileUploadTooMany, { name, max: maxFiles });
+    }
+    if (maxTotalBytes !== undefined && held.bytes + file.size > maxTotalBytes) {
+        const { size, max } = formatOverLimit(held.bytes + file.size, maxTotalBytes, locale);
+        return formatLabel(labels.fileUploadOverTotal, { name, total: size, max });
+    }
+    return null;
 }

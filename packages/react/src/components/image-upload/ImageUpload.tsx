@@ -1,6 +1,6 @@
 import {
+    formatBytes,
     formatLabel,
-    formatMegabytes,
     IMAGE_UPLOAD_LABELS,
     MAX_UPLOAD_BYTES,
     type AspectRatioText,
@@ -8,6 +8,7 @@ import {
     type CropVariant,
 } from '@noix-dev/brix-core';
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { useUiLanguage } from '../../language';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -233,6 +234,7 @@ export function ImageUpload({
         pdfUnsupported: labels?.pdfUnsupported ?? contract.uploadPdfUnsupported,
         previewLabel: labels?.previewLabel ?? contract.uploadPreviewPending,
     };
+    const provided = useUiLanguage();
     // The helper line: the caller's `hint`, else `labels.hint`, else the contract's. Without a
     // converter that is `uploadHintImages`, which names no PDF; with one, `FileUpload`'s own
     // `uploadHint`. The limit is the dropzone's, which this component leaves at its default.
@@ -241,7 +243,13 @@ export function ImageUpload({
         labels?.hint ??
         (convertPdf
             ? undefined
-            : formatLabel(contract.uploadHintImages, { max: formatMegabytes(MAX_UPLOAD_BYTES) }));
+            : formatLabel(contract.uploadHintImages, {
+                  max: formatBytes(
+                      MAX_UPLOAD_BYTES,
+                      provided ||
+                          (typeof document !== 'undefined' ? document.documentElement.lang : ''),
+                  ),
+              }));
 
     // `undefined` members must be dropped, not passed: the dialog spreads its `labels` over the
     // contract, and a spread `undefined` would blank the string instead of leaving it alone.

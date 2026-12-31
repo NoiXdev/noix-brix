@@ -33,7 +33,20 @@ export interface FileUploadProps {
     /** Files above this size are not handed on; a message under the dropzone names them. */
     maxBytes?: number;
     /**
-     * The language the stored files' sizes are written in; the provided language, else the page's `<html lang>`, when
+     * How many files the field may hold, the stored ones and the new ones together; unlimited when
+     * left out. The files past it are not handed on, and a message names each. Without `multiple`
+     * a new file replaces the stored one, so it counts alone.
+     */
+    maxFiles?: number;
+    /**
+     * How large the stored files and the new ones may be together, in bytes; unlimited when left
+     * out. A file that would go past it is not handed on, and a message names it; a smaller one
+     * after it in the same pick is still taken when it fits. A stored file with no `size` counts
+     * as 0. Only `files` counts as stored, so keep a file you were handed in it while it uploads.
+     */
+    maxTotalBytes?: number;
+    /**
+     * The language the sizes and the size limit are written in; the provided language, else the page's `<html lang>`, when
      * not given. With none of them, and for a tag `Intl` refuses, the number takes a point.
      */
     locale?: string;

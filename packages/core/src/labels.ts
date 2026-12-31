@@ -1048,6 +1048,10 @@ export interface UiLabels {
     uploadTooLarge: string;
     /** A dropped or picked file whose type the field's `accept` does not name; takes `{name}`. */
     fileUploadWrongType: string;
+    /** A file past the field's `maxFiles`; takes `{name}` and `{max}`, that number. */
+    fileUploadTooMany: string;
+    /** A file past the field's `maxTotalBytes`; takes `{name}`, `{total}` and `{max}`. */
+    fileUploadOverTotal: string;
     /**
      * The helper line under the dropzone headline; `{max}` is filled in with the size limit
      * the component derives from its own `maxBytes`. The accepted types are plain wording:

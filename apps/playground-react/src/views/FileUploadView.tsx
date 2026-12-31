@@ -49,6 +49,12 @@ const largerFiles: StoredFile[] = [
     { name: 'estimate-1042.pdf', size: 84_000, type: 'application/pdf', url: '#estimate-1042' },
 ];
 
+/** The demo of the limits on all files together: what a message to a customer carries. */
+const MESSAGE_FILES: StoredFile[] = [
+    { name: 'invoice-1042.pdf', size: 1_800_000, type: 'application/pdf' },
+    { name: 'service-plan.pdf', size: 1_200_000, type: 'application/pdf' },
+];
+
 /** The limit the over-limit demo carries, in bytes: small, so the drive needs no big file. */
 const SMALL_LIMIT = 1024;
 
@@ -121,6 +127,7 @@ export function FileUploadView() {
     const [storedPhoto, setStoredPhoto] = useState<StoredFile | null>(damagePhoto);
     const [replacing, setReplacing] = useState(false);
     const [jobFiles, setJobFiles] = useState<StoredFile[]>([damagePhoto, quote]);
+    const [messageFiles, setMessageFiles] = useState<StoredFile[]>(MESSAGE_FILES);
     const [mediumFiles, setMediumFiles] = useState<StoredFile[]>(largerFiles);
     const [largeFiles, setLargeFiles] = useState<StoredFile[]>(largerFiles);
     const replaceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -217,6 +224,32 @@ export function FileUploadView() {
                             <FileUpload
                                 data-testid="file-upload-drag"
                                 onSelect={(file) => setReceived(describe(file))}
+                            />
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="A limit on all files together"
+                        note="`maxFiles` and `maxTotalBytes` count the stored files with the new ones, so a
+                      message to a customer stays under what a mailbox takes. The files that still
+                      fit are handed on, and each one that does not is named with the limit it would
+                      break. Here three files and 5 MB, two of them taken."
+                    >
+                        <div className="max-w-xl">
+                            <FileUpload
+                                data-testid="file-upload-together"
+                                multiple
+                                label="Add files to the message"
+                                hint="Up to 3 files, 5 MB together"
+                                maxFiles={3}
+                                maxTotalBytes={5_000_000}
+                                files={messageFiles}
+                                onSelect={({ name, size, type }) =>
+                                    setMessageFiles((list) => [...list, { name, size, type }])
+                                }
+                                onRemove={(gone) =>
+                                    setMessageFiles((list) => list.filter((f) => f !== gone))
+                                }
                             />
                         </div>
                     </DemoBlock>

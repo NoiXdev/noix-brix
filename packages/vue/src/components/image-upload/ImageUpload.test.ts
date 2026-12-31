@@ -497,7 +497,7 @@ describe('ImageUpload', () => {
 
             expect(wrapper.text()).toContain(DEFAULT_UI_LABELS.uploadDropzone);
             expect(wrapper.text()).toContain(
-                formatLabel(DEFAULT_UI_LABELS.uploadHint, { max: '100 MB' }),
+                formatLabel(DEFAULT_UI_LABELS.uploadHint, { max: '104.9 MB' }),
             );
         });
 
@@ -584,7 +584,7 @@ describe('ImageUpload', () => {
             expect(wrapper.text()).toContain('custom');
             expect(wrapper.text()).toContain(DEFAULT_UI_LABELS.uploadDropzone);
             expect(wrapper.text()).not.toContain(
-                formatLabel(DEFAULT_UI_LABELS.uploadHint, { max: '100 MB' }),
+                formatLabel(DEFAULT_UI_LABELS.uploadHint, { max: '104.9 MB' }),
             );
         });
 
@@ -744,7 +744,7 @@ describe('ImageUpload', () => {
 
             expect(wrapper.text()).not.toContain('nope');
             expect(wrapper.text()).not.toContain(
-                formatLabel(DEFAULT_UI_LABELS.uploadHint, { max: '100 MB' }),
+                formatLabel(DEFAULT_UI_LABELS.uploadHint, { max: '104.9 MB' }),
             );
         });
 
@@ -981,14 +981,14 @@ describe('ImageUpload', () => {
 
         it('names no PDF in its default hint without a converter', () => {
             const wrapper = mountStubbed({ convertPdf: undefined });
-            expect(wrapper.text()).toContain('JPG or PNG · max. 100 MB');
+            expect(wrapper.text()).toContain('JPG or PNG · max. 104.9 MB');
             expect(wrapper.text()).not.toContain('PDF');
         });
 
         it('keeps the PDF hint with a converter, as before', () => {
             const wrapper = mountStubbed({ convertPdf: vi.fn() });
             expect(wrapper.text()).toContain(
-                formatLabel(DEFAULT_UI_LABELS.uploadHint, { max: '100 MB' }),
+                formatLabel(DEFAULT_UI_LABELS.uploadHint, { max: '104.9 MB' }),
             );
         });
 

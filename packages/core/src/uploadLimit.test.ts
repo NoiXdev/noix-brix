@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { fileTooLarge, formatBytes, formatMegabytes, MAX_UPLOAD_BYTES } from './uploadLimit';
+import type { UploadHeld, UploadLimits } from './uploadLimit';
+import { FILE_UPLOAD_LABELS } from './labels/file-upload';
+import {
+    fileTooLarge,
+    formatBytes,
+    formatMegabytes,
+    formatOverLimit,
+    MAX_UPLOAD_BYTES,
+    uploadRefusal,
+} from './uploadLimit';
 
 const MB = 1024 * 1024;
 
@@ -80,5 +89,46 @@ describe('formatBytes', () => {
 
     it.each(['', 'de_DE', 'not a language'])('keeps the plain form for the tag "%s"', (tag) => {
         expect(formatBytes(1_200_000, tag)).toBe('1.2 MB');
+    });
+});
+
+describe('formatOverLimit', () => {
+    it.each([
+        [120_000_000, 100 * MB, undefined, '120 MB', '104.9 MB'],
+        // Each rounds to the limit's own text, and is written one step above it.
+        [100 * MB + 1, 100 * MB, undefined, '105 MB', '104.9 MB'],
+        [1_000_001, 1_000_000, 'de', '1,1 MB', '1 MB'],
+        [84_001, 84_000, undefined, '85 kB', '84 kB'],
+        [999_001, 999_000, undefined, '1 MB', '999 kB'],
+        [999_900_001, 999_900_000, undefined, '1 GB', '999.9 MB'],
+        [500, 1000, undefined, '500 B', '1 kB'],
+        [1000, 1000, undefined, '1 kB', '1 kB'],
+    ])('writes %d over %d in %s as %s and %s', (bytes, limit, locale, size, max) => {
+        expect(formatOverLimit(bytes, limit, locale)).toEqual({ size, max });
+    });
+});
+
+describe('uploadRefusal', () => {
+    const refusal = (bytes: number, held: UploadHeld, limits: UploadLimits, locale?: string) =>
+        uploadRefusal(fileOfSize(bytes), held, limits, FILE_UPLOAD_LABELS, locale);
+
+    it('takes everything without a limit, and a file that meets each limit exactly', () => {
+        expect(refusal(5 * MB, { count: 40, bytes: 900 * MB }, {})).toBeNull();
+        const limits = { maxBytes: 10, maxFiles: 3, maxTotalBytes: 30 };
+        expect(refusal(10, { count: 2, bytes: 20 }, limits)).toBeNull();
+    });
+
+    it('names the first limit a file breaks: its size, the count, the total', () => {
+        const limits = { maxBytes: 2_000_000, maxFiles: 2, maxTotalBytes: 3_000_000 };
+        const full = { count: 2, bytes: 2_900_000 };
+        expect(refusal(2_500_000, full, limits)).toBe(
+            '“report.pdf” is too large (2.5 MB) – the maximum is 2 MB.',
+        );
+        expect(refusal(200_000, full, limits)).toBe(
+            '“report.pdf” was not added – maximum number of files: 2.',
+        );
+        expect(refusal(200_000, { count: 1, bytes: 2_900_000 }, limits, 'de')).toBe(
+            '“report.pdf” was not added – all files together would be 3,1 MB, the maximum is 3 MB.',
+        );
     });
 });

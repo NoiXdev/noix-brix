@@ -17,7 +17,7 @@
         "name": "FileUpload",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each accepted file on through `select` — once per file, never as a list — and says under itself which files it refused: of a type `accept` does not name (dropped or picked alike), or over `maxBytes`.",
+        "description": "A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each accepted file on through `select` — once per file, never as a list — and says under itself which files it refused: of a type `accept` does not name (dropped or picked alike), over `maxBytes`, or past `maxFiles` or `maxTotalBytes`, which count the stored files with the new ones.",
         "domTarget": null,
         "props": [
           {
@@ -102,11 +102,29 @@
             "source": "brix"
           },
           {
+            "name": "maxFiles",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How many files the field may hold, the stored ones and the new ones together; unlimited when left out. The files past it are not handed on, and a message names each. Without `multiple` a new file replaces the stored one, so it counts alone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxTotalBytes",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How large the stored files and the new ones may be together, in bytes; unlimited when left out. A file that would go past it is not handed on, and a message names it; a smaller one after it in the same pick is still taken when it fits. A stored file with no `size` counts as 0. Only `files` counts as stored, so keep a file you were handed in it while it uploads.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "locale",
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The language the stored files' sizes are written in; the provided language, else the page's `<html lang>`, when not given. With none of them, and for a tag `Intl` refuses, the number takes a point.",
+            "description": "The language the sizes and the size limit are written in; the provided language, else the page's `<html lang>`, when not given. With none of them, and for a tag `Intl` refuses, the number takes a point.",
             "kind": "prop",
             "source": "brix"
           },
@@ -176,7 +194,7 @@
           {
             "name": "select",
             "payload": "file: File",
-            "description": "Handed on, one file at a time, for every file that fits `maxBytes`.",
+            "description": "Handed on, one file at a time, for every file `accept` and the limits let through.",
             "source": "brix"
           }
         ],
@@ -212,7 +230,7 @@
         "name": "FileUpload",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each accepted file on through `onSelect` — once per file, never as a list — and says under itself which files it refused: of a type `accept` does not name (dropped or picked alike), or over `maxBytes`.",
+        "description": "A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each accepted file on through `onSelect` — once per file, never as a list — and says under itself which files it refused: of a type `accept` does not name (dropped or picked alike), over `maxBytes`, or past `maxFiles` or `maxTotalBytes`, which count the stored files with the new ones.",
         "domTarget": null,
         "props": [
           {
@@ -220,7 +238,7 @@
             "type": "(file: File) => void",
             "required": false,
             "default": null,
-            "description": "Handed on, one file at a time, for every file that fits `maxBytes`.",
+            "description": "Handed on, one file at a time, for every file `accept` and the limits let through.",
             "kind": "callback",
             "source": "brix"
           },
@@ -306,11 +324,29 @@
             "source": "brix"
           },
           {
+            "name": "maxFiles",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How many files the field may hold, the stored ones and the new ones together; unlimited when left out. The files past it are not handed on, and a message names each. Without `multiple` a new file replaces the stored one, so it counts alone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxTotalBytes",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How large the stored files and the new ones may be together, in bytes; unlimited when left out. A file that would go past it is not handed on, and a message names it; a smaller one after it in the same pick is still taken when it fits. A stored file with no `size` counts as 0. Only `files` counts as stored, so keep a file you were handed in it while it uploads.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "locale",
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The language the stored files' sizes are written in; the provided language, else the page's `<html lang>`, when not given. With none of them, and for a tag `Intl` refuses, the number takes a point.",
+            "description": "The language the sizes and the size limit are written in; the provided language, else the page's `<html lang>`, when not given. With none of them, and for a tag `Intl` refuses, the number takes a point.",
             "kind": "prop",
             "source": "brix"
           },
