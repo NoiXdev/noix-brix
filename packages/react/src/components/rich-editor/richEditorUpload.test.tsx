@@ -1,4 +1,4 @@
-import type { Editor } from '@tiptap/core';
+import { type Editor, Node } from '@tiptap/core';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -485,6 +485,73 @@ describe('the upload in the text', () => {
                 defaultValue: '<img src="https://elsewhere.test/hub.jpg" alt="Hub">',
             });
             expect(editor.getHTML()).toContain('src="https://elsewhere.test/hub.jpg"');
+        });
+    });
+
+    describe('an upload that answers with a node', () => {
+        const Sheet = Node.create({
+            name: 'sheet',
+            group: 'block',
+            atom: true,
+            addAttributes: () => ({ sheetId: { validate: 'string' } }),
+            parseHTML: () => [{ tag: 'div[data-sheet]' }],
+            renderHTML: ({ node }) => ['div', { 'data-sheet': String(node.attrs.sheetId) }],
+        });
+        const Tag = Node.create({
+            name: 'tag',
+            group: 'inline',
+            inline: true,
+            atom: true,
+            parseHTML: () => [{ tag: 'span[data-tag]' }],
+            renderHTML: () => ['span', { 'data-tag': '' }],
+        });
+        const extensions = [Sheet, Tag];
+        const PDF = () => new File(['x'], 'torque.pdf', { type: 'application/pdf' });
+
+        it('puts the node where the file went and says so', async () => {
+            const answer = async () => ({ type: 'sheet', attrs: { sheetId: 's-12' } });
+            const { editor, region } = await mountEditor(answer, { extensions });
+            await paste(editor, PDF());
+            expect(block()).toBeNull();
+            expect(editor.getHTML()).toContain(':</p><div data-sheet="s-12"></div>');
+            expect(region().textContent).toBe('torque.pdf added');
+        });
+
+        it('gives an inline node a paragraph of its own', async () => {
+            const answer = async () => ({ type: 'tag' });
+            const { editor } = await mountEditor(answer, { extensions });
+            await paste(editor, PDF());
+            expect(editor.getHTML()).toContain('<p><span data-tag=""></span></p>');
+        });
+
+        it('fails the block for a node the text cannot take', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            for (const refused of [
+                { type: 'nowhere' },
+                { type: 'sheet' },
+                { type: 'doc' },
+                { type: 'text' },
+                { type: 'listItem' },
+                { type: 'image', attrs: { src: 'javascript:alert(1)' } },
+            ]) {
+                const answer = async () => refused;
+                const { editor, unmount } = await mountEditor(answer, { extensions });
+                const before = editor.getHTML();
+                await paste(editor, PDF());
+                expect(block()?.getAttribute('aria-label'), refused.type).toBe(
+                    'torque.pdf could not be uploaded',
+                );
+                expect(editor.getHTML(), refused.type).toBe(before);
+                unmount();
+            }
+            expect(warn).toHaveBeenCalledTimes(6);
+        });
+
+        it('reads an answer with a src as a source, whatever else it carries', async () => {
+            const answer = async () => ({ src: '/files/torque.pdf', type: 'application/pdf' });
+            const { editor } = await mountEditor(answer, { extensions });
+            await paste(editor, PDF());
+            expect(editor.getHTML()).toContain('href="/files/torque.pdf"');
         });
     });
 });

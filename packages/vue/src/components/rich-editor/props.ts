@@ -111,7 +111,8 @@ export interface RichEditorProps<F extends RichEditorFormat = 'html'> {
     mergeFields?: RichEditorMergeFields;
     /**
      * Uploads pasted and dropped files, and those `insertFiles` is given: a picture (`image/*`)
-     * becomes an image, any other file a link named by the file. Read once.
+     * becomes an image, any other file a link named by the file, and an answer that is a node
+     * (`{ type, attrs }`) that node. Read once.
      */
     upload?: RichEditorUpload;
     /**

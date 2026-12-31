@@ -1263,6 +1263,22 @@
         "types": []
       },
       {
+        "id": "rich-editor",
+        "title": "Rich editor",
+        "family": "rich-editor",
+        "importPath": "@noix-dev/brix-vue/rich-editor",
+        "entries": [
+          {
+            "name": "richEditorNodeView",
+            "kind": "function",
+            "signature": "(component: RichEditorNodeComponent) => (this: { name: string; type: { isLeaf: boolean; }; }) => NodeViewRenderer",
+            "value": null,
+            "description": "Draws a node of your own with a component: give the result to the node's `addNodeView`. The component gets one prop, `node` (`RichEditorNode`), and reads your application's plugins and injections as any child of `RichEditor` does. Read once, with `extensions`."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "textarea",
         "title": "Textarea",
         "family": "textarea",
@@ -2530,6 +2546,22 @@
             "signature": "string",
             "value": "'text-muted-foreground px-2.5 pt-1.5 pb-1 text-[10px] font-bold tracking-[0.1em] uppercase'",
             "description": "The look of a section heading, for a `MenuLabel` inside a `MenuGroup`: a quiet caps line, indented to the rows' own text and tighter under the heading than over it."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "rich-editor",
+        "title": "Rich editor",
+        "family": "rich-editor",
+        "importPath": "@noix-dev/brix-react/rich-editor",
+        "entries": [
+          {
+            "name": "richEditorNodeView",
+            "kind": "function",
+            "signature": "<A extends object = Record<string, unknown>>(component: RichEditorNodeComponent<A>) => (this: { name: string; type: { isLeaf: boolean; }; }) => NodeViewRenderer",
+            "value": null,
+            "description": "Draws a node of your own with a component: give the result to the node's `addNodeView`. The component gets one prop, `node` (`RichEditorNode`), and reads your application's context as any child of `RichEditor` does. Read once, with `extensions`."
           }
         ],
         "types": []

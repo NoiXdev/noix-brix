@@ -277,8 +277,8 @@ describe('the code editor door', () => {
 // the link dialog is how this family asks for a URL and reaches the libraries through its
 // sibling, so publishing it would publish a second way in.
 describe('the rich editor door', () => {
-    it('exports exactly RichEditor on its subpath', () => {
-        expect(Object.keys(richEditor)).toEqual(['RichEditor']);
+    it('exports exactly RichEditor and its node-view helper on its subpath', () => {
+        expect(Object.keys(richEditor)).toEqual(['RichEditor', 'richEditorNodeView']);
     });
 
     it('declares the subpath in the package exports', () => {

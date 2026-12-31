@@ -37,6 +37,7 @@ import { isMenuAction, type RichEditorAction, type RichEditorMenuAction } from '
 import { editorKit, roundTrips } from './kit';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
+import RichEditorNodeViews from './RichEditorNodeViews.vue';
 import { createMentionBridge } from './presets';
 import type { UploadController } from './richEditorUpload';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
@@ -1258,6 +1259,7 @@ defineExpose({ editor, insertText, insertFiles, insertMergeField });
             </template>
         </div>
         <EditorContent data-testid="rich-editor-content" :editor="editor" />
+        <RichEditorNodeViews v-if="editor" :editor="editor" :editable="!held" />
         <component
             :is="runtime.RichEditorMentionList"
             v-if="mentionBridge && runtime"

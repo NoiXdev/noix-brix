@@ -609,3 +609,33 @@ navigator's reason.
 **Not measured for this door.** The proof was not run for this amendment, and no run exported
 `WorkflowBuilder` from either barrel on purpose, so the claim that the graph checks catch it rests
 on the date fields' runs, which reach the libraries through the same file.
+
+## Amendment (2026-12-31): a consumer's own node, drawn from the editor's tree
+
+`extensions` has always taken a consumer's own node, but drawn by that node's `renderHTML` alone. The
+wrapping packages of the editor library draw a node with a framework component, and neither helps
+here: the React one draws nothing unless its own `EditorContent` mounts the editor, and adding it
+would be a peer for one function; the Vue one renders each component as a root of its own and copies
+the application's context onto it.
+
+Both rich-editor doors therefore export one function beside the editor, `richEditorNodeView`, which
+a node takes as its `addNodeView`. Its node view owns one element in the text and puts it, with the
+component and what the component reads, on a list kept per editor (`rich-editor/nodeViews.ts`, held
+twice). `RichEditor` draws the list from its own tree: a portal per node in React, a `Teleport` per
+node in Vue. A component is then a child of the editor, with the contexts, plugins and injections
+around it, and no peer is added.
+
+- **One prop.** The component gets `node` (`attrs`, `selected`, `editable`, `updateAttributes`,
+  `deleteNode`). In Vue several props would land as attributes on the root of a component that
+  declares only some of them. The library's own node object is not handed over.
+- **Leaves only.** A node with `content` throws as the editor is built. Its text would have to live in
+  an element inside the component's markup, which exists only after the framework has drawn, while
+  the library asks for it at once. A leaf covers the case it was asked for: an attachment named by its
+  id.
+- **The list is found by the editor**, in a `WeakMap`, because the library makes its node views while
+  the editor is still being constructed, before the family holds it.
+- An attribute is changed step by step (`setNodeAttribute`), not by replacing the node, so a selected
+  node stays selected.
+
+The cost if it turns out wrong: the function is one more public name, and a node drawn with it shows
+an empty element in an editor that is not `RichEditor`.

@@ -593,9 +593,9 @@ describe('the rich editor door', () => {
         '@tiptap/suggestion': '^3.35.1',
     };
 
-    it('exports exactly RichEditor', async () => {
+    it('exports exactly RichEditor and its node-view helper', async () => {
         const door = await import('./components/rich-editor');
-        expect(Object.keys(door)).toEqual(['RichEditor']);
+        expect(Object.keys(door)).toEqual(['RichEditor', 'richEditorNodeView']);
     });
 
     it('declares the subpath in the package exports', () => {

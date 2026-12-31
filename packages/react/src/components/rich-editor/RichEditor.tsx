@@ -43,6 +43,7 @@ import {
 } from '../prose/contentRules';
 import { isMenuAction, type RichEditorAction, type RichEditorMenuAction } from './action';
 import { RichEditorLinkDialog } from './RichEditorLinkDialog';
+import { RichEditorNodeViews } from './RichEditorNodeViews';
 import {
     createMentionBridge,
     type RichEditorMentions,
@@ -248,7 +249,8 @@ export type RichEditorProps<F extends RichEditorFormat = 'html'> = Omit<
     mergeFields?: RichEditorMergeFields;
     /**
      * Uploads pasted and dropped files, and those `insertFiles` is given: a picture (`image/*`)
-     * becomes an image, any other file a link named by the file. Read once.
+     * becomes an image, any other file a link named by the file, and an answer that is a node
+     * (`{ type, attrs }`) that node. Read once.
      */
     upload?: RichEditorUpload;
     /**
@@ -1379,6 +1381,7 @@ export function RichEditor({
             {/* The element the library puts its editable area in, as the Vue family's
                 `EditorContent` draws it. */}
             <div ref={hostRef} data-testid="rich-editor-content" />
+            {editor === null ? null : <RichEditorNodeViews editor={editor} editable={!held} />}
             {mentionBridge === undefined || runtime === undefined ? null : (
                 <runtime.RichEditorMentionList bridge={mentionBridge} announce={announce} />
             )}

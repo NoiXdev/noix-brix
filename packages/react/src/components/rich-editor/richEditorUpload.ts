@@ -1,6 +1,6 @@
 import { formatLabel, type RichEditorLabels } from '@noix-dev/brix-core';
 import type { Editor } from '@tiptap/core';
-import type { RichEditorUpload } from './presets';
+import type { RichEditorUpload, RichEditorUploadAnswer } from './presets';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -13,7 +13,8 @@ declare const process: { env: { NODE_ENV?: string } };
  * **THE BLOCK IS A DECORATION, NEVER CONTENT.** It is a ProseMirror widget on a plugin's own
  * decoration set, mapped through every transaction, so a saved text never carries it: `getHTML()`
  * does not see a decoration. Success removes the block and inserts a picture (`image/*`) or a
- * link whose text is the file's name; a source the link's schemes refuse inserts nothing.
+ * link whose text is the file's name, or the node the upload answered with; a source the link's
+ * schemes refuse, or a node the schema cannot hold there, fails the block and inserts nothing.
  *
  * **ITS DOM IS BUILT HERE**, because the library owns the element a widget lives in and no
  * component can render into it. The class strings are the approved page's: a 40% `--muted`
@@ -396,12 +397,74 @@ export function createUploadController(options: UploadOptions): UploadController
     };
 
     /**
+     * The node an upload answered with, as JSON for the text at `pos`, or nothing where the schema
+     * does not have it, cannot make it from its attributes, or does not take it between blocks. An
+     * inline one is put in a paragraph. A picture's `src` is held to what a link could carry.
+     */
+    const nodeAt = (
+        editor: Editor,
+        pos: number | undefined,
+        answer: { type: string; attrs?: Record<string, unknown> },
+    ): object | undefined => {
+        const { schema, doc } = editor.state;
+        try {
+            const alone = schema.nodeFromJSON({ type: answer.type, attrs: answer.attrs });
+            if (alone.isText) return undefined;
+            if (alone.type.name === 'image' && !isAllowed(alone.attrs.src)) return undefined;
+            const paragraph = schema.nodes.paragraph;
+            const node =
+                alone.isInline && paragraph !== undefined ? paragraph.create(null, alone) : alone;
+            node.check();
+            const at = doc.resolve(pos ?? 0);
+            return at.parent.canReplaceWith(at.index(), at.index(), node.type)
+                ? node.toJSON()
+                : undefined;
+        } catch {
+            // The library throws for a node it does not know and for attributes it refuses.
+            return undefined;
+        }
+    };
+
+    /** Puts an answered node where the block is; a node the text cannot take fails the block. */
+    const landNode = (item: Upload, answer: { type: string; attrs?: Record<string, unknown> }) => {
+        const editor = options.editor();
+        if (editor === undefined || editor.isDestroyed) return;
+        const node = nodeAt(editor, positionOf(item.id), answer);
+        if (node === undefined) {
+            if (process.env.NODE_ENV !== 'production') {
+                console.warn(
+                    `Warning: \`RichEditor\` refused an upload that answered with the node ` +
+                        `\`${answer.type}\`. Its schema does not have the node, cannot make it from ` +
+                        'those attributes, or takes none between blocks.',
+                );
+            }
+            drawFailed(item, '');
+            return;
+        }
+        const pos = positionOf(item.id);
+        running.delete(item.id);
+        dispatch({ remove: item.id });
+        if (pos === undefined) return;
+        editor.chain().insertContentAt(pos, node).run();
+        const labels = options.labels();
+        options.announce(
+            answer.type === 'image'
+                ? labels.editorUploadDone
+                : formatLabel(labels.editorUploadFileDone, { name: item.file.name }),
+        );
+    };
+
+    /**
      * Puts the answer into the text where the block is, and takes the block away. An answer whose
      * source a link could not carry (or no answer at all) fails the block instead, so it does not
      * vanish without a word.
      */
-    const land = (item: Upload, answer: { src: string; alt?: string } | undefined) => {
-        if (answer === undefined || answer === null || !isAllowed(answer.src)) {
+    const land = (item: Upload, answer: RichEditorUploadAnswer | undefined) => {
+        if (answer != null && answer.src === undefined && typeof answer.type === 'string') {
+            landNode(item, answer);
+            return;
+        }
+        if (answer == null || answer.src === undefined || !isAllowed(answer.src)) {
             if (process.env.NODE_ENV !== 'production') {
                 console.warn(
                     'Warning: `RichEditor` refused an upload whose `src` is not an address a link ' +
@@ -472,7 +535,7 @@ export function createUploadController(options: UploadOptions): UploadController
         if (again === undefined) dispatch({ add: { id: item.id, pos, dom: item.dom } });
         options.announce(formatLabel(options.labels().editorUploadProgress, { name: file.name }));
         const { signal } = item.controller;
-        let answer: Promise<{ src: string; alt?: string }>;
+        let answer: Promise<RichEditorUploadAnswer>;
         try {
             answer = options.upload(file, {
                 signal,
@@ -486,7 +549,7 @@ export function createUploadController(options: UploadOptions): UploadController
             answer = Promise.reject(error);
         }
         Promise.resolve(answer).then(
-            (result: { src: string; alt?: string } | undefined) => {
+            (result: RichEditorUploadAnswer | undefined) => {
                 if (!signal.aborted && running.has(item.id)) land(item, result);
             },
             (error: unknown) => {

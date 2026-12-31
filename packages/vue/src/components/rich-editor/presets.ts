@@ -54,14 +54,24 @@ export interface RichEditorMergeFields {
 }
 
 /**
+ * What an upload answers: where the file is (`src`), or a node of the editor's schema to put where
+ * the file went, such as one of the caller's own (`extensions`) that names the file by its id. An
+ * inline node gets a paragraph of its own. An answer that carries a `src` is always the first.
+ */
+export type RichEditorUploadAnswer =
+    | { src: string; alt?: string }
+    | { src?: undefined; type: string; attrs?: Record<string, unknown> };
+
+/**
  * Puts one pasted, dropped or inserted file somewhere and says where. `progress` takes a fraction
  * from 0 to 1; `signal` aborts when the reader cancels. A rejection fails the block and its
- * `message` is the reason drawn.
+ * `message` is the reason drawn; so does, without a reason, an answer the editor cannot insert (a
+ * `src` a link could not carry, or a node its schema does not have or cannot make from `attrs`).
  */
 export type RichEditorUpload = (
     file: File,
     context: { progress: (fraction: number) => void; signal: AbortSignal },
-) => Promise<{ src: string; alt?: string }>;
+) => Promise<RichEditorUploadAnswer>;
 
 /** The most columns or rows one table cell may span; a pasted cell asking for more gets this. */
 export const MAX_SPAN = 20;

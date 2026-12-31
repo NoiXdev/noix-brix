@@ -7,7 +7,8 @@
 // The fourth preset, `mergeFields`, needs none of its own: its chip is built from the editor
 // library, and its typed trigger reuses `@tiptap/suggestion` and `@tiptap/pm`.
 //
-// Only the editor leaves, with the types its props name. `RichEditorLinkDialog` is how this
+// The editor leaves, with the types its props name, and `richEditorNodeView`, which draws a
+// consumer's own node with a component of theirs. `RichEditorLinkDialog` is how this
 // family asks for a URL and is of no use without it — exporting it would publish a surface
 // nobody asked for, and one that reaches the library through nothing but its sibling.
 
@@ -21,6 +22,9 @@ export type {
     RichEditorMentions,
     RichEditorMergeFields,
     RichEditorUpload,
+    RichEditorUploadAnswer,
 } from './presets';
+export { richEditorNodeView } from './nodeViews';
+export type { RichEditorNode, RichEditorNodeComponent } from './nodeViews';
 export type { RichEditorEmitted, RichEditorFormat, RichEditorJson, RichEditorValue } from './value';
 export type { MergeField, RichEditorFeature } from '@noix-dev/brix-core';
