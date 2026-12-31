@@ -13383,3 +13383,13 @@ Three fixes with no new look, so no page was made.
 - **`pressCoveredDays` is off by default.** It presses at the first instant of the working window no
   closure takes (core's `AvailabilityDay.firstOpen`), so a day partly closed and otherwise booked
   creates after the closure. A closed day and one with no working hours still take no press.
+
+## Today, weekends, low rows, a second line and a phone's name line (`issues-318-320-month-and-hours.html`, 2026-12-31)
+
+**Status: proposed, awaiting the owner's decision.** Issues #318 and #320, both in
+`AvailabilityGrid`. Recommended: today's day column under the wall calendar's 3px bar and head ink,
+with a 5% `--primary` wash down the rows (1-A); the weekend in `--muted` in the head and half of it
+in the rows, so the full grey keeps saying "no working hours" (2-A); `fit-day-rows`, off by default,
+for a row as tall as its busiest shown day (3-A); an optional `detail` under a block's title inside
+the 32px block, read in its name (4-A); and `compact-layout="stacked"`, which keeps the hours or the
+month below `compact-below` with each name on a line above its row (5-A). Nothing is built.

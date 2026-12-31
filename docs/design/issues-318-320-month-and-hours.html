@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — today, weekends, low rows, a second line and a phone's name line</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code,.opt code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.sec>header p+p{margin-top:var(--s2)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes and option cards ------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr));gap:24px 28px}
+.opts.one{grid-template-columns:1fr}
+.opt{min-width:0;display:grid;gap:10px;align-content:start}
+.opt>h3{font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.opt>h3 .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted-foreground);font-weight:600}
+.opt>p{font-size:13px;color:var(--muted-foreground)}
+.opt>p b{color:var(--foreground)}
+.opt .cost{font-size:12.5px;color:var(--foreground)}
+.opt .cost::before{content:"What it costs: ";font-weight:700}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:4px 0 2px}
+.measure{font-size:11px;color:var(--muted-foreground);margin-top:2px;font-variant-numeric:tabular-nums}
+/* review annotations, not part of the design */
+.rvn{position:absolute;z-index:20;display:grid;place-items:center;width:15px;height:15px;border-radius:99px;background:var(--foreground);color:var(--background);font:700 9.5px/1 system-ui,sans-serif;pointer-events:none}
+
+/* ---- AvailabilityGrid's day columns, restated ------------------------------- */
+.ag{overflow:hidden;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-size:12px;max-width:100%}
+.ag.open{overflow:visible}
+.ag-scroll{overflow-x:auto;padding-block:4px}
+.ag.open .ag-scroll{overflow:visible}
+.ag-content{position:relative;width:max-content;min-width:100%}
+.ag-head{display:flex;height:44px;border-bottom:1px solid var(--border)}
+.ag-row{display:flex;height:var(--rh,48px);border-bottom:1px solid var(--border)}
+.ag-row:last-child{border-bottom:0}
+.ag-hname{position:sticky;inset-inline-start:0;z-index:10;display:flex;align-items:flex-end;width:var(--nw,220px);flex:none;border-inline-end:1px solid var(--border);background:var(--card);padding:0 12px 6px;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.ag-name{position:sticky;inset-inline-start:0;z-index:10;display:flex;align-items:center;gap:10px;width:var(--nw,220px);flex:none;border-inline-end:1px solid var(--border);background:var(--card);padding:0 12px}
+.ag-face{display:inline-grid;place-items:center;width:28px;height:28px;flex:none;border-radius:6px;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:11px;font-weight:700}
+.ag-nl{display:grid;min-width:0}
+.ag-nl b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;font-weight:600;color:var(--foreground)}
+.ag-nl small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11.5px;color:var(--muted-foreground)}
+.ag-dh{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;width:var(--dw,36px);flex:none;border-inline-end:1px solid var(--border);padding-bottom:6px}
+.ag-dh:last-child{border-inline-end:0}
+.ag-dh i{font-style:normal;font-size:10.5px;line-height:12px;color:var(--muted-foreground)}
+.ag-dh b{font-size:11.5px;line-height:14px;font-weight:700;color:var(--foreground);font-variant-numeric:tabular-nums}
+.ag-day{position:relative;isolation:isolate;height:100%;width:var(--dw,36px);flex:none;border-inline-end:1px solid var(--border);cursor:pointer;outline:none}
+.ag-day:last-child{border-inline-end:0}
+.ag-day.off{background:var(--muted)}
+.ag-day.focus{box-shadow:inset 0 0 0 2px var(--ring)}
+.ag-closed{position:absolute;inset:4px;border-radius:3px;background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--muted-foreground) 35%,transparent) 0 3px,transparent 3px 7px)}
+.ag-fill{position:absolute;inset-inline:6px;bottom:8px;border-radius:3px;background:var(--muted-foreground)}
+/* AVAILABILITY_DAY_ENTRY: 14px, 4px in, stacked from the top every 16px */
+.ag-entry{position:absolute;inset-inline:4px;height:14px;border:0;padding:0;border-radius:3px;cursor:pointer;display:flex;align-items:center;overflow:hidden;font-family:inherit}
+.ag-entry.still{cursor:default}
+/* NEW, 1-1 A: the entry's label, AVAILABILITY_BLOCK_TITLE at 10.5px/14px */
+.ag-lbl{min-width:0;padding-inline:3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10.5px;line-height:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.ag-more{position:absolute;inset-inline:4px;height:14px;border:0;padding:0;border-radius:3px;background:transparent;font-family:inherit;font-size:10.5px;line-height:14px;font-weight:600;color:var(--primary-on-wash);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-variant-numeric:tabular-nums}
+.ring-out{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring);z-index:10}
+/* NEW, 1-1 B: CalendarView's month line on the cell's ground, a dot and the time */
+.ag-line{position:absolute;inset-inline:4px;height:14px;display:flex;align-items:center;gap:3px;font-size:10.5px;line-height:14px;font-weight:600;color:var(--foreground);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.ag-line .dt{width:6px;height:6px;flex:none;border-radius:50%}
+/* NEW, 3-1 A: the day's mark, a 6px dot in the foot strip's end corner, inside a 1.5px --card casing */
+.ag-mark{position:absolute;inset-inline-end:4px;bottom:4px;width:6px;height:6px;border-radius:50%;box-shadow:0 0 0 1.5px var(--card);z-index:2}
+.ag-mark.hit::before{content:"";position:absolute;inset:-4px}
+/* NEW, 3-1 C: a mark in the day's head, across every row */
+.ag-dh .hm{width:5px;height:5px;border-radius:50%;margin-bottom:1px}
+/* the state fills and their gated inks (stateToneDotClasses, INK) */
+.tn-neutral{background:var(--muted-foreground);color:var(--card)}
+.tn-info{background:var(--info,var(--primary));color:var(--info-foreground,var(--primary-foreground))}
+.tn-success{background:var(--success);color:var(--success-foreground)}
+.tn-warning,.tn-ooo{background:var(--warning);color:var(--warning-foreground)}
+.tn-danger{background:var(--destructive);color:var(--destructive-foreground,var(--background))}
+.tn-tent{box-shadow:inset 0 0 0 1.5px var(--muted-foreground);background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--muted-foreground) 35%,transparent) 0 3px,transparent 3px 7px);color:var(--foreground)}
+.dt.tn-tent{box-shadow:inset 0 0 0 1.5px var(--muted-foreground);background:transparent}
+.ag-day.off .tn-tent{background:repeating-linear-gradient(135deg,color-mix(in oklab,var(--muted-foreground) 35%,transparent) 0 3px,transparent 3px 7px)}
+/* a colour tone: untitled, the solid mark (T-2 A); titled, the plate (T-1 A) */
+.ct-mark{background:var(--mk)}
+.dark .ct-mark{background:var(--mkd)}
+.ct-plate{background:color-mix(in srgb,var(--w) 10%,var(--card));box-shadow:inset 0 0 0 1.5px var(--mk);color:var(--ink)}
+.dark .ct-plate{box-shadow:inset 0 0 0 1.5px var(--mkd);color:var(--inkd)}
+.ring-out.ct-plate{box-shadow:inset 0 0 0 1.5px var(--mk),0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.dark .ring-out.ct-plate{box-shadow:inset 0 0 0 1.5px var(--mkd),0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.ring-out.tn-tent{box-shadow:inset 0 0 0 1.5px var(--muted-foreground),0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+/* Tooltip.vue, TIP */
+.tip{position:absolute;z-index:60;width:max-content;max-width:240px;border-radius:6px;background:var(--foreground);color:var(--background);padding:5px 9px;font-size:12px;line-height:1.35;font-weight:500;overflow-wrap:break-word;pointer-events:none;text-align:start}
+.tip::after{content:"";position:absolute;inset-inline-end:10px;bottom:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--foreground)}
+/* the "+n" panel, AVAILABILITY_MORE_* */
+.ag-panel{width:256px;padding:8px;border-radius:12px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 12px 32px color-mix(in oklab,var(--foreground) 14%,transparent)}
+.ag-panel h4{margin:0;padding:0 6px 4px;font-size:12px;font-weight:600}
+.ag-panel .pm{display:flex;align-items:center;gap:6px;margin:0 6px 6px;font-size:11.5px;line-height:16px;color:var(--muted-foreground)}
+.ag-panel .pm .dt{width:6px;height:6px;flex:none;border-radius:50%}
+.ag-panel ol{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.ag-prow{display:flex;width:100%;min-width:0;align-items:center;gap:5px;margin:1px 0;padding:0 6px;border:0;border-radius:4px;background:transparent;text-align:start;font-family:inherit;font-size:11.5px;line-height:18px;white-space:nowrap;color:var(--foreground);cursor:pointer}
+.ag-prow .dt{width:7px;height:7px;flex:none;border-radius:50%}
+.ag-prow .tm{flex:none;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.ag-prow .lb{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}
+/* the phone: AVAILABILITY_COMPACT_* and AVAILABILITY_BAR */
+.phone{width:375px;max-width:100%;padding:16px;box-shadow:0 0 0 1px var(--border);border-radius:24px;background:var(--background)}
+.phone .cap{margin:0 0 10px;font-size:11px;color:var(--muted-foreground)}
+.cp-axis{position:relative;margin:8px 12px 0;height:36px;border-bottom:1px solid var(--border)}
+.cp-hl{position:absolute;top:4px;padding-inline-start:4px;font-size:10.5px;line-height:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.cp-row{display:grid;gap:4px;border-bottom:1px solid var(--border);padding:8px 12px}
+.cp-row:last-child{border-bottom:0}
+.cp-name{display:flex;min-width:0;align-items:center;gap:8px;font-size:12.5px}
+.cp-name b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600;color:var(--foreground)}
+.cp-name small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12.5px;color:var(--muted-foreground)}
+.cp-name .mk{width:6px;height:6px;flex:none;border-radius:50%}
+.cp-face{display:inline-grid;place-items:center;width:22px;height:22px;flex:none;border-radius:5px;background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:9px;font-weight:700}
+.cp-bar{position:relative;height:22px;border-radius:4px;background:repeating-linear-gradient(to right,var(--border) 0 1px,transparent 1px var(--hr,31.9px))}
+.cp-blk{position:absolute;inset-block:0;border-radius:3px}
+.cp-title{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;font-size:13px}
+.cp-title b{font-weight:700}
+.cp-title span{font-size:12px;color:var(--muted-foreground)}
+
+/* ---- this page's parts ------------------------------------------------------- */
+.opt{grid-template-columns:minmax(0,1fr)}
+.sec{scroll-margin-top:64px}
+.ag-dh.wk{background:var(--muted)}
+.ag-day.wk{background:color-mix(in srgb,var(--muted) 50%,var(--card))}
+.ag-day.off{background:var(--muted)}
+.ag-dh.td{position:relative}
+.ag-dh.td::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--primary)}
+.ag-dh.td b,.ag-dh.td i{color:var(--primary-on-wash)}
+.ag-day.td{background:color-mix(in srgb,var(--primary) 5%,var(--card))}
+.ag-day.tdl{box-shadow:inset 1px 0 0 var(--primary),inset -1px 0 0 var(--primary)}
+.ag-dh.disc b{display:grid;place-items:center;min-width:20px;height:20px;border-radius:99px;background:var(--primary);color:var(--primary-foreground)}
+.ag-dh.disc{padding-bottom:3px}
+.ag-day.mon,.ag-dh.mon{box-shadow:inset 2px 0 0 var(--border)}
+.hr-line{position:relative;height:100%;background:repeating-linear-gradient(to right,var(--border) 0 1px,transparent 1px var(--hw))}
+.hr-cell{position:relative;isolation:isolate;flex:none;padding-inline:18px}
+.hr-lab{position:absolute;bottom:6px;padding-inline-start:4px;font-size:10.5px;line-height:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.hb{position:absolute;inset-block:8px;border-radius:5px;overflow:hidden;padding:0 6px;font-size:11.5px;line-height:15px;font-weight:600;white-space:nowrap;display:grid;align-content:center;min-width:0}
+.hb span{overflow:hidden;text-overflow:ellipsis}
+.hb .d{font-size:10.5px;line-height:14px;font-weight:400}
+.ag-row.tall{height:64px}
+.above{position:sticky;inset-inline-start:0;width:var(--box);display:flex;align-items:center;gap:8px;min-width:0;padding:8px 12px 0;font-size:12.5px}
+.above b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.above small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted-foreground);font-size:12.5px}
+.rowcol{border-bottom:1px solid var(--border)}
+.rowcol:last-child{border-bottom:0}
+.rowcol .ag-row{border-bottom:0}
+.duo{display:grid;gap:18px}
+</style>
+</head>
+<body class="mark">
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+<h1>Today, weekends, low rows, a second line and a phone's name line</h1>
+<p class="lede"><b>Awaiting the owner's decision.</b> Issues #318 and #320, both in <code>AvailabilityGrid</code>. Nothing on this page is built. Each choice has a recommendation; new parts are outlined by the review bar.</p>
+<p class="lede">The examples come from the bicycle workshop in December 2026. Today is Thursday the 10th.</p>
+<p class="toc"><a class="lk" href="#s1">1 Today</a><a class="lk" href="#s2">2 The weekend</a><a class="lk" href="#s3">3 Low rows</a><a class="lk" href="#s4">4 A second line</a><a class="lk" href="#s5">5 The name on a phone</a><a class="lk" href="#c">Contrast</a></p>
+<section class="sec" id="s1"><header><p class="n">#318 · the month</p><h2>1 Where is today?</h2><p>The day columns mark nothing today. The mark is in the head and in every row, so the column is found from anywhere in a long list.</p></header>
+<div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">1-A</span>A bar over the head, and a faint column<span class="prop rec">recommended</span></h3><p>The 3px <code>--primary</code> bar and the head ink are the wall calendar's own today look; the column takes a 5% wash of the same colour.</p><div data-draw="t-a"></div><p class="cost">a today that is also a day with no working hours keeps the grey and shows the bar alone.</p></div><div class="opt"><h3><span class="id">1-B</span>A bar over the head, and two edges</h3><p>The same head, with a 1px <code>--primary</code> line on both sides of the column in place of the wash.</p><div data-draw="t-b"></div><p class="cost">the lines look like the now line of the hours, and thirty columns already carry thirty rules.</p></div><div class="opt"><h3><span class="id">1-C</span>A filled number in the head only</h3><p>The date field's selected day, in the head.</p><div data-draw="t-c"></div><p class="cost">nothing in the rows: in a list longer than the screen the head is out of sight. It also reads as "selected".</p></div></div></div></section>
+<section class="sec" id="s2"><header><p class="n">#318 · the month</p><h2>2 The weekend</h2><p>Today a weekend is grey only in a row whose working hours leave it out. A row without working hours shows seven equal days.</p><p>The days are those of the reader's language (Saturday and Sunday in most, Friday and Saturday in some).</p></header>
+<div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">2-A</span>Grey in the head, half as grey in the rows<span class="prop rec">recommended</span></h3><p>The head takes <code>--muted</code>, a row's cell half of it. The full grey keeps its meaning, a day without working hours: Bench 1 has none at weekends, the paint booth works every day.</p><div data-draw="w-a"></div><p class="cost">two greys side by side, told apart by strength and by the cell's words.</p></div><div class="opt"><h3><span class="id">2-B</span>A stronger line before each Monday</h3><p>A 2px rule where a week begins, no tint.</p><div data-draw="w-b"></div><p class="cost">the week is found, the weekend is not named.</p></div></div></div></section>
+<section class="sec" id="s3"><header><p class="n">#318 · the month</p><h2>3 How tall is a quiet row?</h2><p>With six places every row is 112px tall, busy or not. Both marks are drawn here as recommended.</p></header>
+<div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts one"><div class="opt"><h3><span class="id">3-A</span>Each row as tall as its busiest day, when asked<span class="prop rec">recommended</span></h3><p>A new <code>fit-day-rows</code>, off by default. A row takes the places its fullest shown day needs, at least two (48px) and at most <code>day-entries</code>.</p><div data-draw="h-a"></div><p class="cost">a row changes its height as the month is turned.</p></div><div class="opt"><h3><span class="id">3-0</span>Today</h3><p>Every row at the cap.</p><div data-draw="h-0"></div><p class="cost">the list is as long as the busiest row times the count of rows.</p></div></div></div></section>
+<section class="sec" id="s4"><header><p class="n">#320 · the hours</p><h2>4 A second line on a block</h2><p>A block gets an optional <code>detail</code>, under the name the calendar's events already use. It is read in the block's name and shown in its tooltip in every variant, and follows the title after a middle dot in the "+n" list.</p></header>
+<div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts one"><div class="opt"><h3><span class="id">4-A</span>Under the title, in the row as it is<span class="prop rec">recommended</span></h3><p>Two lines fit the 32px block (15px and 14px). It appears where the title does, from 28px of room, cut with an ellipsis; the title alone stays centred.</p><div data-draw="d-a"></div><p class="cost">both lines sit close to the block's edge, 1.5px above and below.</p></div><div class="opt"><h3><span class="id">4-B</span>Under the title, in a taller row</h3><p>A row with a detail grows from 48px to 64px.</p><div data-draw="d-b"></div><p class="cost">rows of two heights in one grid, and fewer rows on a screen.</p></div></div></div></section>
+<section class="sec" id="s5"><header><p class="n">#320 · a phone</p><h2>5 The name on a phone</h2><p>At 375px the 220px name column leaves about 110px for the hours. The bars a phone draws today show one day and no titles, so they do not replace a week.</p></header>
+<div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">5-A</span>The name on a line above its row, when asked<span class="prop rec">recommended</span></h3><p>A new <code>compact-layout="stacked"</code>: below <code>compact-below</code> the grid keeps its hours (or its month) and draws each name above its row, as <code>TimelineRows</code> does. The line stays put while the hours scroll. The default stays the bars.</p><div data-draw="p-a"></div><p class="cost">each row is 30px taller.</p></div><div class="opt"><h3><span class="id">5-B</span>A narrower column</h3><p>A caller-set <code>name-width</code>, here 112px.</p><div data-draw="p-b"></div><p class="cost">at 375px still only 200px of hours, and most names are cut.</p></div><div class="opt"><h3><span class="id">5-0</span>Today, layout="full"</h3><p>The 220px column.</p><div data-draw="p-0"></div><p class="cost">less than two hours at 56px an hour.</p></div></div></div></section>
+<section class="sec" id="c"><header><p class="n">For the contract</p><h2>Contrast</h2><p>Worst of the three themes and both modes, computed in this page from the drawn colours. Text needs 4.5, a shape 3.</p></header>
+<table class="ch"><thead><tr><th>Pairing</th><th>Used by</th><th>Worst</th><th>Needs</th></tr></thead><tbody id="ct"></tbody></table>
+<p class="ns"><b>Not measured as a promise:</b> the washes themselves against the card. They are faint on purpose; the bar, the numbers and the cell's words carry the meaning.</p></section>
+</main>
+<script>
+(function(){
+ var root=document.documentElement,THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']],theme=new URLSearchParams(location.search).get('theme')||'kingfisher';
+ var WD=['Tue','Wed','Thu','Fri','Sat','Sun','Mon'];
+ function wd(n){return WD[(n-1)%7]}
+ var ROWS=[['Bench 1','Drivetrain','B1',true,{2:2,3:3,4:1,7:2,8:1,9:4,10:2,11:1,14:1,15:6}],['Paint booth','Works every day','PB',false,{5:1,7:2,10:1,12:2,14:1}],['Bench 2','Wheels','B2',true,{}],['Frame jig bay','Bay 3','B3',true,{3:1,8:1,10:2}]];
+ var TN=['neutral','info','success','neutral','info','danger'];
+ function face(r){return '<div class="ag-name"><span class="ag-face">'+r[2]+'</span><span class="ag-nl"><b>'+r[0]+'</b><small>'+r[1]+'</small></span></div>'}
+ function month(o){
+  var from=o.from||2,to=o.to||15,cap=o.cap||2,N=[];for(var n=from;n<=to;n++)N.push(n);
+  function c(n,off){var w=wd(n),we=w=='Sat'||w=='Sun',k='';
+   if(off&&we)k+=' off';else if(we&&o.wk=='a')k+=' wk';
+   if(w=='Mon'&&o.wk=='b')k+=' mon';
+   return k}
+  var h='<div class="ag-head"><div class="ag-hname">Benches and bays</div>'+N.map(function(n){var t=n==10;return '<div class="ag-dh'+c(n)+(t&&o.td?(o.td=='c'?' disc':' td'):'')+'"'+((t&&o.td)||(c(n)&&o.wk)?' data-new':'')+'><i>'+wd(n)+'</i><b>'+n+'</b></div>'}).join('')+'</div>';
+  var b=(o.rows||ROWS).map(function(r){
+   var max=2;if(o.fit)N.forEach(function(n){max=Math.max(max,Math.min(cap,r[4][n]||0))});else max=cap;
+   return '<div class="ag-row" style="--rh:'+(16+16*max)+'px">'+face(r)+N.map(function(n){
+    var q=r[4][n]||0,show=q>cap?cap-1:q,s='';
+    for(var i=0;i<show;i++)s+='<span class="ag-entry still tn-'+TN[i]+'" style="top:'+(4+16*i)+'px"></span>';
+    if(q>show)s+='<span class="ag-more" style="top:'+(4+16*(cap-1))+'px">+'+(q-show)+'</span>';
+    var t=n==10?(o.td=='a'?' td':o.td=='b'?' tdl':''):'';
+    return '<div class="ag-day'+c(n,r[3])+t+'">'+s+'</div>'}).join('')+'</div>'}).join('');
+  return '<div class="ag"><div class="ag-scroll"><div class="ag-content" style="--dw:'+(o.dw||36)+'px">'+h+b+'</div></div></div>'}
+ var HB=[['Bench 1','Drivetrain','B1',[[9,1,'Frame respray #1046','With Bench 2 and the booth','info'],[10.5,2,'Wheel build #1048','Rim from the customer','neutral'],[13,1.5,'Gear tune #1049','','success']]],['Paint booth','Booth','PB',[[8.5,1.5,'Clear coat #1103','','neutral'],[11,1,'Fork respray #1101','Colour not confirmed yet','warning']]]];
+ function hours(o){
+  var hw=o.hw||96,H=[8,9,10,11,12,13,14,15],w=hw*H.length;
+  function tl(r,cls){return '<div class="hr-cell"'+(o.above?' style="height:48px"':'')+'><div class="hr-line" style="width:'+w+'px;--hw:'+hw+'px">'+r[3].map(function(b){var d=o.detail&&b[3];return '<span class="hb tn-'+b[4]+'"'+(d?' data-new':'')+' style="inset-inline-start:'+(b[0]-8)*hw+'px;width:'+b[1]*hw+'px"><span>'+b[2]+'</span>'+(d?'<span class="d">'+b[3]+'</span>':'')+'</span>'}).join('')+'</div></div>'}
+  var labs='<div class="hr-cell"><div style="position:relative;height:100%;width:'+w+'px">'+H.map(function(h){return '<span class="hr-lab" style="inset-inline-start:'+(h-8)*hw+'px">'+(h<10?'0':'')+h+':00</span>'}).join('')+'</div></div>';
+  var head='<div class="ag-head">'+(o.above?'':'<div class="ag-hname">'+(o.nw&&o.nw<150?'Benches':'Benches and bays')+'</div>')+labs+'</div>';
+  var body=HB.map(function(r){return o.above?'<div class="rowcol"><div class="above" data-new><span class="cp-face">'+r[2]+'</span><b>'+r[0]+'</b><small>'+r[1]+'</small></div>'+tl(r)+'</div>':'<div class="ag-row'+(o.tall?' tall':'')+'">'+face(r)+tl(r)+'</div>'}).join('');
+  return '<div class="ag"><div class="ag-scroll"><div class="ag-content" style="--nw:'+(o.nw||220)+'px;--box:341px">'+head+body+'</div></div></div>'}
+ function phone(x){return '<div class="phone">'+x+'</div>'}
+ var D={'t-a':function(){return month({td:'a'})},'t-b':function(){return month({td:'b'})},'t-c':function(){return month({td:'c'})},
+ 'w-a':function(){return month({td:'a',wk:'a'})},'w-b':function(){return month({td:'a',wk:'b'})},
+ 'h-a':function(){return month({td:'a',wk:'a',cap:6,fit:1,from:1,to:24})},'h-0':function(){return month({cap:6,from:1,to:24})},
+ 'd-a':function(){return hours({detail:1})},'d-b':function(){return hours({detail:1,tall:1})},
+ 'p-a':function(){return phone(hours({above:1,hw:56,detail:1}))},'p-b':function(){return phone(hours({nw:112,hw:56}))},'p-0':function(){return phone(hours({hw:56}))}};
+ document.querySelectorAll('[data-draw]').forEach(function(e){e.innerHTML=D[e.dataset.draw]()});
+ document.querySelectorAll('[data-pane="light"]').forEach(function(p){var d=p.cloneNode(true);d.dataset.pane='dark';d.classList.add('dark');d.querySelector('.pl').textContent='Dark';p.after(d)});
+ // contrast, from the browser's own colours
+ var cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+ function rgb(host,v){var s=document.createElement('i');s.style.color=v;host.append(s);var c=getComputedStyle(s).color;s.remove();cv.clearRect(0,0,1,1);cv.fillStyle=c;cv.fillRect(0,0,1,1);var d=cv.getImageData(0,0,1,1).data;return [d[0],d[1],d[2]]}
+ function L(c){var a=c.map(function(x){x/=255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*a[0]+.7152*a[1]+.0722*a[2]}
+ function R(a,b){a=L(a);b=L(b);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)}
+ var T5='color-mix(in srgb,var(--primary) 5%,var(--card))',M5='color-mix(in srgb,var(--muted) 50%,var(--card))';
+ var P=[['Head ink on the card','1-A, today\'s day and number','var(--primary-on-wash)','var(--card)',4.5],['Bar on the card','1-A','var(--primary)','var(--card)',3],['Bar on the weekend head','1-A with 2-A','var(--primary)','var(--muted)',3],['Head ink on the weekend head','1-A with 2-A','var(--primary-on-wash)','var(--muted)',4.5],['"+n" on today\'s column','1-A','var(--primary-on-wash)',T5,4.5],['Focus ring on today\'s column','1-A','var(--ring)',T5,3],['Neutral entry on today\'s column','1-A','var(--muted-foreground)',T5,3],['Weekday on the weekend head','2-A','var(--muted-foreground)','var(--muted)',4.5],['"+n" on a weekend cell','2-A','var(--primary-on-wash)',M5,4.5],['Focus ring on a weekend cell','2-A','var(--ring)',M5,3],['Neutral entry on a weekend cell','2-A','var(--muted-foreground)',M5,3],['Danger entry on a weekend cell','2-A','var(--destructive)',M5,3],['Detail on the neutral block','4-A','var(--card)','var(--muted-foreground)',4.5],['Detail on the warning block','4-A','var(--warning-foreground)','var(--warning)',4.5]];
+ (function(){var w=P.map(function(){return [99,'']});THEMES.forEach(function(t){['','dark'].forEach(function(m){var h=document.createElement('div');h.className=m;h.setAttribute('data-brix-theme',t[0]);document.body.append(h);P.forEach(function(p,i){var r=R(rgb(h,p[2]),rgb(h,p[3]));if(r<w[i][0])w[i]=[r,t[1]+' '+(m||'light')]});h.remove()})});
+ document.getElementById('ct').innerHTML=P.map(function(p,i){return '<tr><td>'+p[0]+'</td><td>'+p[1]+'</td><td class="fig">'+w[i][0].toFixed(2)+' ('+w[i][1]+')'+(w[i][0]<p[4]?' FAILS':'')+'</td><td>'+p[4]+'</td></tr>'}).join('')})();
+ document.querySelector('[data-bar="theme"]').innerHTML=THEMES.map(function(t){return '<button type="button" data-bar-v="'+t[0]+'">'+t[1]+'</button>'}).join('');
+ document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.barV){theme=b.dataset.barV;apply()}if(b.dataset.mark){document.body.classList.toggle('mark',b.dataset.mark=='on');document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})}});
+ function apply(){root.setAttribute('data-brix-theme',theme);document.querySelectorAll('[data-pane]').forEach(function(d){d.setAttribute('data-brix-theme',theme)});document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(theme===x.dataset.barV))});document.getElementById('bar-state').textContent='every pane in light and dark';document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px'}
+ addEventListener('resize',apply);apply();
+})();
+</script>
+</body></html>
