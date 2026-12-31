@@ -29,6 +29,8 @@ import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget'
 import { useControllableState } from '../../lib/useControllableState';
 import { holdEscape } from '../../lib/useEscapeGuard';
 import { Button } from '../button';
+import { DialogSurface } from '../dialog';
+import { useDialogFullscreen } from '../dialog/dialogPhone';
 import { XIcon } from '../icon';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../menu';
 import {
@@ -36,11 +38,12 @@ import {
     PANEL_STACK_BAR,
     PANEL_STACK_BAR_NAME,
     PANEL_STACK_CONTROL,
+    PANEL_STACK_DIALOG,
     PANEL_STACK_MENU,
     PANEL_STACK_MENU_TITLE,
     PANEL_STACK_MORE,
 } from './panelStackClasses';
-import { StackPanel } from './StackPanel';
+import { DialogSlot, StackPanel } from './StackPanel';
 
 /** One panel of a stack. */
 export interface PanelStackPanel {
@@ -72,7 +75,13 @@ export type PanelStackProps<T extends PanelStackPanel = PanelStackPanel> = Omit<
     defaultMinimised?: string[];
     /** Which panels are bars has changed, also because one folded for want of room. */
     onMinimisedChange?: (ids: string[]) => void;
-    /** Where the stack is drawn: a selector, an element, or `null` for in place. */
+    /** The id of the panel drawn large over the page, or `null`, controlled. A phone ignores it. */
+    enlarged?: string | null;
+    /** The enlarged panel at the start, uncontrolled. */
+    defaultEnlarged?: string | null;
+    /** A panel was enlarged, or shrunk or folded, which is `null`. */
+    onEnlargedChange?: (id: string | null) => void;
+    /** Where the stack and its enlarged panel are drawn: a selector, an element, or `null` for in place. */
     portalTarget?: PortalTarget;
 };
 
@@ -104,7 +113,7 @@ class Commit extends Component<{
 /**
  * Panels side by side at the bottom end of the page, which stays in use beside them: a note to a
  * customer, written while the job list is looked at. Each has a header with its title and buttons
- * to minimise and close it.
+ * to minimise, enlarge and close it.
  *
  * WHO OWNS WHAT. The caller's `panels` say which panels exist; the order, what folds, the bars, the
  * "+N" menu and the focus are the stack's. A panel that arrives stands at the end, and one that is
@@ -124,14 +133,25 @@ class Commit extends Component<{
  * field, or to the field that had the focus before; minimising goes to the bar; closing goes to the
  * next panel, then the bars, then the control that opened it.
  *
- * WHAT A PANEL KEEPS. Its content is built once and stays on the page while it is a bar: what is
- * typed, a rich editor's undo history and how far a list is scrolled stay. Opening a bar again can
- * move it to the end of the row, which ends the browser's own undo history of plain text fields;
- * in a browser without `Element.moveBefore` an embedded page then loads again too.
+ * ENLARGED, a panel is drawn in the shipped dialog, modal and with its scrim, while its place in the
+ * row stays free. Shrink, Escape and a press on the scrim put it back, and the next Escape folds it.
+ *
+ * ON A PHONE, below 640px, one panel is open at a time and fills the screen in that same dialog;
+ * minimising it or Escape goes back to the page. `enlarged` says nothing there and is left alone. A
+ * panel that is open from the start covers the page, so start it as a bar.
+ *
+ * WHAT A PANEL KEEPS. Its content is built once and stays on the page: what is typed, a rich editor's
+ * undo history and how far a list is scrolled stay in a bar, in the row and in the dialog. Enlarging,
+ * shrinking and opening a bar again can move it, which ends the browser's own undo history of
+ * plain text fields; in a browser without `Element.moveBefore` an embedded page then loads again too.
+ *
+ * WHAT THE CONTENT IS. It brings its own padding, and its `<form>`, if it has one, inside it. It is not
+ * drawn by the dialog it may be moved into, so the dialog family's title and close parts do not work
+ * in it; the header has both.
  *
  * ON THE PAGE. It stands on layer 40, under every dialog and menu. `--brix-panel-stack-start` and
  * `--brix-panel-stack-bottom`, lengths set on the page, keep room at its start and under it for what
- * else is there. It is not printed.
+ * else is there. It is not printed. A server draws no panel's content.
  */
 export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
     panels,
@@ -140,6 +160,9 @@ export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
     minimised: minimisedProp,
     defaultMinimised,
     onMinimisedChange,
+    enlarged: enlargedProp,
+    defaultEnlarged,
+    onEnlargedChange,
     portalTarget,
     className,
     onKeyDown: consumerKeyDown,
@@ -158,6 +181,13 @@ export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
         onChange: onMinimisedChange,
         keepOnRelease: true,
     });
+    const [enlarged, setEnlarged] = useControllableState<string | null>({
+        value: enlargedProp,
+        defaultValue: defaultEnlarged ?? null,
+        onChange: onEnlargedChange,
+        keepOnRelease: true,
+    });
+    const phone = useDialogFullscreen({ fullscreenBelow: 'sm' });
     const [session] = useState(createPanelStackSession);
     const [, redraw] = useReducer((count: number) => count + 1, 0);
     const [room, setRoom] = useState<number | null>(null);
@@ -173,7 +203,7 @@ export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
     }
 
     // What is asked for is drawn at once, but for a composition it would cut.
-    const wanted = panelStackLayout({ order, minimised, room });
+    const wanted = panelStackLayout({ order, minimised, enlarged, room, phone });
     const [drawn, setDrawn] = useState(wanted);
     const layout = session.next(drawn, wanted, redraw);
     if (layout !== drawn) setDrawn(layout);
@@ -228,11 +258,15 @@ export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
             );
         }
         if (!alike(next, minimised)) setMinimised(next);
+        if (enlarged !== null && (gone.includes(enlarged) || minimised.includes(enlarged))) {
+            setEnlarged(null);
+        }
         // Once per layout and per list of panels.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [layout, ids.join('\n')]);
 
     function minimise(id: string): void {
+        if (enlarged === id) setEnlarged(null);
         if (!minimised.includes(id)) setMinimised([...minimised, id]);
     }
     function reopen(id: string): void {
@@ -255,8 +289,31 @@ export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
     }
 
     const chosen = useRef(false);
+    // The engine takes a press on what is not its React child for one outside, so the content's own
+    // presses, and those in a layer opened from it, are told apart here.
+    const pressed = useRef<Event | null>(null);
+    const large = layout.dialog;
     const stack = (
         <>
+            <DialogSurface
+                open={large !== null}
+                onOpenChange={(open) => {
+                    if (open || large === null) return;
+                    if (phone) minimise(large);
+                    else setEnlarged(null);
+                }}
+                label={titleOf(large ?? '')}
+                fullscreenBelow="sm"
+                portalTarget={portalTarget}
+                className={PANEL_STACK_DIALOG}
+                onOpenAutoFocus={session.settle}
+                onCloseAutoFocus={session.settle}
+                onInteractOutside={(event) => {
+                    if (event.detail.originalEvent === pressed.current) event.preventDefault();
+                }}
+            >
+                {large === null ? null : <DialogSlot key={large} id={large} session={session} />}
+            </DialogSurface>
             <div
                 {...rest}
                 {...boundaryFor(place, rest)}
@@ -345,9 +402,13 @@ export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
                             id={id}
                             title={panel.title}
                             open={layout.open.includes(id)}
+                            enlarged={large === id}
+                            phone={phone}
                             session={session}
                             labels={labels}
                             onMinimise={() => minimise(id)}
+                            onEnlarge={(on) => setEnlarged(on ? id : null)}
+                            onPress={(event) => void (pressed.current = event)}
                             onClose={(button) => close(id, button)}
                         >
                             {renderPanel(panel)}

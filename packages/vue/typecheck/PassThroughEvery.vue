@@ -268,6 +268,7 @@ import {
     DownloadIcon,
     DriveIcon,
     EllipsisIcon,
+    EnlargeIcon,
     ExternalLinkIcon,
     EyeIcon,
     EyeOffIcon,
@@ -313,6 +314,7 @@ import {
     RotateCwIcon,
     SearchIcon,
     SharedDriveIcon,
+    ShrinkIcon,
     SquareCodeIcon,
     SquareIcon,
     StarIcon,
@@ -895,6 +897,11 @@ function noop(): void {}
     <EllipsisIcon v-bind="need(EllipsisIcon)" @click="noop" />
     <EllipsisIcon v-bind="need(EllipsisIcon)" @focus="noop" />
     <EllipsisIcon v-bind="need(EllipsisIcon)" viewBox="0 0 24 24" />
+    <EnlargeIcon v-bind="need(EnlargeIcon)" id="x" />
+    <EnlargeIcon v-bind="need(EnlargeIcon)" title="x" />
+    <EnlargeIcon v-bind="need(EnlargeIcon)" @click="noop" />
+    <EnlargeIcon v-bind="need(EnlargeIcon)" @focus="noop" />
+    <EnlargeIcon v-bind="need(EnlargeIcon)" viewBox="0 0 24 24" />
     <ExternalLinkIcon v-bind="need(ExternalLinkIcon)" id="x" />
     <ExternalLinkIcon v-bind="need(ExternalLinkIcon)" title="x" />
     <ExternalLinkIcon v-bind="need(ExternalLinkIcon)" @click="noop" />
@@ -1120,6 +1127,11 @@ function noop(): void {}
     <SharedDriveIcon v-bind="need(SharedDriveIcon)" @click="noop" />
     <SharedDriveIcon v-bind="need(SharedDriveIcon)" @focus="noop" />
     <SharedDriveIcon v-bind="need(SharedDriveIcon)" viewBox="0 0 24 24" />
+    <ShrinkIcon v-bind="need(ShrinkIcon)" id="x" />
+    <ShrinkIcon v-bind="need(ShrinkIcon)" title="x" />
+    <ShrinkIcon v-bind="need(ShrinkIcon)" @click="noop" />
+    <ShrinkIcon v-bind="need(ShrinkIcon)" @focus="noop" />
+    <ShrinkIcon v-bind="need(ShrinkIcon)" viewBox="0 0 24 24" />
     <SquareCodeIcon v-bind="need(SquareCodeIcon)" id="x" />
     <SquareCodeIcon v-bind="need(SquareCodeIcon)" title="x" />
     <SquareCodeIcon v-bind="need(SquareCodeIcon)" @click="noop" />

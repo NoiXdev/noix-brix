@@ -25,14 +25,18 @@ import { holdEscape } from '../../lib/escapeHold';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { usePortalBinding } from '../../lib/portalTarget';
 import { Button } from '../button';
+import { DialogSurface } from '../dialog';
+import { useDialogFullscreen } from '../dialog/dialogPhone';
 import { XIcon } from '../icon';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../menu';
+import DialogSlot from './DialogSlot.vue';
 import type { PanelStackPanel, PanelStackProps } from './props';
 import {
     PANEL_STACK,
     PANEL_STACK_BAR,
     PANEL_STACK_BAR_NAME,
     PANEL_STACK_CONTROL,
+    PANEL_STACK_DIALOG,
     PANEL_STACK_MENU,
     PANEL_STACK_MENU_TITLE,
     PANEL_STACK_MORE,
@@ -42,7 +46,7 @@ import StackPanel from './StackPanel.vue';
 /**
  * Panels side by side at the bottom end of the page, which stays in use beside them: a note to a
  * customer, written while the job list is looked at. Each has a header with its title and buttons
- * to minimise and close it.
+ * to minimise, enlarge and close it.
  *
  * WHO OWNS WHAT. The caller's `panels` say which panels exist; the order, what folds, the bars, the
  * "+N" menu and the focus are the stack's. A panel that arrives stands at the end, and one that is
@@ -62,15 +66,27 @@ import StackPanel from './StackPanel.vue';
  * field, or to the field that had the focus before; minimising goes to the bar; closing goes to the
  * next panel, then the bars, then the control that opened it.
  *
- * WHAT A PANEL KEEPS. Its content is built once and stays on the page while it is a bar: what is
- * typed, a rich editor's undo history and how far a list is scrolled stay. Opening a bar again can
- * move it to the end of the row, which ends the browser's own undo history of plain text fields;
- * in a browser without `Element.moveBefore` an embedded page then loads again too.
+ * ENLARGED, a panel is drawn in the shipped dialog, modal and with its scrim, while its place in the
+ * row stays free. Shrink, Escape and a press on the scrim put it back, and the next Escape folds it.
+ *
+ * ON A PHONE, below 640px, one panel is open at a time and fills the screen in that same dialog;
+ * minimising it or Escape goes back to the page. `enlarged` says nothing there and is left alone. A
+ * panel that is open from the start covers the page, so start it as a bar.
+ *
+ * WHAT A PANEL KEEPS. Its content is built once and stays on the page: what is typed, a rich editor's
+ * undo history and how far a list is scrolled stay in a bar, in the row and in the dialog. Enlarging,
+ * shrinking and opening a bar again can move it, which ends the browser's own undo history of
+ * plain text fields; in a browser without `Element.moveBefore` an embedded page then loads again too.
+ *
+ * WHAT THE CONTENT IS. It brings its own padding, and its `<form>`, if it has one, inside it. It is not
+ * drawn by the dialog it may be moved into, so the dialog family's title and close parts do not work
+ * in it; the header has both.
  *
  * ON THE PAGE. It stands on layer 40, under every dialog and menu. `--brix-panel-stack-start` and
  * `--brix-panel-stack-bottom`, lengths set on the page, keep room at its start and under it for what
  * else is there. It is not printed. A server draws it only in place (`:portal-target="null"`);
- * elsewhere it appears once the application has mounted.
+ * elsewhere it appears once the application has mounted. Declare a dialog of your own that a panel
+ * opens, such as a question before closing, after the stack: it lies over an enlarged panel then.
  *
  * @slot panel { panel: T } - A panel's content, below the stack's own header; drawn once per panel.
  */
@@ -88,11 +104,15 @@ defineSlots<{ panel?(props: { panel: T }): unknown }>();
 
 /** The ids of the panels that are bars, also of one that folded for want of room. */
 const minimised = defineModel<string[]>('minimised', { default: () => [] });
+/** The id of the panel drawn large over the page, or `null`. A phone ignores it. */
+const largeId = defineModel<string | null>('enlarged', { default: null });
 
 const attrs = useAttrs();
 const labels = useFamilyLabels(PANEL_STACK_LABELS);
 const portal = usePortalBinding(() => props.portalTarget);
 const session = createPanelStackSession();
+
+const phone = useDialogFullscreen({ fullscreenBelow: 'sm' });
 
 const ids = computed(() => props.panels.map((panel) => panel.id));
 const byId = computed(() => new Map(props.panels.map((panel) => [panel.id, panel])));
@@ -102,7 +122,13 @@ const titleOf = (id: string): string => byId.value.get(id)?.title ?? '';
 const order = ref(ids.value);
 const room = ref<number | null>(null);
 const wanted = computed(() =>
-    panelStackLayout({ order: order.value, minimised: minimised.value, room: room.value }),
+    panelStackLayout({
+        order: order.value,
+        minimised: minimised.value,
+        enlarged: largeId.value,
+        room: room.value,
+        phone: phone.value,
+    }),
 );
 const drawn = shallowRef(wanted.value);
 
@@ -154,31 +180,33 @@ onBeforeUnmount(() => {
 // Reports what folded for want of room, once each, and forgets the panels that are gone.
 const status = ref('');
 let known = { ids: ids.value, folded: [] as string[] };
-watch(
-    [drawn, ids],
-    () => {
-        const folded = drawn.value.certain ? drawn.value.folded : [];
-        const fresh = folded.filter((id) => !known.folded.includes(id));
-        const gone = known.ids.filter((id) => !ids.value.includes(id));
-        known = { ids: ids.value, folded };
-        if (fresh.length > 0) {
-            status.value = fresh
-                .map((id) => formatLabel(labels.value.panelStackFolded, { title: titleOf(id) }))
-                .join(' ');
-        }
-        const now = minimised.value;
-        const next = [
-            ...now.filter((id) => !gone.includes(id)),
-            ...fresh.filter((id) => !now.includes(id)),
-        ];
-        if (next.length !== now.length || next.some((id, index) => id !== now[index])) {
-            minimised.value = next;
-        }
-    },
-    { flush: 'post' },
-);
+function report(): void {
+    const folded = drawn.value.certain ? drawn.value.folded : [];
+    const fresh = folded.filter((id) => !known.folded.includes(id));
+    const gone = known.ids.filter((id) => !ids.value.includes(id));
+    known = { ids: ids.value, folded };
+    if (fresh.length > 0) {
+        status.value = fresh
+            .map((id) => formatLabel(labels.value.panelStackFolded, { title: titleOf(id) }))
+            .join(' ');
+    }
+    const now = minimised.value;
+    const next = [
+        ...now.filter((id) => !gone.includes(id)),
+        ...fresh.filter((id) => !now.includes(id)),
+    ];
+    if (next.length !== now.length || next.some((id, index) => id !== now[index])) {
+        minimised.value = next;
+    }
+    const large = largeId.value;
+    if (large !== null && (gone.includes(large) || now.includes(large))) largeId.value = null;
+}
+watch([drawn, ids], report, { flush: 'post' });
+// A phone needs no measuring, so its first layout is the answer already.
+onMounted(report);
 
 function minimise(id: string): void {
+    if (largeId.value === id) largeId.value = null;
     if (!minimised.value.includes(id)) minimised.value = [...minimised.value, id];
 }
 function reopen(id: string): void {
@@ -201,6 +229,13 @@ function onKeydown(event: Event): void {
     minimise(id);
 }
 
+function onDialog(open: boolean): void {
+    const large = drawn.value.dialog;
+    if (open || large === null) return;
+    if (phone.value) minimise(large);
+    else largeId.value = null;
+}
+
 let chosen = false;
 function choose(id: string): void {
     chosen = true;
@@ -213,6 +248,25 @@ function onMenuClosed(event: Event): void {
 </script>
 
 <template>
+    <!-- Before the stack: what a panel holds may be portalled too, and lies over the dialog so. -->
+    <DialogSurface
+        :open="drawn.dialog !== null"
+        :label="titleOf(drawn.dialog ?? '')"
+        :described="false"
+        fullscreen-below="sm"
+        :portal-target="props.portalTarget"
+        :class="PANEL_STACK_DIALOG"
+        @update:open="onDialog"
+        @open-auto-focus="session.settle"
+        @close-auto-focus="session.settle"
+    >
+        <DialogSlot
+            v-if="drawn.dialog !== null"
+            :id="drawn.dialog"
+            :key="drawn.dialog"
+            :session="session"
+        />
+    </DialogSurface>
     <Teleport
         v-if="onPage || portal.disabled"
         :to="portal.to ?? 'body'"
@@ -285,9 +339,12 @@ function onMenuClosed(event: Event): void {
                     :id="id"
                     :title="titleOf(id)"
                     :open="drawn.open.includes(id)"
+                    :enlarged="drawn.dialog === id"
+                    :phone="phone"
                     :session="session"
                     :labels="labels"
                     @minimise="minimise(id)"
+                    @enlarge="(on: boolean) => (largeId = on ? id : null)"
                     @close="(button: HTMLElement) => close(id, button)"
                 >
                     <slot name="panel" :panel="byId.get(id)!" />

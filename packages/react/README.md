@@ -975,7 +975,8 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
 - `PanelStack`: panels side by side at the foot of the page, which stays in use beside them. `panels`
   (`{ id, title }`) says which there are, `renderPanel` draws one's content, and `onClose` reports a
   cross; the order, the folding, the bars, the "+N" menu and the focus are the stack's. Which are bars
-  is `minimised`, controlled or not. `--brix-panel-stack-start` and `--brix-panel-stack-bottom` keep
+  is `minimised` and which one is drawn large in the dialog is `enlarged`, controlled or not; below
+  640px the open panel fills the screen. `--brix-panel-stack-start` and `--brix-panel-stack-bottom` keep
   room beside and under it.
 - `Pagination`: the strip under a list. It shows the range on screen and the page position from
   `currentPage`, `lastPage`, `total` and `perPage`, and calls `onPageChange` with the page an

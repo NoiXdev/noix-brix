@@ -16,6 +16,8 @@ import ChevronUpIcon from './ChevronUpIcon.vue';
 import ArrowUpRightIcon from './ArrowUpRightIcon.vue';
 import ArrowDownRightIcon from './ArrowDownRightIcon.vue';
 import MinusIcon from './MinusIcon.vue';
+import EnlargeIcon from './EnlargeIcon.vue';
+import ShrinkIcon from './ShrinkIcon.vue';
 import PlayIcon from './PlayIcon.vue';
 import PauseIcon from './PauseIcon.vue';
 import SquareIcon from './SquareIcon.vue';
@@ -107,6 +109,8 @@ const ICONS = [
     ['ArrowUpRightIcon', ArrowUpRightIcon],
     ['ArrowDownRightIcon', ArrowDownRightIcon],
     ['MinusIcon', MinusIcon],
+    ['EnlargeIcon', EnlargeIcon],
+    ['ShrinkIcon', ShrinkIcon],
     ['PlayIcon', PlayIcon],
     ['PauseIcon', PauseIcon],
     ['SquareIcon', SquareIcon],

@@ -6,6 +6,8 @@ import type { UiLabels } from '../labels';
 const panelStack = {
     panelStackLabel: 'Open panels',
     panelStackMinimise: 'Minimise {title}',
+    panelStackEnlarge: 'Enlarge {title}',
+    panelStackShrink: 'Shrink {title}',
     panelStackClose: 'Close {title}',
     panelStackMore: 'More panels: {count}',
     panelStackFolded: '{title} minimised to make room',

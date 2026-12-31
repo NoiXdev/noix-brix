@@ -1836,6 +1836,10 @@ export interface UiLabels {
     panelStackLabel: string;
     /** The name of a panel's minimise button; takes `{title}`. */
     panelStackMinimise: string;
+    /** The name of the button that draws a panel large over the page; takes `{title}`. */
+    panelStackEnlarge: string;
+    /** The same button's name while the panel is large; takes `{title}`. */
+    panelStackShrink: string;
     /** The name of the cross of a panel and of its bar; takes `{title}`. */
     panelStackClose: string;
     /** The name of the menu of bars that have no room; takes `{count}`, one wording for every number. */

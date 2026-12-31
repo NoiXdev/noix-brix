@@ -855,6 +855,8 @@
   "selectionBarSelectAll": "Zaznacz wszystko: {total}",
   "panelStackLabel": "Otwarte panele",
   "panelStackMinimise": "Zminimalizuj: {title}",
+  "panelStackEnlarge": "Powiększ: {title}",
+  "panelStackShrink": "Pomniejsz: {title}",
   "panelStackClose": "Zamknij: {title}",
   "panelStackMore": "Więcej paneli: {count}",
   "panelStackFolded": "Zminimalizowano, aby zrobić miejsce: {title}",

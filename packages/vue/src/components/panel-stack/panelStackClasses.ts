@@ -70,3 +70,7 @@ export const PANEL_STACK_MORE = cn(
 /** The menu, and a title in it. */
 export const PANEL_STACK_MENU = 'min-w-64';
 export const PANEL_STACK_MENU_TITLE = 'max-w-80 truncate';
+
+/** The dialog of an enlarged panel: 560px high in its shipped form, the whole screen on a phone. */
+export const PANEL_STACK_DIALOG =
+    'flex flex-col max-sm:pb-[env(safe-area-inset-bottom)] sm:h-[min(560px,90vh)]';

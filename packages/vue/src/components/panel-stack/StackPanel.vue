@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { formatLabel } from '@noix-dev/brix-core';
-import { onBeforeUnmount, onMounted, useId, useTemplateRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, useId, useTemplateRef } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
-import { MinusIcon, XIcon } from '../icon';
+import { EnlargeIcon, MinusIcon, ShrinkIcon, XIcon } from '../icon';
 import type { StackPanelProps } from './props';
 import {
     PANEL_STACK_BODY,
@@ -20,12 +20,18 @@ import {
  * which keeps its nodes wherever the stack puts it.
  */
 const props = defineProps<StackPanelProps>();
-const emit = defineEmits<{ minimise: []; close: [button: HTMLElement] }>();
+const emit = defineEmits<{
+    minimise: [];
+    enlarge: [enlarged: boolean];
+    close: [button: HTMLElement];
+}>();
 
 const titleId = useId();
 const content = useTemplateRef<HTMLElement>('content');
 onMounted(() => props.session.enter(props.id, content.value!));
 onBeforeUnmount(() => props.session.leave(props.id));
+// Its place in the row stays free while it is enlarged, except on a phone, which has no row.
+const away = computed(() => !props.open || (props.enlarged && props.phone));
 </script>
 
 <template>
@@ -35,8 +41,8 @@ onBeforeUnmount(() => props.session.leave(props.id));
         role="dialog"
         :aria-labelledby="titleId"
         tabindex="-1"
-        :hidden="!open || undefined"
-        :class="cn(PANEL_STACK_PANEL, !open && 'hidden')"
+        :hidden="away || undefined"
+        :class="cn(PANEL_STACK_PANEL, away ? 'hidden' : enlarged && 'invisible')"
     >
         <div data-slot="panel-stack-slot" :class="PANEL_STACK_SLOT">
             <div ref="content" data-slot="panel-stack-content" :class="PANEL_STACK_CONTENT">
@@ -52,6 +58,24 @@ onBeforeUnmount(() => props.session.leave(props.id));
                         @click="emit('minimise')"
                     >
                         <MinusIcon />
+                    </Button>
+                    <Button
+                        v-if="!phone"
+                        variant="ghost"
+                        size="icon-sm"
+                        tooltip
+                        :aria-label="
+                            formatLabel(
+                                enlarged ? labels.panelStackShrink : labels.panelStackEnlarge,
+                                { title },
+                            )
+                        "
+                        data-testid="panel-stack-enlarge"
+                        :class="PANEL_STACK_CONTROL"
+                        @click="emit('enlarge', !enlarged)"
+                    >
+                        <ShrinkIcon v-if="enlarged" />
+                        <EnlargeIcon v-else />
                     </Button>
                     <Button
                         variant="ghost"

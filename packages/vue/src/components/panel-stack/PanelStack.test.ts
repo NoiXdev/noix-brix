@@ -509,7 +509,15 @@ describe('one panel of a PanelStack', () => {
     it('hands its content to the session once, and takes it back as it leaves', async () => {
         const session = { enter: vi.fn(), leave: vi.fn() };
         const wrapper = await show(StackPanel as never, {
-            props: { id: 'ida', title: 'Note', open: true, session, labels: PANEL_STACK_LABELS },
+            props: {
+                id: 'ida',
+                title: 'Note',
+                open: true,
+                enlarged: false,
+                phone: false,
+                session,
+                labels: PANEL_STACK_LABELS,
+            },
         });
         const content = wrapper.element.querySelector('[data-slot="panel-stack-content"]');
         expect(session.enter.mock.calls).toEqual([['ida', content]]);

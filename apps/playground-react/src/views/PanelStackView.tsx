@@ -82,11 +82,11 @@ export function PanelStackView() {
             family="panel-stack"
             crumb="Structure & overlays · Panel stack"
             title="Panel stack"
-            lead="Panels side by side at the foot of the page, which stays in use beside them. Each folds to a small bar and opens again as it was left."
+            lead="Panels side by side at the foot of the page, which stays in use beside them. Each folds to a small bar, or grows into a dialog, and stays as it was left."
             variants={
                 <DemoBlock
                     title="Write to several customers"
-                    note="Open more notes than fit: the one open longest folds to a bar, and the oldest bars go into the menu at the start. Escape in a note minimises it. Closing a note asks first; that question is this page's, not the stack's."
+                    note="Open more notes than fit: the one open longest folds to a bar, and the oldest bars go into the menu at the start. Escape in a note minimises it. Enlarge one and it is the same note in a dialog. Closing a note asks first; that question is this page's, not the stack's."
                 >
                     <ul className="divide-border divide-y" data-testid="panel-stack-jobs">
                         {jobs.map((job) => (
@@ -121,16 +121,17 @@ export function PanelStackView() {
             }
             states={
                 <DemoBlock
-                    title="Panels, bars and the menu"
-                    note="Drawn into a frame of its own, which the stack measures instead of the window."
+                    title="Bars and the menu"
+                    note="Drawn into a frame of its own, which the stack measures instead of the window. All six start as bars; open one, or take one from the menu, and enlarge it."
                 >
                     <div
                         ref={setFrame}
-                        className="border-border relative h-[540px] transform-gpu overflow-hidden rounded-lg border"
+                        className="border-border relative h-[600px] transform-gpu overflow-hidden rounded-lg border"
                     >
                         {frame === null ? null : (
                             <PanelStack
                                 panels={shown}
+                                defaultMinimised={jobs.map((job) => job.id)}
                                 portalTarget={frame}
                                 onClose={(id) =>
                                     setShown((now) => now.filter((note) => note.id !== id))

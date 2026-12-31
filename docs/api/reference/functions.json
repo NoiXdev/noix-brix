@@ -449,6 +449,13 @@
             "description": "Three dots in a row, the glyph of a button that opens what did not fit."
           },
           {
+            "name": "EnlargeIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two arrows to opposite corners, the glyph of a part that grows over the page."
+          },
+          {
             "name": "ExternalLinkIcon",
             "kind": "component",
             "signature": null,
@@ -762,6 +769,13 @@
             "signature": null,
             "value": null,
             "description": "A drive with a person in front, the glyph of a drive several people share."
+          },
+          {
+            "name": "ShrinkIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two arrows to the middle, the glyph of an enlarged part that goes back to its place."
           },
           {
             "name": "SquareCodeIcon",
@@ -1700,6 +1714,13 @@
             "description": "Three dots in a row, the glyph of a button that opens what did not fit."
           },
           {
+            "name": "EnlargeIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two arrows to opposite corners, the glyph of a part that grows over the page."
+          },
+          {
             "name": "ExternalLinkIcon",
             "kind": "component",
             "signature": null,
@@ -2013,6 +2034,13 @@
             "signature": null,
             "value": null,
             "description": "A drive with a person in front, the glyph of a drive several people share."
+          },
+          {
+            "name": "ShrinkIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "Two arrows to the middle, the glyph of an enlarged part that goes back to its place."
           },
           {
             "name": "SquareCodeIcon",
@@ -6156,7 +6184,7 @@
           {
             "name": "PANEL_STACK_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ panelStackLabel: string; panelStackMinimise: string; panelStackClose: string; panelStackMore: string; panelStackFolded: string; }>",
+            "signature": null,
             "value": null,
             "description": "The labels the panel stack reads, with their English defaults."
           },

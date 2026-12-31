@@ -17,7 +17,7 @@ export interface PanelStackProps<T extends PanelStackPanel = PanelStackPanel> {
      * stand is the stack's, so the list's own order counts only for panels that arrive together.
      */
     panels: readonly T[];
-    /** Where the stack is drawn: a selector, an element, or `null` for in place. */
+    /** Where the stack and its enlarged panel are drawn: a selector, an element, or `null` for in place. */
     portalTarget?: PortalTarget;
     class?: HTMLAttributes['class'];
 }
@@ -27,6 +27,9 @@ export interface StackPanelProps {
     id: string;
     title: string;
     open: boolean;
+    /** Whether its content is in the dialog. */
+    enlarged: boolean;
+    phone: boolean;
     session: PanelStackSession;
     labels: PanelStackLabels;
 }

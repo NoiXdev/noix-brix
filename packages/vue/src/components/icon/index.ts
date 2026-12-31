@@ -46,6 +46,8 @@ export { default as LoaderCircleIcon } from './LoaderCircleIcon.vue';
 export { default as MailDotIcon } from './MailDotIcon.vue';
 export { default as MessageSquareIcon } from './MessageSquareIcon.vue';
 export { default as MinusIcon } from './MinusIcon.vue';
+export { default as EnlargeIcon } from './EnlargeIcon.vue';
+export { default as ShrinkIcon } from './ShrinkIcon.vue';
 export { default as LockIcon } from './LockIcon.vue';
 export { default as PenLineIcon } from './PenLineIcon.vue';
 export { default as PlusIcon } from './PlusIcon.vue';

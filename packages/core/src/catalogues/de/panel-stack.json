@@ -1,6 +1,8 @@
 {
   "panelStackLabel": "Offene Fenster",
   "panelStackMinimise": "{title} minimieren",
+  "panelStackEnlarge": "{title} vergrößern",
+  "panelStackShrink": "{title} verkleinern",
   "panelStackClose": "{title} schließen",
   "panelStackMore": "Weitere Fenster: {count}",
   "panelStackFolded": "{title} minimiert, um Platz zu schaffen"

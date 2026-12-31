@@ -17,7 +17,7 @@
         "name": "PanelStack",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "Panels side by side at the bottom end of the page, which stays in use beside them: a note to a customer, written while the job list is looked at. Each has a header with its title and buttons to minimise and close it.",
+        "description": "Panels side by side at the bottom end of the page, which stays in use beside them: a note to a customer, written while the job list is looked at. Each has a header with its title and buttons to minimise, enlarge and close it.",
         "domTarget": null,
         "props": [
           {
@@ -34,7 +34,7 @@
             "type": "PortalTarget",
             "required": false,
             "default": null,
-            "description": "Where the stack is drawn: a selector, an element, or `null` for in place.",
+            "description": "Where the stack and its enlarged panel are drawn: a selector, an element, or `null` for in place.",
             "kind": "prop",
             "source": "brix"
           },
@@ -46,9 +46,18 @@
             "description": "The ids of the panels that are bars, also of one that folded for want of room.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "enlarged",
+            "type": "string | null",
+            "required": false,
+            "default": "null",
+            "description": "The id of the panel drawn large over the page, or `null`. A phone ignores it.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
-        "models": ["v-model:minimised"],
+        "models": ["v-model:minimised", "v-model:enlarged"],
         "events": [
           {
             "name": "close",
@@ -60,6 +69,12 @@
             "name": "update:minimised",
             "payload": "value: string[]",
             "description": "Emitted with the new value when `minimised` changes.",
+            "source": "brix"
+          },
+          {
+            "name": "update:enlarged",
+            "payload": "value: string | null",
+            "description": "Emitted with the new value when `enlarged` changes.",
             "source": "brix"
           }
         ],
@@ -85,7 +100,7 @@
         "name": "PanelStack",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "Panels side by side at the bottom end of the page, which stays in use beside them: a note to a customer, written while the job list is looked at. Each has a header with its title and buttons to minimise and close it.",
+        "description": "Panels side by side at the bottom end of the page, which stays in use beside them: a note to a customer, written while the job list is looked at. Each has a header with its title and buttons to minimise, enlarge and close it.",
         "domTarget": null,
         "props": [
           {
@@ -143,11 +158,38 @@
             "source": "brix"
           },
           {
+            "name": "enlarged",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The id of the panel drawn large over the page, or `null`, controlled. A phone ignores it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultEnlarged",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The enlarged panel at the start, uncontrolled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onEnlargedChange",
+            "type": "(id: string | null) => void",
+            "required": false,
+            "default": null,
+            "description": "A panel was enlarged, or shrunk or folded, which is `null`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
             "name": "portalTarget",
             "type": "PortalTarget",
             "required": false,
             "default": null,
-            "description": "Where the stack is drawn: a selector, an element, or `null` for in place.",
+            "description": "Where the stack and its enlarged panel are drawn: a selector, an element, or `null` for in place.",
             "kind": "prop",
             "source": "brix"
           }

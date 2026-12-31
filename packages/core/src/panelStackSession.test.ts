@@ -192,6 +192,19 @@ describe('createPanelStackSession', () => {
         expect(session.next(drawn, lay({ order: ['a', 'b'] }), redraw)).toBe(drawn);
     });
 
+    it('starts a panel that is in the dialog from the start on its first field', () => {
+        draw(lay({ order: ['a'], enlarged: 'a' }), true);
+        const slot = document.createElement('div');
+        slot.setAttribute('role', 'dialog');
+        document.body.append(slot);
+        session.toDialog('a', slot);
+        expect(document.activeElement).toBe(document.body);
+        const event = new Event('open', { cancelable: true });
+        session.settle(event);
+        expect(document.activeElement).toBe(field('a'));
+        expect(event.defaultPrevented).toBe(true);
+    });
+
     it('moves a content into the dialog and back with its focus', () => {
         draw(lay({ order: ['a'] }));
         const slot = document.createElement('div');

@@ -855,6 +855,8 @@
   "selectionBarSelectAll": "Selectați tot: {total}",
   "panelStackLabel": "Panouri deschise",
   "panelStackMinimise": "Minimizați {title}",
+  "panelStackEnlarge": "Măriți {title}",
+  "panelStackShrink": "Micșorați {title}",
   "panelStackClose": "Închideți {title}",
   "panelStackMore": "Mai multe panouri: {count}",
   "panelStackFolded": "{title} a fost minimizat pentru a face loc",

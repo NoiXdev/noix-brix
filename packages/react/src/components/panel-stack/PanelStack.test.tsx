@@ -472,9 +472,13 @@ describe('one panel of a PanelStack', () => {
                 id="ida"
                 title="Note"
                 open={open}
+                enlarged={false}
+                phone={false}
                 session={session as unknown as PanelStackSession}
                 labels={PANEL_STACK_LABELS}
                 onMinimise={() => {}}
+                onEnlarge={() => {}}
+                onPress={() => {}}
                 onClose={() => {}}
             >
                 <input aria-label="Subject" />

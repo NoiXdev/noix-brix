@@ -855,6 +855,8 @@
   "selectionBarSelectAll": "Alles selecteren: {total}",
   "panelStackLabel": "Open vensters",
   "panelStackMinimise": "{title} minimaliseren",
+  "panelStackEnlarge": "{title} vergroten",
+  "panelStackShrink": "{title} verkleinen",
   "panelStackClose": "{title} sluiten",
   "panelStackMore": "Meer vensters: {count}",
   "panelStackFolded": "{title} geminimaliseerd om ruimte te maken",

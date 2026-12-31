@@ -157,6 +157,7 @@ const SWITCHES_ON_A_BREAKPOINT = [
     'date-time-picker',
     'detail-layout',
     'filter-bar',
+    'panel-stack',
     'section-nav',
     'selection-bar',
 ];

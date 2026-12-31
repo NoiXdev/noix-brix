@@ -363,6 +363,7 @@ export function createPanelStackSession(): PanelStackSession {
                 restoreContentScroll(place);
                 places.delete(id);
             }
+            if (intent !== null) apply();
             // A move that keeps the focus tells the dialog's focus trap nothing: say it once.
             setTimeout(() => {
                 if (holds(slot)) {
@@ -376,6 +377,8 @@ export function createPanelStackSession(): PanelStackSession {
             const slot = rowSlot(id);
             if (!content) return;
             if (slot !== null) moveContent(content, slot);
+            // The dialog may have given the focus back before its content left it.
+            if (intent !== null) apply();
         },
         escape(event) {
             if (event.key !== 'Escape' || event.defaultPrevented) return null;
@@ -392,6 +395,8 @@ export function createPanelStackSession(): PanelStackSession {
         },
         settle(event) {
             waiting?.();
+            // A panel that is in the dialog from the start asked for nothing: its first field, then.
+            if (dialog !== null) intent ??= { stops: [{ id: dialog.id, as: 'panel' }] };
             if (apply()) event.preventDefault();
         },
         successor(id) {

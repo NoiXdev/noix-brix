@@ -1,6 +1,8 @@
 {
   "panelStackLabel": "Panneaux ouverts",
   "panelStackMinimise": "Réduire {title}",
+  "panelStackEnlarge": "Agrandir {title}",
+  "panelStackShrink": "Rétrécir {title}",
   "panelStackClose": "Fermer {title}",
   "panelStackMore": "Autres panneaux : {count}",
   "panelStackFolded": "{title} réduit pour faire de la place"

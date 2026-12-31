@@ -46,6 +46,8 @@ export { LoaderCircleIcon } from './LoaderCircleIcon';
 export { MailDotIcon } from './MailDotIcon';
 export { MessageSquareIcon } from './MessageSquareIcon';
 export { MinusIcon } from './MinusIcon';
+export { EnlargeIcon } from './EnlargeIcon';
+export { ShrinkIcon } from './ShrinkIcon';
 export { LockIcon } from './LockIcon';
 export { PenLineIcon } from './PenLineIcon';
 export { PlusIcon } from './PlusIcon';
