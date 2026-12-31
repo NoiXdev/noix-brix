@@ -1,8 +1,8 @@
 {
   "uploadTooLarge": "Le fichier « {name} » est trop volumineux ({size}) – le maximum est {max}.",
   "fileUploadWrongType": "Le fichier « {name} » n’est pas d’un type accepté par ce champ.",
-  "fileUploadTooMany": "Le fichier « {name} » n’a pas été ajouté – nombre maximal de fichiers : {max}.",
-  "fileUploadOverTotal": "Le fichier « {name} » n’a pas été ajouté – l’ensemble des fichiers ferait {total}, le maximum est {max}.",
+  "fileUploadTooMany": "Le fichier « {name} » n’a pas été ajouté – nombre maximal de fichiers : {max}.",
+  "fileUploadOverTotal": "Le fichier « {name} » n’a pas été ajouté – l’ensemble des fichiers ferait {total}, le maximum est {max}.",
   "uploadHint": "JPG, PNG ou PDF · {max} max.",
   "uploadDropzone": "Choisissez un fichier ou faites-le glisser ici",
   "uploadPreviewPending": "Création de l’aperçu…",
