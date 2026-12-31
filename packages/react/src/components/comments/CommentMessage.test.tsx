@@ -78,6 +78,23 @@ describe('CommentMessage', () => {
         expect(initials({ author: 'Mara von Linden' })).toBe('MV');
     });
 
+    // Fails if: the initials are read before the name again, or a nameless message loses its only name.
+    it('hides the avatar beside the author’s name, and keeps it where it is the only name', () => {
+        const avatarOf = (props: Props) => get(at(props), '[data-slot="record-avatar"]');
+
+        expect(avatarOf({}).getAttribute('aria-hidden')).toBe('true');
+        expect(avatarOf({ answer: true }).getAttribute('aria-hidden')).toBe('true');
+
+        for (const author of ['', '  ']) {
+            expect(avatarOf({ author, initials: 'ML' }).hasAttribute('aria-hidden')).toBe(false);
+            expect(avatarOf({ author }).hasAttribute('aria-hidden')).toBe(false);
+        }
+
+        const picture = { avatarSrc: 'https://example.invalid/mara.png', initials: 'ML' };
+        expect(get(avatarOf(picture), 'img').getAttribute('alt')).toBe('');
+        expect(get(avatarOf({ ...picture, author: '' }), 'img').getAttribute('alt')).toBe('ML');
+    });
+
     // Fails if: the two densities collapse into one, or the answer role is folded into the
     // density prop — the record draws them as two axes.
     it('sizes the avatar from the density, and again from the answer role', () => {

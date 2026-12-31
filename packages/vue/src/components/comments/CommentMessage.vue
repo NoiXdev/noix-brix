@@ -37,6 +37,11 @@ import type { CommentMessageProps } from './props';
  * case and this caveat does not cover them: both are contract roles the gate does read, in all
  * three themes.
  *
+ * **The avatar is hidden from assistive technology**, because the author's name follows it: read
+ * aloud, the initials and the name would say the same person twice. A message whose `author` is
+ * blank has no name beside the avatar, so there the avatar stays readable, a picture under the
+ * `initials` it was given.
+ *
  * **The unread dot is `--primary`.** `--brand-alt` was proposed and measured 2.82 in noix dark
  * and 2.94 in graphite dark, against the 3:1 a non-text mark needs.
  *
@@ -82,6 +87,9 @@ const initials = computed(() => {
 
     return letters === '' ? '?' : letters;
 });
+
+/** Whether the author's name is drawn beside the avatar, which then says nothing of its own. */
+const named = computed(() => props.author.trim() !== '');
 
 /** The avatar shrinks for the row density and for an answer — two reasons, one size. */
 const small = computed(() => props.density === 'row' || props.answer === true);
@@ -146,6 +154,8 @@ const tone = computed(() =>
             shape="round"
             :src="props.avatarSrc"
             :initials="initials"
+            :alt="named ? undefined : props.initials"
+            :aria-hidden="named ? 'true' : undefined"
             :class="small ? 'size-[26px] text-[10.5px]' : 'size-[34px] text-[12px]'"
         />
 

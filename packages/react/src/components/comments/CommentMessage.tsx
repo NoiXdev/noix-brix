@@ -133,6 +133,11 @@ function initialsOf(author: string, initials: string | undefined): string {
  * case and this caveat does not cover them: both are contract roles the gate does read, in all
  * three themes.
  *
+ * **The avatar is hidden from assistive technology**, because the author's name follows it: read
+ * aloud, the initials and the name would say the same person twice. A message whose `author` is
+ * blank has no name beside the avatar, so there the avatar stays readable, a picture under the
+ * `initials` it was given.
+ *
  * **The unread dot is `--primary`.** `--brand-alt` was proposed and measured 2.82 in noix dark
  * and 2.94 in graphite dark, against the 3:1 a non-text mark needs.
  *
@@ -178,6 +183,8 @@ export function CommentMessage({
 }: CommentMessageProps) {
     const labels = useFamilyLabels(COMMENTS_LABELS);
     const unreadText = unreadLabel ?? labels.commentsUnread;
+    /** Whether the author's name is drawn beside the avatar, which then says nothing of its own. */
+    const named = author.trim() !== '';
     /** The avatar shrinks for the row density and for an answer — two reasons, one size. */
     const small = density === 'row' || answer === true;
     const bodySize = density === 'row' ? 'text-[12.5px]' : 'text-[13.5px]';
@@ -211,6 +218,8 @@ export function CommentMessage({
                 shape="round"
                 src={avatarSrc}
                 initials={initialsOf(author, initials)}
+                alt={named ? undefined : initials}
+                aria-hidden={named ? 'true' : undefined}
                 className={small ? 'size-[26px] text-[10.5px]' : 'size-[34px] text-[12px]'}
             />
 
