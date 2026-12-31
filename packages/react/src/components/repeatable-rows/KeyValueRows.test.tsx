@@ -1,3 +1,4 @@
+import { dragCopyOf } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { KeyValueRows, type KeyValueRowsProps } from './KeyValueRows';
@@ -173,5 +174,119 @@ describe('KeyValueRows', () => {
         expect(document.querySelector('[aria-label="Spec 2 of 2"]')).not.toBeNull();
         await click(byName('Add a spec'));
         expect(document.querySelector('[role="status"]')!.textContent).toBe('Spec 3 added');
+    });
+
+    describe('with masked values', () => {
+        const CODES: KeyValueRow[] = [
+            { key: 'cargo bike', value: 'sesame-4711' },
+            { key: 'tandem', value: 'sesame-0815' },
+        ];
+        /** Every place outside a field's own value the text `sesame` has reached. */
+        const leaks = () => [
+            ...(document.body.textContent!.includes('sesame') ? ['text'] : []),
+            ...[...document.querySelectorAll('*')].flatMap((element) =>
+                [...element.attributes]
+                    .filter((each) => each.name !== 'value' && each.value.includes('sesame'))
+                    .map((each) => each.name),
+            ),
+        ];
+        const status = () => document.querySelector('[role="status"]')!.textContent;
+        const key = async (target: Element, name: string) => {
+            const down = new KeyboardEvent('keydown', {
+                key: name,
+                bubbles: true,
+                cancelable: true,
+            });
+            await act(async () => {
+                target.dispatchEvent(down);
+            });
+            await settle();
+        };
+
+        it('draws the value as a password no browser fills in', async () => {
+            await make({ defaultValue: CODES, maskValues: true });
+            const value = byName('Value, row 1') as HTMLInputElement;
+            expect(value.type).toBe('password');
+            expect(value.getAttribute('autocomplete')).toBe('new-password');
+            expect(value.value).toBe('sesame-4711');
+            const name = byName('Name, row 1') as HTMLInputElement;
+            expect(name.type).not.toBe('password');
+            expect(name.getAttribute('autocomplete')).toBe('off');
+            await type(value, 'sesame-1234');
+            expect(last()[0]).toEqual({ key: 'cargo bike', value: 'sesame-1234' });
+        });
+
+        it('leaves both fields as they were without it', async () => {
+            await make();
+            for (const name of ['Name, row 1', 'Value, row 1']) {
+                expect(byName(name).hasAttribute('autocomplete')).toBe(false);
+                expect((byName(name) as HTMLInputElement).type).toBe('text');
+            }
+        });
+
+        it('names a row by its name only, and lets no value out', async () => {
+            await make({ defaultValue: CODES, maskValues: true, reorder: true });
+            expect(leaks()).toEqual([]);
+            const handle = byName('Reorder row 1: cargo bike');
+            act(() => handle.focus());
+            await key(handle, ' ');
+            expect(status()).toBe('cargo bike picked up, position 1 of 2.');
+            await key(document.activeElement!, 'Escape');
+            expect(leaks()).toEqual([]);
+            await click(byName('Remove row 2: tandem'));
+            expect(status()).toBe('Row 2 removed: tandem');
+            expect(leaks()).toEqual([]);
+        });
+
+        it('gives a row without a name none, and a rowLabel no value', async () => {
+            await make({
+                defaultValue: [{ key: ' ', value: 'sesame-4711' }, CODES[1]!],
+                maskValues: true,
+            });
+            expect(byName('Remove row 1')).toBeInstanceOf(HTMLButtonElement);
+            cleanup();
+            await make({
+                defaultValue: CODES,
+                maskValues: true,
+                rowLabel: (row: KeyValueRow) => `${row.key}/${row.value}`,
+            });
+            expect(byName('Remove row 1: cargo bike/')).toBeInstanceOf(HTMLButtonElement);
+            expect(leaks()).toEqual([]);
+        });
+
+        it('has no text view, whatever asks for one', async () => {
+            await make({
+                defaultValue: CODES,
+                maskValues: true,
+                textView: true,
+                view: 'text',
+                defaultText: 'sesame',
+            });
+            expect(document.querySelector('[data-slot="repeatable-rows-view"]')).toBeNull();
+            expect(document.querySelector('textarea')).toBeNull();
+            expect(document.querySelectorAll('[data-slot="repeatable-rows-row"]')).toHaveLength(2);
+            expect(leaks()).toEqual([]);
+        });
+
+        it('takes an open text view away as the values are masked, and brings it back', async () => {
+            const held = { defaultValue: CODES, textView: true, defaultView: 'text' as const };
+            const view = render(<KeyValueRows label="Specs" {...held} />);
+            expect(byName('Specs as text')).toBeInstanceOf(HTMLTextAreaElement);
+            view.rerender(<KeyValueRows label="Specs" {...held} maskValues />);
+            expect(document.querySelector('textarea')).toBeNull();
+            expect(leaks()).toEqual([]);
+            await type(byName('Value, row 1'), 'sesame-1234');
+            view.rerender(<KeyValueRows label="Specs" {...held} />);
+            expect((byName('Specs as text') as HTMLTextAreaElement).value).toBe(
+                'cargo bike=sesame-1234\ntandem=sesame-0815',
+            );
+        });
+
+        it('keeps the value masked in the picture a drag carries', async () => {
+            await make({ defaultValue: CODES, maskValues: true, reorder: true });
+            const copy = dragCopyOf(document.querySelector('[data-slot="repeatable-rows-cells"]')!);
+            expect(copy.querySelectorAll('input')[1]!.type).toBe('password');
+            expect(copy.textContent).toBe('');
+        });
     });
 });

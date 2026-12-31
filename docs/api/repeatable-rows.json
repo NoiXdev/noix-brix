@@ -310,6 +310,15 @@
             "source": "brix"
           },
           {
+            "name": "maskValues",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the values as password fields. A row is named by its name alone, `rowLabel` is given the row with an empty value, and there is no text view, whatever `textView` and `view` say. `defaultText` is not read then.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "view",
             "type": "'rows' | 'text'",
             "required": false,
@@ -974,6 +983,15 @@
             "required": false,
             "default": "false",
             "description": "Adds the `name=value` text view.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maskValues",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the values as password fields. A row is named by its name alone, `rowLabel` is given the row with an empty value, and there is no text view, whatever `textView` and `view` say. `defaultText` is not read then.",
             "kind": "prop",
             "source": "brix"
           }

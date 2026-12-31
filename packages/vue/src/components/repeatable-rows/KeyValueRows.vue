@@ -15,6 +15,12 @@ import type { KeyValueRowsProps } from './props';
  * `textView` adds the text view, one `name=value` row per line, split at the first `=`; a line
  * without one is refused with its number. Duplicate names are the caller's to refuse through
  * `validate`.
+ *
+ * `maskValues` is for values that must not show on a screen: each is a password field the browser is
+ * asked neither to fill in nor to keep (`autocomplete="new-password"`, which a browser or a password
+ * manager may still pass over), a row is named by its name alone, `rowLabel` is given an empty value,
+ * and there is no text view. No value is then in a name, an announcement or the page's text; what
+ * `validate` and `canRemove` say is the caller's own wording.
  */
 const props = withDefaults(
     defineProps<KeyValueRowsProps & /* @vue-ignore */ ElementPassThrough>(),
@@ -22,6 +28,7 @@ const props = withDefaults(
         keyLabel: undefined,
         valueLabel: undefined,
         textView: false,
+        maskValues: false,
         view: undefined,
         defaultView: undefined,
         defaultText: undefined,
@@ -76,12 +83,19 @@ const columns = computed(() => [
     { key: 'value', label: props.valueLabel ?? labels.value.keyValueRowsValue },
 ]);
 const create = (): KeyValueRow => ({ key: '', value: '' });
-const name = (row: KeyValueRow, index: number) =>
-    props.rowLabel
-        ? props.rowLabel(row, index)
-        : keyValueEmpty(row)
-          ? ''
-          : `${row.key}=${row.value}`;
+const hasText = computed(() => props.textView && !props.maskValues);
+function name(row: KeyValueRow, index: number): string {
+    if (props.rowLabel) {
+        return props.rowLabel(props.maskValues ? { ...row, value: '' } : row, index);
+    }
+    if (props.maskValues) return row.key.trim();
+    return keyValueEmpty(row) ? '' : `${row.key}=${row.value}`;
+}
+// A name beside a password would be offered as the user name to keep with it.
+const nameField = computed(() => (props.maskValues ? { autocomplete: 'off' } : {}));
+const valueField = computed(() =>
+    props.maskValues ? { type: 'password', autocomplete: 'new-password' } : {},
+);
 const parse = (text: string) =>
     parseKeyValue(text, (line) => formatLabel(labels.value.keyValueRowsLineError, { line }));
 </script>
@@ -99,8 +113,8 @@ const parse = (text: string) =>
         :keep-empty="props.keepEmpty"
         :reorder="props.reorder"
         :can-remove="props.canRemove"
-        :parse="props.textView ? parse : undefined"
-        :format="props.textView ? formatKeyValue : undefined"
+        :parse="hasText ? parse : undefined"
+        :format="hasText ? formatKeyValue : undefined"
         :view="props.view"
         :default-view="props.defaultView"
         :default-text="props.defaultText"
@@ -116,13 +130,13 @@ const parse = (text: string) =>
     >
         <template #row="{ row, update, field }">
             <Input
-                v-bind="field('key')"
+                v-bind="{ ...field('key'), ...nameField }"
                 :model-value="row.key"
                 :disabled="props.disabled"
                 @update:model-value="(key: string | number) => update({ ...row, key: String(key) })"
             />
             <Input
-                v-bind="field('value')"
+                v-bind="{ ...field('value'), ...valueField }"
                 :model-value="row.value"
                 :disabled="props.disabled"
                 @update:model-value="

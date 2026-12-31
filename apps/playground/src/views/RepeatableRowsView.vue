@@ -93,6 +93,11 @@ const canRemoveFitting = (row: KeyValueRow) =>
 const oldNote = ref<KeyValueRow[]>([]);
 const oldNoteView = ref<'rows' | 'text'>('text');
 
+const lockCodes = ref<KeyValueRow[]>([
+    { key: 'cargo bike', value: '4711' },
+    { key: 'tandem', value: '0815' },
+]);
+
 const empty = ref<KeyValueRow[]>([]);
 const required = ref<KeyValueRow[]>([]);
 </script>
@@ -312,6 +317,21 @@ const required = ref<KeyValueRow[]>([]);
                     <p class="text-muted-foreground text-xs">
                         Shown as {{ oldNoteView === 'text' ? 'text' : 'rows' }}.
                     </p>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Values that must not show"
+                note="`maskValues` draws the values as password fields. A row is named by its name alone and
+                      there is no text view."
+            >
+                <div class="max-w-xl">
+                    <KeyValueRows
+                        v-model="lockCodes"
+                        label="Lock codes"
+                        key-label="Bike"
+                        value-label="Code"
+                        mask-values
+                    />
                 </div>
             </DemoBlock>
         </template>

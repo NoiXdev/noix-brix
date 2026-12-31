@@ -76,6 +76,10 @@ const FITTED: KeyValueRow[] = [
 const canRemoveFitting = (row: KeyValueRow) =>
     row.key !== 'frame' || 'The frame comes with the bike.';
 const OLD_NOTE = 'saddle height=71 cm\nhandlebar tape, black';
+const LOCK_CODES: KeyValueRow[] = [
+    { key: 'cargo bike', value: '4711' },
+    { key: 'tandem', value: '0815' },
+];
 const checkNames = (rows: KeyValueRow[]): (RowErrors | undefined)[] =>
     rows.map((row, index) =>
         row.key !== '' && rows.findIndex((other) => other.key === row.key) !== index
@@ -93,6 +97,7 @@ export function RepeatableRowsView() {
     const [fitted, setFitted] = useState(FITTED);
     const [oldNote, setOldNote] = useState<KeyValueRow[]>([]);
     const [oldNoteView, setOldNoteView] = useState<'rows' | 'text'>('text');
+    const [lockCodes, setLockCodes] = useState(LOCK_CODES);
     const [empty, setEmpty] = useState<KeyValueRow[]>([]);
     const [required, setRequired] = useState<KeyValueRow[]>([]);
 
@@ -317,6 +322,22 @@ export function RepeatableRowsView() {
                             <p className="text-muted-foreground text-xs">
                                 Shown as {oldNoteView === 'text' ? 'text' : 'rows'}.
                             </p>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Values that must not show"
+                        note="`maskValues` draws the values as password fields. A row is named by its name alone and
+                      there is no text view."
+                    >
+                        <div className="max-w-xl">
+                            <KeyValueRows
+                                value={lockCodes}
+                                onValueChange={setLockCodes}
+                                label="Lock codes"
+                                keyLabel="Bike"
+                                valueLabel="Code"
+                                maskValues
+                            />
                         </div>
                     </DemoBlock>
                 </>

@@ -80,6 +80,12 @@ export interface KeyValueRowsProps {
     valueLabel?: string;
     /** Adds the `name=value` text view. */
     textView?: boolean;
+    /**
+     * Draws the values as password fields. A row is named by its name alone, `rowLabel` is given the
+     * row with an empty value, and there is no text view, whatever `textView` and `view` say.
+     * `defaultText` is not read then.
+     */
+    maskValues?: boolean;
     /** The view shown, as `v-model:view`; the text view needs `textView`. */
     view?: 'rows' | 'text';
     /** The view at first: the rows when not given, or the text when `defaultText` cannot be read. */

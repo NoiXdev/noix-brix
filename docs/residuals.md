@@ -5144,6 +5144,15 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   and reorder buttons and the fields still say "row 2". The French, Polish and Romanian lines put
   the word after a colon ("Dodano: Część 2"), because a word of the caller's has a gender and a case
   the template cannot know, so a named row reads with two colons.
+- **`maskValues` keeps a value off the screen and out of every name and announcement, not out of the
+  document** (#278). The field holds it, React writes a controlled field's value to its `value`
+  attribute, and Vue's server writes that attribute into the page it sends, as each does for any
+  password field, so a script or a saved page can read it. That no browser offers to keep a value is
+  asked for by `autocomplete="new-password"` and was not checked in a browser; one may offer to
+  make up a password there. There is no control that reveals a value.
+- **`rowLabel` is given an empty value while the values are masked** (#278), so a label written as
+  "name=value" reads "name=". A message of `validate` or a reason of `canRemove` that quotes a value
+  is the caller's, and is drawn as given.
 - **The repeatable rows pages were not looked at in a browser, and the `?dev` instrument was not
   run on them.**
 - **The pointer copy of a row with a details line keeps the row's full height**, so while such a

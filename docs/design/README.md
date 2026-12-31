@@ -4264,6 +4264,10 @@ already draws; no new ink, ground or edge, so **Contract. No new entry.** above 
   word for a row in "Part 2 added", "Part 2 removed" and a row's default name "Part 2 of 3", through
   three label templates of their own (`repeatableRowsItemAdded`, `repeatableRowsItemRemoved`,
   `repeatableRowsItemRow`). A visible label (`showLabel`) is not built: it waits for a design.
+- **Masked values (`KeyValueRows` `maskValues`, 2026-12-31, #278)**: the value is an `Input` with
+  `type="password"` and `autocomplete="new-password"`, the name takes `autocomplete="off"`, a row is
+  named by its name alone, and the text view is off. The field's look is `Input`'s, and nothing
+  reveals a value.
 
 ## Files and time (stage 3d, `stage-3d-additions.html`, 2026-12-10)
 
