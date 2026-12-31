@@ -79,18 +79,13 @@ jobs:
       # same verdict as CI.
       - run: pnpm lint
       - run: pnpm typecheck
-      # One workspace at a time: the Vue and the React suites side by side asked the hosted
-      # runner for twice its cores, and a different timing-bound case failed in each of
-      # three runs. Locally `pnpm test` still runs them together.
-      - run: pnpm test
-        env:
-          npm_config_workspace_concurrency: 1
+      # The suites run in the `test` job below, side by side with this one.
       - run: pnpm format:check
       - run: pnpm scrub:check
       # The approved design records are read by no other gate; see scripts/design-record-check.mjs.
       - run: pnpm records:check
       - run: pnpm components:check
-      # A hand-written total beside a generated one. `pnpm test` reaches this script's own
+      # A hand-written total beside a generated one. The `test` job reaches this script's own
       # suite, which includes a clean run over the repository, but it is named here as well:
       # a figure in the owner's packet going stale should fail under its own name rather than
       # inside a count of 1,200 passing cases.
@@ -105,6 +100,45 @@ jobs:
       # The strict pass-through fixture, packages/vue/typecheck/PassThroughEvery.vue, against the
       # exports it is generated from (scripts/pass-through-fixture.mjs); `pnpm typecheck` reads it.
       - run: pnpm passthrough:check
+
+  # The suites, which `pnpm test` runs together: the two component packages, the two playgrounds, and
+  # everything else with the scripts' own suites. In one job they took 17 to 20 minutes, and a
+  # slow runner ran into the 30 minute limit without a failing case (2026-12-31). Each leg has a
+  # runner to itself and runs one workspace at a time: the Vue and the React suites side by side
+  # asked one hosted runner for twice its cores, and a different timing-bound case failed in each
+  # of three runs. The last leg names what the others take and leaves it out, so a new workspace is
+  # tested there and never falls between the legs. `release.yml` still runs `pnpm test` whole.
+  test:
+    name: test (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: vue
+            command: pnpm --filter @noix-dev/brix-vue run test
+          - suite: react
+            command: pnpm --filter @noix-dev/brix-react run test
+          - suite: playgrounds
+            command: pnpm -r --workspace-concurrency=1 --filter "./apps/*" --if-present run test
+          - suite: others
+            command: >-
+              pnpm -r --workspace-concurrency=1 --filter "!@noix-dev/brix-vue"
+              --filter "!@noix-dev/brix-react" --filter "!./apps/*" --if-present run test
+              && node --test "scripts/**/*.test.mjs"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # As in `check`: a script's suite may read the history.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: ${{ matrix.command }}
 
   # The type check under each TypeScript major the component packages admit as a peer (ADR 0045).
   # The packages ship source, so an application's own compiler reads it: each leg runs every
