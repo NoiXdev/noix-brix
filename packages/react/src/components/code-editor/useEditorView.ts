@@ -9,6 +9,7 @@ import {
     useRef,
     useState,
 } from 'react';
+import { clearableSetup } from './undoHistory';
 
 /** What the editor is built from, as of the latest commit. */
 export interface EditorInputs {
@@ -40,10 +41,15 @@ interface Appliers {
     language: (language: Extension | undefined) => void;
     placeholder: (text: string | undefined) => void;
     maxLength: (limit: number | undefined) => void;
-    /** Replaces the whole document with a value from outside, which the length limit lets by. */
+    /**
+     * Replaces the whole document with a value from outside, which the length limit lets by and
+     * the undo history does not record.
+     */
     reseed: (text: string) => void;
     /** Puts the caret at a position, scrolls it to the centre and focuses the view. */
     reveal: (position: number) => void;
+    /** Empties the undo history. */
+    clearHistory: () => void;
 }
 
 /** A usable limit: an integer of 0 or more. Anything else is no limit. */
@@ -67,7 +73,8 @@ export function limitOf(limit: number | undefined): number | null {
  * already in it. `extensions` is read there and never again: a later change does not reconfigure
  * the view, and a consumer remounts with a `key` to change it. `readonly`, `contentAttributes`,
  * `language`, `placeholder` and `maxLength` swap through compartments; `value` re-seeds the
- * document, marked as external so the length limit lets it through. `autoFocus` is read at the
+ * document, marked as external so the length limit lets it through, and kept out of the undo
+ * history, because undoing it would report the replaced text as a person's edit. `autoFocus` is read at the
  * build. A load that fails with `textFallback` on sets `fallback`, and the family draws a text
  * area in the host's place.
  *
@@ -91,6 +98,8 @@ export function useEditorView(inputs: EditorInputs): {
     fallback: boolean;
     /** Moves the caret to `position` in the running view; nothing before it exists. */
     reveal: (position: number) => void;
+    /** Empties the running view's undo history; nothing before it exists. */
+    clearHistory: () => void;
     /** The running view, as state, so a render follows its build and its destruction. */
     running: EditorView | null;
 } {
@@ -134,8 +143,8 @@ export function useEditorView(inputs: EditorInputs): {
         ]).then(
             ([
                 { EditorView: View, basicSetup },
-                { Annotation, Compartment, EditorState },
-                { placeholder: placeholderOf },
+                { Annotation, Compartment, EditorState, Transaction },
+                { keymap, placeholder: placeholderOf },
                 { syntaxHighlighting },
             ]) => {
                 // The run was cleaned up while the chunk was loading: building now would leave a
@@ -180,6 +189,9 @@ export function useEditorView(inputs: EditorInputs): {
                 // parent owns the value, as a native text area takes a longer `value` than its
                 // `maxlength`.
                 const external = Annotation.define<boolean>();
+
+                // The basic setup, with its undo history where `clearHistory` can empty it.
+                const setup = clearableSetup({ basicSetup, Compartment, EditorState, keymap });
                 const lengthLimit = new Compartment();
                 const limitFor = (limit: number | undefined): Extension => {
                     const max = limitOf(limit);
@@ -299,7 +311,7 @@ export function useEditorView(inputs: EditorInputs): {
                     // whatever the prop carries: an extension that ships a theme of its own does
                     // not take the editor off the roles. A copy of the consumer's array goes in.
                     extensions: [
-                        basicSetup,
+                        setup.extension,
                         syntaxHighlighting(),
                         chrome,
                         View.lineWrapping,
@@ -341,7 +353,9 @@ export function useEditorView(inputs: EditorInputs): {
                     reseed: (text) => {
                         view.dispatch({
                             changes: { from: 0, to: view.state.doc.length, insert: text },
-                            annotations: external.of(true),
+                            // Not an undo step: undoing it would bring the replaced text back as
+                            // if a person had typed it.
+                            annotations: [external.of(true), Transaction.addToHistory.of(false)],
                         });
                     },
                     reveal: (position) => {
@@ -351,6 +365,7 @@ export function useEditorView(inputs: EditorInputs): {
                         });
                         view.focus();
                     },
+                    clearHistory: () => setup.clear(view),
                 };
                 if (autoFocus) view.focus();
             },
@@ -435,5 +450,9 @@ export function useEditorView(inputs: EditorInputs): {
         appliersRef.current?.reveal(position);
     }, []);
 
-    return { hostRef, viewRef, fallback, reveal, running };
+    const clearHistory = useCallback(() => {
+        appliersRef.current?.clearHistory();
+    }, []);
+
+    return { hostRef, viewRef, fallback, reveal, clearHistory, running };
 }

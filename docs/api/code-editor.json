@@ -39,7 +39,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "The document's text.",
+            "description": "The document's text. A new value from outside is no undo step.",
             "kind": "prop",
             "source": "brix"
           },
@@ -212,6 +212,11 @@
             "description": "Puts the caret at the start of `line` (1-based), scrolls it to the centre and focuses the\neditor. A line past either end is clamped to the first or the last; a fraction is floored;\na value that is not finite does nothing. On the text fallback it sets the caret there and\nfocuses it. Nothing before the view exists."
           },
           {
+            "name": "clearHistory",
+            "type": "() => void",
+            "description": "Forgets every undo and redo step, for a new `modelValue` that starts another document: the steps\nfrom before it would put fragments of the old text back into the new one. The document, the\nselection, the scroll position, the folds and your `extensions` stay, and nothing is\nreported. An `extensions` entry that brings a `history()` of its own keeps its steps. Nothing\nbefore the view exists and on the text fallback, whose undo is the browser's."
+          },
+          {
             "name": "insertAtCursor",
             "type": "(text: string) => void",
             "description": "Insert `text` over the current selection and refocus — the one reason to hold a reference.\n\nIt does nothing before the view exists, which is until the library's chunk has loaded a\ntick or two after mount, and nothing after the component is unmounted. A caller that needs\nto know the text landed should read `value` back rather than assume the call took."
@@ -262,7 +267,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The document's text. Give it and the caller owns it; leave it out and the editor keeps its own. A parent that stops giving it leaves the document as it is.",
+            "description": "The document's text. Give it and the caller owns it; leave it out and the editor keeps its own. A parent that stops giving it leaves the document as it is. A new value from outside is no undo step.",
             "kind": "prop",
             "source": "brix"
           },
@@ -447,6 +452,11 @@
             "name": "revealLine",
             "type": "(line: number) => void",
             "description": "Puts the caret at the start of `line` (1-based), scrolls it to the centre and focuses the editor. A line past either end is clamped to the first or the last; a fraction is floored; a value that is not finite does nothing. On the text fallback it sets the caret there and focuses it. Nothing before the view exists."
+          },
+          {
+            "name": "clearHistory",
+            "type": "() => void",
+            "description": "Forgets every undo and redo step, for a new `value` that starts another document: the steps from before it would put fragments of the old text back into the new one. The document, the selection, the scroll position, the folds and your `extensions` stay, and nothing is reported. An `extensions` entry that brings a `history()` of its own keeps its steps. Nothing before the view exists and on the text fallback, whose undo is the browser's."
           },
           {
             "name": "insertAtCursor",

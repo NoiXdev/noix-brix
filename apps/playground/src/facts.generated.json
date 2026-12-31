@@ -216,12 +216,12 @@
       "@noix-dev/brix-core",
       "codemirror"
     ],
-    "files": 9,
+    "files": 11,
     "fixed": 0,
-    "lines": 3224,
+    "lines": 3503,
     "roles": 7,
     "source": "brix",
-    "tests": 3
+    "tests": 4
   },
   "colour-picker": {
     "composes": {

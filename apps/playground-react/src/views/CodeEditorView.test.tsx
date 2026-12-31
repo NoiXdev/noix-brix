@@ -4,7 +4,7 @@ import { CodeEditorView } from './CodeEditorView';
 
 /**
  * The editors are the real ones, built with the real library a few ticks after the mount. What
- * is pinned here is the page's intent: the nine editors in the Vue page's order, the eight kinds
+ * is pinned here is the page's intent: the twelve editors in the Vue page's order, the eight kinds
  * of mark in the first, and the field's id and description on the content element the library
  * creates, which is the control the label has to name.
  */
@@ -22,7 +22,7 @@ if (typeof Range.prototype.getClientRects !== 'function') {
 }
 
 async function editors(container: HTMLElement): Promise<HTMLElement[]> {
-    await waitFor(() => expect(container.querySelectorAll('.cm-content')).toHaveLength(11));
+    await waitFor(() => expect(container.querySelectorAll('.cm-content')).toHaveLength(12));
     return [...container.querySelectorAll<HTMLElement>('.cm-content')];
 }
 
@@ -36,6 +36,7 @@ describe('the code editor page', () => {
             'Switch the grammar',
             'Go to a line',
             'Problems from the server',
+            'A new text from the server',
             'Diagnostics',
             'Tab indents',
             'Read-only',
@@ -48,7 +49,7 @@ describe('the code editor page', () => {
 
         expect(at.every((index) => index >= 0)).toBe(true);
         expect([...at].sort((a, b) => a - b)).toEqual(at);
-        expect(container.querySelectorAll('[data-slot="code-editor"]')).toHaveLength(11);
+        expect(container.querySelectorAll('[data-slot="code-editor"]')).toHaveLength(12);
     });
 
     it('draws a mark of every syntax role in the first editor', async () => {
@@ -84,6 +85,7 @@ describe('the code editor page', () => {
             'true',
             'true',
             'true',
+            'true',
             'false',
             'true',
             'true',
@@ -94,7 +96,7 @@ describe('the code editor page', () => {
     it('hands the field its id and its note on the content element', async () => {
         const { container } = render(<CodeEditorView />);
         const all = await editors(container);
-        const content = all[10]!;
+        const content = all[11]!;
         const label = [...container.querySelectorAll('label')].find(
             (element) => element.textContent === 'Job sheet template',
         )!;
@@ -144,18 +146,18 @@ describe('the code editor page', () => {
     it('marks the empty note invalid, with its placeholder', async () => {
         const { container } = render(<CodeEditorView />);
         const all = await editors(container);
-        const box = container.querySelectorAll<HTMLElement>('[data-slot="code-editor"]')[9]!;
+        const box = container.querySelectorAll<HTMLElement>('[data-slot="code-editor"]')[10]!;
 
         expect(box.getAttribute('aria-invalid')).toBe('true');
         expect(box.style.maxHeight).toBe('200px');
         expect(box.querySelector('.cm-placeholder')?.textContent).toContain('collect the bike');
-        expect(all[9]!.getAttribute('aria-invalid')).toBe('true');
+        expect(all[10]!.getAttribute('aria-invalid')).toBe('true');
     });
 
     it("lists the job card's three problems under its editor", async () => {
         const { container } = render(<CodeEditorView />);
         await editors(container);
-        const box = container.querySelectorAll<HTMLElement>('[data-slot="code-editor"]')[5]!;
+        const box = container.querySelectorAll<HTMLElement>('[data-slot="code-editor"]')[6]!;
         const list = box.querySelector('[data-slot="code-editor-problems"]');
         expect(list?.getAttribute('aria-label')).toBe('Problems: 3');
         expect(list?.querySelectorAll('button')).toHaveLength(3);

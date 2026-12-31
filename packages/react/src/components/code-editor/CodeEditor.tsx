@@ -56,6 +56,14 @@ export interface CodeEditorHandle {
      */
     readonly revealLine: (line: number) => void;
     /**
+     * Forgets every undo and redo step, for a new `value` that starts another document: the steps
+     * from before it would put fragments of the old text back into the new one. The document, the
+     * selection, the scroll position, the folds and your `extensions` stay, and nothing is
+     * reported. An `extensions` entry that brings a `history()` of its own keeps its steps. Nothing
+     * before the view exists and on the text fallback, whose undo is the browser's.
+     */
+    readonly clearHistory: () => void;
+    /**
      * Insert `text` over the current selection and refocus — the one reason to hold a reference.
      *
      * It does nothing before the view exists, which is until the library's chunk has loaded a
@@ -68,7 +76,8 @@ export interface CodeEditorHandle {
 export type CodeEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' | 'ref'> & {
     /**
      * The document's text. Give it and the caller owns it; leave it out and the editor keeps its
-     * own. A parent that stops giving it leaves the document as it is.
+     * own. A parent that stops giving it leaves the document as it is. A new value from outside is
+     * no undo step.
      */
     value?: string;
     /**
@@ -227,6 +236,12 @@ function minimumOf(
  * family does not wrap: live diagnostics from the consumer's own lint package go in through
  * `view.dispatch`. `focus()` and `revealLine(line)` move the caret; `insertAtCursor(text)` writes.
  *
+ * **A VALUE FROM OUTSIDE IS NO UNDO STEP.** Undo takes back what a person did, never the parent's
+ * new `value`: undoing that would bring the replaced text back and report it as an edit. The
+ * steps from before it stay, moved to where they fall in the new text, so undoing a deletion can
+ * put a piece of the old text into the new one. Where the new value is another document, call
+ * `clearHistory()` on the handle.
+ *
  * **WHEN THE LIBRARY DOES NOT ARRIVE.** `onLoadError` is still called; with `textFallback` the box
  * then draws a plain text area holding the same value, on the code surface in the code ink inside
  * the box's own edge, so the text can still be read and edited. Tab in it is the browser's.
@@ -316,7 +331,7 @@ export function CodeEditor({
               }
             : attributes;
 
-    const { hostRef, viewRef, fallback, reveal, running } = useEditorView({
+    const { hostRef, viewRef, fallback, reveal, clearHistory, running } = useEditorView({
         value: current,
         readonly,
         contentAttributes: editorAttributes,
@@ -416,6 +431,7 @@ export function CodeEditor({
                 const { doc } = view.state;
                 reveal(doc.line(Math.min(Math.max(wanted, 1), doc.lines)).from);
             },
+            clearHistory,
             insertAtCursor(text: string): void {
                 const area = areaRef.current;
                 if (fallback && area) {
@@ -447,7 +463,7 @@ export function CodeEditor({
                 view.focus();
             },
         }),
-        [viewRef, fallback, reveal, setCurrent, maxLength],
+        [viewRef, fallback, reveal, clearHistory, setCurrent, maxLength],
     );
 
     // The text area's own attributes: the consumer's, with `class` merged into the field's look.

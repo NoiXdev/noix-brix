@@ -145,6 +145,9 @@ const REMINDER = [
 
 const NOTE_LIMIT = 200;
 
+/** What the page's stand-in for a server answers with. */
+const SERVER_NOTE = 'Bench two: the chain and the cassette are replaced.';
+
 export function CodeEditorView() {
     const [jobSheet, setJobSheet] = useState(JOB_SHEET);
     const [plainNote, setPlainNote] = useState(PLAIN_NOTE);
@@ -160,6 +163,8 @@ export function CodeEditorView() {
     const [reminder, setReminder] = useState(REMINDER);
     const checkedEditor = useRef<CodeEditorHandle>(null);
     const [problem, setProblem] = useState('');
+    const [refreshed, setRefreshed] = useState('Bench two: the chain is stretched.');
+    const refreshedEditor = useRef<CodeEditorHandle>(null);
     const checking = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const [customerNote, setCustomerNote] = useState('');
     const noteMissing = customerNote.trim() === '';
@@ -333,6 +338,39 @@ export function CodeEditorView() {
                                 <p role="status" className="text-muted-foreground text-sm">
                                     {problem}
                                 </p>
+                            </div>
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="A new text from the server"
+                        note="Undo takes back what a person did, never a value the page sets: edit the
+                              note, take the server's, and undo does not bring the replaced text
+                              back. `clearHistory()` on the handle also forgets the steps from
+                              before it, for another document in the same editor."
+                    >
+                        <div className="grid max-w-2xl gap-3">
+                            <CodeEditor
+                                ref={refreshedEditor}
+                                value={refreshed}
+                                onValueChange={setRefreshed}
+                                minHeight="120px"
+                            />
+                            <div className="flex flex-wrap items-center gap-3">
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setRefreshed(SERVER_NOTE)}
+                                >
+                                    Take the server&apos;s note
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => refreshedEditor.current?.clearHistory()}
+                                >
+                                    Forget the undo steps
+                                </Button>
                             </div>
                         </div>
                     </DemoBlock>

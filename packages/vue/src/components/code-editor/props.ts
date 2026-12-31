@@ -5,7 +5,7 @@ import type { Extension } from '@codemirror/state';
 import type { HTMLAttributes } from 'vue';
 
 export interface CodeEditorProps {
-    /** The document's text. */
+    /** The document's text. A new value from outside is no undo step. */
     modelValue: string;
     /**
      * The consumer's own extensions — a keymap, a lint source, a grammar that never changes.

@@ -2,7 +2,9 @@ import type { EditorView } from '@codemirror/view';
 
 /**
  * What a template ref on `CodeEditor` reaches, its `defineExpose`:
- * `useTemplateRef<CodeEditorHandle>('editor')`. `EditorView` is `@codemirror/view`'s, a peer the
+ * `useTemplateRef<CodeEditorHandle>('editor')`, or a `shallowRef` where the editor is drawn in a
+ * render function (a plain `ref` unwraps the type of `view` into one no function of the library's
+ * takes). `EditorView` is `@codemirror/view`'s, a peer the
  * caller has installed.
  */
 export interface CodeEditorHandle {
@@ -21,6 +23,14 @@ export interface CodeEditorHandle {
      * focuses it. Nothing before the view exists.
      */
     readonly revealLine: (line: number) => void;
+    /**
+     * Forgets every undo and redo step, for a new `modelValue` that starts another document: the steps
+     * from before it would put fragments of the old text back into the new one. The document, the
+     * selection, the scroll position, the folds and your `extensions` stay, and nothing is
+     * reported. An `extensions` entry that brings a `history()` of its own keeps its steps. Nothing
+     * before the view exists and on the text fallback, whose undo is the browser's.
+     */
+    readonly clearHistory: () => void;
     /**
      * Insert `text` over the current selection and refocus — the one reason to hold a reference.
      *

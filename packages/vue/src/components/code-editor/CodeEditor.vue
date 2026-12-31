@@ -37,6 +37,7 @@ import {
 import type { ElementPassThrough } from '../../lib/passThrough';
 import type { CodeEditorHandle } from './handle';
 import type { CodeEditorProps } from './props';
+import { clearableSetup } from './undoHistory';
 
 /**
  * A code editor on the eight syntax roles: a text surface with line numbers, undo history,
@@ -77,6 +78,12 @@ import type { CodeEditorProps } from './props';
  * **THE HANDLE.** `view` is the running `EditorView`, the documented escape hatch for what this
  * family does not wrap: live diagnostics from the consumer's own lint package go in through
  * `view.dispatch`. `focus()` and `revealLine(line)` move the caret; `insertAtCursor(text)` writes.
+ *
+ * **A VALUE FROM OUTSIDE IS NO UNDO STEP.** Undo takes back what a person did, never the parent's
+ * new `modelValue`: undoing that would bring the replaced text back and report it as an edit. The
+ * steps from before it stay, moved to where they fall in the new text, so undoing a deletion can
+ * put a piece of the old text into the new one. Where the new value is another document, call
+ * `clearHistory()` on the handle.
  *
  * **WHEN THE LIBRARY DOES NOT ARRIVE.** `loadError` still fires; with `textFallback` the box then
  * draws a plain text area holding the same value, on the code surface in the code ink inside the
@@ -240,8 +247,10 @@ let applyMaxLength: ((limit: number | undefined) => void) | null = null;
 // own `scrollIntoView` effect, so it is built beside the view.
 let revealAt: ((position: number) => void) | null = null;
 // Marks the watch's re-seed below, so the length limit lets a parent's value through whatever
-// its length.
+// its length and the undo history does not record it.
 let markExternal: (() => unknown) | null = null;
+// Empties the undo history; it needs the slot the history sits in, so it is built beside the view.
+let emptyHistory: (() => void) | null = null;
 
 /**
  * What the content element carries: the consumer's attributes, and `aria-invalid` over them
@@ -328,8 +337,8 @@ onMounted(async () => {
     }
     const [
         { EditorView: View, basicSetup },
-        { Annotation, Compartment, EditorState },
-        { placeholder: placeholderOf },
+        { Annotation, Compartment, EditorState, Transaction },
+        { keymap, placeholder: placeholderOf },
         { syntaxHighlighting },
     ] = loaded;
 
@@ -368,6 +377,9 @@ onMounted(async () => {
     // The re-seed from a new `modelValue` carries this, and the limit lets it through: the parent
     // owns the value, as a native text area takes a longer `value` than its `maxlength`.
     const external = Annotation.define<boolean>();
+
+    // The basic setup, with its undo history where `clearHistory` can empty it.
+    const setup = clearableSetup({ basicSetup, Compartment, EditorState, keymap });
     const lengthLimit = new Compartment();
     const limitFor = (limit: number | undefined): Extension => {
         const max = limitOf(limit);
@@ -494,7 +506,7 @@ onMounted(async () => {
         // prop carries: an extension that ships a theme of its own does not take the editor off
         // the roles. A consumer who wants another look rebinds the roles.
         extensions: [
-            basicSetup,
+            setup.extension,
             syntaxHighlighting(),
             chrome,
             View.lineWrapping,
@@ -536,7 +548,9 @@ onMounted(async () => {
         });
         built.focus();
     };
-    markExternal = () => external.of(true);
+    // Not an undo step: undoing it would bring the replaced text back as if a person had typed it.
+    markExternal = () => [external.of(true), Transaction.addToHistory.of(false)];
+    emptyHistory = () => setup.clear(built);
     if (props.autofocus) built.focus();
 });
 
@@ -623,6 +637,7 @@ onBeforeUnmount(() => {
     applyMaxLength = null;
     revealAt = null;
     markExternal = null;
+    emptyHistory = null;
 });
 
 /**
@@ -692,6 +707,14 @@ function revealLine(line: number): void {
     revealAt(doc.line(Math.min(Math.max(wanted, 1), doc.lines)).from);
 }
 
+/**
+ * Forgets every undo and redo step, and changes nothing else in the editor. Nothing before the view
+ * exists and on the text fallback.
+ */
+function clearHistory(): void {
+    emptyHistory?.();
+}
+
 /** Moves the caret to a problem and focuses the editor. */
 function revealProblem(position: number, line: number): void {
     if (revealAt && view.value) revealAt(Math.min(position, view.value.state.doc.length));
@@ -704,6 +727,7 @@ defineExpose<CodeEditorHandle>({
     insertAtCursor,
     focus,
     revealLine,
+    clearHistory,
     get view() {
         return view.value;
     },
