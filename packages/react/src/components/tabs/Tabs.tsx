@@ -12,6 +12,7 @@ import type {
     ComponentPropsWithRef,
     ElementType,
     FocusEvent,
+    KeyboardEvent,
     MouseEvent,
     ReactNode,
     Ref,
@@ -306,6 +307,13 @@ const TRIGGER_WIDTH = {
  * the arrows leaves one entry, and pushes one on a `pointer` change, so that Back returns to the
  * tab before.
  *
+ * AN ENTER OR SPACE THAT CHOOSES A TAB IS SPENT. Once it has asked for the change its default is
+ * cancelled, so a question the change opens at once ("Discard the changes?") and that takes the
+ * focus is not answered by the same key press. A consumer's `onKeyDown` on the root runs after
+ * that and sees `defaultPrevented`, and the browser sends no `click` for the key. A key that
+ * chooses nothing (the current tab's, a disabled tab's) is left alone, and so is every key on a
+ * link bar, where Enter follows the link.
+ *
  * `kind="links"` draws the bar as links: a `nav` named by `listLabel`, one link per item, drawn
  * through the application's link door (`LinkDoorProvider`), else an anchor with `href={to}`. An
  * application may also route through `onNavigate`, which is called with a string destination and
@@ -409,6 +417,8 @@ export function Tabs({
      * the flag cannot end with the task.
      */
     const keyed = useRef(false);
+    /** Whether the key press now on the list has chosen a tab, so that the list cancels it. */
+    const acted = useRef(false);
     const linkDoor = useLinkDoor();
     const [current, setCurrent] = useControllableState<string>({
         value,
@@ -428,6 +438,7 @@ export function Tabs({
             keyed.current = false;
             return;
         }
+        acted.current = true;
         setCurrent(next);
     };
     // The ids of the reasons' hidden elements, by item value, each taken by that element's own
@@ -542,6 +553,14 @@ export function Tabs({
         : {
               onKeyDownCapture: () => {
                   keyed.current = true;
+                  acted.current = false;
+              },
+              // After the tab's own handler, which has asked for the change by now, and before a
+              // consumer's on the root.
+              onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+                  if (acted.current && (event.key === 'Enter' || event.key === ' ')) {
+                      event.preventDefault();
+                  }
               },
               onPointerDownCapture: () => {
                   keyed.current = false;

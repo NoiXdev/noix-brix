@@ -679,6 +679,69 @@ describe('Tabs', () => {
             expect(lastChange(wrapper)).toEqual(['jobs', { source: 'keyboard' }]);
         });
 
+        // A change that opens a question moves the focus to it at once, and an uncancelled key
+        // would then press whatever took the focus.
+        describe('the key that chooses a tab', () => {
+            const send = (wrapper: VueWrapper, value: string, name: string): KeyboardEvent => {
+                const event = new KeyboardEvent('keydown', {
+                    key: name,
+                    bubbles: true,
+                    cancelable: true,
+                });
+                trigger(wrapper, value).element.dispatchEvent(event);
+                return event;
+            };
+            const mountWith = (attrs: Record<string, unknown>) => {
+                const wrapper = mount(Tabs, {
+                    props: { items, modelValue: 'overview', listLabel: 'Sections', ...attrs },
+                    attachTo: document.body,
+                });
+                mounted.push(wrapper);
+                return wrapper;
+            };
+
+            it('cancels the Enter and the Space, and no other key', () => {
+                const wrapper = mountTabs();
+                expect(send(wrapper, 'jobs', 'Enter').defaultPrevented).toBe(true);
+                expect(send(wrapper, 'jobs', ' ').defaultPrevented).toBe(true);
+                expect(send(wrapper, 'jobs', 'ArrowDown').defaultPrevented).toBe(false);
+                expect(send(wrapper, 'jobs', 'a').defaultPrevented).toBe(false);
+            });
+
+            it('leaves the Enter on a disabled tab and on a link alone', () => {
+                const off = mountWith({
+                    items: [items[0], { value: 'jobs', label: 'Jobs', disabled: true }],
+                });
+                expect(send(off, 'jobs', 'Enter').defaultPrevented).toBe(false);
+                const links = mountWith({
+                    kind: 'links',
+                    items: items.map((item) => ({ ...item, to: `/jobs/${item.value}` })),
+                });
+                expect(send(links, 'jobs', 'Enter').defaultPrevented).toBe(false);
+            });
+
+            it('asks before a consumer keydown on the root, which sees it spent', () => {
+                const order: string[] = [];
+                const wrapper = mountWith({
+                    'onUpdate:modelValue': () => order.push('change'),
+                    onKeydown: (event: KeyboardEvent) =>
+                        order.push(`root ${event.defaultPrevented}`),
+                });
+                send(wrapper, 'jobs', 'Enter');
+                expect(order).toEqual(['change', 'root true']);
+            });
+
+            it('chooses nothing when a consumer cancels the key on its way down', () => {
+                const change = vi.fn();
+                const wrapper = mountWith({
+                    'onUpdate:modelValue': change,
+                    onKeydownCapture: (event: KeyboardEvent) => event.preventDefault(),
+                });
+                send(wrapper, 'jobs', 'Enter');
+                expect(change).not.toHaveBeenCalled();
+            });
+        });
+
         it('clears a key press once focus leaves the list', async () => {
             const wrapper = mountTabs();
             const after = document.createElement('button');

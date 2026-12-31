@@ -493,6 +493,53 @@ describe('Tabs', () => {
             expect(onValueChange).toHaveBeenLastCalledWith('parts', { source: 'keyboard' });
         });
 
+        // A change that opens a question moves the focus to it at once, and an uncancelled key
+        // would then press whatever took the focus.
+        it('cancels the Enter and the Space that choose a tab, and no other key', () => {
+            const { container } = mountTabs({ value: 'overview', onValueChange: vi.fn() });
+            const press_ = (value: string, key: string) =>
+                fireEvent.keyDown(trigger(container, value), { key });
+            expect(press_('jobs', 'Enter')).toBe(false);
+            expect(press_('jobs', ' ')).toBe(false);
+            // The current tab asks for nothing, and an arrow that is not the bar's neither.
+            expect(press_('overview', 'Enter')).toBe(true);
+            expect(press_('jobs', 'ArrowDown')).toBe(true);
+            expect(press_('jobs', 'a')).toBe(true);
+        });
+
+        it('leaves the Enter on a disabled tab alone', () => {
+            const { container } = mountTabs({
+                value: 'overview',
+                items: [
+                    { value: 'overview', label: 'Overview' },
+                    { value: 'jobs', label: 'Jobs', disabled: true },
+                ],
+            });
+            expect(fireEvent.keyDown(trigger(container, 'jobs'), { key: 'Enter' })).toBe(true);
+        });
+
+        it('asks for the change before a consumer keydown on the root, which sees it spent', () => {
+            const order: string[] = [];
+            const { container } = mountTabs({
+                value: 'overview',
+                onValueChange: () => order.push('change'),
+                onKeyDown: (event) => order.push(`root ${event.defaultPrevented}`),
+            });
+            fireEvent.keyDown(trigger(container, 'jobs'), { key: 'Enter' });
+            expect(order).toEqual(['change', 'root true']);
+        });
+
+        it('chooses nothing when a consumer cancels the key on its way down', () => {
+            const onValueChange = vi.fn();
+            const { container } = mountTabs({
+                value: 'overview',
+                onValueChange,
+                onKeyDownCapture: (event) => event.preventDefault(),
+            });
+            fireEvent.keyDown(trigger(container, 'jobs'), { key: 'Enter' });
+            expect(onValueChange).not.toHaveBeenCalled();
+        });
+
         it('works the same on the pill bar', async () => {
             const onValueChange = vi.fn();
             const { container } = mountTabs({
@@ -842,6 +889,11 @@ describe('Tabs', () => {
             expect(anchors[0]!.getAttribute('data-state')).toBe('inactive');
             const { container: tab } = mountTabs({ value: 'jobs' });
             expect(anchors[1]!.className).toBe(trigger(tab, 'jobs').className);
+        });
+
+        it('leaves Enter to the link, which follows it', () => {
+            const { container } = mountLinks();
+            expect(fireEvent.keyDown(trigger(container, 'parts'), { key: 'Enter' })).toBe(true);
         });
 
         it('routes a link press through the door', () => {

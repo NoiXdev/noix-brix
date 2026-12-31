@@ -106,6 +106,13 @@ import type { TabsProps } from './props';
  * the arrows leaves one entry, and pushes one on a `pointer` change, so that Back returns to the
  * tab before.
  *
+ * AN ENTER OR SPACE THAT CHOOSES A TAB IS SPENT. Its default is cancelled as it asks for the
+ * change, so a question the change opens at once ("Discard the changes?") and that takes the
+ * focus is not answered by the same key press. A consumer's `@keydown` on the root runs after
+ * that and sees `defaultPrevented`, and the browser sends no `click` for the key. A disabled tab,
+ * which chooses nothing, leaves the key alone, and so does a link bar, where Enter follows the
+ * link.
+ *
  * `kind="links"` draws the bar as links: a `nav` named by `listLabel`, one link per item, each
  * with its `to`, drawn through the application's link door (`createLinkDoor`), else its
  * registered `RouterLink` (a plain anchor handed
@@ -199,8 +206,11 @@ const door = useLinkDoor();
  * `keyboard`.
  */
 let keyed = false;
-function onListKeydown(): void {
+/** The Enter or Space now on the list, which the change it makes cancels. */
+let press: KeyboardEvent | null = null;
+function onListKeydown(event: KeyboardEvent): void {
     keyed = true;
+    press = event.key === 'Enter' || event.key === ' ' ? event : null;
 }
 function onListPress(): void {
     keyed = false;
@@ -232,6 +242,10 @@ function onChange(value: unknown): void {
     }
     const source = keyed ? 'keyboard' : 'pointer';
     keyed = false;
+    // Here and not in a listener behind the tab's: the microtasks between two listeners let the
+    // parent draw its answer first.
+    press?.preventDefault();
+    press = null;
     emit('update:modelValue', String(value), { source });
 }
 
