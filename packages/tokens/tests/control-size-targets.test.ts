@@ -475,6 +475,8 @@ const FIELD = "[data-brix-page-shape] [data-slot='form-section'] [data-slot='for
 
 /** Type, glyphs, edges and the inner inputs: nothing here is a box a press is aimed at. */
 const NOT_A_TARGET = new Set([
+    // The empty place a tree's card without children keeps for a caret.
+    "[data-slot='data-table-card-leaf']",
     // A location map's zoom plate takes the touch radius; the buttons on it are the targets.
     "[data-slot='location-map'] > :has(> [data-slot='location-map-zoom'])",
     "[data-slot='point-map'] > :has(> [data-slot='point-map-zoom'])",

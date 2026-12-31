@@ -51,6 +51,15 @@ export const CARD_FOCUS_RING =
 export const ROW_FOCUS_RING =
     'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
+/**
+ * A tree card's one `gridcell`, which holds everything the card draws. It takes the card's gap, so
+ * the density axis, which sets the gap on the card, reaches the card's lines through it.
+ */
+export const CARD_CELL = 'grid grid-cols-[minmax(0,1fr)] gap-[inherit]';
+
+/** The path of a tree card past the last step, a line above its title in the flat path's ink. */
+export const CARD_TREE_PATH = 'text-muted-foreground min-w-0 text-xs wrap-anywhere';
+
 /** The head line: the caret, the box, the title, the status and the kebab. */
 export const CARD_HEAD = 'flex min-h-6 items-center gap-2';
 

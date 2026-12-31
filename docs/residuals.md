@@ -7029,6 +7029,13 @@ data table's cards"). These are not, and the family was built without a browser:
   `data-slot="column-menu-trigger"` only while the table draws cards (`compact`), so in the table
   layout no touch rule reaches it, as none did before. Naming it there as well would move every
   pinned table snapshot that draws the column menu.
+- **A tree's cards.** The indent, the 48px of it a phone gives up, the line the path takes above a
+  title and what a screen reader says of a `row` with a level and one `gridcell` are held by jsdom
+  suites and by no browser or reader. At the touch size the hit areas of the tree's caret and a
+  panel's caret beside it overlap by 10px, and a caret's and the box's by 8px, as on a flat card;
+  no glyph and no drawn box is covered. A tree's cards
+  take no drag and no drop, as a flat list's take none: a row action is the way there. A tree
+  without `rowPath` draws nothing for a level past the last step, and only its `aria-level` says it.
 - **No browser has drawn the cards.** The swap, the focus across it, the touch targets and the
   density steps are held by jsdom suites and by the stylesheet's own tests; the wrap of a long title
   beside a status and a kebab, the ring's room inside a scrolling ancestor and a right-click from a

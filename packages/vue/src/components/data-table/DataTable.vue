@@ -169,6 +169,7 @@ import {
     CARD,
     CARD_ACTIONS,
     CARD_ACTIONS_WRAP,
+    CARD_CELL,
     CARD_EMPTY,
     CARD_EXTRA,
     CARD_FIELD,
@@ -196,6 +197,7 @@ import {
     CARD_STATE_FLUSH,
     CARD_STATUS,
     CARD_TITLE,
+    CARD_TREE_PATH,
     CARDS,
     CARDS_FLUSH,
     ROW_FOCUS_RING,
@@ -479,10 +481,21 @@ defineOptions({ inheritAttrs: false });
  * row or a card, or a control in it, holds focus moves focus to the same row in the other layout:
  * to the same control (its box, its link, its kebab, the control at the same place in its panel),
  * else to the row when it is a stop, else to its first control, else to the stop at its position;
- * never to the page. A tree (`parentKey` without `treeFlat`) ignores `cardsBelow` and warns once in
- * development; `treeFlat` draws cards, the path before the title. The control size is the
- * application's: with `data-brix-control-size="touch"` the box, the kebab, a caret, the select-all
- * row, the sort control and the column menu's trigger are 48px targets.
+ * never to the page. A TREE'S CARDS (`parentKey` without `treeFlat`) are every row the tree draws,
+ * in its order, each level one 16px step further in on the inline start side, three steps at the
+ * most and never more than `treeIndentLimit`; under `flush` the card keeps its width and its
+ * content moves, so the rule, the wash, the ring and the current row's bar stay whole. A card
+ * deeper than its indent prints its `rowPath`, joined by " / ", on a line above the title (without
+ * `rowPath` it prints nothing, and its level is still said). The tree's caret folds a card's
+ * children from the head's start, and a card with none keeps the caret's place empty. The list is
+ * the tree's `treegrid`, named as the table is, each card a `row` with its level, position and
+ * expanded state holding one `gridcell`, from `div`s, because a list item can say none of the
+ * three; the keys, the one tab stop and the hand-over of a folded card's focus are the tree's.
+ * Selection is per card, and select-all takes the drawn cards. `treeFlat` draws the flat list, the
+ * path before the title. No card is dragged or takes a drop, as in a flat list: a row action is the
+ * way there. The control size is the application's: with `data-brix-control-size="touch"` the box,
+ * the kebab, a caret, the select-all row, the sort control and the column menu's trigger are 48px
+ * targets.
  *
  * DRAGGING ROWS (`rowDraggable`, `canDrop`). With `rowDraggable` (`true`, or a function of the
  * row, as `rowActivatable` is spelled) a body row of the table layout is `draggable`, a press on
@@ -957,6 +970,10 @@ function setOpen(key: string | number, on: boolean): void {
 // One step of indent: the caret's 20px and its 4px gap, so a child's caret sits under its
 // parent's content.
 const TREE_STEP_PX = 24;
+// One step of a tree card's indent, and the most steps a card takes (issue #332's approved page,
+// 1-A): 48px in all, so the deepest card keeps its width on a phone.
+const CARD_STEP_PX = 16;
+const CARD_STEPS = 3;
 // The marker a row deeper than the indent limit starts with.
 const TREE_DEEP_MARKER = '… / ';
 // The first cell of a tree row: the indent, the caret's room and the content, on one line.
@@ -1066,8 +1083,9 @@ function onTreeCaret(event: MouseEvent, row: T): void {
         return;
     }
     setOpen(info.key, !info.open);
-    const tr = event.currentTarget instanceof Element ? event.currentTarget.closest('tr') : null;
-    tr?.focus();
+    if (event.currentTarget instanceof Element) {
+        event.currentTarget.closest<HTMLElement>('[data-body-row]')?.focus();
+    }
 }
 
 // The first drawn column's frame: the tree cell (indent, caret, marker, content) in tree mode,
@@ -2167,6 +2185,16 @@ function gridName(name: (typeof GRID_NAMES)[number]): string | undefined {
 let wroteRole = false;
 let warnedUnnamed = false;
 function syncRole(): void {
+    if (isTree.value) {
+        const named = GRID_NAMES.some((name) => gridName(name) !== undefined);
+        if (!named && !warnedUnnamed && process.env.NODE_ENV !== 'production') {
+            warnedUnnamed = true;
+            console.warn(
+                'Warning: `DataTable` with `parentKey` draws a treegrid, which needs a name for ' +
+                    'screen reader users.\n\nGive it an `aria-label` or an `aria-labelledby` attribute.',
+            );
+        }
+    }
     const table = rootEl.value?.querySelector(':scope > [data-slot="table-container"] > table');
     if (!(table instanceof HTMLElement)) {
         return;
@@ -2178,21 +2206,11 @@ function syncRole(): void {
         table.removeAttribute('role');
         wroteRole = false;
     }
-    if (isTree.value) {
-        const named = GRID_NAMES.some((name) => gridName(name) !== undefined);
-        if (!named && !warnedUnnamed && process.env.NODE_ENV !== 'production') {
-            warnedUnnamed = true;
-            console.warn(
-                'Warning: `DataTable` with `parentKey` draws a treegrid, which needs a name for ' +
-                    'screen reader users.\n\nGive it an `aria-label` or an `aria-labelledby` attribute.',
-            );
-        }
-    }
 }
 onMounted(syncRole);
 onUpdated(syncRole);
 
-// CARDS. The query `cardsBelow` asks, and whether the cards are drawn: a tree never is.
+// CARDS. The query `cardsBelow` asks, and whether the cards are drawn.
 // The viewport is asked only while `cardsBelow` is given: a table without it opens no media query
 // and listens to nothing. The first answer is set up in setup, so a misspelt name throws there.
 const cardsMatch = shallowRef<{ matches: Readonly<Ref<boolean>> } | null>(null);
@@ -2211,25 +2229,7 @@ askViewport(props.cardsBelow !== undefined);
 watch(() => props.cardsBelow !== undefined, askViewport);
 onBeforeUnmount(() => cardsScope?.stop());
 const cardsOn = computed(
-    () =>
-        props.cardsBelow !== undefined &&
-        !isTree.value &&
-        (cardsMatch.value?.matches.value ?? false),
-);
-
-// A tree has no card form: say so once, in development.
-let warnedTreeCards = false;
-watch(
-    () => props.cardsBelow !== undefined && isTree.value,
-    (treeWithCards) => {
-        if (treeWithCards && !warnedTreeCards && process.env.NODE_ENV !== 'production') {
-            warnedTreeCards = true;
-            console.warn(
-                'Warning: `DataTable` with `parentKey` draws a tree, which has no card form, so it ignores `cardsBelow`.\n\nGive it `treeFlat` below the breakpoint for cards.',
-            );
-        }
-    },
-    { immediate: true },
+    () => props.cardsBelow !== undefined && (cardsMatch.value?.matches.value ?? false),
 );
 
 // WINDOWED ROWS (`virtual`). The switch: a flat table, drawn as a table. Every attribute, class,
@@ -3340,7 +3340,46 @@ watch(cardsOn, async () => {
 
 // THE CARD. Drawn by a render function so that a grouped list and a plain one draw the same card
 // from one place. It is the row with every state the row has: the stop, the washes, the press, the
-// menu, the keys and the panel, on an `li`.
+// menu, the keys and the panel, on an `li`. A tree's card is a `div` and a `row` of a `treegrid`
+// instead, with everything it draws in one `gridcell`: a list item says no level, no position and
+// no state, and a `treeitem` may not hold the box, the link and the kebab a card holds.
+/** How many steps a tree's card stands in, at most `CARD_STEPS` and the table's own limit. */
+function cardSteps(info: TreeRow<T>): number {
+    return Math.min(info.level - 1, treeLimit.value, CARD_STEPS);
+}
+
+/** The path a tree's card prints above its title once it is deeper than its indent, or `''`. */
+function deepPath(row: T, info: TreeRow<T>): string {
+    return info.level - 1 > cardSteps(info) ? (props.rowPath?.(row).join(' / ') ?? '') : '';
+}
+
+// The caret that folds a card's children, or its empty place on a card without any, so titles of
+// one level line up. It is the table tree's caret: no tab stop, and a press keeps the focus on its
+// card.
+function cardTreeCaret(row: T, info: TreeRow<T>): VNode {
+    if (!info.hasChildren) {
+        return h('span', {
+            'data-slot': 'data-table-card-leaf',
+            'aria-hidden': 'true',
+            class: 'size-5 shrink-0',
+        });
+    }
+    const icon = slots['expand-icon'];
+    return h('span', { 'data-slot': 'data-table-card-caret', class: 'inline-flex shrink-0' }, [
+        h(
+            ExpandCaret,
+            {
+                expanded: info.open,
+                focusable: false,
+                'aria-label': caretName(row, info.open),
+                onMousedown: (event: MouseEvent) => event.preventDefault(),
+                onClick: (event: MouseEvent) => onTreeCaret(event, row),
+            },
+            icon === undefined ? undefined : { icon },
+        ),
+    ]);
+}
+
 function cardContent(nodes: unknown): VNode[] {
     return (Array.isArray(nodes) ? nodes : [nodes]) as VNode[];
 }
@@ -3386,6 +3425,10 @@ function cardHead(row: T, items: RowMenuAction[]): VNode {
     const { title, status } = parts.value;
     const icon = slots['expand-icon'];
     const head: VNode[] = [];
+    const info = treeOf(row);
+    if (info !== undefined) {
+        head.push(cardTreeCaret(row, info));
+    }
     if (hasExpansion.value) {
         head.push(
             h('span', { 'data-slot': 'data-table-card-caret', class: 'inline-flex shrink-0' }, [
@@ -3555,7 +3598,16 @@ function cardFields(row: T): VNode[] {
 function cardItem(row: T, items: RowMenuAction[]): VNode {
     const key = props.rowKey(row);
     const stop = isStop(row);
+    const info = treeOf(row);
+    const indent = info === undefined ? 0 : cardSteps(info) * CARD_STEP_PX;
+    const path = info === undefined ? '' : deepPath(row, info);
     const children: VNode[] = [cardHead(row, items), ...cardFields(row)];
+    if (path !== '') {
+        const deepClass = cn(CARD_TREE_PATH, isChosen(row) && 'text-foreground');
+        children.unshift(
+            h('span', { 'data-slot': 'data-table-tree-path', class: deepClass }, path),
+        );
+    }
     if (hasExpansion.value && isExpanded(row)) {
         children.push(
             h(
@@ -3565,18 +3617,48 @@ function cardItem(row: T, items: RowMenuAction[]): VNode {
                     'data-slot': 'data-table-panel',
                     'data-testid': 'data-table-expanded',
                     class: props.flush ? CARD_PANEL_FLUSH : CARD_PANEL,
+                    // Under `flush` it runs to the card's edges, so it takes the indent back.
+                    ...(props.flush && indent > 0
+                        ? {
+                              style: {
+                                  marginInlineStart: `calc(-1rem - ${indent}px)`,
+                                  paddingInlineStart: `calc(1rem + ${indent}px)`,
+                              },
+                          }
+                        : {}),
                 },
                 cardContent(slots.expanded?.({ row }) ?? []),
             ),
         );
     }
+    const content =
+        info === undefined
+            ? children
+            : [
+                  h(
+                      'div',
+                      {
+                          role: 'gridcell',
+                          class: CARD_CELL,
+                          style:
+                              props.flush && indent > 0
+                                  ? { paddingInlineStart: `${indent}px` }
+                                  : undefined,
+                      },
+                      children,
+                  ),
+              ];
     return h(
-        'li',
+        info === undefined ? 'li' : 'div',
         {
             key,
             ref: (el: unknown) => menuTarget(el, row, items),
+            role: info === undefined ? undefined : 'row',
+            ...treeRowAttrs(row),
             'data-testid': 'data-table-row',
             'data-slot': 'data-table-card',
+            // Spread, not `undefined`: a server writes an undefined style as an empty attribute.
+            ...(!props.flush && indent > 0 ? { style: { marginInlineStart: `${indent}px` } } : {}),
             'data-body-row': stop ? '' : undefined,
             'data-row-key': key,
             'data-state': hasSelection.value && isChosen(row) ? 'selected' : undefined,
@@ -3598,7 +3680,7 @@ function cardItem(row: T, items: RowMenuAction[]): VNode {
             onKeydown: (event: KeyboardEvent) => onRowKeydown(event, row),
             onFocusin: () => onRowFocusin(row),
         },
-        children,
+        content,
     );
 }
 
@@ -3778,6 +3860,18 @@ onBeforeUnmount(() => {
 const CardItems: FunctionalComponent<{ rows: T[] }> = (run) =>
     withMenus(run.rows).map(({ row, items }) => cardItem(row, items));
 CardItems.props = ['rows'];
+
+// A tree's list and its groups are drawn from `div`s in the template, because `ul` and `li` may not
+// take the grid's roles.
+// A card group's band: its content as it is, or, in a tree, a `row` with it in one `gridcell`. The
+// attributes are spread by hand: a component without props passes on only class, style and listeners.
+const CardBand: FunctionalComponent = (_, { attrs: given, slots: band }) =>
+    isTree.value
+        ? h('div', { role: 'row', ...given }, [
+              h('div', { role: 'gridcell', class: 'contents' }, band.default?.()),
+          ])
+        : h('div', given, band.default?.());
+CardBand.inheritAttrs = false;
 
 // The ColumnMenu bound to this table. Created once so its identity is stable across
 // re-renders: a fresh component per render would remount the menu and close its panel. The
@@ -4508,9 +4602,10 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     <span v-else class="text-muted-foreground">{{ emptyLabel }}</span>
                 </div>
             </div>
-            <ul
+            <component
+                :is="isTree ? 'div' : 'ul'"
                 v-else
-                role="list"
+                :role="isTree ? 'treegrid' : 'list'"
                 data-slot="data-table-cards"
                 :aria-label="gridName('aria-label')"
                 :aria-labelledby="gridName('aria-labelledby')"
@@ -4518,8 +4613,13 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 :class="cn(CARDS, flush && CARDS_FLUSH, loading && 'opacity-60 transition-opacity')"
             >
                 <template v-for="section in sections" :key="section.key ?? '__all__'">
-                    <li v-if="section.key !== null" :class="CARD_GROUP">
-                        <div
+                    <component
+                        :is="isTree ? 'div' : 'li'"
+                        v-if="section.key !== null"
+                        :role="isTree ? 'rowgroup' : undefined"
+                        :class="CARD_GROUP"
+                    >
+                        <CardBand
                             data-testid="data-table-group"
                             :data-group-key="section.key"
                             :class="cn(CARD_GROUP_BAND, flush && 'rounded-none px-4')"
@@ -4545,19 +4645,20 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                 :rows="section.rows"
                                 :collapsed="collapsed.has(section.key)"
                             />
-                        </div>
-                        <ul
+                        </CardBand>
+                        <component
+                            :is="isTree ? 'div' : 'ul'"
                             v-if="!collapsed.has(section.key)"
-                            role="list"
+                            :role="isTree ? 'presentation' : 'list'"
                             data-slot="data-table-card-group"
                             :class="cn(CARD_GROUP_LIST, flush && 'gap-0')"
                         >
                             <CardItems :rows="section.rows" />
-                        </ul>
-                    </li>
+                        </component>
+                    </component>
                     <CardItems v-else :rows="section.rows" />
                 </template>
-            </ul>
+            </component>
             <!-- After the list and its groups, before the footer: more cards are on their way. -->
             <div
                 v-if="loadingMore && showsRows"

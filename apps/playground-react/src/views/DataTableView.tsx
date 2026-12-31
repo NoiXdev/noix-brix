@@ -1702,6 +1702,35 @@ export function DataTableView() {
             states={
                 <>
                     <DemoBlock
+                        title="A tree as cards"
+                        note="`parentKey` with `cardsBelow` draws every shown part as a card, in the tree's order: each level stands 16px further in, three steps at the most, and a deeper card prints its path above its name. The caret folds the cards under it, and the keys are the tree's: ArrowRight opens or enters, ArrowLeft closes or climbs. This one is given a query that always matches."
+                    >
+                        <div className="max-w-sm" data-demo="tree-cards">
+                            <DataTable<ShelfPart>
+                                aria-label="Parts on the shelf, as cards"
+                                cardsBelow="(min-width: 0px)"
+                                columnMenu={false}
+                                rowActivatable
+                                openKeys={shelfOpen}
+                                onOpenKeysChange={setShelfOpen}
+                                selectedKeys={shelfChosen}
+                                onSelectedKeysChange={setShelfChosen}
+                                columns={shelfColumns}
+                                rows={shelfParts}
+                                rowKey={(part) => part.id}
+                                parentKey={(part) => part.parent}
+                                rowPath={shelfPath}
+                                rowLabel={(part) => part.name}
+                                onRowActivate={(part) => setShelfOpened(part.name)}
+                                cells={{
+                                    name: ({ row }) => row.name,
+                                    stock: ({ row }) => row.stock,
+                                    shelf: ({ row }) => row.shelf,
+                                }}
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
                         title="As cards on a narrow screen"
                         note="`cardsBelow` draws the rows as a list of cards while the viewport is narrower
                   than a breakpoint; this one is given a query that always matches, so the page

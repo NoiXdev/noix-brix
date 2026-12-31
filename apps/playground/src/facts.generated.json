@@ -332,12 +332,12 @@
       "icon": { "deps": [], "files": 92, "fixed": 0, "lines": 3419, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 43,
+    "files": 44,
     "fixed": 0,
-    "lines": 21588,
-    "roles": 148,
+    "lines": 22000,
+    "roles": 150,
     "source": "brix",
-    "tests": 26
+    "tests": 27
   },
   "date-picker": {
     "composes": {

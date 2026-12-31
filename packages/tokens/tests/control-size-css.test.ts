@@ -1082,6 +1082,7 @@ describe('control size CSS beside a page density', () => {
                 'data-table-card-select',
                 'data-table-card-head',
                 'data-table-card-caret',
+                'data-table-card-leaf',
                 'data-table-select-all',
                 'column-menu-trigger',
             ]),

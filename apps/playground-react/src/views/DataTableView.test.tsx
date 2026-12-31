@@ -167,7 +167,7 @@ describe('the data table page', () => {
         expect(text).toContain('Cards, more on the way');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage, by hand');
-        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(26);
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(27);
         expect(
             container.querySelectorAll('[data-demo="current-row"] tr[aria-current="true"]'),
         ).toHaveLength(1);

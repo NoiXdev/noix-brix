@@ -1444,6 +1444,32 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
 
         <template #states>
             <DemoBlock
+                title="A tree as cards"
+                note="`parentKey` with `cardsBelow` draws every shown part as a card, in the tree's order: each level stands 16px further in, three steps at the most, and a deeper card prints its path above its name. The caret folds the cards under it, and the keys are the tree's: ArrowRight opens or enters, ArrowLeft closes or climbs. This one is given a query that always matches."
+            >
+                <div class="max-w-sm" data-demo="tree-cards">
+                    <DataTable
+                        v-model:open-keys="shelfOpen"
+                        v-model:selected-keys="shelfChosen"
+                        aria-label="Parts on the shelf, as cards"
+                        cards-below="(min-width: 0px)"
+                        :column-menu="false"
+                        row-activatable
+                        :columns="shelfColumns"
+                        :rows="shelfParts"
+                        :row-key="(part: ShelfPart) => part.id"
+                        :parent-key="(part: ShelfPart) => part.parent"
+                        :row-path="shelfPath"
+                        :row-label="(part: ShelfPart) => part.name"
+                        @row-activate="(part: ShelfPart) => (shelfOpened = part.name)"
+                    >
+                        <template #cell:name="{ row }">{{ row.name }}</template>
+                        <template #cell:stock="{ row }">{{ row.stock }}</template>
+                        <template #cell:shelf="{ row }">{{ row.shelf }}</template>
+                    </DataTable>
+                </div>
+            </DemoBlock>
+            <DemoBlock
                 title="As cards on a narrow screen"
                 note="`cardsBelow` draws the rows as a list of cards while the viewport is narrower
                       than a breakpoint; this one is given a query that always matches, so the page

@@ -323,7 +323,7 @@ describe('the data table page, stage 3 sections', () => {
         ]) {
             expect(text).toContain(title);
         }
-        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(25);
+        expect(document.querySelectorAll('[data-testid="data-table"]')).toHaveLength(26);
         expect(
             document.querySelectorAll('[data-demo="current-row"] tr[aria-current="true"]'),
         ).toHaveLength(1);

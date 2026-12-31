@@ -164,6 +164,7 @@ import {
     CARD,
     CARD_ACTIONS,
     CARD_ACTIONS_WRAP,
+    CARD_CELL,
     CARD_EMPTY,
     CARD_EXTRA,
     CARD_FIELD,
@@ -191,6 +192,7 @@ import {
     CARD_STATE_FLUSH,
     CARD_STATUS,
     CARD_TITLE,
+    CARD_TREE_PATH,
     CARDS,
     CARDS_FLUSH,
     ROW_FOCUS_RING,
@@ -889,6 +891,10 @@ const MENU_OPEN_ROW_WASH = 'data-[menu-open]:bg-muted/50';
 // One step of indent: the caret's 20px and its 4px gap, so a child's caret sits under its
 // parent's content.
 const TREE_STEP_PX = 24;
+// One step of a tree card's indent, and the most steps a card takes (issue #332's approved page,
+// 1-A): 48px in all, so the deepest card keeps its width on a phone.
+const CARD_STEP_PX = 16;
+const CARD_STEPS = 3;
 // The marker a row deeper than the indent limit starts with.
 const TREE_DEEP_MARKER = '… / ';
 // The first cell of a tree row: the indent, the caret's room and the content, on one line.
@@ -1342,10 +1348,20 @@ type BodyEntry<T> =
  * a card, or a control in it, holds focus moves focus to the same row in the other layout: to the
  * same control (its box, its link, its kebab, the control at the same place in its panel), else to
  * the row when it is a stop, else to its first control, else to the stop at its position; never to
- * the page. A tree (`parentKey` without `treeFlat`) ignores `cardsBelow` and warns once in
- * development; `treeFlat` draws cards, the path before the title. The control size is the
- * application's: with `data-brix-control-size="touch"` the box, the kebab, a caret, the select-all
- * row, the sort control and the column menu's trigger are 48px targets.
+ * the page. A TREE'S CARDS (`parentKey` without `treeFlat`) are every row the tree draws, in its
+ * order, each level one 16px step further in on the inline start side, three steps at the most and
+ * never more than `treeIndentLimit`; under `flush` the card keeps its width and its content moves,
+ * so the rule, the wash, the ring and the current row's bar stay whole. A card deeper than its
+ * indent prints its `rowPath`, joined by " / ", on a line above the title (without `rowPath` it
+ * prints nothing, and its level is still said). The tree's caret folds a card's children from
+ * the head's start, and a card with none keeps the caret's place empty. The list is the tree's
+ * `treegrid`, named as the table is, each card a `row` with its level, position and expanded state
+ * holding one `gridcell`, from `div`s, because a list item can say none of the three; the keys,
+ * the one tab stop and the hand-over of a folded card's focus are the tree's. Selection is per
+ * card, and select-all takes the drawn cards. `treeFlat` draws the flat list, the path before the
+ * title. No card is dragged or takes a drop, as in a flat list: a row action is the way there. The
+ * control size is the application's: with `data-brix-control-size="touch"` the box, the kebab, a
+ * caret, the select-all row, the sort control and the column menu's trigger are 48px targets.
  *
  * DRAGGING ROWS (`rowDraggable`, `canDrop`). With `rowDraggable` (`true`, or a function of the
  * row, as `rowActivatable` is spelled) a body row of the table layout is `draggable`, a press on
@@ -1588,24 +1604,13 @@ export function DataTable<T>({
     const isTree = parentKey !== undefined && !treeFlat;
     const isFlatTree = parentKey !== undefined && treeFlat;
 
-    // CARDS. The query `cardsBelow` asks, and whether the cards are drawn: a tree never is. Without
+    // CARDS. The query `cardsBelow` asks, and whether the cards are drawn. Without
     // `cardsBelow` the hook asks nothing, so a table without it opens no media query.
     const cardsMatch = useMediaQuery(cardsBelow === undefined ? null : cardsQuery(cardsBelow));
-    const cardsOn = cardsBelow !== undefined && !isTree && cardsMatch;
+    const cardsOn = cardsBelow !== undefined && cardsMatch;
     // The switch for windowed rows (`virtual`): a flat table, drawn as a table.
     const windowed = virtual && groupKey === undefined && !isTree && !hasExpansion && !cardsOn;
 
-    // A tree has no card form: say so once, in development.
-    const warnedTreeCards = useRef(false);
-    const treeWithCards = cardsBelow !== undefined && isTree;
-    useEffect(() => {
-        if (treeWithCards && !warnedTreeCards.current && process.env.NODE_ENV !== 'production') {
-            warnedTreeCards.current = true;
-            console.warn(
-                'Warning: `DataTable` with `parentKey` draws a tree, which has no card form, so it ignores `cardsBelow`.\n\nGive it `treeFlat` below the breakpoint for cards.',
-            );
-        }
-    }, [treeWithCards]);
     // Whether a row opens: `rowActivatable` for the whole table, or its answer for this row.
     const activates = (row: T): boolean => isRowActivatable(rowActivatable, row);
     // Whether a keyboard reaches a row: every row of a tree, and an activatable row of a flat
@@ -1700,7 +1705,7 @@ export function DataTable<T>({
     // from where the pointer acted; its pointer down is cancelled, so the caret never holds focus.
     function onTreeCaret(event: MouseEvent<HTMLButtonElement>, info: TreeRow<T>): void {
         setOpen(info.key, !info.open);
-        event.currentTarget.closest('tr')?.focus();
+        event.currentTarget.closest<HTMLElement>('[data-body-row]')?.focus();
     }
 
     // A cell's own content, with a flat row's path before it in the same run of text: inside the
@@ -2088,6 +2093,16 @@ export function DataTable<T>({
     const wroteRole = useRef(false);
     const warnedUnnamed = useRef(false);
     useLayoutEffect(() => {
+        if (isTree) {
+            const named = gridNames.some((value) => value !== undefined);
+            if (!named && !warnedUnnamed.current && process.env.NODE_ENV !== 'production') {
+                warnedUnnamed.current = true;
+                console.warn(
+                    'Warning: `DataTable` with `parentKey` draws a treegrid, which needs a name for ' +
+                        'screen reader users.\n\nGive it an `aria-label` or an `aria-labelledby` attribute.',
+                );
+            }
+        }
         const table = rootEl.current?.querySelector(
             ':scope > [data-slot="table-container"] > table',
         );
@@ -2100,16 +2115,6 @@ export function DataTable<T>({
         } else if (wroteRole.current) {
             table.removeAttribute('role');
             wroteRole.current = false;
-        }
-        if (isTree) {
-            const named = gridNames.some((value) => value !== undefined);
-            if (!named && !warnedUnnamed.current && process.env.NODE_ENV !== 'production') {
-                warnedUnnamed.current = true;
-                console.warn(
-                    'Warning: `DataTable` with `parentKey` draws a treegrid, which needs a name for ' +
-                        'screen reader users.\n\nGive it an `aria-label` or an `aria-labelledby` attribute.',
-                );
-            }
         }
     });
 
@@ -3436,7 +3441,46 @@ export function DataTable<T>({
     }, [swapFocus]);
 
     // THE CARD. It is the row with every state the row has: the stop, the washes, the press, the
-    // menu, the keys and the panel, on an `li`.
+    // menu, the keys and the panel, on an `li`. A tree's card is a `div` and a `row` of a `treegrid`
+    // instead, with everything it draws in one `gridcell`: a list item says no level, no position
+    // and no state, and a `treeitem` may not hold the box, the link and the kebab a card holds.
+    /** How many steps a tree's card stands in, at most `CARD_STEPS` and the table's own limit. */
+    function cardSteps(info: TreeRow<T>): number {
+        return Math.min(info.level - 1, treeLimit, CARD_STEPS);
+    }
+
+    /** The path a tree's card prints above its title once it is deeper than its indent, or `''`. */
+    function deepPath(row: T, info: TreeRow<T>): string {
+        return info.level - 1 > cardSteps(info) ? (rowPath?.(row).join(' / ') ?? '') : '';
+    }
+
+    // The caret that folds a card's children, or its empty place on a card without any, so titles
+    // of one level line up. It is the table tree's caret: no tab stop, and a press keeps the focus
+    // on its card.
+    function cardTreeCaret(row: T, info: TreeRow<T>): ReactNode {
+        if (!info.hasChildren) {
+            return (
+                <span
+                    data-slot="data-table-card-leaf"
+                    aria-hidden="true"
+                    className="size-5 shrink-0"
+                />
+            );
+        }
+        return (
+            <span data-slot="data-table-card-caret" className="inline-flex shrink-0">
+                <ExpandCaret
+                    expanded={info.open}
+                    focusable={false}
+                    aria-label={caretName(row, info.open)}
+                    icon={expandIcon}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={(event) => onTreeCaret(event, info)}
+                />
+            </span>
+        );
+    }
+
     function cardTitle(row: T, column: DataTableColumn): ReactNode {
         const path = cardPath(row);
         const run = (
@@ -3479,8 +3523,10 @@ export function DataTable<T>({
 
     function cardHead(row: T, items: RowMenuAction[]): ReactNode {
         const { title, status } = parts;
+        const info = treeOf(row);
         return (
             <div data-slot="data-table-card-head" className={CARD_HEAD}>
+                {info !== undefined ? cardTreeCaret(row, info) : null}
                 {hasExpansion ? (
                     <span data-slot="data-table-card-caret" className="inline-flex shrink-0">
                         <ExpandCaret
@@ -3608,12 +3654,52 @@ export function DataTable<T>({
         const items = menuActions(row);
         const stop = isStop(row);
         const menuOpen = isMenuOf(row) && rowMenu!.open;
+        const info = treeOf(row);
+        const indent = info === undefined ? 0 : cardSteps(info) * CARD_STEP_PX;
+        const path = info === undefined ? '' : deepPath(row, info);
+        const Card = info === undefined ? 'li' : 'div';
+        // A panel under `flush` runs to the card's edges, so it takes the content's indent back.
+        const content = (
+            <>
+                {path === '' ? null : (
+                    <span
+                        data-slot="data-table-tree-path"
+                        className={cn(CARD_TREE_PATH, isChosen(row) && 'text-foreground')}
+                    >
+                        {path}
+                    </span>
+                )}
+                {cardHead(row, items)}
+                {cardFields(row)}
+                {hasExpansion && isExpanded(row) ? (
+                    <div
+                        id={panelId(row)}
+                        data-slot="data-table-panel"
+                        data-testid="data-table-expanded"
+                        className={flush ? CARD_PANEL_FLUSH : CARD_PANEL}
+                        style={
+                            flush && indent > 0
+                                ? {
+                                      marginInlineStart: `calc(-1rem - ${indent}px)`,
+                                      paddingInlineStart: `calc(1rem + ${indent}px)`,
+                                  }
+                                : undefined
+                        }
+                    >
+                        {expanded?.({ row })}
+                    </div>
+                ) : null}
+            </>
+        );
         return (
-            <li
+            <Card
                 key={reactKey(rowKey(row))}
                 ref={items.length > 0 ? rowTargets.refFor(rowKey(row)) : undefined}
+                role={info === undefined ? undefined : 'row'}
+                {...treeRowProps(row)}
                 data-testid="data-table-row"
                 data-slot="data-table-card"
+                style={!flush && indent > 0 ? { marginInlineStart: `${indent}px` } : undefined}
                 data-body-row={stop ? '' : undefined}
                 data-row-key={rowKey(row)}
                 data-state={hasSelection && isChosen(row) ? 'selected' : undefined}
@@ -3635,21 +3721,26 @@ export function DataTable<T>({
                 onKeyDown={(event) => onRowKeyDown(event, row)}
                 onFocus={(event) => onRowFocus(event.currentTarget, row)}
             >
-                {cardHead(row, items)}
-                {cardFields(row)}
-                {hasExpansion && isExpanded(row) ? (
+                {info === undefined ? (
+                    content
+                ) : (
                     <div
-                        id={panelId(row)}
-                        data-slot="data-table-panel"
-                        data-testid="data-table-expanded"
-                        className={flush ? CARD_PANEL_FLUSH : CARD_PANEL}
+                        role="gridcell"
+                        className={CARD_CELL}
+                        style={
+                            flush && indent > 0 ? { paddingInlineStart: `${indent}px` } : undefined
+                        }
                     >
-                        {expanded?.({ row })}
+                        {content}
                     </div>
-                ) : null}
-            </li>
+                )}
+            </Card>
         );
     }
+
+    // A tree's list is drawn from `div`s, because `ul` and `li` may not take the grid's roles.
+    const CardList = isTree ? 'div' : 'ul';
+    const CardGroup = isTree ? 'div' : 'li';
 
     // The ColumnMenu bound to this table: an element of the module-level component, so a
     // re-render of the table re-renders the menu and never remounts it (its panel stays open,
@@ -4787,8 +4878,8 @@ export function DataTable<T>({
                             </div>
                         </div>
                     ) : (
-                        <ul
-                            role="list"
+                        <CardList
+                            role={isTree ? 'treegrid' : 'list'}
                             data-slot="data-table-cards"
                             aria-label={gridNames[0]}
                             aria-labelledby={gridNames[1]}
@@ -4809,9 +4900,32 @@ export function DataTable<T>({
                                     );
                                 }
                                 const folded = collapsed.has(sectionKey);
+                                const band = (
+                                    <>
+                                        <ExpandCaret
+                                            expanded={!folded}
+                                            aria-label={groupCaretName(
+                                                sectionKey,
+                                                section.rows,
+                                                folded,
+                                            )}
+                                            icon={expandIcon}
+                                        />
+                                        {group?.({
+                                            groupKey: sectionKey,
+                                            rows: section.rows,
+                                            collapsed: folded,
+                                        })}
+                                    </>
+                                );
                                 return (
-                                    <li key={reactKey(sectionKey)} className={CARD_GROUP}>
+                                    <CardGroup
+                                        key={reactKey(sectionKey)}
+                                        role={isTree ? 'rowgroup' : undefined}
+                                        className={CARD_GROUP}
+                                    >
                                         <div
+                                            role={isTree ? 'row' : undefined}
                                             data-testid="data-table-group"
                                             data-group-key={sectionKey}
                                             className={cn(
@@ -4820,34 +4934,27 @@ export function DataTable<T>({
                                             )}
                                             onClick={(event) => onGroupClick(event, sectionKey)}
                                         >
-                                            <ExpandCaret
-                                                expanded={!folded}
-                                                aria-label={groupCaretName(
-                                                    sectionKey,
-                                                    section.rows,
-                                                    folded,
-                                                )}
-                                                icon={expandIcon}
-                                            />
-                                            {group?.({
-                                                groupKey: sectionKey,
-                                                rows: section.rows,
-                                                collapsed: folded,
-                                            })}
+                                            {isTree ? (
+                                                <div role="gridcell" className="contents">
+                                                    {band}
+                                                </div>
+                                            ) : (
+                                                band
+                                            )}
                                         </div>
                                         {folded ? null : (
-                                            <ul
-                                                role="list"
+                                            <CardList
+                                                role={isTree ? 'presentation' : 'list'}
                                                 data-slot="data-table-card-group"
                                                 className={cn(CARD_GROUP_LIST, flush && 'gap-0')}
                                             >
                                                 {section.rows.map((row) => cardItem(row))}
-                                            </ul>
+                                            </CardList>
                                         )}
-                                    </li>
+                                    </CardGroup>
                                 );
                             })}
-                        </ul>
+                        </CardList>
                     )}
                     {/* After the list and its groups, before the footer: more cards are on their way. */}
                     {loadingMore && showsRows ? (

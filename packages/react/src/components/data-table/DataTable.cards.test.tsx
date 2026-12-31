@@ -605,7 +605,7 @@ describe('DataTable cards, groups, panels and trees', () => {
         expect(toggled.mock.calls[0]).toEqual([[]]);
     });
 
-    it('keeps a tree a table and warns once; draws treeFlat as cards with the path', () => {
+    it('draws treeFlat as cards in a plain list, the path before the title', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const rows = [
             { ...jobs[0]!, parent: null },
@@ -616,16 +616,17 @@ describe('DataTable cards, groups, panels and trees', () => {
             parentKey: (row) => row.parent ?? null,
             rowPath: (row) => (row.parent ? ['W-1042'] : []),
         };
-        const { rerender } = mountJobs(tree);
-        expect(document.querySelector('table')).not.toBeNull();
-        expect(list()).toBeNull();
-        expect(warn.mock.calls.filter(([m]) => String(m).includes('cardsBelow'))).toHaveLength(1);
-        rerender(table({ ...tree, treeFlat: true }));
-        expect(cards()).toHaveLength(2);
+        mountJobs({ ...tree, treeFlat: true });
+        expect(list()?.tagName).toBe('UL');
+        expect(cards().map((el) => [el.tagName, el.getAttribute('role')])).toEqual([
+            ['LI', null],
+            ['LI', null],
+        ]);
+        expect(card(1043).getAttribute('style')).toBeNull();
         expect(card(1043).querySelector('[data-slot="data-table-card-title"]')?.textContent).toBe(
             'W-1042 / W-1043',
         );
-        expect(warn.mock.calls.filter(([m]) => String(m).includes('cardsBelow'))).toHaveLength(1);
+        expect(warn).not.toHaveBeenCalled();
     });
 });
 

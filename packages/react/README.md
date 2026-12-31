@@ -1329,7 +1329,9 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   (`cardTitleColumn`, carrying the row link), a status (`cardStatusColumn`), a labelled field per
   drawn column unless the column says `card: false`, one sort button in the toolbar (`sortIcon`
   draws its glyph) and the select-all box with its words; `cells` is told the `layout` it draws
-  for. A tree stays a table; set the touch control size on a phone for 48px targets. On the server
+  for. A tree draws its rows as cards too, each level 16px further in, three steps at the most, and
+  a deeper card prints its `rowPath` above its title; the carets and the keys are the tree's. Set
+  the touch control size on a phone for 48px targets. On the server
   and in the first render of a hydrated page the table is drawn. Escape collapses the expanded rows and
   stops there: inside a `Dialog` one Escape collapses them and leaves the dialog open, and the
   next one closes it. To do that the table cancels an Escape aimed inside it, from a listener on
