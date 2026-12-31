@@ -82,6 +82,13 @@ const checkNames = (rows: KeyValueRow[]): (RowErrors | undefined)[] =>
             : undefined,
     );
 
+const fitted = ref<KeyValueRow[]>([
+    { key: 'frame', value: 'steel, 56 cm' },
+    { key: 'bell', value: 'brass' },
+]);
+const canRemoveFitting = (row: KeyValueRow) =>
+    row.key !== 'frame' || 'The frame comes with the bike.';
+
 const empty = ref<KeyValueRow[]>([]);
 const required = ref<KeyValueRow[]>([]);
 </script>
@@ -266,6 +273,19 @@ const required = ref<KeyValueRow[]>([]);
                         v-model="empty"
                         label="Extra fittings"
                         empty-text="No fittings yet."
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A row that must stay"
+                note="`canRemove` locks single rows. A text disables the remove button with that
+                      reason, shown on hover and on focus; `false` disables it without one."
+            >
+                <div class="max-w-xl">
+                    <KeyValueRows
+                        v-model="fitted"
+                        label="Fitted parts"
+                        :can-remove="canRemoveFitting"
                     />
                 </div>
             </DemoBlock>

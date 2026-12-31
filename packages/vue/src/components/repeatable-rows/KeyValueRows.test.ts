@@ -144,4 +144,17 @@ describe('KeyValueRows', () => {
         expect(document.querySelector('[data-slot="repeatable-rows-move"]')).toBeNull();
         expect(document.querySelector('[movebuttons], [move-buttons]')).toBeNull();
     });
+
+    it('keeps a pair the caller names, with its reason', async () => {
+        await make({
+            canRemove: (row: KeyValueRow) => row.key !== 'wheel' || 'Every bike has one.',
+        });
+        const kept = byName('Remove row 2: wheel=28 in') as HTMLButtonElement;
+        expect(kept.getAttribute('aria-disabled')).toBe('true');
+        expect(document.getElementById(kept.getAttribute('aria-describedby')!)!.textContent).toBe(
+            'Every bike has one.',
+        );
+        await click(kept);
+        expect(document.querySelectorAll('[data-slot="repeatable-rows-row"]')).toHaveLength(2);
+    });
 });

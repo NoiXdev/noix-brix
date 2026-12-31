@@ -4247,6 +4247,12 @@ already draws; no new ink, ground or edge, so **Contract. No new entry.** above 
   omit it from the type. **Contract. No new entry.** above still holds: the chevrons are the ghost
   button's `--foreground` at rest on the page or a card, and on its opaque `--muted` under the
   pointer in light, three existing pairs whose sites now name the pair.
+- **Locked rows (`canRemove`, 2026-12-31, #280).** `canRemove(row, index)` returning `false` disables
+  the row's remove button; a text disables it through `Button`'s `disabledReason`, so the button
+  stays a tab stop, is described by the reason and shows it in a tooltip, at half strength (Stage 5's
+  proposal B). The reason wins over `min`; `disabled` on the field wins over the reason. A blank text
+  reads as `false`. The answer is asked for again on the press, with the row's place in the real
+  order, before a carry ends or anything is said. No new look and no contract entry.
 
 ## Files and time (stage 3d, `stage-3d-additions.html`, 2026-12-10)
 

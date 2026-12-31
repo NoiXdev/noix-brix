@@ -69,6 +69,12 @@ const stockAnswer = () =>
         },
         'parts',
     );
+const FITTED: KeyValueRow[] = [
+    { key: 'frame', value: 'steel, 56 cm' },
+    { key: 'bell', value: 'brass' },
+];
+const canRemoveFitting = (row: KeyValueRow) =>
+    row.key !== 'frame' || 'The frame comes with the bike.';
 const checkNames = (rows: KeyValueRow[]): (RowErrors | undefined)[] =>
     rows.map((row, index) =>
         row.key !== '' && rows.findIndex((other) => other.key === row.key) !== index
@@ -83,6 +89,7 @@ export function RepeatableRowsView() {
     // Held in state: a new object shows the stockroom's answer again, the same one does not.
     const [stockErrors, setStockErrors] = useState<Record<number, RowErrors>>({});
     const [duplicates, setDuplicates] = useState(DUPLICATES);
+    const [fitted, setFitted] = useState(FITTED);
     const [empty, setEmpty] = useState<KeyValueRow[]>([]);
     const [required, setRequired] = useState<KeyValueRow[]>([]);
 
@@ -269,6 +276,20 @@ export function RepeatableRowsView() {
                                 onValueChange={setEmpty}
                                 label="Extra fittings"
                                 emptyText="No fittings yet."
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A row that must stay"
+                        note="`canRemove` locks single rows. A text disables the remove button with that
+                      reason, shown on hover and on focus; `false` disables it without one."
+                    >
+                        <div className="max-w-xl">
+                            <KeyValueRows
+                                value={fitted}
+                                onValueChange={setFitted}
+                                label="Fitted parts"
+                                canRemove={canRemoveFitting}
                             />
                         </div>
                     </DemoBlock>

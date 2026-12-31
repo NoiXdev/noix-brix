@@ -120,6 +120,15 @@
             "source": "brix"
           },
           {
+            "name": "canRemove",
+            "type": "(row: T, index: number) => boolean | string",
+            "required": false,
+            "default": "undefined",
+            "description": "Whether a row may be removed. `false` disables its remove button; a text disables it and says why, on a button that stays focusable. The text view removes whatever row is not in its text: check the value it gives, or refuse the text in `parse`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "parse",
             "type": "(text: string) => RepeatableRowsParse<T>",
             "required": false,
@@ -313,6 +322,15 @@
             "source": "brix"
           },
           {
+            "name": "canRemove",
+            "type": "(row: KeyValueRow, index: number) => boolean | string",
+            "required": false,
+            "default": "undefined",
+            "description": "Whether a row may be removed. `false` disables its remove button; a text disables it and says why, on a button that stays focusable. The text view removes whatever row is not in its text: check the value it gives.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "label",
             "type": "string",
             "required": false,
@@ -490,6 +508,15 @@
             "required": false,
             "default": "false",
             "description": "Draws a move-up and a move-down button before every row's remove button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "canRemove",
+            "type": "(row: T, index: number) => boolean | string",
+            "required": false,
+            "default": null,
+            "description": "Whether a row may be removed. `false` disables its remove button; a text disables it and says why, on a button that stays focusable. The text view removes whatever row is not in its text: check the value it gives, or refuse the text in `parse`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -692,6 +719,15 @@
             "required": false,
             "default": null,
             "description": "Draws a handle before each row that moves it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "canRemove",
+            "type": "(row: T, index: number) => boolean | string",
+            "required": false,
+            "default": null,
+            "description": "Whether a row may be removed. `false` disables its remove button; a text disables it and says why, on a button that stays focusable. The text view removes whatever row is not in its text: check the value it gives, or refuse the text in `parse`.",
             "kind": "prop",
             "source": "brix"
           },

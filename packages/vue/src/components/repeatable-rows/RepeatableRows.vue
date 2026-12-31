@@ -102,6 +102,13 @@ import type { RepeatableRowsProps } from './props';
  * keeps it with its row, and `validate`'s message for the same field wins. A new `errors` object
  * shows its messages again, the same object does not: hold it in state, because an object literal
  * built on every render shows every message again on every render.
+ *
+ * `canRemove` locks single rows: `false` disables a row's remove button, and a text disables it with
+ * that reason (`Button`'s `disabledReason`: focusable, described, refused), also while `min` holds
+ * every row. A locked row is never removed or announced by a button or a key. The text
+ * view is the exception, and says nothing of its own: a locked row deleted from the text leaves the
+ * value like any other, because text names no row, so the caller checks the value it is given, or
+ * refuses the text in `parse`, whose message is shown while the text is kept.
  */
 const props = withDefaults(
     defineProps<RepeatableRowsProps<T> & /* @vue-ignore */ ElementPassThrough>(),
@@ -114,6 +121,7 @@ const props = withDefaults(
         keepEmpty: false,
         reorder: false,
         moveButtons: false,
+        canRemove: undefined,
         parse: undefined,
         format: undefined,
         label: undefined,
@@ -382,13 +390,27 @@ function add(): void {
     void nextTick(() => firstControl(draft.key)?.focus());
 }
 
+/** Whether the caller keeps a row: its reason where it gives one, else `true`. */
+function lockOf(row: T, index: number): boolean | string {
+    const answer = props.canRemove?.(row, index) ?? true;
+    return typeof answer === 'string' && answer.trim() !== '' ? answer : answer !== true;
+}
+/** Per row on screen, `lockOf`'s answer. */
+const locks = computed(() => shown.value.map((draft, index) => lockOf(draft.value, index)));
+function lockReason(index: number): string | undefined {
+    const lock = locks.value[index];
+    return !props.disabled && typeof lock === 'string' ? lock : undefined;
+}
+
 function remove(draft: Draft): void {
     if (atMin.value) return;
-    // A carry ends first, so the row removed is the one the button names.
-    cancel(false);
     const index = drafts.value.findIndex((entry) => entry.key === draft.key);
     if (index < 0) return;
     const removed = drafts.value[index]!;
+    // Asked again here, of the row where it really is: the button drew an earlier answer.
+    if (lockOf(removed.value, index) !== false) return;
+    // A carry ends first, so the row removed is the one the button names.
+    cancel(false);
     const list = drafts.value.filter((_, at) => at !== index);
     commit(list);
     say(
@@ -1027,7 +1049,8 @@ const countText = computed(() => {
                         variant="ghost"
                         size="icon"
                         :aria-label="removeName(draft, index)"
-                        :disabled="props.disabled || atMin"
+                        :disabled="props.disabled || atMin || locks[index] === true"
+                        :disabled-reason="lockReason(index)"
                         @click="remove(draft)"
                     >
                         <Trash2Icon :class="RR_ICON" />

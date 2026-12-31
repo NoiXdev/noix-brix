@@ -5182,6 +5182,10 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   leaves about 117px for the fields; no phone-width row is planned.
 - **`KeyValueRows` refuses `moveButtons`**: the built-in pair draws no move buttons, in Vue at run
   time and in React in the type only, so a React caller who casts past the type gets the pair.
+- **The text view removes a row `canRemove` keeps** (#280): text names no row, so the family cannot
+  tell a deleted row from a renamed one. The value the caller is given lacks the row; it puts the
+  row back, or its `parse` refuses the text. `KeyValueRows` has its own `parse`, so there only the
+  first way is open.
 
 ## File upload: the stored file and uploading (stage 3d)
 

@@ -29,6 +29,7 @@ const props = withDefaults(
         isEmpty: undefined,
         keepEmpty: false,
         reorder: false,
+        canRemove: undefined,
         label: undefined,
         emptyText: undefined,
         disabled: false,
@@ -90,6 +91,7 @@ const parse = (text: string) =>
         :is-empty="props.isEmpty ?? keyValueEmpty"
         :keep-empty="props.keepEmpty"
         :reorder="props.reorder"
+        :can-remove="props.canRemove"
         :parse="props.textView ? parse : undefined"
         :format="props.textView ? formatKeyValue : undefined"
         :label="props.label"

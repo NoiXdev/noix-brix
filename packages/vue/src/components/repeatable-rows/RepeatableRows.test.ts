@@ -1,5 +1,5 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref, watch, type PropType } from 'vue';
 import Dialog from '../dialog/Dialog.vue';
 import Input from '../input/Input.vue';
@@ -1261,5 +1261,116 @@ describe('RepeatableRows: move buttons', () => {
         ]);
         expect(byName('Quantity, row 1').getAttribute('aria-invalid')).toBe('true');
         expect(textsOf(byName('Quantity, row 1'))).toEqual([STOCK]);
+    });
+});
+
+describe('RepeatableRows with rows that must stay', () => {
+    // A button with a reason shows it in a tooltip on focus, which measures itself.
+    class Observer {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+    }
+    beforeEach(() => vi.stubGlobal('ResizeObserver', Observer));
+    afterEach(() => vi.unstubAllGlobals());
+
+    const reasonOf = (button: HTMLElement) =>
+        (button.getAttribute('aria-describedby') ?? '')
+            .split(' ')
+            .map((id) => document.getElementById(id)?.textContent ?? '')
+            .join(' ')
+            .trim();
+
+    it('disables the remove button of a row the caller keeps', async () => {
+        await make({
+            canRemove: (row: Part, index: number) => row.name !== 'Chain' || index !== 1,
+        });
+        const kept = byName('Remove row 2: Chain') as HTMLButtonElement;
+        expect(kept.disabled).toBe(true);
+        expect((byName('Remove row 1: Brake pads') as HTMLButtonElement).disabled).toBe(false);
+        await click(byName('Remove row 1: Brake pads'));
+        expect(emitted.at(-1)!.map((part) => part.name)).toEqual(['Chain', 'Inner tube']);
+        // Asked with the row's place as it is now: no longer the second row, so it may go.
+        expect((byName('Remove row 1: Chain') as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it('keeps a button with a reason focusable and described, and removes and says nothing', async () => {
+        await make({
+            canRemove: (row: Part) => (row.name === 'Chain' ? 'Comes with the bike.' : true),
+        });
+        const kept = byName('Remove row 2: Chain') as HTMLButtonElement;
+        expect(kept.disabled).toBe(false);
+        expect(kept.getAttribute('aria-disabled')).toBe('true');
+        expect(reasonOf(kept)).toBe('Comes with the bike.');
+        kept.focus();
+        expect(document.activeElement).toBe(kept);
+        await click(kept);
+        await press(kept, 'Enter');
+        await press(kept, ' ');
+        expect(emitted).toHaveLength(0);
+        expect(rows()).toHaveLength(3);
+        expect(live()).toBe('');
+        expect(document.activeElement).toBe(kept);
+    });
+
+    it('refuses a removal asked for between two answers of the caller', async () => {
+        let keep = false;
+        await make({ canRemove: () => !keep });
+        keep = true;
+        await click(byName('Remove row 2: Chain'));
+        expect(emitted).toHaveLength(0);
+        expect(live()).toBe('');
+    });
+
+    it('reads a blank reason as none', async () => {
+        await make({ canRemove: (row: Part) => (row.name === 'Chain' ? ' ' : true) });
+        const blank = byName('Remove row 2: Chain') as HTMLButtonElement;
+        expect(blank.disabled).toBe(true);
+        expect(blank.hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('gives no reason while the whole field is disabled', async () => {
+        await make({ canRemove: () => 'Comes with the bike.', disabled: true });
+        const off = byName('Remove row 2: Chain') as HTMLButtonElement;
+        expect(off.disabled).toBe(true);
+        expect(reasonOf(off)).toBe('');
+    });
+
+    it('says the reason at the fewest rows too, and takes the focus after a removal', async () => {
+        await make({
+            min: 2,
+            canRemove: (row: Part) => (row.name === 'Chain' ? 'Comes with the bike.' : true),
+        });
+        await click(byName('Remove row 1: Brake pads'));
+        const kept = byName('Remove row 1: Chain') as HTMLButtonElement;
+        expect(document.activeElement).toBe(kept);
+        expect(reasonOf(kept)).toBe('Comes with the bike.');
+        expect((byName('Remove row 2: Inner tube') as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('leaves a kept row deleted from the text to the caller, whose parse can refuse it', async () => {
+        const read = (text: string) =>
+            text
+                .split('\n')
+                .filter(Boolean)
+                .map((name) => ({ name, qty: '1' }));
+        await make({
+            canRemove: (row: Part) => row.name !== 'Chain',
+            parse: (text: string) =>
+                read(text).some((part) => part.name === 'Chain')
+                    ? { rows: read(text) }
+                    : { error: 'The chain has to stay.' },
+            format: (list: Part[]) => list.map((part) => part.name).join('\n'),
+            label: 'Parts',
+        });
+        await click(document.querySelectorAll('[role="radio"]')[1]!);
+        const text = byName('Parts as text') as HTMLTextAreaElement;
+        await type(text, 'Brake pads');
+        expect(emitted).toHaveLength(0);
+        expect(document.querySelector('[role="alert"]')!.textContent).toBe(
+            'The chain has to stay.',
+        );
+        await type(text, 'Chain');
+        expect(emitted.at(-1)).toEqual([{ name: 'Chain', qty: '1' }]);
     });
 });

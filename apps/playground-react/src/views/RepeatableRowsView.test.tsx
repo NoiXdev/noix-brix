@@ -17,10 +17,11 @@ describe('the repeatable rows page', () => {
             "Parts with a note and the stockroom's answer",
             'A name used twice',
             'No rows yet',
+            'A row that must stay',
             'In a form',
         ])
             expect(text).toContain(title);
-        expect(container.querySelectorAll('[data-slot="repeatable-rows"]')).toHaveLength(6);
+        expect(container.querySelectorAll('[data-slot="repeatable-rows"]')).toHaveLength(7);
         expect(
             container.querySelector('[data-slot="repeatable-rows-field-error"]')!.textContent,
         ).toBe('Each name is used once.');

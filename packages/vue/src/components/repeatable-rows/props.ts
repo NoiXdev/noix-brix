@@ -25,6 +25,12 @@ export interface RepeatableRowsProps<T> {
     reorder?: boolean;
     /** Draws a move-up and a move-down button before every row's remove button. */
     moveButtons?: boolean;
+    /**
+     * Whether a row may be removed. `false` disables its remove button; a text disables it and says
+     * why, on a button that stays focusable. The text view removes whatever row is not in its text:
+     * check the value it gives, or refuse the text in `parse`.
+     */
+    canRemove?: (row: T, index: number) => boolean | string;
     /** Reads the text view; with `format`, it turns the text view on. */
     parse?: (text: string) => RepeatableRowsParse<T>;
     /** Writes the rows as the text view's text. */
@@ -72,6 +78,12 @@ export interface KeyValueRowsProps {
     keepEmpty?: boolean;
     /** Draws a handle before each row that moves it. */
     reorder?: boolean;
+    /**
+     * Whether a row may be removed. `false` disables its remove button; a text disables it and says
+     * why, on a button that stays focusable. The text view removes whatever row is not in its text:
+     * check the value it gives.
+     */
+    canRemove?: (row: KeyValueRow, index: number) => boolean | string;
     /** The field's name, for the group, the view switch and the text view. */
     label?: string;
     /** What the empty state says; the label contract's line when not given. */

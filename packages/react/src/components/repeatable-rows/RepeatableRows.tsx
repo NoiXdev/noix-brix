@@ -89,6 +89,12 @@ export type RepeatableRowsProps<T> = Omit<
     reorder?: boolean;
     /** Draws a move-up and a move-down button before every row's remove button. */
     moveButtons?: boolean;
+    /**
+     * Whether a row may be removed. `false` disables its remove button; a text disables it and says
+     * why, on a button that stays focusable. The text view removes whatever row is not in its text:
+     * check the value it gives, or refuse the text in `parse`.
+     */
+    canRemove?: (row: T, index: number) => boolean | string;
     /** Reads the text view; with `format`, it turns the text view on. */
     parse?: (text: string) => RepeatableRowsParse<T>;
     /** Writes the rows as the text view's text. */
@@ -206,6 +212,13 @@ type ServerErrors = Readonly<Record<string | number, RowErrors>>;
  * it with its row, and `validate`'s message for the same field wins. A new `errors` object shows
  * its messages again, the same object does not: hold it in state, because an object literal built
  * on every render shows every message again on every render.
+ *
+ * `canRemove` locks single rows: `false` disables a row's remove button, and a text disables it with
+ * that reason (`Button`'s `disabledReason`: focusable, described, refused), also while `min` holds
+ * every row. A locked row is never removed or announced by a button or a key. The text
+ * view is the exception, and says nothing of its own: a locked row deleted from the text leaves the
+ * value like any other, because text names no row, so the caller checks the value it is given, or
+ * refuses the text in `parse`, whose message is shown while the text is kept.
  */
 export function RepeatableRows<T>({
     value,
@@ -221,6 +234,7 @@ export function RepeatableRows<T>({
     keepEmpty = false,
     reorder = false,
     moveButtons = false,
+    canRemove,
     parse,
     format,
     label,
@@ -494,14 +508,27 @@ export function RepeatableRows<T>({
         pendingFocus.current = () => firstControl(draft.key)?.focus();
     }
 
+    /** Whether the caller keeps a row: its reason where it gives one, else `true`. */
+    const lockOf = (row: T, index: number): boolean | string => {
+        const answer = canRemove?.(row, index) ?? true;
+        return typeof answer === 'string' && answer.trim() !== '' ? answer : answer !== true;
+    };
+    const locks = shown.map((draft, index) => lockOf(draft.value, index));
+    const lockReason = (index: number) => {
+        const lock = locks[index];
+        return !disabled && typeof lock === 'string' ? lock : undefined;
+    };
+
     function remove(draft: Draft<T>): void {
         if (atMin) return;
-        // A carry ends first, so the row removed is the one the button names.
-        if (carry !== null) cancel(carry, false);
         const current = draftsRef.current;
         const index = current.findIndex((entry) => entry.key === draft.key);
         if (index < 0) return;
         const removed = current[index]!;
+        // Asked again here, of the row where it really is: the button drew an earlier answer.
+        if (lockOf(removed.value, index) !== false) return;
+        // A carry ends first, so the row removed is the one the button names.
+        if (carry !== null) cancel(carry, false);
         const list = current.filter((_, at) => at !== index);
         commit(list);
         say(
@@ -1153,7 +1180,8 @@ export function RepeatableRows<T>({
                                     variant="ghost"
                                     size="icon"
                                     aria-label={removeName(draft, index)}
-                                    disabled={disabled || atMin}
+                                    disabled={disabled || atMin || locks[index] === true}
+                                    disabledReason={lockReason(index)}
                                     onClick={() => remove(draft)}
                                 >
                                     <Trash2Icon className={RR_ICON} />
