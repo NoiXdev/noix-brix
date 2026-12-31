@@ -13387,10 +13387,10 @@ Three fixes with no new look, so no page was made.
 
 ## A short event's detail in the calendar (`issue-339-short-event-detail.html`, 2026-12-31)
 
-**Status: proposed, awaiting the owner's decision.** Issue #339, the hours views of `CalendarView`.
-Recommended: a caller-set `hour-height`, 40px by default and never less, so that a one-hour event holds
+**Status: approved by the owner on 2026-12-31 as recommended (A).** Issue #339, the hours views of `CalendarView`.
+Approved: a caller-set `hour-height`, 40px by default and never less, so that a one-hour event holds
 its title, time and detail at 56px (A), against the detail in the time's place on events of two lines
-(B). No new contrast entry. Nothing is built.
+(B). No new contrast entry.
 
 ## A tree on a phone, more matches, and a held confirm (`issues-332-335-cards-more-and-pending.html`, 2026-12-31)
 
