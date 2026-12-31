@@ -5855,7 +5855,7 @@
           {
             "name": "CONFIRM_DIALOG_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ cancel: string; confirm: string; }>",
+            "signature": "Readonly<{ cancel: string; confirm: string; confirmPending: string; }>",
             "value": null,
             "description": "The labels the confirm dialog family reads, with their English defaults."
           },

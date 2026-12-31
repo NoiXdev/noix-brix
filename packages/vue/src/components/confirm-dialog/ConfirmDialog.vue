@@ -17,6 +17,7 @@ import {
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
+import { Skeleton } from '../empty-state';
 import { InfoIcon } from '../icon';
 import { withoutDiscard } from '../dialog/discardAttrs';
 import type { DialogPassThrough } from '../../lib/passThrough';
@@ -70,6 +71,23 @@ import type { ConfirmDialogProps } from './props';
  * The one exception is `cancelWhileBusy` while busy: there Cancel is how the reader abandons the
  * request a Confirm started, so it ends the window and reports at once; a second Cancel inside the
  * new window is still one report.
+ *
+ * PENDING. `pending` says that what confirming affects is still being looked up. The confirm button
+ * is then `Button`'s `disabledReason` with `pendingLabel` (else the `confirmPending` label, which a
+ * blank `pendingLabel` gives as well): faded, `aria-disabled`, focusable, described by the reason,
+ * and it refuses every press and key, so `confirm` is never emitted. Two `Skeleton` lines in a hairline box
+ * stand where the warning goes, in the warning's own box, so a warning of two lines takes the same
+ * height; they stand still under reduced motion. A `warning` given beside `pending` waits: it may
+ * be the last answer's, so it is neither drawn nor read until `pending` ends. The dialog's
+ * screen-reader description says the reason in the warning's place, so it never reads a consequence
+ * that is empty or stale. Then the warning takes the place and a polite live region, there since
+ * the lookup began, says it once; without a warning the placeholder goes and nothing is said.
+ * Cancel, Escape and a press outside stay live and the focus does not move.
+ * - The moment the answer lands opens a window of its own for the confirm button: a press within
+ *   `CONFIRM_GUARD_MS` of it is not reported, because it was aimed at the held button and would
+ *   answer a warning nobody has read. Cancel is not held by it, and a refused press opens none.
+ * - `busy` wins: a request is running, so the reader has confirmed already, and the dialog is drawn
+ *   as without `pending`. An `error` is drawn beside the placeholder as ever.
  *
  * FOCUS. Enter must not delete. reka hands the focus to the first focusable element of the
  * content when it opens, and `Dialog` forwards that event; here it is cancelled and the focus
@@ -152,6 +170,7 @@ const emit = defineEmits<{
 
 const labels = useFamilyLabels(CONFIRM_DIALOG_LABELS);
 
+const PENDING = 'border-border rounded-[10px] border px-2.5 py-1.5 text-xs';
 const NOTE =
     'text-muted-foreground grid grid-cols-[14px_minmax(0,1fr)] gap-x-2 gap-y-1 text-xs leading-[1.45]';
 const NOTE_GLYPH = 'row-span-full mt-0.5 size-3.5';
@@ -187,15 +206,41 @@ function hasDescriptionSlot(): boolean {
     return slots.default !== undefined && drawsSomething(slots.default());
 }
 
+/** Whether the button is held: a lookup is running, and no request is. */
+const held = computed<boolean>(() => !!props.pending && !props.busy);
+
+/** Why it is held. A blank text is none, and would leave the button live. */
+const heldReason = computed<string>(() =>
+    props.pendingLabel?.trim() ? props.pendingLabel : labels.value.confirmPending,
+);
+
+/** What is read in the warning's place: the reason while held, never the last answer's warning. */
+const consequence = computed<string | undefined>(() =>
+    held.value ? heldReason.value : props.warning,
+);
+
+/**
+ * Whether the button has been held since the dialog opened. The live region is drawn from then on,
+ * so it is there, and empty, before the warning it says.
+ */
+const wasHeld = ref(false);
+watch(
+    [() => props.open, held],
+    ([open, now]) => {
+        wasHeld.value = open && (wasHeld.value || now);
+    },
+    { immediate: true },
+);
+
 /** What a description slot is followed by in the screen-reader description. */
 const spokenAfterSlot = computed<string>(() =>
-    [props.warning, ...noteLines.value].filter((part): part is string => !!part).join(' '),
+    [consequence.value, ...noteLines.value].filter((part): part is string => !!part).join(' '),
 );
 
 /** What a screen reader hears on opening: the description, the warning and the note, as drawn. */
 const spokenDescription = computed<string>(
     () =>
-        [props.description, props.warning, ...noteLines.value]
+        [props.description, consequence.value, ...noteLines.value]
             .filter((part): part is string => !!part)
             .join(' ') || props.title,
 );
@@ -211,6 +256,8 @@ const percent = computed<number | null>(() => {
 });
 
 const guard = createConfirmGuard();
+/** The confirm button's own window, opened when an answer lands (PENDING). */
+const landed = createConfirmGuard();
 /**
  * Whether the window that is open, if one is, was opened by a Confirm. It is cleared where the
  * window ends early and when Cancel reports; after the 500 ms it may stay set, which is harmless,
@@ -221,9 +268,14 @@ watch(
     () => props.open,
     () => {
         guard.release();
+        landed.release();
         confirmOpenedWindow = false;
     },
 );
+watch(held, (now) => {
+    landed.release();
+    if (!now && !props.busy) landed.take();
+});
 
 function answer(report: () => void): void {
     if (guard.take()) {
@@ -232,6 +284,8 @@ function answer(report: () => void): void {
 }
 
 function confirmPress(): void {
+    if (held.value || !landed.take()) return;
+    landed.release();
     answer(() => {
         confirmOpenedWindow = true;
         emit('confirm');
@@ -329,13 +383,19 @@ const dialogBindings = (): Record<string, unknown> =>
             >
                 {{ props.subject }}
             </p>
+            <div v-if="held" data-slot="confirm-dialog-pending" :class="PENDING">
+                <Skeleton :lines="2" width="88%" />
+            </div>
             <p
-                v-if="props.warning"
+                v-else-if="props.warning"
                 data-testid="confirm-dialog-warning"
                 class="border-destructive bg-destructive/10 text-destructive-on-wash rounded-[10px] border px-2.5 py-1.5 text-xs"
             >
                 {{ props.warning }}
             </p>
+            <span v-if="wasHeld" role="status" aria-live="polite" class="sr-only">{{
+                held ? '' : props.warning
+            }}</span>
             <div v-if="noteLines.length > 0" data-slot="confirm-dialog-note" :class="NOTE">
                 <InfoIcon :class="NOTE_GLYPH" />
                 <p v-for="(line, index) in noteLines" :key="index" :class="NOTE_LINE">
@@ -398,6 +458,7 @@ const dialogBindings = (): Record<string, unknown> =>
                 :variant="props.tone === 'danger' ? 'destructive-solid' : 'default'"
                 data-testid="confirm-dialog-confirm"
                 :loading="props.busy"
+                :disabled-reason="held ? heldReason : undefined"
                 @click="confirmPress"
             >
                 {{ props.confirmLabel ?? labels.confirm }}

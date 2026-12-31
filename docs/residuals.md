@@ -3974,6 +3974,20 @@ Object]`. A caller formats such a value first.
 - **The number of options is said only with `moreText`.** A list without it still says nothing
   about how many matched.
 
+## ConfirmDialog: what `pending` leaves open
+
+- **Neither seen in a browser nor heard** (#335): the placeholder giving way to a warning of one or
+  of three lines (the panel changes height; two lines is the placeholder's own), and the polite
+  region's sentence in VoiceOver or NVDA inside an alert dialog.
+- **An answer without a warning is silent.** The placeholder goes and the held button turns live; a
+  screen reader hears nothing until the reader moves to the button.
+- **The warning is in the page twice once it has landed**: in its band and in the hidden region that
+  said it. A screen reader browsing the dialog can meet both.
+- **Escape on the held button closes its reason's tooltip first**, and the dialog on the next press,
+  in both packages (probed in jsdom), as for any button with a tooltip in a dialog.
+- **The families that draw a confirm dialog do not hand `pending` on**; a caller whose question
+  needs a lookup draws its own `ConfirmDialog`.
+
 ## MorphSelect: what string entry ids leave open
 
 - **`ComponentProps<typeof MorphSelect>` (and of `Combobox`) reads the id type at its constraint**,

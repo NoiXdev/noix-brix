@@ -103,6 +103,7 @@
   "cancel": "Annuler",
   "close": "Fermer",
   "confirm": "Confirmer",
+  "confirmPending": "Vérification des conséquences…",
   "dialogDiscardTitle": "Abandonner les modifications ?",
   "dialogDiscardKeep": "Continuer la modification",
   "dialogDiscardConfirm": "Abandonner",

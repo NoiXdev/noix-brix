@@ -625,8 +625,10 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   close the dialog: the caller does, and `error` shows a refusal in place. While `busy` both
   buttons are locked and Escape and a press outside do nothing, and `progress` draws a line
   under the text: a fraction from 0 to 1 is a measured bar (clamped), `null` or `NaN` an
-  indeterminate one, `undefined` no line, and `progressLabel` ("12 of 38") goes under it. Focus
-  starts on Cancel.
+  indeterminate one, `undefined` no line, and `progressLabel` ("12 of 38") goes under it. While
+  `pending`, what confirming affects is still being looked up: the confirm button is held and says
+  why (`pendingLabel` words it) and a placeholder stands in the warning's place. Focus starts on
+  Cancel.
 - `ImageCropDialog`, from `@noix-dev/brix-react/image-crop-dialog` (see "Families behind their
   own path" above), with the types `ImageCropDialogLabels`, `CropRatio`, `CropRect`,
   `CropResult`, `CropSelection`, `CropVariant` and `Quarter`: crops one image in a dialog.

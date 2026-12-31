@@ -1119,6 +1119,8 @@ export interface UiLabels {
     cancel: string;
     close: string;
     confirm: string;
+    /** Why a confirm dialog holds its button while its consequences are still being looked up. */
+    confirmPending: string;
     /** The title of the question a dialog with `confirmDiscard` asks before it closes. */
     dialogDiscardTitle: string;
     /** That question's way back: it keeps the dialog open, and holds the focus as it opens. */

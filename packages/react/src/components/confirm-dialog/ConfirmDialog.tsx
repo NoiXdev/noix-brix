@@ -1,10 +1,11 @@
 import { CONFIRM_DIALOG_LABELS } from '@noix-dev/brix-core';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
+import { Skeleton } from '../empty-state';
 import { InfoIcon } from '../icon';
 import type { DialogProps } from '../dialog/Dialog';
 
@@ -70,6 +71,15 @@ export type ConfirmDialogProps = Omit<
      * caller abandons the request when the dialog closes. Off by default.
      */
     cancelWhileBusy?: boolean;
+    /**
+     * What confirming affects is still being looked up. The confirm button is held (`Button`'s
+     * `disabledReason`: focusable, never natively disabled) and says why, `onConfirm` is not
+     * called, and a placeholder stands in the warning's place, over a `warning` already given.
+     * Cancel, Escape and a press outside stay live. `busy` beside it wins.
+     */
+    pending?: boolean;
+    /** Why the button is held while `pending`. Defaults to the `confirmPending` label. */
+    pendingLabel?: string;
     /** A refusal from the server. Shown in place; the dialog stays open. */
     error?: string | null;
     /**
@@ -83,6 +93,7 @@ export type ConfirmDialogProps = Omit<
     onConfirm?: () => void;
 };
 
+const PENDING = 'border-border rounded-[10px] border px-2.5 py-1.5 text-xs';
 const NOTE =
     'text-muted-foreground grid grid-cols-[14px_minmax(0,1fr)] gap-x-2 gap-y-1 text-xs leading-[1.45]';
 const NOTE_GLYPH = 'row-span-full mt-0.5 size-3.5';
@@ -138,6 +149,23 @@ const NOTE_LINE = 'col-start-2';
  * `toBeDisabled()` finds nothing now: it matches `[data-loading]`, `[aria-busy=true]` or
  * `toHaveAttribute('aria-disabled', 'true')` instead. Cancel is natively disabled while busy,
  * unless `cancelWhileBusy` keeps it live.
+ *
+ * PENDING. `pending` says that what confirming affects is still being looked up. The confirm button
+ * is then `Button`'s `disabledReason` with `pendingLabel` (else the `confirmPending` label, which a
+ * blank `pendingLabel` gives as well): faded, `aria-disabled`, focusable, described by the reason,
+ * and it refuses every press and key, so `onConfirm` is never called. Two `Skeleton` lines in a hairline box
+ * stand where the warning goes, in the warning's own box, so a warning of two lines takes the same
+ * height; they stand still under reduced motion. A `warning` given beside `pending` waits: it may
+ * be the last answer's, so it is neither drawn nor read until `pending` ends. The dialog's
+ * screen-reader description says the reason in the warning's place, so it never reads a consequence
+ * that is empty or stale. Then the warning takes the place and a polite live region, there since
+ * the lookup began, says it once; without a warning the placeholder goes and nothing is said.
+ * Cancel, Escape and a press outside stay live and the focus does not move.
+ * - The moment the answer lands opens a window of its own for the confirm button: a press within
+ *   `CONFIRM_GUARD_MS` of it is not reported, because it was aimed at the held button and would
+ *   answer a warning nobody has read. Cancel is not held by it, and a refused press opens none.
+ * - `busy` wins: a request is running, so the reader has confirmed already, and the dialog is drawn
+ *   as without `pending`. An `error` is drawn beside the placeholder as ever.
  *
  * FOCUS. Enter must not delete. The engine hands the focus to the first focusable element of
  * the content when it opens; here that event is cancelled and the focus goes to Cancel, the way
@@ -218,6 +246,8 @@ export function ConfirmDialog({
     tone = 'default',
     busy,
     cancelWhileBusy,
+    pending,
+    pendingLabel,
     error,
     progress,
     progressLabel,
@@ -228,6 +258,13 @@ export function ConfirmDialog({
     const labels = useFamilyLabels(CONFIRM_DIALOG_LABELS);
     const cancel = useRef<HTMLButtonElement>(null);
     const confirmButton = useRef<HTMLButtonElement>(null);
+
+    // Whether the button is held: a lookup is running, and no request is.
+    const held = !!pending && !busy;
+    // Why it is held. A blank text is none, and would leave the button live.
+    const heldReason = pendingLabel?.trim() ? pendingLabel : labels.confirmPending;
+    // What is read in the warning's place: the reason while held, never the last answer's warning.
+    const consequence = held ? heldReason : warning;
 
     const noteLines = (typeof note === 'string' ? [note] : (note ?? [])).filter(
         (line) => line !== '',
@@ -240,14 +277,14 @@ export function ConfirmDialog({
         typeof children !== 'boolean' &&
         children !== '' &&
         !(Array.isArray(children) && children.length === 0);
-    const spokenAfterChildren = [warning, ...noteLines].filter((part) => !!part).join(' ');
+    const spokenAfterChildren = [consequence, ...noteLines].filter((part) => !!part).join(' ');
     const spokenDescription = hasChildren ? (
         <>
             {children}
             {spokenAfterChildren ? ` ${spokenAfterChildren}` : null}
         </>
     ) : (
-        [description, warning, ...noteLines].filter((part) => !!part).join(' ') || title
+        [description, consequence, ...noteLines].filter((part) => !!part).join(' ') || title
     );
 
     const percent =
@@ -256,6 +293,8 @@ export function ConfirmDialog({
             : Math.round(Math.min(1, Math.max(0, progress)) * 100);
 
     const [guard] = useState(createConfirmGuard);
+    // The confirm button's own window, opened when an answer lands (PENDING).
+    const [landed] = useState(createConfirmGuard);
 
     // Whether the window that is open, if one is, was opened by a Confirm. It is cleared where the
     // window ends early and when Cancel reports; after the 500 ms it may stay set, which is
@@ -267,6 +306,8 @@ export function ConfirmDialog({
     }
 
     function confirmPress(): void {
+        if (held || !landed.take()) return;
+        landed.release();
         answer(() => {
             confirmOpenedWindow.current = true;
             onConfirm?.();
@@ -291,8 +332,26 @@ export function ConfirmDialog({
     // Closing, and opening again, end the window early.
     useEffect(() => {
         guard.release();
+        landed.release();
         confirmOpenedWindow.current = false;
-    }, [guard, current]);
+    }, [guard, landed, current]);
+
+    // An answer that lands holds the confirm button for a moment longer. In a layout effect, so no
+    // press comes between the button turning live and the window.
+    const wasHeldBefore = useRef(held);
+    useLayoutEffect(() => {
+        const was = wasHeldBefore.current;
+        wasHeldBefore.current = held;
+        if (was === held) return;
+        landed.release();
+        if (was && !busy) landed.take();
+    }, [landed, held, busy]);
+
+    // Whether the button has been held since the dialog opened. The live region is drawn from then
+    // on, so it is there, and empty, before the warning it says.
+    const [wasHeld, setWasHeld] = useState(false);
+    const drawLive = current && (wasHeld || held);
+    if (drawLive !== wasHeld) setWasHeld(drawLive);
 
     // After a refusal the focus returns to the confirm button when it fell out of the dialog. The
     // refusal is pending from the moment `busy` ends while the dialog is open until an `error` is
@@ -356,6 +415,7 @@ export function ConfirmDialog({
                         variant={tone === 'danger' ? 'destructive-solid' : 'default'}
                         data-testid="confirm-dialog-confirm"
                         loading={busy}
+                        disabledReason={held ? heldReason : undefined}
                         onClick={confirmPress}
                     >
                         {confirmLabel ?? labels.confirm}
@@ -377,13 +437,22 @@ export function ConfirmDialog({
                         {subject}
                     </p>
                 ) : null}
-                {warning ? (
+                {held ? (
+                    <div data-slot="confirm-dialog-pending" className={PENDING}>
+                        <Skeleton lines={2} width="88%" />
+                    </div>
+                ) : warning ? (
                     <p
                         data-testid="confirm-dialog-warning"
                         className="border-destructive bg-destructive/10 text-destructive-on-wash rounded-[10px] border px-2.5 py-1.5 text-xs"
                     >
                         {warning}
                     </p>
+                ) : null}
+                {wasHeld ? (
+                    <span role="status" aria-live="polite" className="sr-only">
+                        {held ? '' : warning}
+                    </span>
                 ) : null}
                 {noteLines.length > 0 ? (
                     <div data-slot="confirm-dialog-note" className={NOTE}>

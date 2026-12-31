@@ -25,6 +25,7 @@ const subject = `${headline?.service} · ${headline?.bike}`;
  * under its own name, which is worse than no answer.
  */
 const MEASURED = 'confirm-dialog-measured';
+const CHECKING = 'confirm-dialog-checking';
 const BATCH = 'confirm-dialog-batch';
 const JOBS = 38;
 
@@ -35,6 +36,8 @@ const JOBS = 38;
  * so nobody is left behind a dialog that is locked while busy.
  */
 let holdBatch: ((on: boolean) => void) | null = null;
+/** The same for the dialog whose consequences load: held with no timer behind it. */
+let holdLookup: ((on: boolean) => void) | null = null;
 
 /** The one button on the page whose text is exactly `text`; a throw naming it otherwise. */
 function buttonNamed(text: string): HTMLElement {
@@ -63,6 +66,19 @@ const openStates: OpenState[] = [
             if (!cancel) throw new Error(`no Cancel button inside "${MEASURED}"`);
             cancel.click();
             await goes(MEASURED, 'a click on its Cancel button');
+        },
+    },
+    {
+        name: 'the dialog while its consequences load',
+        open: async () => {
+            if (!holdLookup) throw new Error('the confirm dialog page is not mounted');
+            holdLookup(true);
+            await appears(CHECKING, 'holding the lookup');
+        },
+        close: async () => {
+            if (!holdLookup) throw new Error('the confirm dialog page is not mounted');
+            holdLookup(false);
+            await goes(CHECKING, 'letting the lookup go');
         },
     },
     // The batch dialog held part-way: the line is `--primary` on its track, drawn only while
@@ -95,6 +111,28 @@ export function ConfirmDialogView() {
     const [signingOut, setSigningOut] = useState(false);
     const [note, setNote] = useState(headline?.note ?? '');
 
+    // What goes with a job, looked up as the dialog opens: the page's answer, or none.
+    const [checking, setChecking] = useState(false);
+    const [checkPending, setCheckPending] = useState(false);
+    const [consequence, setConsequence] = useState<string>();
+    const lookup = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+    function askWithLookup(answer?: string): void {
+        setChecking(true);
+        setCheckPending(true);
+        setConsequence(undefined);
+        clearTimeout(lookup.current);
+        lookup.current = setTimeout(() => {
+            setCheckPending(false);
+            setConsequence(answer);
+        }, 2000);
+    }
+    // Closing the dialog drops the lookup, and so does leaving the page.
+    useEffect(() => {
+        if (!checking) clearTimeout(lookup.current);
+    }, [checking]);
+    useEffect(() => () => clearTimeout(lookup.current), []);
+
     const [archiving, setArchiving] = useState(false);
     const [archiveBusy, setArchiveBusy] = useState(false);
     const [archiveDone, setArchiveDone] = useState(0);
@@ -126,8 +164,15 @@ export function ConfirmDialogView() {
                 setArchiveDone(on ? 12 : 0);
             });
         };
+        holdLookup = (on) => {
+            flushSync(() => {
+                setChecking(on);
+                setCheckPending(on);
+            });
+        };
         return () => {
             holdBatch = null;
+            holdLookup = null;
         };
     }, []);
 
@@ -314,6 +359,42 @@ export function ConfirmDialogView() {
                             <strong>Front desk tablet</strong> is signed out right away and has to
                             sign in again.
                         </ConfirmDialog>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="While the consequences load"
+                        note="The page opens the dialog at once and looks up what goes with the job. With `pending`
+                      the confirm button is held and says why, on hover, on keyboard focus and to a
+                      screen reader, and two grey lines stand where the warning goes. Cancel, Escape
+                      and a press outside stay live. The warning then takes the place and is read
+                      out once; when nothing depends on the job the lines just go."
+                    >
+                        <div className="flex flex-wrap gap-3">
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    askWithLookup('Two parts orders and one booking go with it.')
+                                }
+                            >
+                                Delete a job with orders
+                            </Button>
+                            <Button variant="outline" onClick={() => askWithLookup()}>
+                                Delete a job with none
+                            </Button>
+                        </div>
+
+                        <ConfirmDialog
+                            open={checking}
+                            onOpenChange={setChecking}
+                            data-testid={CHECKING}
+                            tone="danger"
+                            title="Delete the repair job?"
+                            subject={subject}
+                            description="This cannot be undone."
+                            pending={checkPending}
+                            warning={consequence}
+                            confirmLabel="Delete"
+                            onConfirm={() => setChecking(false)}
+                        />
                     </DemoBlock>
                     <DemoBlock
                         title="Running, and refused"

@@ -103,6 +103,7 @@
   "cancel": "Cancel",
   "close": "Close",
   "confirm": "Confirm",
+  "confirmPending": "Checking what this affects…",
   "dialogDiscardTitle": "Discard changes?",
   "dialogDiscardKeep": "Keep editing",
   "dialogDiscardConfirm": "Discard",

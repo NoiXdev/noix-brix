@@ -7,6 +7,7 @@ import { cancel } from './common';
 const confirmDialog = {
     cancel,
     confirm: 'Confirm',
+    confirmPending: 'Checking what this affects…',
 } satisfies Partial<UiLabels>;
 
 /** The labels the confirm dialog family reads, with their English defaults. */

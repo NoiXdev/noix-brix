@@ -46,9 +46,20 @@ describe('the confirm dialog page', () => {
         const text = container.textContent ?? '';
         expect(text).toContain('Destructive and neutral');
         expect(text).toContain('Running, and refused');
+        expect(text).toContain('While the consequences load');
         expect(text).toContain('A note beside the warning');
         expect(text).toContain("Beside a form's own buttons");
         expect(text).toContain('Nothing confirmed yet.');
+    });
+
+    it('holds the confirmation until the page knows what goes with the job', async () => {
+        render(<ConfirmDialogView />);
+        await press(buttonReading('Delete a job with orders'));
+        expect(at('confirm-dialog-confirm')!.getAttribute('aria-disabled')).toBe('true');
+        expect(document.querySelector('[data-slot="confirm-dialog-pending"]')).not.toBeNull();
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 2100)));
+        expect(at('confirm-dialog-confirm')!.hasAttribute('aria-disabled')).toBe(false);
+        expect(at('confirm-dialog-warning')!.textContent).toContain('Two parts orders');
     });
 
     it('draws a note as one paragraph, and a list as one per string, after the description', async () => {
@@ -112,6 +123,7 @@ describe('the confirm dialog page', () => {
         const states = declared.current ?? [];
         expect(states.map((s) => s.name)).toEqual([
             'the destructive confirmation open',
+            'the dialog while its consequences load',
             'the busy dialog at 12 of 38',
         ]);
 
@@ -193,9 +205,22 @@ describe('the confirm dialog page', () => {
         expect(document.body.textContent).toContain('The shelf count was abandoned.');
     });
 
-    it('holds the batch dialog busy at 12 of 38 for the walk and lets it go', async () => {
+    it('holds the lookup for the walk and lets it go', async () => {
         render(<ConfirmDialogView />);
         const state = (declared.current ?? [])[1]!;
+        await act(async () => {
+            await state.open();
+        });
+        expect(document.querySelector('[data-slot="confirm-dialog-pending"]')).not.toBeNull();
+        await act(async () => {
+            await state.close();
+        });
+        expect(at('confirm-dialog-checking')).toBeNull();
+    });
+
+    it('holds the batch dialog busy at 12 of 38 for the walk and lets it go', async () => {
+        render(<ConfirmDialogView />);
+        const state = (declared.current ?? [])[2]!;
         await act(async () => {
             await state.open();
         });

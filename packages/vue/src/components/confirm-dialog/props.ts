@@ -37,6 +37,15 @@ export interface ConfirmDialogProps {
      * caller abandons the request when the dialog closes. Off by default.
      */
     cancelWhileBusy?: boolean;
+    /**
+     * What confirming affects is still being looked up. The confirm button is held (`Button`'s
+     * `disabledReason`: focusable, never natively disabled) and says why, `confirm` is not
+     * emitted, and a placeholder stands in the warning's place, over a `warning` already given.
+     * Cancel, Escape and a press outside stay live. `busy` beside it wins.
+     */
+    pending?: boolean;
+    /** Why the button is held while `pending`. Defaults to the `confirmPending` label. */
+    pendingLabel?: string;
     /** A refusal from the server. Shown in place; the dialog stays open. */
     error?: string | null;
     /**

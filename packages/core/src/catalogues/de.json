@@ -103,6 +103,7 @@
   "cancel": "Abbrechen",
   "close": "Schließen",
   "confirm": "Bestätigen",
+  "confirmPending": "Auswirkungen werden geprüft…",
   "dialogDiscardTitle": "Änderungen verwerfen?",
   "dialogDiscardKeep": "Weiter bearbeiten",
   "dialogDiscardConfirm": "Verwerfen",

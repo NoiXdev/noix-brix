@@ -120,6 +120,24 @@
             "source": "brix"
           },
           {
+            "name": "pending",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "What confirming affects is still being looked up. The confirm button is held (`Button`'s `disabledReason`: focusable, never natively disabled) and says why, `confirm` is not emitted, and a placeholder stands in the warning's place, over a `warning` already given. Cancel, Escape and a press outside stay live. `busy` beside it wins.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pendingLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Why the button is held while `pending`. Defaults to the `confirmPending` label.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "error",
             "type": "string | null",
             "required": false,
@@ -373,6 +391,24 @@
             "required": false,
             "default": null,
             "description": "While `busy`, Cancel stays live and Escape and a press outside close the dialog again, each asking for `false` as Cancel does when nothing runs. The confirm button stays busy. The caller abandons the request when the dialog closes. Off by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pending",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "What confirming affects is still being looked up. The confirm button is held (`Button`'s `disabledReason`: focusable, never natively disabled) and says why, `onConfirm` is not called, and a placeholder stands in the warning's place, over a `warning` already given. Cancel, Escape and a press outside stay live. `busy` beside it wins.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pendingLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Why the button is held while `pending`. Defaults to the `confirmPending` label.",
             "kind": "prop",
             "source": "brix"
           },

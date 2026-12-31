@@ -31,6 +31,27 @@ function confirmDelete(): void {
     }, 1200);
 }
 
+/** What goes with a job, looked up as the dialog opens: the page's answer, or none. */
+const checking = ref(false);
+const checkPending = ref(false);
+const consequence = ref<string>();
+let lookup: ReturnType<typeof setTimeout> | undefined;
+
+function askWithLookup(answer?: string): void {
+    checking.value = true;
+    checkPending.value = true;
+    consequence.value = undefined;
+    lookup = setTimeout(() => {
+        checkPending.value = false;
+        consequence.value = answer;
+    }, 2000);
+}
+// Closing the dialog drops the lookup, and so does leaving the page.
+watch(checking, (now) => {
+    if (!now) clearTimeout(lookup);
+});
+onBeforeUnmount(() => clearTimeout(lookup));
+
 const JOBS = 38;
 const archiving = ref(false);
 const archiveBusy = ref(false);
@@ -125,6 +146,7 @@ watch(waiting, (now) => {
  * surface under its own name, which is worse than no answer.
  */
 const MEASURED = 'confirm-dialog-measured';
+const CHECKING = 'confirm-dialog-checking';
 const BATCH = 'confirm-dialog-batch';
 
 const find = (testid: string): HTMLElement | null =>
@@ -153,6 +175,25 @@ const openStates: OpenState[] = [
         close: async () => {
             refused.value = false;
             await until(MEASURED, false);
+        },
+    },
+    // The lookup held with no timer behind it: the placeholder and the held button.
+    {
+        name: 'the dialog while its consequences load',
+        open: async () => {
+            checking.value = true;
+            checkPending.value = true;
+            await until(CHECKING, true);
+            if (find(CHECKING) === null) {
+                throw new Error(
+                    `no confirm dialog with data-testid "${CHECKING}" on the page after open`,
+                );
+            }
+        },
+        close: async () => {
+            checking.value = false;
+            checkPending.value = false;
+            await until(CHECKING, false);
         },
     },
     // The batch dialog held part-way, with no timer behind it: the line is `--primary` on its
@@ -282,6 +323,40 @@ const openStates: OpenState[] = [
                     <strong>Front desk tablet</strong> is signed out right away and has to sign in
                     again.
                 </ConfirmDialog>
+            </DemoBlock>
+
+            <DemoBlock
+                title="While the consequences load"
+                note="The page opens the dialog at once and looks up what goes with the job. With `pending`
+                      the confirm button is held and says why, on hover, on keyboard focus and to a
+                      screen reader, and two grey lines stand where the warning goes. Cancel, Escape
+                      and a press outside stay live. The warning then takes the place and is read
+                      out once; when nothing depends on the job the lines just go."
+            >
+                <div class="flex flex-wrap gap-3">
+                    <Button
+                        variant="outline"
+                        @click="askWithLookup('Two parts orders and one booking go with it.')"
+                    >
+                        Delete a job with orders
+                    </Button>
+                    <Button variant="outline" @click="askWithLookup()">
+                        Delete a job with none
+                    </Button>
+                </div>
+
+                <ConfirmDialog
+                    v-model:open="checking"
+                    :data-testid="CHECKING"
+                    tone="danger"
+                    title="Delete the repair job?"
+                    :subject="subject"
+                    description="This cannot be undone."
+                    :pending="checkPending"
+                    :warning="consequence"
+                    confirm-label="Delete"
+                    @confirm="checking = false"
+                />
             </DemoBlock>
 
             <DemoBlock

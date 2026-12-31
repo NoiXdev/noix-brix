@@ -1,5 +1,5 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
 import ConfirmDialogView from './ConfirmDialogView.vue';
@@ -43,6 +43,23 @@ describe('the confirm dialog page', () => {
         await flushPromises();
         const strong = document.querySelector('p.text-muted-foreground > strong');
         expect(strong?.textContent).toBe('Front desk tablet');
+    });
+
+    it('holds the confirmation until the page knows what goes with the job', async () => {
+        mount(ConfirmDialogView, { attachTo: document.body });
+        await flushPromises();
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+        button('Delete a job with orders').click();
+        await flushPromises();
+        const at = (id: string) => document.querySelector(`[data-testid="confirm-dialog-${id}"]`);
+        expect(at('confirm')!.getAttribute('aria-disabled')).toBe('true');
+        expect(document.querySelector('[data-slot="confirm-dialog-pending"]')).not.toBeNull();
+        vi.advanceTimersByTime(2000);
+        vi.useRealTimers();
+        await flushPromises();
+        expect(at('confirm')!.hasAttribute('aria-disabled')).toBe(false);
+        expect(at('warning')!.textContent).toContain('Two parts orders');
     });
 
     it('lets the shelf count be abandoned while it runs', async () => {
