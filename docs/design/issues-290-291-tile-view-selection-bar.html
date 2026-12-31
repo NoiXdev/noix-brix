@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — a tile view and a selection bar</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Drawn for the owner's approval (issues #290 and #291). Nothing here is built.
+
+   Every colour of the design is a role. The PICTURES are the one exception: they
+   stand for photos, so they carry fixed colours, bright and dark on purpose.
+   The card look, the wash, the current bar, the drop mark, the drag chip and the
+   group band are restated from data-table/ (cardClasses, currentRowClasses,
+   dataTableDragClasses), the count and Clear from its toolbar, the buttons from
+   button/index.ts and busy.ts, the box from checkbox/, the error and empty states
+   from empty-state/, the docked bar's ground from save-bar/, the touch sizes from
+   control-size.css.
+
+   A specimen carries its theme and the `dark` class itself, so a light and a dark
+   one can stand side by side. `dark` is never on an ancestor of a light one.
+   Phone and touch are drawn by class: a media query would answer this window, not
+   the specimen. The folding of the bar is measured for real, everywhere.
+   No font is requested: a machine without Figtree draws the stack's next face.
+   --------------------------------------------------------------------------- */
+main{max-width:1400px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:96ch}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.lk:focus-visible,summary:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.sec>header p{max-width:96ch}
+.sub{margin-top:var(--s7);font-size:18px}
+.sub+p{margin-top:6px;color:var(--muted-foreground);max-width:96ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.kb{margin:var(--s3) 0 0;padding-left:1.2em;display:grid;gap:6px;max-width:100ch;font-size:13px}
+.tw0{overflow-x:auto;margin-top:var(--s4)}
+table.ch{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+table.ch td:first-child{min-width:150px}
+.prop{display:inline-block;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.prop.rec{background:color-mix(in srgb,var(--success) 10%,transparent);color:var(--success-on-wash)}
+
+/* ---- option cards ------------------------------------------------------------ */
+.opts1{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin-top:var(--s5)}
+.opts2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:28px;margin-top:var(--s5)}
+.opts2.small{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:20px}
+.opt{min-width:0;display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:14px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 10%,transparent)}
+.opt.is-rec{box-shadow:0 0 0 2px var(--primary)}
+.opt h3{font-size:16px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.opt h3 i{font-style:normal;color:var(--muted-foreground)}
+.opt>p{font-size:13px;color:var(--muted-foreground);max-width:110ch}
+.pc{display:grid;gap:4px;font-size:12.5px;max-width:120ch}
+.pc b{font-weight:700}
+.opt code{white-space:nowrap}
+
+/* ---- specimens: a ground of its own theme and mode ----------------------------- */
+.mp{background:var(--background);color:var(--foreground);font-family:var(--font-sans);border-radius:10px;box-shadow:0 0 0 1px var(--border)}
+.mp.dark{color-scheme:dark}
+.cap2{font-size:11px;font-weight:600;color:var(--muted-foreground)}
+.states{display:flex;flex-wrap:wrap;gap:14px 34px;padding:14px 18px 18px;overflow-x:auto}
+.states>div{display:grid;gap:8px;align-content:start}
+[dir=rtl] .cap2{direction:ltr;text-align:right}
+.opt pre{margin:0;padding:12px 14px;overflow-x:auto;border-radius:10px;background:var(--code-surface);color:var(--code-foreground);font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}
+.pad{padding:16px}
+.rows{display:grid;gap:14px}
+.scr{overflow-x:auto;padding:1px}
+
+/* ---- a tile ------------------------------------------------------------------- */
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--min,160px),1fr));gap:12px}
+.st{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:18px 16px;padding:16px}
+.st>div{min-width:0;display:grid;gap:8px;align-content:start}
+.tl{--g:var(--card);position:relative;min-width:0;display:flex;flex-direction:column;gap:8px;padding:8px;border-radius:14px;background:var(--g);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 10%,transparent);outline:none;text-align:start}
+.tl::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.pv{position:relative;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--muted);color:var(--muted-foreground);display:grid;place-items:center}
+.pv>svg.ph{width:100%;height:100%;display:block}
+.pv>svg.gl{width:44px;height:44px}
+.ft{display:flex;align-items:center;gap:4px;min-width:0}
+.tx{flex:1;min-width:0}
+.ti{display:block;font-size:13.5px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit;text-decoration:none}
+.s2{font-size:12.5px;line-height:1.35;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbb{flex:none;display:grid;place-items:center;width:24px;height:28px;border:0;background:none;padding:0;border-radius:6px;color:var(--muted-foreground);font-size:18px;line-height:1;cursor:pointer}
+.kbb:hover{background:var(--muted);color:var(--foreground)}
+.plate{position:absolute;inset-block-start:6px;inset-inline-start:6px;width:28px;height:28px;border-radius:8px;background:var(--background);display:grid;place-items:center;border:0;padding:0;cursor:pointer}
+.cb{width:20px;height:20px;flex:none;border-radius:6px;border:1px solid var(--muted-foreground);display:grid;place-items:center;color:transparent}
+.cb svg{width:14px;height:14px}
+.on>.cb,.cb.on{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.ft>.cb{margin-inline-end:4px}
+.tl.hov,[data-live] .tl:hover{--g:color-mix(in oklab,var(--muted) 50%,var(--card))}
+.tl.fv,[data-live] .tl:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.tl.sel::after{box-shadow:inset 0 0 0 2px var(--primary)}
+.tl.wash{--g:color-mix(in oklab,var(--muted) 50%,var(--card))}
+.tl.wash::after{box-shadow:none}
+.tl.cur,[data-live] .tl.cur:hover{--g:var(--muted)}
+.tl.cur::before{content:"";position:absolute;z-index:1;inset-block:12px;inset-inline-start:2px;width:3px;border-radius:2px;background:var(--primary)}
+.tl.drop{--g:color-mix(in srgb,var(--primary) 10%,var(--card))!important}
+.tl.drop::after{box-shadow:none;border:2px dashed var(--primary)}
+.tl.drop .s2{color:var(--foreground)}
+.tl.drag{opacity:.4}
+.tl.bleed{padding:0;gap:0}
+.tl.bleed .pv{border-radius:14px 14px 0 0}
+.tl.bleed .ft{padding:8px}
+.tl.nobox .plate{display:none}
+.chipd{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:10px;background:var(--popover);color:var(--popover-foreground);font-size:13px;font-weight:600;box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 10%,transparent),0 10px 24px -6px color-mix(in oklab,var(--foreground) 22%,transparent)}
+.chipd i{font-style:normal;min-width:22px;padding:1px 6px;border-radius:99px;background:var(--primary);color:var(--primary-foreground);text-align:center;font-size:12px}
+.sk{background:var(--muted);border-radius:5px;height:10px}
+.sk.t{width:70%}.sk.u{width:45%;margin-top:7px}
+.band{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;padding:6px 12px;border-radius:8px;background:color-mix(in srgb,var(--primary) 5%,var(--background));font-size:13px;font-weight:600}
+.es{display:grid;justify-items:center;gap:6px;padding:28px 20px;text-align:center}
+.es .g{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:var(--muted);color:var(--muted-foreground);margin-bottom:6px}
+.es .g.er{background:color-mix(in srgb,var(--destructive) 10%,var(--background));color:var(--destructive-on-wash)}
+.es .g svg{width:20px;height:20px}
+.es b{font-family:var(--font-heading);font-size:15px}
+.es p{font-size:13px;color:var(--muted-foreground);max-width:44ch}
+.ml{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px;font-size:13px;color:var(--muted-foreground)}
+.ml.er{color:var(--destructive)}
+
+/* ---- buttons and the bar --------------------------------------------------------- */
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--background);color:var(--foreground);font-size:12.5px;font-weight:500;white-space:nowrap;cursor:pointer;flex:none}
+.b svg{width:14px;height:14px;flex:none}
+.dark .b{background:color-mix(in srgb,var(--input) 30%,transparent);border-color:var(--input)}
+.b:hover,.b.hov{background:var(--muted)}
+.b.gh,.dark .b.gh{background:none;border-color:transparent}
+.b.gh:hover{background:var(--muted)}
+.b.dg,.dark .b.dg{background:color-mix(in srgb,var(--destructive) 10%,transparent);border-color:transparent;color:var(--destructive-on-wash)}
+.b.dg:hover,.dark .b.dg:hover{background:var(--destructive);color:var(--destructive-foreground,var(--background))}
+.b.off,.b.off:hover,.dark .b.off{cursor:not-allowed;color:color-mix(in srgb,var(--foreground) 50%,transparent);background:color-mix(in srgb,var(--background) 50%,transparent);border-color:color-mix(in srgb,var(--border) 50%,transparent)}
+.b.busy{cursor:progress}
+.b.ic{width:28px;padding:0}
+.b:focus-visible,.b.fv{outline:2px solid var(--ring);outline-offset:2px}
+.kbb:focus-visible,.plate:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+.sp1{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-inline-end-color:transparent;animation:tgspin .8s linear infinite;flex:none}
+@keyframes tgspin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.sp1{animation:none}}
+.tb,.sb{display:flex;align-items:center;gap:8px;min-width:0;height:44px}
+.tb .f{display:flex;align-items:center;gap:6px;width:200px;min-width:0;height:28px;padding:0 10px;border:1px solid var(--muted-foreground);border-radius:8px;color:var(--muted-foreground);font-size:12.5px}
+.tb .f svg{width:14px;height:14px;flex:none}
+.tb .sp{flex:1}
+.sb .ct{font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.sb .ac{display:flex;gap:8px;margin-inline-start:auto;flex:none}
+.sb [hidden]{display:none}
+.tipx{display:inline-block;padding:4px 9px;border-radius:6px;background:var(--foreground);color:var(--background);font-size:12px;font-weight:500;width:max-content;max-width:100%}
+.mn{width:250px;padding:4px;border-radius:10px;background:var(--popover);color:var(--popover-foreground);font-size:13px;box-shadow:0 0 0 1px color-mix(in srgb,var(--foreground) 10%,transparent),0 10px 24px -6px color-mix(in oklab,var(--foreground) 22%,transparent)}
+.mn div{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:6px 8px;border-radius:7px}
+.mn div>svg{width:14px;height:14px}
+.mn .hi{background:var(--accent);color:var(--accent-foreground)}
+.mn .dg{color:var(--destructive)}
+.mn .off span{opacity:.5}
+.mn small{flex-basis:100%;padding-inline-start:22px;font-size:12px;color:var(--muted-foreground)}
+
+/* ---- a phone, and the touch size --------------------------------------------------- */
+.phone{position:relative;width:375px;height:640px;overflow:hidden;border-radius:26px;box-shadow:0 0 0 1px var(--border)}
+.phone .in{height:100%;overflow:hidden;padding:12px 16px}
+.phone .tg{padding:2px}
+.dock{position:absolute;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--border);padding:8px 12px 12px;box-shadow:0 -6px 14px -8px color-mix(in oklab,var(--foreground) 18%,transparent)}
+.dock .sb{height:48px}
+.dock .l2{display:flex;gap:8px;margin-top:8px}
+.dock .l2 .b{flex:1 1 0;min-width:0;overflow:hidden}
+.touch .plate{width:48px;height:48px;inset-block-start:0;inset-inline-start:0;background:none}
+.touch .plate::before{content:"";grid-area:1/1;width:36px;height:36px;border-radius:10px;background:var(--background)}
+.touch .plate .cb{grid-area:1/1;width:28px;height:28px;border-radius:8px}
+.touch .ft>.cb{width:28px;height:28px;border-radius:8px}
+.touch .kbb{width:48px;height:48px;font-size:22px;margin-inline-end:-6px}
+.touch .ti{font-size:16px}.touch .s2{font-size:14px}
+.touch .b{height:48px;padding:0 16px;font-size:18px;border-radius:12px}
+.touch .b.ic{width:48px;padding:0}
+.touch .b svg{width:20px;height:20px}
+.touch .sb .ct{font-size:16px}
+
+/* ---- the live one and the matrix ------------------------------------------------------ */
+.ctl{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:var(--s4);font-size:12.5px;align-items:center}
+.ctl>div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.p{border:1px solid var(--muted-foreground);border-radius:7px;background:var(--background);padding:3px 9px;cursor:pointer}
+.p[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.p:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+[data-live] .fr{max-width:100%;margin-top:var(--s4)}
+[data-live] .box{height:560px;overflow-y:auto;padding:6px 16px 16px;scroll-padding:12px 0}
+[data-live] .hd2{padding:8px 16px 0}
+.said{margin-top:8px;font-size:13px;min-height:1.5em}
+.six{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:14px;margin-top:var(--s4)}
+.six .mp{padding:12px;display:grid;gap:10px;min-width:0}
+.six .r3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+</style>
+</head>
+<body>
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts"><button type="button" data-set="theme:kingfisher">Kingfisher</button><button type="button" data-set="theme:graphite">Graphite</button><button type="button" data-set="theme:noix">Noix</button></div></div>
+  <div class="grp"><span>Specimens</span><div class="opts"><button type="button" data-set="mode:light">Light</button><button type="button" data-set="mode:dark">Dark</button></div></div>
+</div>
+
+<main>
+<h1>A tile view, and a bar for what is selected</h1>
+<p class="lede"><b>Drawn for approval; nothing is built.</b> Issue #290 asks for a grid of tiles that selects, opens, drags and loads the way <code>DataTable</code> does. Issue #291 asks for one bar with the count, the actions and Clear, for any view. There are nine decisions; "all recommendations" is a complete answer. What a house rule already settles is listed under Settled, not asked.</p>
+<p class="toc"><a class="lk" href="#rec">Recommendations</a><a class="lk" href="#live">Try it</a><a class="lk" href="#states">Every state</a><a class="lk" href="#s1">1 to 5 The tiles</a><a class="lk" href="#s6">6 to 8 The bar</a><a class="lk" href="#s9">9 Long lists</a><a class="lk" href="#keys">Keyboard, focus, screen reader</a><a class="lk" href="#settled">Settled</a><a class="lk" href="#share">What is shared</a><a class="lk" href="#rtl">Right to left</a><a class="lk" href="#contrast">Contrast</a><a class="lk" href="#six">All themes</a><a class="lk" href="#build">Build steps and open questions</a></p>
+
+<section class="sec" id="rec">
+  <header><p class="n">At a glance</p><h2>What is recommended</h2></header>
+  <div class="tw0"><table class="ch">
+    <thead><tr><th>Decision</th><th>Recommended</th><th>Why</th><th>The other ways</th></tr></thead>
+    <tbody>
+      <tr><td><b>1</b> Names</td><td><b>A</b> <code>TileGrid</code> with the table's prop names, and <code>SelectionBar</code></td><td>One set of props drives the list view and the tile view.</td><td>B names of its own</td></tr>
+      <tr><td><b>2</b> The picture</td><td><b>A</b> set in by 8px</td><td>Every edge and mark then sits on a colour of the theme, never on a photo.</td><td>B edge to edge</td></tr>
+      <tr><td><b>3</b> The box</td><td><b>A</b> always shown, on a plate on the picture</td><td>The table always shows its boxes, and the title keeps its width.</td><td>B on demand, C beside the title</td></tr>
+      <tr><td><b>4</b> A chosen tile</td><td><b>A</b> a 2px edge and the ticked box</td><td>Seen at a glance across a wall of pictures.</td><td>B the table card's wash</td></tr>
+      <tr><td><b>5</b> A plain press</td><td><b>A</b> opens; the box, Ctrl or Cmd and Shift select</td><td>The same press does the same thing in the list and in the tiles, and on a phone.</td><td>B selects, a double press opens</td></tr>
+      <tr><td><b>6</b> What the bar replaces</td><td><b>A</b> the whole toolbar, at the same height</td><td>Nothing moves, and no empty line waits for a selection.</td><td>B a line of its own below the toolbar</td></tr>
+      <tr><td><b>7</b> What folds</td><td><b>A</b> what does not fit, measured</td><td>Labels are longer in some languages; a fixed number is wrong in one of them.</td><td>B a fixed number of buttons</td></tr>
+      <tr><td><b>8</b> The bar on a phone</td><td><b>A</b> one line at the bottom, actions as glyphs</td><td>Two actions in reach in every language, and the list keeps its room.</td><td>B one line with words, C two lines</td></tr>
+      <tr><td><b>9</b> Long lists with groups</td><td><b>A</b> only the tiles in view are drawn, groups included</td><td>Folders first and then thousands of files is the ordinary case, not the odd one.</td><td>B long lists only without groups</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="sec" id="live">
+  <header><p class="n">Try it</p><h2>The recommendations, working</h2><p>Click into the tiles and use the keys. Drag a tile onto a folder. The bar takes the toolbar's place as soon as something is chosen, and folds what does not fit: change the width. This is page script that imitates the behaviour; it draws every tile.</p></header>
+  <div class="ctl" data-ctls></div>
+  <div data-live></div>
+  <p class="said" role="status" data-said></p>
+</section>
+
+<section class="sec" id="states">
+  <header><p class="n">Every state</p><h2>One tile, and the grid without tiles</h2><p>Drawn with the recommendations. The review bar switches the theme and the mode.</p></header>
+  <div data-s="states"></div>
+  <h3 class="sub">Being dragged</h3><p>The dragged tiles fade in place and one chip with the count follows the pointer, as with table rows. A folder that takes them shows the dashed edge. A tile that does not take them shows nothing.</p>
+  <div data-s="dragging" style="margin-top:12px"></div>
+  <h3 class="sub">Loading, more loading, empty, error</h3><p>While the first page loads, tiles of the final size hold the place. While more loads, one line of them stands at the end. The table has no error state; this one takes <code>error</code> and <code>onRetry</code>, the names the heatmaps use.</p>
+  <div class="opts2" data-s="loading"></div>
+  <h3 class="sub">With group headings</h3><p>The band is the table's group band. A group starts a new line of tiles.</p>
+  <div data-s="groups" style="margin-top:12px"></div>
+  <h3 class="sub">On a phone, at the touch size</h3><p>Two columns at 375px with the default least width of 160px. Box and menu take 48 by 48 to press; the box itself is 28px. There is no dragging by finger, as in the table: "Move to…" in the menu or in the bar does it.</p>
+  <div class="scr" data-s="phone" style="margin-top:12px"></div>
+</section>
+
+<section class="sec" id="s1">
+  <header><p class="n">Decisions 1 to 5</p><h2>The tiles</h2></header>
+  <h3 class="sub">1 Names</h3><p>Not a matter of looks, so it is shown as code. <code>SelectionBar</code> is the issue's own name and is taken as it is.</p>
+  <div class="opts2" data-s="1"></div>
+  <h3 class="sub">2 The picture</h3>
+  <div class="opts2" data-s="2"></div>
+  <h3 class="sub">3 The box</h3><p>Drawn while nothing is chosen; the second tile is under the pointer.</p>
+  <div class="opts1" data-s="3"></div>
+  <h3 class="sub">4 A chosen tile</h3><p>The first and the fourth tile are chosen. The third is current: it stands open beside the grid.</p>
+  <div class="opts2" data-s="4"></div>
+  <h3 class="sub">5 A plain press</h3><p>What a press on the picture does, on a mouse and on a finger alike.</p>
+  <div class="opts2" data-s="5"></div>
+</section>
+
+<section class="sec" id="s6">
+  <header><p class="n">Decisions 6 to 8</p><h2>The selection bar</h2><p>The count and Clear are the table's: "Selected: 3 of 214", then a quiet button. "Select all 214" follows when the caller gives it and not everything is chosen. The actions stand at the far end.</p></header>
+  <h3 class="sub">What it can hold</h3>
+  <div data-s="barstates" style="margin-top:12px"></div>
+  <h3 class="sub">6 What the bar replaces</h3><p>Each pair shows the same view before and after the first tile is chosen.</p>
+  <div class="opts2" data-s="6"></div>
+  <h3 class="sub">7 What folds into "More actions"</h3><p>The same five actions at three widths, in English and in German. The bar never wraps.</p>
+  <div class="opts2" data-s="7"></div>
+  <h3 class="sub">8 The bar on a phone</h3>
+  <div class="opts2" data-s="8"></div>
+</section>
+
+<section class="sec" id="s9">
+  <header><p class="n">Decision 9</p><h2>Long lists</h2><p>With <code>virtual</code> only the lines in view are in the document, by the table's own method (ADR 0042): a line of tiles is what a row is there, and all lines are equally tall. A group heading is a second height. The table draws every row as soon as it has groups.</p></header>
+  <div class="opts2" data-s="9"></div>
+</section>
+
+<section class="sec" id="keys">
+  <header><p class="n">Keyboard, focus and screen reader</p><h2>One tab stop, and arrows that follow the columns</h2><p>This is the house pattern <b>"a key grid clamps on both axes"</b>, the one of the numeric keypad and the matrix heatmap. It is no new pattern. Selecting with Shift and with Ctrl or Cmd and A is the message list's.</p></header>
+  <div class="tw0"><table class="ch">
+    <thead><tr><th>Key</th><th>In the grid</th><th>From</th></tr></thead>
+    <tbody>
+      <tr><td>Tab, Shift+Tab</td><td>Into the grid at its one stop, and out of it. The stop is the tile focused last, else the current tile, else the first. The box, the title link and the menu button are not stops; each has a key below.</td><td>Table row, <code>rowStopKey</code></td></tr>
+      <tr><td>Left, Right</td><td>The tile beside it, in the reading direction. Stops at the ends of the line.</td><td>Key grid</td></tr>
+      <tr><td>Up, Down</td><td>The same column one line up or down. A shorter line gives its last tile. Crosses from group to group, and stops at the first and the last line.</td><td>Key grid</td></tr>
+      <tr><td>Home, End</td><td>The first and the last tile of the line. With Ctrl, of the whole list. <b>This differs from the table</b>, where Home is the first row, because a line has two ends here.</td><td>Key grid</td></tr>
+      <tr><td>Page Up, Page Down</td><td>As many lines as fit in view, stopping at the ends.</td><td>Table with <code>virtual</code></td></tr>
+      <tr><td>Space</td><td>Chooses the tile or lets it go. A held key acts once. Without <code>selectable</code> it is the page's.</td><td>Message list</td></tr>
+      <tr><td>Shift with any of the moves</td><td>Moves and chooses the range from the tile where it began.</td><td>Message list</td></tr>
+      <tr><td>Ctrl or Cmd and A</td><td>Chooses every loaded tile. Chosen keys that are not loaded stay chosen.</td><td>Table with <code>virtual</code></td></tr>
+      <tr><td>Enter</td><td>Opens: follows <code>rowHref</code>, or calls <code>onRowActivate</code>.</td><td>Table row</td></tr>
+      <tr><td>Shift+F10, Menu key</td><td>The tile's menu.</td><td>Table row</td></tr>
+      <tr><td>Escape</td><td>Lets the selection go, if there is one. An open menu, tooltip or dialog above takes it first. With nothing chosen the key is left alone, so a dialog around the grid closes on the next press.</td><td>Message list</td></tr>
+    </tbody>
+  </table></div>
+  <p class="ns"><b>A pointer.</b> The box toggles its tile. Ctrl or Cmd and a press anywhere on the tile toggles it, except on the title link, where the browser's "open in a new tab" stays. Shift and a press chooses the range. A right press opens the menu. With <code>rowDraggable</code> a chosen tile drags the whole selection, another tile only itself.</p>
+  <h3 class="sub">Where the focus goes</h3>
+  <ul class="kb">
+    <li><b>The bar goes away while it holds the focus</b> (Clear, Escape inside it, or an action that empties the selection): the focus goes to the collection first, then the bar leaves. The caller names the collection with <code>returnFocus</code>, a ref; the bar takes the first tab stop inside it. That is the stop tile here, the list in <code>MessageList</code> and the header box in <code>DataTable</code>, which is what the last two do today.</li>
+    <li><b>The bar goes away while the focus is elsewhere:</b> nothing moves. The bar never takes the focus when it appears.</li>
+    <li><b>An action leaves the bar while it holds the focus</b> (it folds as the window narrows): the focus goes to "More actions".</li>
+    <li><b>The toolbar is hidden by the bar while it holds the focus:</b> cannot happen from the grid. If the caller sets a selection from a toolbar button, the focus goes to Clear.</li>
+    <li><b>The focused tile leaves the data:</b> the next tile takes the focus, else the one before, else the grid. This is the table's <code>refocusKeyAfterLeave</code>.</li>
+  </ul>
+  <h3 class="sub">What a screen reader is told</h3>
+  <ul class="kb">
+    <li><b>A <code>grid</code> in which each tile is one row</b> with one cell: <code>aria-rowcount</code> is <code>rowCount</code> or the number of tiles, <code>aria-rowindex</code> the tile's place. So it reads "row 8 of 214", however many columns the window happens to have, and the count stays right when tiles are not drawn. React Aria's own grid list does the same.</li>
+    <li><b>Why not the others.</b> A list box may not hold a link, a box and a menu button. A plain list cannot say "selected", and its items may not take the arrow keys in every screen reader. A grid with real columns would read "row 3, column 2", which changes with the window and never says the total.</li>
+    <li><b>The name</b> is the title, then the secondary line. <code>aria-selected</code> says chosen, <code>aria-current</code> says current. The picture is decoration unless the caller gives it an <code>alt</code>.</li>
+    <li><b>A group</b> is a <code>rowgroup</code> named by its heading. Headings are not counted as rows. Whether each screen reader says the group's name on entering has to be tried while building.</li>
+    <li><b>The count is announced once</b> it has rested for half a second, in a status line that is always there, as in the table: "Selected: 3 of 214". After Clear the line is empty and nothing is said, also as in the table.</li>
+    <li><b>The bar</b> is a <code>group</code> named "Selection". Its buttons are ordinary tab stops, as the table's Clear is today.</li>
+  </ul>
+</section>
+
+<section class="sec" id="settled">
+  <header><p class="n">Settled</p><h2>Answered by a house rule, not asked</h2></header>
+  <ul class="kb">
+    <li><b>A disabled action with a reason</b> stays reachable with Tab, fades its colours but never its focus ring, and shows the reason in a tooltip. In "More actions" the reason is the row's second line. The reason is <code>hint</code>, which the row menu's actions have today; without <code>disabled</code>, <code>hint</code> stays a plain note.</li>
+    <li><b>A busy action</b> stays at full strength with a spinner, keeps the focus and ignores presses. This needs one new optional field, <code>busy</code>, on the shared action type. The table's row menu gets it too: the row shows the spinner. A busy action that is folded shows its spinner in the menu and on the "More actions" button, which still opens.</li>
+    <li><b>The order is the caller's</b>, and the last ones fold first. An action with <code>danger</code> looks like the destructive button. A link action is a link, a submenu action is a button with a menu.</li>
+    <li><b>Dragging adds no key.</b> The keyboard's way is "Move to…" in the menu or in the bar, with the existing <code>moveTo</code> label (ADR 0039).</li>
+    <li><b>Current</b> is the table's current row: the opaque fill and the 3px bar at the start. It goes together with chosen.</li>
+    <li><b>The picture box is 4:3</b> and <code>previewRatio</code> changes it for the whole grid, never for one tile, because lines must be equally tall. What the picture does inside the box, fill it or fit into it, is the caller's own image. The title and the secondary line are one line each and are cut with an ellipsis; the whole title is in a tooltip when it is cut.</li>
+    <li><b>The least tile width</b> is <code>minTileWidth</code>, 160px. The columns share the rest.</li>
+    <li><b>Below 640px the bar goes to the bottom</b> of the window: <code>dockBelow</code>, <code>"sm"</code> unless set, or <code>false</code>. It keeps clear of the phone's home bar and stands above <code>NavTabBar</code> where there is one. It takes layer 30, the one for bars of the application (ADR 0018). The scrolling page needs a scroll padding of the bar's height, as with <code>SaveBar</code>.</li>
+    <li><b>Row density</b> does not reach the tiles. The touch size does.</li>
+  </ul>
+  <h3 class="sub">What a table row does and a tile does not</h3>
+  <p>These stay with the table. The same props object may still carry them; the types say which ones a tile grid takes.</p>
+  <div class="tw0"><table class="ch">
+    <thead><tr><th>In the table</th><th>For tiles</th></tr></thead>
+    <tbody>
+      <tr><td>Columns, column menu, hidden columns, wrapping, pinned cells, totals</td><td>None. A tile has a picture, a title and one secondary line.</td></tr>
+      <tr><td>Sorting in the column heads</td><td>None. A sort control belongs in the caller's toolbar.</td></tr>
+      <tr><td>The box in the head that chooses all</td><td>None. Ctrl or Cmd and A, and "Select all" in the bar.</td></tr>
+      <tr><td>Rows that expand, and trees</td><td>None. A folder tile opens the folder. Where it stands is <code>Breadcrumbs</code>' job, whose crumbs take drops already.</td></tr>
+      <tr><td>Folding a group</td><td>Not in the first version.</td></tr>
+      <tr><td>Cards below a width</td><td>None. The tiles reflow by themselves.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="sec" id="share">
+  <header><p class="n">What is shared</p><h2>Props and core functions</h2></header>
+  <div class="tw0"><table class="ch">
+    <thead><tr><th>Part</th><th>Taken as it is</th><th>New</th></tr></thead>
+    <tbody>
+      <tr><td><code>TileGrid</code> props</td><td><code>rows</code>, <code>rowKey</code>, <code>rowLabel</code>, <code>rowHref</code>, <code>onRowActivate</code>, <code>rowActivatable</code>, <code>rowActions</code>, <code>selectable</code>, <code>selectedKeys</code>, <code>onSelectedKeysChange</code>, <code>currentKey</code>, <code>rowDraggable</code>, <code>dragItems</code>, <code>dragId</code>, <code>canDrop</code>, <code>onRowDrop</code>, <code>virtual</code>, <code>virtualHeight</code>, <code>rowCount</code>, <code>onEndReached</code>, <code>loading</code>, <code>loadingMore</code>, <code>emptyText</code>, <code>groupKey</code>, <code>groupLabel</code>, <code>onNavigate</code></td><td><code>renderPreview</code>, <code>tileTitle</code>, <code>tileSecondary</code>, <code>minTileWidth</code>, <code>previewRatio</code>, <code>error</code>, <code>onRetry</code></td></tr>
+      <tr><td>Selection, in core</td><td><code>withRowSelected</code>, <code>withRangeSelected</code>, <code>messageRangeSelection</code></td><td>None</td></tr>
+      <tr><td>Keys, in core</td><td><code>rowStopKey</code>, <code>refocusKeyAfterLeave</code></td><td><code>tileKeyAction</code>: key, place and the lines in, the next place out. <code>rowKeyAction</code> knows one axis only.</td></tr>
+      <tr><td>Press and menu, in core</td><td><code>isRowActivationTarget</code>, <code>opensRowMenu</code>, <code>rowMenuPoint</code>, <code>holdKeyContextmenu</code></td><td>None</td></tr>
+      <tr><td>Drag, in core</td><td><code>isRowDraggable</code>, <code>dragKeys</code>, <code>defaultDragItems</code>, <code>writeDragItems</code>, <code>readDragItems</code>, <code>dragHasFiles</code>. So a tile can be dropped on a table row, a crumb or a tree row, and the other way round.</td><td>None</td></tr>
+      <tr><td>Long lists, in core</td><td><code>virtualWindow</code>, <code>scrollTopFor</code>, <code>pageRows</code>, <code>reachesEnd</code>, with a line as the row</td><td><code>tileLines</code>: items and columns in, lines and headings out. With 9 A also a window over two heights.</td></tr>
+      <tr><td><code>SelectionBar</code></td><td>The action type and its menu from <code>RowActions</code>; <code>splitMessageActions</code> once the number that fits is known; the labels <code>tableSelectedCount</code>, <code>tableClearSelection</code>, <code>moreActions</code></td><td>Props <code>count</code>, <code>total</code>, <code>actions</code>, <code>onClear</code>, <code>onSelectAll</code>, <code>returnFocus</code>, <code>dockBelow</code> and the resting toolbar as its content; <code>actionsThatFit</code> in core; three labels: the count without a total, "Select all {total}", "Selection"</td></tr>
+      <tr><td><code>DataTable</code></td><td><code>selectionCount</code> keeps its meaning and its look. Its count and Clear become the bar's own part, so the two cannot drift apart.</td><td>None</td></tr>
+    </tbody>
+  </table></div>
+  <p class="ns"><b>Vue</b> takes the same names: <code>v-model:selected-keys</code>, and slots for the preview, the title and the secondary line.</p>
+</section>
+
+<section class="sec" id="rtl">
+  <header><p class="n">Right to left</p><h2>Mirrored</h2><p>The box, the current bar, the count and the actions change sides. Left and Right follow what is seen.</p></header>
+  <div data-s="rtl" dir="rtl"></div>
+</section>
+
+<section class="sec" id="contrast">
+  <header><p class="n">Contrast</p><h2>Every ink and edge on its own ground</h2><p>The theme gate's own maths, in house order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark. Ordinals are places in <code>contract.json</code> today. Text needs 4.5, a shape that carries a cue needs 3.</p></header>
+  <p class="ns"><b>The recommendations need one new contract entry</b>, the second row of the first block. Everything else is an entry already, which would name the new parts as sites, or is a recorded tint that carries nothing alone.</p>
+  <div class="tw0"><table class="ch">
+    <thead><tr><th>Where</th><th>Spelling</th><th>Entry</th><th>Figures</th></tr></thead>
+    <tbody data-contrast></tbody>
+  </table></div>
+  <p class="ns"><b>The table card's hover</b> is an <code>oklab</code> mix, which the gate cannot read. The 50% wash stands in for it, as it does for the cards today. <b>A faded action</b> with a reason is under every floor on purpose; its reason and its ring are at full strength. <b>The hover of an outline button in dark</b> has no entry, as for every outline button.</p>
+  <p class="ns"><b>A photo is not a colour of the theme</b>, so nothing may be read on one. That is why the box stands on an opaque plate and why 2 A keeps every edge off the picture.</p>
+</section>
+
+<section class="sec" id="six">
+  <header><p class="n">All themes</p><h2>Six combinations side by side</h2><p>Chosen, current and drop target, with the bar above.</p></header>
+  <div data-six></div>
+</section>
+
+<section class="sec" id="build">
+  <header><p class="n">Build steps and open questions</p><h2>Five steps, each useful alone</h2></header>
+  <ol class="kb">
+    <li><b><code>SelectionBar</code></b> with <code>busy</code> on the action type, and the table's <code>selectionCount</code> drawn by it. It closes #291 and needs no tile. <code>MessageList</code> keeps its own head for now; its actions are a free slot, not a list.</li>
+    <li><b><code>TileGrid</code></b>: tiles, columns, selection, keys, links, menu, current, group headings, loading, empty, error, touch. It draws every tile.</li>
+    <li><b>Drag and drop</b>, both ways with table rows, crumbs and tree rows.</li>
+    <li><b>Long lists</b>: <code>virtual</code>, <code>rowCount</code>, end reached, and groups with them (9 A). ADR 0042 gets an amendment.</li>
+    <li><b>Later, if wanted:</b> choosing tiles by drawing a box with the pointer. The issue allows it to wait. It adds no key, and has to tell an empty spot from a drag.</li>
+  </ol>
+  <h3 class="sub">For the owner to know</h3>
+  <ul class="kb">
+    <li><b>Tiles select a little more than table rows do.</b> Ctrl or Cmd and a press, and Space on a row, do not exist in the table; Shift ranges and Ctrl or Cmd and A exist there only with <code>virtual</code>. The issue asks for them in the tiles. Someone who switches between the views will notice. Giving the table the same is its own issue.</li>
+    <li><b>"Select all 214" is the caller's.</b> With 60 tiles loaded, the grid cannot know the other keys. The caller fetches them, or remembers "all" itself and tells the bar <code>count={214}</code>.</li>
+    <li><b>The search field is gone while something is chosen</b> (6 A). To find more files the person clears first, or the caller keeps the search outside the toolbar.</li>
+    <li><b>Nobody has looked at this page in a browser yet.</b> The figures are computed and the script has been run without a screen. The look, the folding widths and the phone frame are to be judged here.</li>
+  </ul>
+</section>
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher',mode:'light'};
+  var q=new URLSearchParams(location.search);
+  ['theme','mode'].forEach(function(k){if(q.get(k))state[k]=q.get(k)});
+  function svg(p){return '<svg class="gl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
+  var I={
+    check:svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),x:svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+    folder:svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+    down:svg('<path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/>'),share:svg('<path d="M12 15V4m-4 4 4-4 4 4M5 12v7h14v-7"/>'),
+    move:svg('<path d="M4 7h6l2 2h8v9H4zM10 14h5m-2-2 2 2-2 2"/>'),box:svg('<path d="M4 8h16v11H4zM3 4h18v4H3zM10 12h4"/>'),
+    trash:svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),search:svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+    alert:svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/>'),up:svg('<path d="M12 20V7m-5 5 5-5 5 5M5 4h14"/>'),
+    list:svg('<path d="M4 6h16M4 12h16M4 18h16"/>'),tiles:svg('<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>')
+  };
+  function mix(a,b){return Object.assign({},a,b)}
+
+  // ---- the pictures: stand-ins for photos, in fixed colours on purpose ----
+  var SKY=[['#e9e3d8','#b9a98f'],['#23303a','#0e1519'],['#cfe0e6','#7fa3b0'],['#3b2f2a','#1a1311'],['#f7f6f2','#dcd9cf'],['#7d8b6a','#465238']];
+  var INK=['#3a3a3a','#d9dfe2','#1f3a44','#e7c79a','#6a6a66','#f1f0e4'];
+  var ART={
+    wheel:function(c){var s='';for(var a=0;a<12;a++){var r=a*Math.PI/6;s+='M80 60L'+(80+44*Math.cos(r)).toFixed(1)+' '+(60+44*Math.sin(r)).toFixed(1)}return '<circle cx="80" cy="60" r="46" fill="none" stroke="'+c+'" stroke-width="6"/><path d="'+s+'" stroke="'+c+'" stroke-width="1"/><circle cx="80" cy="60" r="6" fill="'+c+'"/>'},
+    frame:function(c){return '<g fill="none" stroke="'+c+'" stroke-width="4" stroke-linejoin="round"><circle cx="42" cy="78" r="24"/><circle cx="118" cy="78" r="24"/><path stroke="#c2452d" d="M42 78 62 44h42L76 78zM62 44l14 34M104 44l14 34M58 36h12M100 34l12-4"/></g>'},
+    chain:function(c){var s='';for(var i=0;i<7;i++)s+='<rect x="'+(8+i*21)+'" y="'+(46+(i%2)*8)+'" width="26" height="14" rx="7"/>';return '<g fill="none" stroke="'+c+'" stroke-width="4">'+s+'</g>'},
+    brake:function(c){return '<circle cx="80" cy="60" r="40" fill="none" stroke="'+c+'" stroke-width="10" stroke-dasharray="14 5"/><circle cx="80" cy="60" r="14" fill="#c2452d"/>'},
+    saddle:function(c){return '<path d="M36 50c30-18 60-10 90 2-10 18-34 12-50 16-18 4-34 4-40-18z" fill="#6b3f22"/><path d="M84 66v40" stroke="'+c+'" stroke-width="7"/>'},
+    sheet:function(c){return '<rect x="50" y="14" width="60" height="92" fill="#fff"/><path d="M58 28h28M58 42h44M58 52h44M58 62h36M58 84h20" stroke="'+c+'" stroke-width="3"/>'}
+  };
+  var gid=0;
+  function pic(kind,k){
+    if(kind==='folder')return I.folder;
+    var g='g'+(++gid),s=SKY[k%6];
+    return '<svg class="ph" viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="'+g+'" x2="0" y2="1"><stop stop-color="'+s[0]+'"/><stop offset="1" stop-color="'+s[1]+'"/></linearGradient></defs><rect width="160" height="120" fill="url(#'+g+')"/>'+ART[kind](INK[k%6])+'</svg>';
+  }
+  var FILES=[['Before the repair','Job 1042, 3.1 MB','frame',0],['Rear wheel, bent rim','Job 1042, 2.4 MB','wheel',1],['Worn chain','Job 1042, 1.9 MB','chain',2],['Brake disc','Job 1042, 2.2 MB','brake',3],['Estimate, signed','Job 1042, 180 KB','sheet',4],['New saddle','Part 7731, 1.2 MB','saddle',5],
+    ['Front wheel, trued','Job 1042, 2.7 MB','wheel',2],['After the repair','Job 1042, 3.4 MB','frame',5]];
+  var FOLDERS=[['Before','12 photos','folder',0],['After','8 photos','folder',0],['Invoices','3 files','folder',0],['Parts ordered','21 photos','folder',0]];
+
+  // One tile. o: cls, on, place 'plate'|'foot'|'none', href, attr, id
+  function tile(f,o){
+    o=o||{};
+    var foot=o.place==='foot',none=o.place==='none',live=o.live;
+    var cb='<span class="cb'+(foot&&o.on?' on':'')+'">'+I.check+'</span>';
+    var plate=foot||none?'':live?'<button type="button" tabindex="-1" class="plate'+(o.on?' on':'')+'" data-box role="checkbox" aria-checked="'+!!o.on+'" aria-label="Select '+f[0]+'">'+cb+'</button>':'<span class="plate'+(o.on?' on':'')+'">'+cb+'</span>';
+    var title=live?'<a class="ti" tabindex="-1" href="#live" data-open>'+f[0]+'</a>':'<span class="ti">'+f[0]+'</span>';
+    var kb=live?'<button type="button" tabindex="-1" class="kbb" data-menu aria-label="Actions for '+f[0]+'">\u22ee</button>':'<span class="kbb" aria-hidden="true">\u22ee</span>';
+    var inner='<div class="pv">'+pic(f[2],f[3])+plate+'</div><div class="ft">'+(foot?cb:'')+'<div class="tx">'+title+'<div class="s2">'+f[1]+'</div></div>'+kb+'</div>';
+    return '<div class="tl '+(o.cls||'')+(o.on&&!/wash/.test(o.cls||'')?' sel':'')+'" '+(o.attr||'')+'>'+(live?'<div role="gridcell" style="display:contents">'+inner+'</div>':inner)+'</div>';
+  }
+  function ghost(){return '<div class="tl" aria-hidden="true"><div class="pv"></div><div class="ft"><div class="tx" style="padding:4px 0 7px"><div class="sk t"></div><div class="sk u"></div></div></div></div>'}
+  function grid(h,min,st){return '<div class="tg" style="'+(min?'--min:'+min+'px;':'')+(st||'')+'">'+h+'</div>'}
+  function band(t,n){return '<div class="band">'+t+' <span>'+n+'</span></div>'}
+  function mp(cls,inner,attr){return '<div class="mp '+cls+'" data-mp '+(attr||'')+'>'+inner+'</div>'}
+  function capd(c,h){return '<div style="min-width:0"><p class="cap2" style="margin-bottom:6px">'+c+'</p>'+h+'</div>'}
+  function card(id,title,rec,text,body,pro,con){
+    return '<article class="opt'+(rec?' is-rec':'')+'"><h3><i>'+id+'</i> '+title+(rec?' <span class="prop rec">recommended</span>':'')+'</h3><p>'+text+'</p>'+body+
+      '<div class="pc">'+(pro?'<div><b>For:</b> '+pro+'</div>':'')+(con?'<div><b>Against:</b> '+con+'</div>':'')+'</div></article>';
+  }
+  function put(k,html){document.querySelector('[data-s="'+k+'"]').innerHTML=html}
+
+  // ---- the bar ----
+  var EN=[['Download','down'],['Share','share'],['Move to\u2026','move'],['Archive','box'],['Delete','trash','dg']];
+  var DE=[['Herunterladen','down'],['Freigeben','share'],['Verschieben nach\u2026','move'],['Archivieren','box'],['L\u00f6schen','trash','dg']];
+  function btn(a,live,glyph){
+    // a: label, glyph, kind 'dg'|'busy'|'off'
+    var k=a[2]||'';
+    return '<button type="button" class="b '+k+(glyph?' ic':'')+'" data-a="'+a[0]+'"'+(glyph?' aria-label="'+a[0]+'"':'')+(live?'':' tabindex="-1"')+(k==='busy'?' aria-busy="true" aria-disabled="true"':k==='off'?' aria-disabled="true"':'')+'>'+(k==='busy'?'<span class="sp1"></span>':I[a[1]])+(glyph?'':a[0])+'</button>';
+  }
+  // o: count, total, acts, max (a fixed number), all, clear, more, live, short (no total), x (Clear as a glyph)
+  function bar(o){
+    o=mix({count:3,total:214,acts:EN,all:1,clear:'Clear selection',allText:'Select all',more:'More actions',word:'Selected'},o);
+    var t=o.live?'':' tabindex="-1"';
+    return '<div class="sb" data-fit'+(o.max?' data-max="'+o.max+'"':'')+' role="group" aria-label="Selection"><span class="ct">'+o.word+': '+o.count+(o.short?'':' '+(o.of||'of')+' '+o.total)+'</span>'+
+      (o.x?'<button type="button" class="b gh ic" data-clear aria-label="'+o.clear+'"'+t+'>'+I.x+'</button>':'<button type="button" class="b gh" data-clear'+t+'>'+I.x+o.clear+'</button>')+
+      (o.all?'<button type="button" class="b gh" data-all'+t+'>'+o.allText+' '+o.total+'</button>':'')+
+      '<span class="ac">'+o.acts.map(function(a){return btn(a,o.live,o.glyph)}).join('')+'<button type="button" class="b'+(o.moreIcon?' ic':'')+'" data-more aria-haspopup="menu"'+(o.moreIcon?' aria-label="'+o.more+'"':'')+t+'>'+(o.moreIcon?'\u22ee':o.more)+'</button></span></div>';
+  }
+  // The folding, for real: the caller's order, the last ones first, "More actions" only when needed.
+  function fit(b){
+    var acts=[].slice.call(b.querySelectorAll('[data-a]')),more=b.querySelector('[data-more]'),max=+b.dataset.max||0;
+    acts.concat(more).forEach(function(e){e.hidden=false});
+    if(!b.clientWidth)return acts.length;
+    var gap=8,fixed=0,n=acts.length;
+    [].forEach.call(b.children,function(c){if(!c.classList.contains('ac'))fixed+=c.getBoundingClientRect().width+gap});
+    var room=b.clientWidth-fixed,w=acts.map(function(e){return e.getBoundingClientRect().width+gap}),mw=more.getBoundingClientRect().width;
+    if(max)n=Math.min(max,acts.length);
+    else{
+      var sum=w.reduce(function(a,c){return a+c},0)-gap;
+      if(sum>room){sum=mw;n=0;while(n<acts.length&&sum+w[n]<=room){sum+=w[n];n++}}
+    }
+    acts.forEach(function(e,i){e.hidden=i>=n});
+    more.hidden=n>=acts.length;
+    return n;
+  }
+  function toolbar(){return '<div class="tb"><span class="f">'+I.search+'Search files</span><span class="b ic">'+I.list+'</span><span class="b ic hov">'+I.tiles+'</span><span class="sp"></span><span class="b">'+I.up+'Upload files</span></div>'}
+  function menu(rows){return '<div class="mn" aria-hidden="true">'+rows.map(function(r){return '<div class="'+(r[2]||'')+'">'+(r[2]==='busy'?'<span class="sp1"></span>':I[r[1]])+'<span>'+r[0]+'</span>'+(r[3]?'<small>'+r[3]+'</small>':'')+'</div>'}).join('')+'</div>'}
+
+  // ---- every state ----
+  var S=[['At rest',{}],['Under the pointer',{cls:'hov'}],['Keyboard focus',{cls:'fv'}],['Chosen',{on:1}],['Chosen, under the pointer',{on:1,cls:'hov'}],['Chosen, focus',{on:1,cls:'fv'}],['Current',{cls:'cur'}],['Current and chosen',{cls:'cur',on:1}],['Current, focus',{cls:'cur fv'}],['Without selection',{place:'none'}]];
+  put('states',mp('st',S.map(function(s,i){return '<div><p class="cap2">'+s[0]+'</p>'+tile(FILES[i%8],s[1])+'</div>'}).join('')+
+    '<div><p class="cap2">A folder</p>'+tile(FOLDERS[0])+'</div><div><p class="cap2">A folder as a drop target</p>'+tile(FOLDERS[1],{cls:'drop'})+'</div><div><p class="cap2">Being dragged</p>'+tile(FILES[1],{cls:'drag',on:1})+'</div><div><p class="cap2">Loading</p>'+ghost()+'</div>'));
+  put('dragging',mp('pad','<div style="position:relative">'+grid(tile(FOLDERS[0])+tile(FOLDERS[1],{cls:'drop'})+tile(FILES[0],{cls:'drag',on:1})+tile(FILES[1],{cls:'drag',on:1})+tile(FILES[2])+tile(FILES[3],{cls:'drag',on:1}),172)+'<span class="chipd" style="position:absolute;inset-inline-start:230px;top:96px"><i>3</i>Items: 3</span></div>'));
+  function es(g,er,t,p,b){return '<div class="es"><span class="g'+(er?' er':'')+'">'+I[g]+'</span><b>'+t+'</b><p>'+p+'</p>'+(b?'<span class="b" style="margin-top:8px">'+b+'</span>':'')+'</div>'}
+  put('loading',
+    capd('First page loading',mp('pad',grid(ghost()+ghost()+ghost()+ghost()+ghost()+ghost())))+
+    capd('More loading, at the end of the list',mp('pad',grid(tile(FILES[5])+tile(FILES[6])+tile(FILES[7])+ghost()+ghost()+ghost())+'<div class="ml"><span class="sp1"></span>Loading\u2026</div>'))+
+    capd('Empty',mp('pad',es('folder',0,'Nothing here yet','Photos of the job and its papers appear here.')))+
+    capd('Error, nothing loaded',mp('pad',es('alert',1,'Something went wrong','The files of job 1042 could not be loaded.','Try again')))+
+    capd('Error while loading more: the tiles stay',mp('pad',grid(tile(FILES[5])+tile(FILES[6])+tile(FILES[7]))+'<div class="ml er">More files could not be loaded. <span class="b">Try again</span></div>')));
+  function groups(o){o=o||{};return grid(band('Folders','4')+FOLDERS.map(function(f){return tile(f,o.f)}).join('')+band('Files','214')+FILES.map(function(f,i){return tile(f,{on:i===1||i===3})}).join(''),o.min)}
+  put('groups',mp('pad',groups({min:172})));
+
+  // ---- a phone ----
+  var PB={count:12,short:1,x:1,all:0,moreIcon:1,glyph:1,acts:[EN[2],EN[0],EN[1],EN[3],EN[4]]};
+  function phone(dock,on){
+    return mp('phone touch','<div class="in"><div style="height:56px;display:flex;align-items:center;gap:8px"><b style="font-size:18px;flex:1">Job 1042</b><span class="b ic">'+I.search+'</span><span class="b ic">'+I.up+'</span></div>'+grid(FOLDERS.slice(0,2).map(function(f){return tile(f)}).join('')+FILES.slice(0,6).map(function(f,i){return tile(f,{on:on&&i!==2&&i<5})}).join(''))+'</div>'+(dock?'<div class="dock">'+dock+'</div>':''));
+  }
+  put('phone','<div style="display:flex;gap:24px;width:max-content">'+capd('At rest',phone('',0))+capd('Twelve chosen, the bar at the bottom',phone(bar(PB),1))+'</div>');
+
+  // ---- 1 to 5 ----
+  function esc(s){return s.replace(/</g,'&lt;')}
+  function pre(s){return '<pre>'+esc(s)+'</pre>'}
+  put('1',
+    card('1 A','<code>TileGrid</code>, with the table\u2019s prop names',true,'Everything that means the same is called the same.',pre('const files = {\n  rows, rowKey, rowHref, rowActions, selectable,\n  selectedKeys, onSelectedKeysChange,\n  rowDraggable, canDrop, onRowDrop,\n};\n\nview === \'list\'\n  ? <DataTable {...files} columns={columns} />\n  : <TileGrid {...files} tileTitle={(f) => f.name}\n      tileSecondary={(f) => f.size} renderPreview={thumb} />'),'The switch between list and tiles is one line, and both keep the selection, the drag and the menus. Nothing to learn twice.','"Row" is an odd word for a tile. The docs have to say once that a row of data is meant.')+
+    card('1 B','<code>TileGrid</code>, with names of its own',false,'<code>items</code>, <code>itemKey</code>, <code>itemHref</code>, <code>itemActions</code>.',pre('const files = { selectedKeys, onSelectedKeysChange };\n\nview === \'list\'\n  ? <DataTable {...files} rows={rows} rowKey={key}\n      rowHref={href} rowActions={actions} \u2026 />\n  : <TileGrid {...files} items={rows} itemKey={key}\n      itemHref={href} itemActions={actions} \u2026 />'),'Each word fits the thing it names.','Every shared part is written twice, and the two can drift apart in an application without anyone noticing.'));
+  var four=[0,1,2,3];
+  function bleedTiles(){return four.map(function(i){return tile(FILES[i],{on:i===0||i===3,cls:'bleed'+(i===2?' cur':'')})}).join('')+tile(FOLDERS[1],{cls:'bleed drop'})}
+  function setTiles(){return four.map(function(i){return tile(FILES[i],{on:i===0||i===3,cls:i===2?'cur':''})}).join('')+tile(FOLDERS[1],{cls:'drop'})}
+  put('2',
+    card('2 A','Set in by 8px',true,'A small frame in the tile\u2019s own colour runs round the picture. First and fourth chosen, third current, the last a drop target.',mp('pad',grid(setTiles())),'Edges, the current bar, the hover and the drop colour all show round the whole tile, and each has a measured contrast.','The picture is 16px smaller each way.')+
+    card('2 B','Edge to edge',false,'The picture fills the top of the tile. The same states.',mp('pad',grid(bleedTiles())),'The largest picture.','The edge and the bar run over the photo. On the dark photos the chosen edge can vanish, and no gate can promise otherwise. Hover and drop colour show only below the picture.'));
+  function boxes(o){return grid([0,1,2,3].map(function(i){return tile(FILES[i],mix(o(i),{}))}).join('')+tile(FOLDERS[0],o(4)),172)}
+  put('3',
+    card('3 A','Always, on a plate on the picture',true,'A 28px plate in the page\u2019s colour carries the box, on bright and on dark photos.',mp('pad',boxes(function(i){return{cls:i===1?'hov':''}})),'One can see that things can be chosen. The table shows its boxes all the time too. The title has the full width.','It covers a corner of every picture.')+
+    card('3 B','The same plate, on demand',false,'With the pointer on the tile, with the focus on it, and everywhere once one tile is chosen. On touch always.',mp('pad',boxes(function(i){return{cls:i===1?'hov':'nobox'}})),'The calmest wall of pictures, as desktop file managers draw it.','Nothing at rest says that tiles can be chosen. The view changes as the pointer crosses it, and differs between mouse and touch.')+
+    card('3 C','Always, beside the title',false,'No plate; the box sits on the tile.',mp('pad',boxes(function(i){return{cls:i===1?'hov':'',place:'foot'}})),'The picture stays whole.','The title loses 28px at the normal size and 36px at the touch size, where a 165px tile has the least to give. The box sits close to the title link.'));
+  put('4',
+    card('4 A','A 2px edge and the ticked box',true,'The look of a chosen choice card.',mp('pad',grid(four.map(function(i){return tile(FILES[i],{on:i===0||i===3,cls:i===2?'cur':''})}).join(''))),'Found at a glance among many pictures. Clearly different from current.','Louder than a chosen row in the table. Needs the one new contrast entry, for a chosen tile under the pointer.')+
+    card('4 B','The table card\u2019s wash and the ticked box',false,'A chosen tile takes the hover colour.',mp('pad',grid(four.map(function(i){return tile(FILES[i],{on:i===0||i===3,cls:i===2?'cur':i===0||i===3?'wash':''})}).join(''))),'Exactly the table\u2019s cards, and no new entry.','The wash is all but invisible (1.04 to 1.09), and only a narrow frame of it shows, so the tick alone has to carry it. Hover and chosen look the same.'));
+  function flow(a,ta,b,tb){return mp('pad','<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">'+capd(ta,a)+capd(tb,b)+'</div>')}
+  put('5',
+    card('5 A','It opens',true,'The box chooses. So do Ctrl or Cmd and a press, Shift and a press, and Space.',flow(tile(FILES[1],{cls:'hov'}),'Press on the picture or the title: it opens',tile(FILES[2],{on:1}),'Press on the box: it is chosen'),'The same as a table row with <code>onRowActivate</code>. One press on a phone. Links behave like links.','People used to a desktop file manager expect one press to choose.')+
+    card('5 B','It chooses',false,'A double press opens. Ctrl or Cmd adds, a plain press replaces the selection.',flow(tile(FILES[1],{on:1}),'One press: only this one is chosen',tile(FILES[2],{on:1,cls:'cur'}),'Two presses: it opens'),'Familiar from the desktop.','The list view would answer the same press in another way. There is no double press by finger, so a phone needs different rules. One wrong press throws a long selection away.'));
+
+  // ---- 6 to 8 ----
+  function strip(w,h,c){return capd(c,'<div class="scr">'+mp('',h,'style="width:'+w+'px;padding:0 16px"')+'</div>')}
+  put('barstates','<div class="rows">'+
+    strip(1180,bar({}),'Everything it can show, 1180px')+
+    strip(1180,bar({acts:[['Download','down','busy']].concat(EN.slice(1))}),'"Download" is busy')+
+    capd('"Move to\u2026" is disabled with a reason; its tooltip is open','<div class="scr">'+mp('',bar({acts:[EN[0],EN[1],['Move to\u2026','move','off'],EN[3],EN[4]]})+'<div style="display:flex;justify-content:flex-end;padding:2px 190px 12px 0"><span class="tipx">A signed estimate cannot be moved</span></div>','style="width:1180px;padding:0 16px"')+'</div>')+
+    strip(1180,bar({count:214,all:0}),'All chosen: "Select all" is gone')+
+    strip(1180,bar({all:0,total:'',short:1,acts:[EN[0],EN[4]]}),'Without a total, two actions')+
+    capd('"More actions" open, narrow: one action busy, one with its reason, Delete under the pointer\u2019s row',mp('pad',menu([['Share','share','busy'],['Move to\u2026','move','off','A signed estimate cannot be moved'],['Archive','box','hi'],['Delete','trash','dg']]),'style="width:max-content"'))+'</div>');
+  function view(top,on){return top+grid([0,1,2].map(function(i){return tile(FILES[i],{on:on&&i===1})}).join(''),150)}
+  function six(top0,top1){return capd('Nothing chosen',mp('pad',view(top0,0)))+capd('One chosen',mp('pad',view(top1,1)))}
+  var one={count:1,x:1,all:0};
+  put('6',
+    card('6 A','The whole toolbar',true,'The toolbar\u2019s place is as high as the higher of the two, always. The hidden toolbar cannot be reached with Tab.',six(toolbar(),bar(one)),'Nothing moves by a pixel. The actions stand where the eye already is. The message list does the same.','Search and the view switch are gone until the selection is cleared.')+
+    card('6 B','A line of its own below the toolbar',false,'The line is kept free while nothing is chosen, or the tiles would jump.',six(toolbar()+'<div class="sb"></div>',toolbar()+bar(one)),'Search and upload stay in reach while choosing.','An empty line of 44px in every view, all the time.'));
+  function widths(max){
+    return '<div class="rows">'+[[1080,'1080px'],[760,'760px'],[520,'520px']].map(function(w){return strip(w[0],bar({max:max,x:w[0]<800,all:w[0]>800})+bar({max:max,x:w[0]<800,all:w[0]>800,acts:DE,clear:'Auswahl aufheben',allText:'Alle ausw\u00e4hlen:',more:'Weitere Aktionen',word:'Ausgew\u00e4hlt',of:'von'}),w[1])}).join('')+'</div>';
+  }
+  put('7',
+    card('7 A','What does not fit, measured',true,'The bar measures its buttons and hides from the end. Real measuring, on this page too.',widths(0),'Right in every width and every language. All five are shown where there is room.','Needs a script. A page from a server first shows the count and "More actions", then the buttons.')+
+    card('7 B','A fixed number',false,'Two, as <code>MessageHeader</code> takes a number of visible actions.',widths(2),'Simple, and the same on every screen.','Hides three actions on a wide screen for nothing, and can still be too wide in German on a narrow one.'));
+  put('8',
+    card('8 A','One line, the actions as glyphs',true,'Count, Clear, two actions by their glyph, and the rest under one button, "Select all" first among them. The total is in the spoken line. An action without an <code>icon</code> goes into the menu.',capd('Twelve chosen','<div class="scr">'+phone(bar(PB),1)+'</div>'),'69px at the bottom. A glyph is as wide in every language, so two actions always fit. Photo applications on phones do it this way.','A glyph has to be known; there is no tooltip for a finger. In the menu every action has its words.')+
+    card('8 B','One line, the actions in words',false,'The bar of the wide window, squeezed.',capd('Twelve chosen','<div class="scr">'+phone(bar(mix(PB,{glyph:0})),1)+'</div>'),'Nothing to guess.','At the touch size one short label fits at best, and "Verschieben nach\u2026" does not. In many languages only "More actions" is left.')+
+    card('8 C','Two lines',false,'Count and "Select all" above, actions below.',capd('Twelve chosen','<div class="scr">'+phone('<div class="sb"><span class="ct">Selected: 12 of 214</span><span class="b gh ic">'+I.x+'</span><span class="b gh" style="margin-inline-start:auto">All</span></div><div class="l2"><span class="b">'+I.move+'Move</span><span class="b">'+I.down+'Save</span><span class="b ic" style="flex:none">\u22ee</span></div>',1)+'</div>'),'Two actions in words and the total show.','125px of a phone\u2019s height, a fifth of what is drawn here, for as long as something is chosen.'));
+
+  // ---- 9 ----
+  function scroller(){return mp('','<div style="height:340px;overflow:auto;padding:12px 16px" tabindex="0" role="group" aria-label="Specimen, scrolls">'+groups({min:150})+'</div>')}
+  put('9',
+    card('9 A','Groups included',true,'The heading is measured once, like a line of tiles. Where a line stands is then a plain sum of two known heights.',scroller(),'A job\u2019s folder with a few subfolders and thousands of photos stays quick, and the caller does nothing.','More arithmetic in core, and tests for it: the table\u2019s window knows one height only. ADR 0042 needs an amendment.')+
+    card('9 B','Only without groups',false,'With groups, every tile is drawn, and development builds say so once. This is the table\u2019s rule.','<p class="ns" style="margin:0">Looks the same. The difference is time: every picture of a long list is in the page at once.</p>','Nothing new in core.','The view this was asked for, folders and then files, is the one that would be slow. A caller would have to give up the headings.'));
+
+  put('rtl',mp('pad',bar({})+grid(FOLDERS.slice(0,1).map(function(f){return tile(f)}).join('')+[0,1,2].map(function(i){return tile(FILES[i],{on:i===1,cls:i===2?'cur':''})}).join(''),172)));
+
+  // ---- contrast ----
+  var C=[
+    ['Title on the tile at rest','<code>--card-foreground</code> on <code>--card</code>','32nd pair','19.79 17.16 17.80 14.11 17.39 14.59'],
+    ['4 A: the chosen edge on its inner side, tile under the pointer','<code>--primary</code> against 50% <code>--muted</code> over <code>--card</code>','<b>New, an indicator at 3.</b> The 107th is the same over <code>--background</code>','8.95 11.14 9.25 6.02 5.57 6.97'],
+    ['4 A: the chosen edge on its inner side, at rest','<code>--primary</code> against <code>--card</code>','33rd indicator','9.34 12.11 9.65 6.46 5.79 7.51'],
+    ['The chosen, drop and current edge on the outer side','<code>--primary</code> against <code>--background</code>','34th indicator','9.34 13.38 9.65 7.00 5.79 8.21'],
+    ['The current bar, and the chosen edge on a current tile','<code>--primary</code> against <code>--muted</code>','27th indicator','8.56 10.22 8.84 5.58 5.32 6.47'],
+    ['Secondary line at rest','<code>--muted-foreground</code> on <code>--card</code>','26th pair','5.51 6.91 5.60 7.20 5.54 7.61'],
+    ['Secondary line and menu dots under the pointer','the same on 50% <code>--muted</code> over <code>--card</code>','47th pair','5.28 6.36 5.37 6.70 5.33 7.07'],
+    ['Secondary line on the current tile','the same on <code>--muted</code>','125th pair','5.05 5.83 5.13 6.21 5.09 6.56'],
+    ['Title under the pointer','<code>--foreground</code> on 50% <code>--muted</code> over <code>--card</code>','74th pair','18.96 15.79 17.07 13.13 16.72 13.55'],
+    ['Title on the current tile; menu dots under the pointer','<code>--foreground</code> on <code>--muted</code>','24th pair','18.15 14.48 16.31 12.18 15.96 12.58'],
+    ['Menu dots, and 3 C\u2019s box edge, at rest','<code>--muted-foreground</code> against <code>--card</code>','39th indicator','5.49 6.93 5.60 7.20 5.54 7.61'],
+    ['The box\u2019s edge on the plate','<code>--muted-foreground</code> against <code>--background</code>','40th indicator','5.49 7.66 5.60 7.80 5.54 8.32'],
+    ['The ticked box on the plate; the tick','<code>--primary</code> against <code>--background</code>; <code>--primary-foreground</code> on <code>--primary</code>','34th indicator; 2nd pair','9.34 13.38 9.65 7.00 5.79 8.21<br>9.34 9.63 9.65 6.23 5.79 6.05'],
+    ['Title and secondary line on a drop target','<code>--foreground</code> on 10% <code>--primary</code> over <code>--card</code>','89th pair. The secondary line turns to this ink there','16.72 13.88 15.15 12.02 15.10 12.35'],
+    ['The drop edge on its inner side','<code>--primary</code> against its 10% wash over <code>--card</code>','118th indicator','7.89 9.80 8.21 5.50 5.03 6.36'],
+    ['Menu dots on a drop target','<code>--muted-foreground</code> against that wash','146th indicator','4.65 5.59 4.76 6.13 4.81 6.44'],
+    ['The focus ring against its gap and the page','<code>--ring</code> against <code>--background</code>','86th indicator','9.34 13.38 9.65 7.00 4.09 8.21'],
+    ['The focus ring beyond its gap on the docked bar','<code>--ring</code> against <code>--card</code>','83rd indicator','9.34 12.11 9.65 6.46 4.09 7.51'],
+    ['The folder on its ground','<code>--muted-foreground</code> against <code>--muted</code>','45th indicator','5.03 5.85 5.13 6.21 5.09 6.56'],
+    ['The drag chip: words, count','<code>--popover-foreground</code> on <code>--popover</code>; <code>--primary-foreground</code> on <code>--primary</code>','68th, 2nd pairs','19.79 17.16 17.80 14.11 17.39 14.59<br>9.34 9.63 9.65 6.23 5.79 6.05'],
+    ['The group heading','<code>--foreground</code> on 5% <code>--primary</code> over <code>--background</code>','93rd pair','18.21 17.70 16.44 14.28 16.21 15.00'],
+    ['Loading and empty words','<code>--muted-foreground</code> on <code>--background</code>','25th pair','5.51 7.63 5.60 7.80 5.54 8.32'],
+    ['The error line below the tiles','<code>--destructive</code> on <code>--background</code>','30th pair','4.90 6.89 6.57 6.32 5.69 7.50'],
+    ['The error mark; "Delete" in the bar','<code>--destructive-on-wash</code> on 10% <code>--destructive</code> over <code>--background</code>','8th pair','5.42 6.23 5.58 6.75 5.86 6.53'],
+    ['"Delete" under the pointer','<code>--destructive-foreground</code> on <code>--destructive</code>','43rd pair','4.90 6.89 6.57 6.32 5.69 7.50'],
+    ['Count, Clear and "Select all"','<code>--foreground</code> on <code>--background</code>','28th pair','19.79 18.96 17.80 15.29 17.39 15.95'],
+    ['An action','the same; in dark on 30% <code>--input</code> over it','99th pair','19.79 17.49 17.80 13.62 17.39 13.85'],
+    ['On the docked bar: count, Clear; an action; "Delete"','<code>--foreground</code> on <code>--card</code>; in dark on 30% <code>--input</code> over it; <code>--destructive-on-wash</code> on its wash over <code>--card</code>','29th, 100th, 11th pairs','19.79 17.16 17.80 14.11 17.39 14.59<br>19.79 15.24 17.80 12.67 17.39 12.75<br>5.42 5.49 5.58 6.17 5.86 5.88'],
+    ['"More actions": a row, a reason, "Delete", the highlighted row','<code>--popover-foreground</code>, <code>--muted-foreground</code>, <code>--destructive</code> on <code>--popover</code>; <code>--accent-foreground</code> on <code>--accent</code>','68th, 41st, 48th, 42nd pairs','19.79 17.16 17.80 14.11 17.39 14.59<br>5.51 6.91 5.60 7.20 5.54 7.61<br>4.90 6.24 6.57 5.83 5.69 6.86<br>16.42 14.48 12.80 11.22 12.75 11.50'],
+    ['The reason\u2019s tooltip','<code>--background</code> on <code>--foreground</code>','27th pair','19.79 18.96 17.80 15.29 17.39 15.95'],
+    ['Carry nothing alone: loading shapes; the drop wash; the tile\u2019s hairline on the page','<code>--muted</code> against <code>--card</code>; 10% <code>--primary</code> over <code>--card</code> against it; 10% <code>--foreground</code>','32nd, 120th, 8th indicators, recorded under 3','1.09 1.18 1.09 1.16 1.09 1.16<br>1.18 1.24 1.18 1.17 1.15 1.18<br>1.24 1.24 1.23 1.28 1.23 1.27']
+  ];
+  document.querySelector('[data-contrast]').innerHTML=C.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td class="fig">'+r[3]+'</td></tr>'}).join('');
+
+  document.querySelector('[data-six]').innerHTML='<div class="six">'+THEMES.map(function(t){return ['light','dark'].map(function(m){
+    return '<div class="mp'+(m==='dark'?' dark':'')+'" data-brix-theme="'+t[0]+'"><span class="cap2">'+t[1]+' '+m+'</span>'+bar({x:1,all:0})+'<div class="r3">'+tile(FILES[1],{on:1})+tile(FILES[0],{cls:'cur'})+tile(FOLDERS[1],{cls:'drop'})+tile(FILES[2])+tile(FILES[3],{on:1,cls:'hov'})+tile(FILES[4],{cls:'fv'})+'</div></div>';
+  }).join('')}).join('')+'</div>';
+
+  // ---- the live one ----
+  var DATA=FOLDERS.map(function(f,i){return{k:'d'+i,g:'Folders',f:f,dir:true}});
+  for(var n=0;n<24;n++){var b=FILES[n%8];DATA.push({k:'f'+n,g:'Files',f:[b[0]+(n>7?' ('+(Math.floor(n/8)+1)+')':''),b[1],b[2],(b[3]+Math.floor(n/8))%6]})}
+  var L={w:960,grp:'yes',size:'normal',move:'on',dir:'ltr'},sel=[],anchor=null,base=[],focusK=DATA[0].k,cur='f4',drag=null;
+  var host=document.querySelector('[data-live]'),said=document.querySelector('[data-said]'),restT=0;
+  function say(t){said.textContent=t}
+  function by(k){return DATA.filter(function(d){return d.k===k})[0]}
+  function touch(){return L.size==='touch'}
+  function phoneW(){return L.w<640}
+  function cols(){
+    var g=host.querySelector('.tg');if(!g||!g.clientWidth)return 4;
+    return Math.max(1,Math.floor((g.clientWidth+12)/(160+12)));
+  }
+  // Items and columns in, lines out: what core's tileLines would do.
+  function tileLines(c){
+    var out=[],last=null;
+    DATA.forEach(function(d,i){var g=L.grp==='yes'?d.g:'';if(!out.length||g!==last||out[out.length-1].length===c)out.push([]);out[out.length-1].push(i);last=g});
+    return out;
+  }
+  // A key, a place and the lines in, the next place out: what core's tileKeyAction would do.
+  function tileKeyAction(e,at,lines,page,rtl){
+    if(e.altKey)return null;
+    var li=0,co=0;lines.forEach(function(l,i){var c=l.indexOf(at);if(c>=0){li=i;co=c}});
+    var cmd=e.ctrlKey||e.metaKey,line=lines[li],step=rtl?-1:1;
+    function to(i){i=Math.max(0,Math.min(lines.length-1,i));return lines[i][Math.min(co,lines[i].length-1)]}
+    if(e.key==='Home')return cmd?0:line[0];
+    if(e.key==='End')return cmd?lines[lines.length-1][lines[lines.length-1].length-1]:line[line.length-1];
+    if(cmd)return null;
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){var c=co+(e.key==='ArrowRight'?step:-step);return line[Math.max(0,Math.min(line.length-1,c))]}
+    if(e.key==='ArrowDown')return li===lines.length-1?at:to(li+1);
+    if(e.key==='ArrowUp')return li===0?at:to(li-1);
+    if(e.key==='PageDown')return to(li+page);
+    if(e.key==='PageUp')return to(li-page);
+    return null;
+  }
+  function range(a,b){var i=DATA.indexOf(by(a)),j=DATA.indexOf(by(b));return DATA.slice(Math.min(i,j),Math.max(i,j)+1).map(function(d){return d.k})}
+  function setSel(l){
+    sel=l.filter(function(k,i){return by(k)&&l.indexOf(k)===i});
+    clearTimeout(restT);restT=setTimeout(function(){if(sel.length)say('Selected: '+sel.length+' of '+DATA.length)},500);
+  }
+  function toggle(k){setSel(sel.indexOf(k)>=0?sel.filter(function(x){return x!==k}):sel.concat(k));anchor=k;base=sel.slice()}
+  function pick(k){setSel(base.concat(range(anchor||focusK,k)))}
+  function open(k){cur=k;say('Opens "'+by(k).f[0]+'". It is the current one now.')}
+  function liveBar(){
+    var acts=EN.map(function(a){return a[0]==='Move to\u2026'&&L.move==='off'?[a[0],a[1],'off']:a[0]==='Download'&&L.move==='busy'?[a[0],a[1],'busy']:a});
+    if(phoneW())acts=[acts[2],acts[0],acts[1],acts[3],acts[4]];
+    return bar({live:1,count:sel.length,total:DATA.length,acts:acts,all:!phoneW()&&sel.length<DATA.length,x:L.w<900,short:phoneW(),moreIcon:phoneW(),glyph:phoneW()});
+  }
+  function drawLive(focus){
+    var box=host.querySelector('.box'),top=box?box.scrollTop:0;
+    var dock=phoneW()&&sel.length;
+    var last=null,h='';
+    DATA.forEach(function(d,i){
+      if(L.grp==='yes'&&d.g!==last){h+='<div class="band" aria-hidden="true">'+d.g+'</div>';last=d.g}
+      var on=sel.indexOf(d.k)>=0;
+      h+=tile(d.f,{live:1,on:on,cls:(cur===d.k?'cur ':'')+(drag&&drag.indexOf(d.k)>=0?'drag':''),attr:'role="row" data-k="'+d.k+'" tabindex="'+(d.k===focusK?0:-1)+'" aria-rowindex="'+(i+1)+'" aria-selected="'+on+'"'+(cur===d.k?' aria-current="true"':'')+(touch()?'':' draggable="true"')});
+    });
+    host.setAttribute('dir',L.dir);
+    host.innerHTML='<div class="mp fr'+(touch()?' touch':'')+'" data-mp style="width:'+L.w+'px;position:relative;overflow:hidden"><div class="hd2">'+(sel.length&&!dock?liveBar():toolbar())+'</div><div class="box"'+(dock?' style="padding-bottom:84px"':'')+'><div class="tg" role="grid" aria-label="Files of job 1042" aria-multiselectable="true" aria-rowcount="'+DATA.length+'" aria-colcount="1">'+h+'</div></div>'+(dock?'<div class="dock">'+liveBar()+'</div>':'')+'</div>';
+    ground();
+    host.querySelector('.box').scrollTop=top;
+    host.querySelectorAll('[data-fit]').forEach(fit);
+    if(focus){var t=host.querySelector('[data-k="'+focusK+'"]');if(t){t.focus({preventScroll:true});if(t.scrollIntoView)t.scrollIntoView({block:'nearest'})}}
+  }
+  host.addEventListener('keydown',function(e){
+    var t=e.target.closest('[data-k]');
+    if(e.key==='Escape'&&sel.length&&e.target.closest('[data-k],[data-fit]')){e.preventDefault();setSel([]);anchor=null;base=[];say('');drawLive(true);return}
+    if(!t||e.target!==t)return;
+    var k=t.dataset.k,cmd=e.ctrlKey||e.metaKey;
+    if((e.key==='a'||e.key==='A')&&cmd&&!e.shiftKey&&!e.altKey){e.preventDefault();setSel(DATA.map(function(d){return d.k}));drawLive(true);return}
+    if(e.key===' '&&!cmd&&!e.altKey){e.preventDefault();if(e.repeat)return;toggle(k);drawLive(true);return}
+    if(e.key==='Enter'&&!cmd&&!e.altKey){e.preventDefault();if(!e.repeat){open(k);drawLive(true)}return}
+    if(e.key==='ContextMenu'||(e.key==='F10'&&e.shiftKey)){e.preventDefault();say('The menu of "'+by(k).f[0]+'" would open.');return}
+    var box=host.querySelector('.box'),lines=tileLines(cols()),page=Math.max(1,Math.floor(box.clientHeight/((t.offsetHeight||200)+12)));
+    var to=tileKeyAction(e,DATA.indexOf(by(k)),lines,page,L.dir==='rtl');
+    if(to===null)return;
+    e.preventDefault();
+    if(e.shiftKey){if(!anchor){anchor=k;base=sel.slice()}focusK=DATA[to].k;pick(focusK)}
+    else{focusK=DATA[to].k;anchor=null}
+    drawLive(true);
+  });
+  host.addEventListener('click',function(e){
+    var t=e.target.closest('[data-k]'),cmd=e.ctrlKey||e.metaKey;
+    if(e.target.closest('[data-clear]')){setSel([]);anchor=null;base=[];say('');drawLive(true);return}
+    if(e.target.closest('[data-all]')){setSel(DATA.map(function(d){return d.k}));drawLive();var c=host.querySelector('[data-clear]');if(c)c.focus();return}
+    var a=e.target.closest('[data-a]');
+    if(a){say(a.getAttribute('aria-disabled')?(a.classList.contains('busy')?'Busy: the press is ignored.':'Disabled: a signed estimate cannot be moved.'):'"'+a.dataset.a+'" for '+sel.length+'.');return}
+    if(e.target.closest('[data-more]')){var hid=[].filter.call(host.querySelectorAll('[data-a]'),function(x){return x.hidden}).map(function(x){return x.dataset.a});say('More actions would list: '+(phoneW()&&sel.length<DATA.length?['Select all '+DATA.length].concat(hid):hid).join(', ')+'.');return}
+    if(!t)return;
+    var k=t.dataset.k,was=focusK;focusK=k;
+    if(e.target.closest('[data-menu]')){say('The menu of "'+by(k).f[0]+'" would open.');drawLive(true);return}
+    if(e.target.closest('[data-open]')&&cmd)return;
+    e.preventDefault();
+    if(e.shiftKey){if(!anchor){anchor=was;base=sel.slice()}pick(k)}
+    else if(cmd||e.target.closest('[data-box]'))toggle(k);
+    else open(k);
+    drawLive(true);
+  });
+  host.addEventListener('dragstart',function(e){
+    var t=e.target.closest('[data-k]');if(!t)return;
+    var k=t.dataset.k;drag=sel.indexOf(k)>=0?sel.slice():[k];
+    if(e.dataTransfer){e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',drag.join(','))}
+    setTimeout(function(){host.querySelectorAll('[data-k]').forEach(function(x){x.classList.toggle('drag',!!drag&&drag.indexOf(x.dataset.k)>=0)})},0);
+  });
+  function target(e){var t=e.target.closest&&e.target.closest('[data-k]');return drag&&t&&by(t.dataset.k).dir&&drag.indexOf(t.dataset.k)<0?t:null}
+  function mark(t){host.querySelectorAll('.drop').forEach(function(x){if(x!==t)x.classList.remove('drop')});if(t)t.classList.add('drop')}
+  host.addEventListener('dragover',function(e){var t=target(e);mark(t);if(t)e.preventDefault()});
+  host.addEventListener('drop',function(e){var t=target(e);if(!t)return;e.preventDefault();say('Items moved to "'+by(t.dataset.k).f[0]+'": '+drag.length+'. This page puts nothing away.');drag=null;drawLive()});
+  host.addEventListener('dragend',function(){drag=null;mark(null);host.querySelectorAll('.drag').forEach(function(x){x.classList.remove('drag')})});
+  var CT=[['w','Width',[[1180,'1180'],[960,'960'],[700,'700'],[375,'375']]],['grp','Groups',[['yes','Yes'],['no','No']]],['size','Size',[['normal','Normal'],['touch','Touch']]],['move','An action',[['on','All ready'],['busy','Download busy'],['off','Move to\u2026 disabled']]],['dir','Direction',[['ltr','Left to right'],['rtl','Right to left']]]];
+  function ctls(){document.querySelector('[data-ctls]').innerHTML=CT.map(function(c){return '<div role="group" aria-label="'+c[1]+'"><span>'+c[1]+'</span>'+c[2].map(function(v){return '<button type="button" class="p" data-l="'+c[0]+':'+v[0]+'" aria-pressed="'+(String(L[c[0]])===String(v[0]))+'">'+v[1]+'</button>'}).join('')+'</div>'}).join('')}
+
+  // ---- the review bar ----
+  function ground(){document.querySelectorAll('[data-mp]').forEach(function(d){d.setAttribute('data-brix-theme',state.theme);d.classList.toggle('dark',state.mode==='dark')})}
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    ground();
+    document.querySelectorAll('[data-set]').forEach(function(b){var p=b.dataset.set.split(':');b.setAttribute('aria-pressed',String(state[p[0]]===p[1]))});
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+    document.querySelectorAll('[data-fit]').forEach(fit);
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-set]');
+    if(b){var p=b.dataset.set.split(':');state[p[0]]=p[1];apply();return}
+    var l=e.target.closest('[data-l]');
+    if(l){var k=l.dataset.l.split(':');L[k[0]]=k[0]==='w'?+k[1]:k[1];if(k[0]==='w'&&L.w<640)L.size='touch';ctls();var again=document.querySelector('[data-l="'+l.dataset.l+'"]');if(again)again.focus();drawLive()}
+  });
+  window.addEventListener('resize',apply);
+  ctls();drawLive();apply();
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(apply);
+})();
+</script>
+</body>
+</html>

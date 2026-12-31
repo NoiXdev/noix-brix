@@ -62,6 +62,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `issue-267-column-hint.html`                                         | a hint on a data table's column head and card field (#267): approved 2026-12-28                         | —    |
 | `issue-269-current-row.html`                                         | the current row of a data table and its card (#269): approved 2026-12-28                                | —    |
 | `issue-275-compact-search-trigger.html`                              | a compact form for the search trigger (#275): approved 2026-12-29                                       | —    |
+| `issues-290-291-tile-view-selection-bar.html`                        | a tile view for collections (#290) and a selection bar for any view (#291): proposed 2026-12-31         | —    |
 | `issue-260-combo-chart.html`                                         | bars and lines over the same categories, an incomplete period (#260): approved 2026-12-28               | —    |
 | `issue-272-timer-chip.html`                                          | the timer chip's full label, a stop that takes time and a stop hint (#272): approved 2026-12-29         | —    |
 | `issues-283-304-small-additions.html`                                | seven small additions (#283, #285, #289, #296, #301, #302, #304): proposed 2026-12-31                   | —    |
@@ -12929,6 +12930,17 @@ class files, and core's `availabilityGrid.ts`):
   list holds lines (no `block-press` listener) and so takes no focus of its own.
 - **Dutch "verv."** abbreviates the continuation as the other five languages do ("vervolg" would be
   the only full word, and the longest).
+
+## A tile view and a selection bar (`issues-290-291-tile-view-selection-bar.html`, 2026-12-31)
+
+**Status: proposed on 2026-12-31.** Nothing is built. The page asks nine questions and recommends:
+`TileGrid` with the data table's prop names (1 A), the picture set in by 8px so that no edge lies on
+a photo (2 A), a box always shown on an opaque plate (3 A), a 2px `--primary` edge on a chosen tile
+(4 A), a press that opens (5 A), `SelectionBar` in the place of the whole toolbar (6 A), folding by
+measured width into "More actions" (7 A), one line of glyphs at the bottom of a phone (8 A), and
+windowing that includes group headings (9 A). The recommendations need one new contract entry, an
+indicator at 3:1: `--primary` against a 50% `--muted` wash over `--card`, 5.57 at worst (noix
+light). The page was checked by script and has not been looked at in a browser.
 
 ## A compact search trigger (`issue-275-compact-search-trigger.html`, 2026-12-29)
 
