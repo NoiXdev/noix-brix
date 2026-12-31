@@ -316,7 +316,6 @@ const LINK_CARDS = [
                         </CardHeader>
                         <DataTable
                             flush
-                            :sort="null"
                             :columns="PART_COLUMNS"
                             :rows="PARTS"
                             :row-key="(row) => row.sku"
@@ -354,7 +353,6 @@ const LINK_CARDS = [
                     <Card flush data-scene="table-only">
                         <DataTable
                             flush
-                            :sort="null"
                             :columns="MECHANIC_COLUMNS"
                             :rows="MECHANICS"
                             :row-key="(row) => row.name"
@@ -372,7 +370,6 @@ const LINK_CARDS = [
                         </CardContent>
                         <DataTable
                             flush
-                            :sort="null"
                             :columns="MECHANIC_COLUMNS"
                             :rows="MECHANICS"
                             :row-key="(row) => row.name"

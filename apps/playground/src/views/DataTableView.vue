@@ -1005,7 +1005,6 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                             v-model:selected-keys="monthChosen"
                             flush
                             aria-label="Hours in November"
-                            :sort="null"
                             :columns="monthColumns"
                             :rows="mechanicMonths"
                             :row-key="(row: MechanicMonth) => row.id"
@@ -1093,7 +1092,6 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                             flush
                             actions-wrap
                             aria-label="Jobs on the bench, with their notes"
-                            :sort="null"
                             :column-menu="false"
                             :columns="noteColumns"
                             :rows="noteRows"
@@ -1127,7 +1125,6 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                             flush
                             row-activatable
                             aria-label="Jobs on the bench"
-                            :sort="null"
                             :column-menu="false"
                             :columns="openColumns"
                             :rows="openRows"

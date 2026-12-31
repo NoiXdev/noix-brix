@@ -26,8 +26,13 @@ export interface DataTableProps<T> {
      * change. Unbound, the table holds them itself, seeded from the columns' `defaultVisible`.
      */
     visibleKeys?: string[];
-    /** The sort in force: a column and a direction, or `null` for none. Owned by the caller. */
-    sort: TableSort;
+    /**
+     * The sort in force: a column and a direction, or `null` for none. Owned by the caller. A table
+     * whose columns do not sort leaves it out, and is unsorted. A column that sorts (`sortable`,
+     * `sortChoices`) needs it: without it the head still asks for a sort and never shows one, with
+     * one warning in development.
+     */
+    sort?: TableSort;
     /**
      * The caller is fetching: a spinner on the first load, a progress bar over rows already
      * shown.

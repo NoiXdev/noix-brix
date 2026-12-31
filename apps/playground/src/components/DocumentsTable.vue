@@ -117,7 +117,6 @@ const dialogId = `${props.testid}-folder`;
             :rows="docs"
             :row-key="(doc: WorkshopDocument) => doc.id"
             :row-label="(doc: WorkshopDocument) => doc.name"
-            :sort="null"
             :column-menu="false"
             :selectable="(doc: WorkshopDocument) => !isFolder(doc)"
             :row-draggable="(doc: WorkshopDocument) => !isFolder(doc)"

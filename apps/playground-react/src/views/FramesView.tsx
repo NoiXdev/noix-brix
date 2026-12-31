@@ -457,7 +457,6 @@ export function FramesView() {
                                         visibleKeys={partKeys}
                                         onVisibleKeysChange={setPartKeys}
                                         stickySurface="page"
-                                        sort={null}
                                         columns={partColumns}
                                         rows={parts}
                                         rowKey={(part) => part.id}
@@ -507,7 +506,6 @@ export function FramesView() {
                                         aria-label="Parts on the bench"
                                         visibleKeys={narrowKeys}
                                         onVisibleKeysChange={setNarrowKeys}
-                                        sort={null}
                                         columns={partColumns}
                                         rows={parts.slice(0, 6)}
                                         rowKey={(part) => part.id}

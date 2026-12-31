@@ -121,7 +121,6 @@ export function DocumentsTable({
                 rows={docs}
                 rowKey={(doc) => doc.id}
                 rowLabel={(doc) => doc.name}
-                sort={null}
                 columnMenu={false}
                 selectable={(doc) => !isFolder(doc)}
                 rowDraggable={(doc) => !isFolder(doc)}

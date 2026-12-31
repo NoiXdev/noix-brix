@@ -217,3 +217,53 @@ describe('SortableHead, a menu on its own', () => {
         ]);
     });
 });
+
+// `sort` left out (issue #336).
+describe('DataTable, no sort given', () => {
+    const plain: DataTableColumn[] = [
+        { key: 'job', label: 'Job' },
+        { key: 'hours', label: 'Hours' },
+    ];
+    const bare = (given: DataTableColumn[]) => {
+        const wrapper = mount(DataTable, {
+            props: {
+                columns: given,
+                rows: [{ id: 1042 }],
+                rowKey: (row: { id: number }) => row.id,
+                'aria-label': 'Jobs',
+            } as never,
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        return wrapper;
+    };
+
+    // Fails if: a table that does not sort has to be told so, or draws anything else for it.
+    it('is unsorted, as with null, and says nothing', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const without = bare(plain).html().replace(/v-\d+/g, '');
+        document.body.innerHTML = '';
+        const { wrapper } = mountTable({ columns: plain });
+        expect(without).toBe(wrapper.html().replace(/v-\d+/g, ''));
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+    });
+
+    // Fails if: a column that sorts without `sort` throws, keeps a sort the rows do not have, or
+    // goes unsaid.
+    it('asks for a sort it never shows, with one warning', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const wrapper = bare(columns);
+        await press(head('Job'));
+        await press(head('Job'));
+        expect(wrapper.emitted('update:sort')).toEqual([
+            [{ column: 'job', direction: 'asc' }],
+            [{ column: 'job', direction: 'asc' }],
+        ]);
+        expect(head('Job').closest('th')!.getAttribute('aria-sort')).toBe('none');
+        await wrapper.setProps({ rows: [{ id: 1043 }] });
+        const said = warn.mock.calls.filter(([text]) => String(text).includes('no `sort`'));
+        expect(said).toHaveLength(1);
+        warn.mockRestore();
+    });
+});

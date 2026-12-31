@@ -234,3 +234,54 @@ describe('SortableHead, a menu on its own', () => {
         ]);
     });
 });
+
+// `sort` left out (issue #336).
+describe('DataTable, no sort given', () => {
+    const plain: DataTableColumn[] = [
+        { key: 'job', label: 'Job' },
+        { key: 'hours', label: 'Hours' },
+    ];
+    const bare = (given: DataTableColumn[], props: Partial<DataTableProps<Job>> = {}) => (
+        <DataTable<Job>
+            columns={given}
+            rows={[{ id: 1042 }]}
+            rowKey={(row) => row.id}
+            aria-label="Jobs"
+            {...props}
+        />
+    );
+
+    // Fails if: a table that does not sort has to be told so, or draws anything else for it.
+    it('is unsorted, as with null, and says nothing', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const drawn = (props: Partial<DataTableProps<Job>>) => {
+            const { container, unmount } = render(bare(plain, props));
+            const out = container.innerHTML.replace(/"(radix-)?[«_:]?r[^" ]*"/g, '');
+            unmount();
+            return out;
+        };
+        expect(drawn({})).toBe(drawn({ sort: null, onSortChange: () => {} }));
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+    });
+
+    // Fails if: a column that sorts without `sort` throws, keeps a sort the rows do not have, or
+    // goes unsaid.
+    it('asks for a sort it never shows, with one warning', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const asked: TableSort[] = [];
+        const props = { onSortChange: (next: TableSort) => void asked.push(next) };
+        const { rerender } = render(bare(columns, props));
+        fireEvent.click(head('Job'));
+        fireEvent.click(head('Job'));
+        expect(asked).toEqual([
+            { column: 'job', direction: 'asc' },
+            { column: 'job', direction: 'asc' },
+        ]);
+        expect(head('Job').closest('th')!.getAttribute('aria-sort')).toBe('none');
+        rerender(bare(columns, { ...props, rows: [{ id: 1043 }] }));
+        const said = warn.mock.calls.filter(([text]) => String(text).includes('no `sort`'));
+        expect(said).toHaveLength(1);
+        warn.mockRestore();
+    });
+});

@@ -1,4 +1,4 @@
-import { DataTable, type DataTableColumn, type TableSort } from '@noix-dev/brix-react';
+import { DataTable, type DataTableColumn } from '@noix-dev/brix-react';
 import { useState } from 'react';
 
 const columns: DataTableColumn[] = [
@@ -12,7 +12,6 @@ const rows = [
 
 export function Example() {
     const [visibleKeys, setVisibleKeys] = useState(['tag', 'job']);
-    const [sort, setSort] = useState<TableSort>(null);
 
     return (
         <DataTable
@@ -21,8 +20,6 @@ export function Example() {
             rowKey={(row) => row.tag}
             visibleKeys={visibleKeys}
             onVisibleKeysChange={setVisibleKeys}
-            sort={sort}
-            onSortChange={setSort}
             cells={{
                 tag: ({ row }) => row.tag,
                 job: ({ row }) => row.job,

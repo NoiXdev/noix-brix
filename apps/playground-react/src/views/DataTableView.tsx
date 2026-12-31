@@ -1243,7 +1243,6 @@ export function DataTableView() {
                                 <DataTable<MechanicMonth>
                                     aria-label="Hours in November"
                                     flush
-                                    sort={null}
                                     columns={monthColumns}
                                     rows={mechanicMonths}
                                     rowKey={(row) => row.id}
@@ -1301,7 +1300,6 @@ export function DataTableView() {
                                 <DataTable<RepairJob>
                                     aria-label="Jobs on the bench, with their notes"
                                     flush
-                                    sort={null}
                                     columnMenu={false}
                                     columns={noteColumns}
                                     rows={noteRows}
@@ -1336,7 +1334,6 @@ export function DataTableView() {
                                     aria-label="Jobs on the bench"
                                     flush
                                     rowActivatable
-                                    sort={null}
                                     columnMenu={false}
                                     columns={openColumns}
                                     rows={openRows}

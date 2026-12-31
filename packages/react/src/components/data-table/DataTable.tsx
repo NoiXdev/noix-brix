@@ -210,8 +210,13 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     visibleKeys?: string[];
     /** Asked for with the new keys, after a toggle, a show-all or a reset in the column menu. */
     onVisibleKeysChange?: (keys: string[]) => void;
-    /** The sort in force: a column and a direction, or `null` for none. Owned by the caller. */
-    sort: TableSort;
+    /**
+     * The sort in force: a column and a direction, or `null` for none. Owned by the caller. A table
+     * whose columns do not sort leaves it out, and is unsorted. A column that sorts (`sortable`,
+     * `sortChoices`) needs it: without it the head still asks for a sort and never shows one, with
+     * one warning in development.
+     */
+    sort?: TableSort;
     /** Asked for with the next sort, after a press on a head or a pick in a head's menu. */
     onSortChange?: (sort: TableSort) => void;
     /**
@@ -554,6 +559,9 @@ const floorsHead = (column: DataTableColumn): boolean =>
 // figures). It is each cell's own class, merged before the caller's, so tailwind-merge replaces
 // `TableCell`'s `align-middle` with it and a caller's `align-*` (`class`, `cellClass`) replaces it.
 const CELL_TOP = 'align-top';
+/** Whether a column's head sorts. */
+const columnSorts = (column: DataTableColumn): boolean =>
+    column.sortable === true || (column.sortChoices ?? []).length > 0;
 // The tree's caret and indent, and a flat row's path, stay on the first line of a wrapping label.
 const TREE_CELL_WRAP = 'items-start';
 // A row link that wraps draws its ring round each line it takes, not open at every line's end.
@@ -1051,6 +1059,10 @@ type BodyEntry<T> =
  * go out through their `on…Change` callbacks; the table asks for a change and draws what it is
  * given back. There is no `default…` prop: a caller that never writes back sees a table that
  * never moves.
+ * `sort` may be left out: the table is then unsorted. It is the one of these the table never holds
+ * itself, unlike the shown columns, because it does not order the rows: a head that showed a sort
+ * of the table's own would name an order the rows do not have. A column that sorts without it draws
+ * its head as before and warns once in development.
  *
  * ROWS THAT ARE LINKS (`rowHref`). A row whose `rowHref` gives a destination wraps the content of
  * its link column (`rowLinkColumn`, else the first drawn column) in one real anchor,
@@ -1420,7 +1432,7 @@ export function DataTable<T>({
     rowKey,
     visibleKeys,
     onVisibleKeysChange,
-    sort,
+    sort: givenSort,
     onSortChange,
     loading = false,
     loadingText,
@@ -1501,6 +1513,7 @@ export function DataTable<T>({
     ...rest
 }: DataTableProps<T>) {
     const labels = useFamilyLabels(DATA_TABLE_LABELS);
+    const sort = givenSort ?? null;
     const linkDoor = useLinkDoor();
     // One scope per table instance, so the same key in two tables does not share a panel id.
     const tableScope = useId();
@@ -1864,6 +1877,17 @@ export function DataTable<T>({
     }
 
     // The menu's order is drawn only in the order of the visible keys: say so once, in development.
+    // THE SORT (`sort`). Left out, the table is unsorted; a head that sorts could then only ask.
+    const warnedSort = useRef(false);
+    const sortsUnbound = givenSort === undefined && columns.some(columnSorts);
+    useEffect(() => {
+        if (sortsUnbound && !warnedSort.current && process.env.NODE_ENV !== 'production') {
+            warnedSort.current = true;
+            console.warn(
+                'Warning: `DataTable` has a column that sorts and no `sort`, so its head never shows a sort.\n\nGive it `sort` (`null` for none) with `onSortChange`, or drop `sortable` and `sortChoices`.',
+            );
+        }
+    }, [sortsUnbound]);
     const warnedReorder = useRef(false);
     const drawsDefinitionOrder = columnReorder && columnOrder === 'columns';
     useEffect(() => {

@@ -258,6 +258,10 @@ defineOptions({ inheritAttrs: false });
  * WHAT THE CALLER OWNS. Everything that changes is the caller's: `visibleKeys` (unless it is left
  * unbound, below), `sort`, `expandedKeys`, `collapsedGroups` and `selectedKeys` come in as props
  * and go out as `update:*` events; the table asks for a change and draws what it is given back.
+ * `sort` may be left out: the table is then unsorted. It is the one of these the table never holds
+ * itself, unlike the shown columns, because it does not order the rows: a head that showed a sort
+ * of the table's own would name an order the rows do not have. A column that sorts without it draws
+ * its head as before and warns once in development.
  *
  * SELECTION. Binding `selectedKeys` is the column's switch: bound, `[]` included, a box leads
  * every row and one leads the head; unbound, the table draws, spans and emits exactly what it
@@ -584,6 +588,8 @@ const props = withDefaults(
         rowLinkLabel: undefined,
         rowLinkColumn: undefined,
         rowLabel: undefined,
+        // No default: `undefined` is a table that does not sort.
+        sort: undefined,
         rowActions: undefined,
         actionsWrap: false,
         parentKey: undefined,
@@ -713,6 +719,8 @@ const slots = defineSlots<
 >();
 
 const labels = useFamilyLabels(DATA_TABLE_LABELS);
+// The sort in force: none in a table that was given none.
+const currentSort = computed(() => props.sort ?? null);
 const loadingLabel = computed(() => props.loadingText ?? labels.value.tableLoading);
 const emptyLabel = computed(() => props.emptyText ?? labels.value.tableEmpty);
 
@@ -1353,7 +1361,7 @@ function selectPage(on: boolean): void {
 
 function cycleSort(key: string): void {
     const first = props.columns.find((column) => column.key === key)?.sortFirst;
-    emit('update:sort', nextSort(props.sort, key, props.sortCycle, first));
+    emit('update:sort', nextSort(currentSort.value, key, props.sortCycle, first));
 }
 
 // Reset restores the default-visible set; always-visible columns stay in it.
@@ -1417,6 +1425,9 @@ const floorsHead = (column: DataTableColumn): boolean =>
 // figures). It is each cell's own class, merged before the caller's, so tailwind-merge replaces
 // `TableCell`'s `align-middle` with it and a caller's `align-*` (`class`, `cellClass`) replaces it.
 const CELL_TOP = 'align-top';
+/** Whether a column's head sorts. */
+const columnSorts = (column: DataTableColumn): boolean =>
+    column.sortable === true || (column.sortChoices ?? []).length > 0;
 // The tree's caret and indent, and a flat row's path, stay on the first line of a wrapping label.
 const TREE_CELL_WRAP = 'items-start';
 // A row link that wraps draws its ring round each line it takes, not open at every line's end.
@@ -2243,6 +2254,11 @@ warnOnce(
 warnOnce(
     () => props.virtual && hasExpansion.value,
     'Warning: `DataTable` with `virtual` and an `expanded` slot draws every row: a panel row has a height of its own.\n\nDrop `virtual`, or the panels.',
+);
+
+warnOnce(
+    () => props.sort === undefined && props.columns.some(columnSorts),
+    'Warning: `DataTable` has a column that sorts and no `sort`, so its head never shows a sort.\n\nGive it `sort` (`null` for none) with `v-model:sort`, or drop `sortable` and `sortChoices`.',
 );
 
 // WRAPPING COLUMNS (`wrap`). A column wraps unless it is cut (`truncate` wins) or the rows are
@@ -3091,17 +3107,17 @@ function sortWords(column: string, direction: 'asc' | 'desc'): string {
     );
 }
 const sortWord = computed(() => {
-    const column = sortEntryLabel(props.sort, sortList.value, props.columns);
-    if (column === null || props.sort === null) {
+    const column = sortEntryLabel(currentSort.value, sortList.value, props.columns);
+    if (column === null || currentSort.value === null) {
         return null;
     }
-    return { column, direction: sortWords(props.sort.column, props.sort.direction) };
+    return { column, direction: sortWords(currentSort.value.column, currentSort.value.direction) };
 });
 const sortName = computed(() =>
     sortWord.value === null ? undefined : formatLabel(labels.value.tableSortNamed, sortWord.value),
 );
 function sortActive(column: string, direction: 'asc' | 'desc'): boolean {
-    return props.sort?.column === column && props.sort.direction === direction;
+    return currentSort.value?.column === column && currentSort.value.direction === direction;
 }
 
 // A press inside a card's panel belongs to the panel, as a press in a table's panel row does.
@@ -3781,7 +3797,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                 <MenuSeparator />
                                 <MenuItem
                                     data-testid="data-table-sort-none"
-                                    :disabled="sort === null"
+                                    :disabled="currentSort === null"
                                     @select="emit('update:sort', null)"
                                 >
                                     {{ labels.tableSortClear }}
@@ -3855,7 +3871,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                         :column="headColumn(column)"
                         :columns="columns"
                         :class="stickyHead"
-                        :sort="sort"
+                        :sort="currentSort"
                         :clearable="sortCycle !== 'asc-desc'"
                         @cycle="cycleSort"
                         @choose="(next) => emit('update:sort', next)"

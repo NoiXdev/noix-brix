@@ -359,7 +359,6 @@ export function CardView() {
                                 </CardHeader>
                                 <DataTable
                                     flush
-                                    sort={null}
                                     columns={partColumns}
                                     rows={parts}
                                     rowKey={(row) => row.sku}
@@ -401,7 +400,6 @@ export function CardView() {
                             <Card flush data-scene="table-only">
                                 <DataTable
                                     flush
-                                    sort={null}
                                     columns={mechanicColumns}
                                     rows={mechanics}
                                     rowKey={(row) => row.name}
@@ -417,7 +415,6 @@ export function CardView() {
                                 </CardContent>
                                 <DataTable
                                     flush
-                                    sort={null}
                                     columns={mechanicColumns}
                                     rows={mechanics}
                                     rowKey={(row) => row.name}
