@@ -12,14 +12,15 @@ import {
     reorderKeyAction,
     reorderTarget,
     sameRow,
+    type BreakpointName,
     type CarryEscapeGuard,
     type CarryPlace,
     type DragState,
     type DragTarget,
     type ReorderKey,
 } from '@noix-dev/brix-core';
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ComponentPropsWithRef, CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
@@ -31,8 +32,10 @@ import { SegmentedChoice } from '../segmented-choice';
 import { Textarea } from '../textarea';
 import {
     RR_CELLS,
+    RR_CONTAINER,
     RR_COPY,
     RR_COPY_GRIP,
+    RR_COPY_STACKED,
     RR_COUNT,
     RR_DETAILS,
     RR_DRAGGING,
@@ -40,6 +43,7 @@ import {
     RR_DROP_EDGE,
     RR_EMPTY,
     RR_ERROR,
+    RR_ERROR_LINE,
     RR_FOOT,
     RR_GRID,
     RR_HANDLE,
@@ -57,6 +61,7 @@ import {
     RR_TOP_LABELLED,
     RR_TOP_SWITCH,
     RR_TRACK,
+    rowsStack,
 } from './repeatableRowsClasses';
 import type {
     RepeatableRowsColumn,
@@ -123,6 +128,13 @@ export type RepeatableRowsProps<T> = Omit<
      * Not for a field inside a `FormField`, whose own label is the visible one.
      */
     showLabel?: boolean;
+    /**
+     * Below this width of the field itself (not the window's), each row is a bordered block: its
+     * number, then its fields under one another with their columns' labels, then its buttons.
+     * `renderRow` draws exactly one element per column, in the columns' order, and an empty one for a
+     * column with nothing to show.
+     */
+    stackBelow?: BreakpointName;
     /** What the empty state says; the label contract's line when not given. */
     emptyText?: string;
     /** What the add button says; the label contract's "Add a row" when not given. */
@@ -262,6 +274,15 @@ type ServerErrors = Readonly<Record<string | number, RowErrors>>;
  * `showLabel` draws `label` at the start of the line the view switch ends, over the rows, the empty
  * state and the text alike. It is no heading element, because the field cannot know the page's
  * levels, and it names the group unless the caller's `aria-labelledby` does.
+ *
+ * `stackBelow` stacks a row's fields while the field is narrower than that breakpoint, in a phone's
+ * page and in a narrow panel alike; `DetailLayout`'s prop of the same name asks the window. It is
+ * decided in CSS, so nothing changes on the first frame. `renderRow` then has to draw exactly one
+ * element per column, in the columns' order, as the wide row's grid already takes them: the field
+ * cannot wrap a control it does not draw, so it puts the labels and the messages on lines of their
+ * own and the elements fall into the lines between. A second element would push every later one
+ * under the wrong label; a column with nothing to show draws an empty element. The labels and the
+ * row's number are for the eye only, because each field and each row already has that name.
  */
 export function RepeatableRows<T>({
     value,
@@ -286,6 +307,7 @@ export function RepeatableRows<T>({
     defaultText,
     label,
     showLabel = false,
+    stackBelow,
     emptyText,
     addLabel,
     itemLabel,
@@ -486,6 +508,34 @@ export function RepeatableRows<T>({
         ...(moveButtons ? [RR_TRACK.move] : []),
         RR_TRACK.remove,
     ].join(' ');
+
+    // `useMemo` for `parity:check`, which reads a getter's classes where the name is used.
+    const stack = useMemo(
+        () => (stackBelow === undefined ? undefined : rowsStack(stackBelow)),
+        [stackBelow],
+    );
+    /**
+     * The stacked row's lines: the number, three per column (its label, the caller's cell, its
+     * message), the details and their messages, the row's message, and the buttons.
+     */
+    const labelLine = (column: number) => 2 + column * 3;
+    const messageLine = (column: number) => 4 + column * 3;
+    const detailsLine = 2 + columns.length * 3;
+    const buttonsLine = (index: number) => detailsLine + 2 + detailErrors(index).length;
+    /** A part's own line in the stacked row; nothing while the field does not stack. */
+    const atLine = (line: number) =>
+        stack ? ({ '--rr-line': String(line) } as CSSProperties) : undefined;
+    /** A bare part's class while the field stacks. */
+    const stackedClass = (name: 'handle' | 'remove' | 'head') =>
+        stack ? { className: stack[name] } : undefined;
+    /** Where a part of the row stands: `column` in the wide row, `line` in the stacked one. */
+    const placeAt = (column: string, line: number, wide: CSSProperties = {}): CSSProperties =>
+        stack
+            ? ({ '--rr-column': column, '--rr-line': String(line) } as CSSProperties)
+            : { gridColumn: column, ...wide };
+    const rowColumns = (
+        stack ? { '--rr-columns': template } : { gridTemplateColumns: template }
+    ) as CSSProperties;
 
     const [announcement, setAnnouncement] = useState('');
     const restTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -1102,7 +1152,12 @@ export function RepeatableRows<T>({
             aria-label={namedByLabel ? undefined : (label ?? rest['aria-label'])}
             {...(namedByLabel ? { 'aria-labelledby': `${uid}-label` } : {})}
             data-slot="repeatable-rows"
-            className={cn(RR_ROOT, pointerDragging ? RR_DRAGGING : undefined, className)}
+            className={cn(
+                RR_ROOT,
+                stack && RR_CONTAINER,
+                pointerDragging ? RR_DRAGGING : undefined,
+                className,
+            )}
         >
             {labelShown || hasText ? (
                 <div
@@ -1166,7 +1221,7 @@ export function RepeatableRows<T>({
                     <div
                         data-slot="repeatable-rows-head"
                         aria-hidden="true"
-                        className={RR_GRID}
+                        className={cn(RR_GRID, stack?.head)}
                         style={{ gridTemplateColumns: template }}
                     >
                         {reorder ? <span /> : null}
@@ -1191,15 +1246,19 @@ export function RepeatableRows<T>({
                             data-row={draft.key}
                             className={cn(
                                 RR_GRID,
+                                stack?.row,
                                 pointerDragging && carry?.key === draft.key
                                     ? RR_ROW_GHOST
                                     : undefined,
                                 dropLine?.key === draft.key ? RR_ROW_LINE : undefined,
                             )}
-                            style={{ gridTemplateColumns: template }}
+                            style={rowColumns}
                         >
                             {reorder ? (
-                                <span data-slot="repeatable-rows-handle">
+                                <span
+                                    data-slot="repeatable-rows-handle"
+                                    {...stackedClass('handle')}
+                                >
                                     <Button
                                         type="button"
                                         variant="ghost"
@@ -1230,7 +1289,22 @@ export function RepeatableRows<T>({
                                     </Button>
                                 </span>
                             ) : null}
-                            <div data-slot="repeatable-rows-cells" className={RR_CELLS}>
+                            {stack ? (
+                                <span
+                                    data-slot="repeatable-rows-number"
+                                    aria-hidden="true"
+                                    className={cn(
+                                        stack.number,
+                                        reorder && stack.numberBesideHandle,
+                                    )}
+                                >
+                                    {rowLine('Row', { index: index + 1, count: shown.length })}
+                                </span>
+                            ) : null}
+                            <div
+                                data-slot="repeatable-rows-cells"
+                                className={cn(RR_CELLS, stack?.cells)}
+                            >
                                 {renderRow(draft.value, {
                                     index,
                                     update: (next) => updateRow(draft.key, next),
@@ -1238,7 +1312,11 @@ export function RepeatableRows<T>({
                                 })}
                             </div>
                             {moveButtons ? (
-                                <span data-slot="repeatable-rows-move" className={RR_MOVE}>
+                                <span
+                                    data-slot="repeatable-rows-move"
+                                    className={cn(RR_MOVE, stack?.move)}
+                                    style={atLine(buttonsLine(index))}
+                                >
                                     <Button
                                         type="button"
                                         variant="ghost"
@@ -1261,7 +1339,11 @@ export function RepeatableRows<T>({
                                     </Button>
                                 </span>
                             ) : null}
-                            <span data-slot="repeatable-rows-remove">
+                            <span
+                                data-slot="repeatable-rows-remove"
+                                {...stackedClass('remove')}
+                                style={atLine(buttonsLine(index))}
+                            >
                                 <Button
                                     type="button"
                                     variant="ghost"
@@ -1276,29 +1358,52 @@ export function RepeatableRows<T>({
                             </span>
                             {columns.map((column, columnIndex) => {
                                 const message = fieldError(index, column.key);
-                                return typeof message === 'string' ? (
-                                    <p
-                                        key={column.key}
-                                        id={`${fieldId(draft, column.key)}-error`}
-                                        data-slot="repeatable-rows-field-error"
-                                        className={RR_ERROR}
-                                        style={{
-                                            gridColumn: String(columnIndex + 1 + (reorder ? 1 : 0)),
-                                            gridRow: '2',
-                                        }}
-                                    >
-                                        {message}
-                                    </p>
-                                ) : (
-                                    <Fragment key={column.key} />
+                                return (
+                                    <Fragment key={column.key}>
+                                        {stack ? (
+                                            <span
+                                                data-slot="repeatable-rows-cell-label"
+                                                aria-hidden="true"
+                                                className={stack.label}
+                                                style={atLine(labelLine(columnIndex))}
+                                            >
+                                                {column.label}
+                                            </span>
+                                        ) : null}
+                                        {typeof message === 'string' ? (
+                                            <p
+                                                id={`${fieldId(draft, column.key)}-error`}
+                                                data-slot="repeatable-rows-field-error"
+                                                className={
+                                                    stack
+                                                        ? cn(RR_ERROR, RR_ERROR_LINE, stack.message)
+                                                        : RR_ERROR
+                                                }
+                                                style={placeAt(
+                                                    String(columnIndex + 1 + (reorder ? 1 : 0)),
+                                                    messageLine(columnIndex),
+                                                    { gridRow: '2' },
+                                                )}
+                                            >
+                                                {message}
+                                            </p>
+                                        ) : stack ? (
+                                            <span
+                                                data-slot="repeatable-rows-cell-line"
+                                                aria-hidden="true"
+                                                className={stack.blank}
+                                                style={atLine(messageLine(columnIndex))}
+                                            />
+                                        ) : null}
+                                    </Fragment>
                                 );
                             })}
                             {renderDetails !== undefined ? (
                                 <>
                                     <div
                                         data-slot="repeatable-rows-details"
-                                        className={RR_DETAILS}
-                                        style={{ gridColumn: cellSpan }}
+                                        className={cn(RR_DETAILS, stack?.details)}
+                                        style={placeAt(cellSpan, detailsLine)}
                                     >
                                         {renderDetails(draft.value, {
                                             index,
@@ -1306,13 +1411,13 @@ export function RepeatableRows<T>({
                                             field: (key, name) => field(draft, index, key, name),
                                         })}
                                     </div>
-                                    {detailErrors(index).map((entry) => (
+                                    {detailErrors(index).map((entry, entryIndex) => (
                                         <p
                                             key={entry.key}
                                             id={`${fieldId(draft, entry.key)}-error`}
                                             data-slot="repeatable-rows-detail-error"
-                                            className={RR_ERROR}
-                                            style={{ gridColumn: cellSpan }}
+                                            className={cn(RR_ERROR, stack?.message)}
+                                            style={placeAt(cellSpan, detailsLine + 1 + entryIndex)}
                                         >
                                             {entry.message}
                                         </p>
@@ -1322,8 +1427,8 @@ export function RepeatableRows<T>({
                             {errors[index]?.row ? (
                                 <p
                                     id={`${rowId(draft)}-error`}
-                                    className={RR_ERROR}
-                                    style={{ gridColumn: '1 / -1' }}
+                                    className={cn(RR_ERROR, stack?.message)}
+                                    style={placeAt('1 / -1', buttonsLine(index) - 1)}
                                 >
                                     {errors[index].row}
                                 </p>
@@ -1343,15 +1448,42 @@ export function RepeatableRows<T>({
                             data-slot="repeatable-rows-copy"
                             aria-hidden="true"
                             inert
-                            className={cn(RR_GRID, RR_COPY)}
-                            style={{ gridTemplateColumns: template }}
+                            className={cn(RR_GRID, stack?.row, stack && RR_COPY_STACKED, RR_COPY)}
+                            style={rowColumns}
                         >
-                            <span className={RR_COPY_GRIP}>
+                            <span className={cn(RR_COPY_GRIP, stack?.handle)}>
                                 <GripVerticalIcon className={RR_ICON} />
                             </span>
-                            <div ref={copyCells} className={RR_CELLS} />
-                            {moveButtons ? <span /> : null}
-                            <span />
+                            {stack ? (
+                                <>
+                                    <span className={cn(stack.number, stack.numberBesideHandle)}>
+                                        {rowLine('Row', {
+                                            index:
+                                                shown.findIndex(
+                                                    (draft) => draft.key === carriedDraft.key,
+                                                ) + 1,
+                                            count: shown.length,
+                                        })}
+                                    </span>
+                                    {columns.map((column, columnIndex) => (
+                                        <Fragment key={column.key}>
+                                            <span
+                                                className={stack.label}
+                                                style={atLine(labelLine(columnIndex))}
+                                            >
+                                                {column.label}
+                                            </span>
+                                            <span
+                                                className={stack.blank}
+                                                style={atLine(messageLine(columnIndex))}
+                                            />
+                                        </Fragment>
+                                    ))}
+                                </>
+                            ) : null}
+                            <div ref={copyCells} className={cn(RR_CELLS, stack?.cells)} />
+                            {moveButtons ? <span {...stackedClass('head')} /> : null}
+                            <span {...stackedClass('head')} />
                         </div>
                     ) : null}
                     <div className={RR_FOOT}>

@@ -4,6 +4,7 @@ import { defineComponent, h, ref, watch, type PropType } from 'vue';
 import Dialog from '../dialog/Dialog.vue';
 import Input from '../input/Input.vue';
 import RepeatableRows from './RepeatableRows.vue';
+import { rowsStack } from './repeatableRowsClasses';
 import type { RepeatableRowsColumn, RepeatableRowsField, RowErrors } from './types';
 
 interface Part {
@@ -1608,5 +1609,80 @@ describe('RepeatableRows with a visible label', () => {
     it('fades with the field', async () => {
         await make({ label: 'Parts', showLabel: true, disabled: true });
         expect(heading()!.className).toContain(' opacity-50');
+    });
+});
+
+describe('RepeatableRows stacked below a width', () => {
+    const row = (at: number) => rows()[at]!;
+    const part = (at: number, slot: string) => [
+        ...row(at).querySelectorAll<HTMLElement>(`[data-slot="repeatable-rows-${slot}"]`),
+    ];
+    const line = (element: HTMLElement) => element.style.getPropertyValue('--rr-line');
+    const field = () => document.querySelector<HTMLElement>('[data-slot="repeatable-rows"]')!;
+
+    it('draws nothing for it unless asked', async () => {
+        await make({ reorder: true });
+        expect(field().className).toBe('grid gap-2');
+        expect(part(0, 'number')).toHaveLength(0);
+        expect(part(0, 'cell-label')).toHaveLength(0);
+        expect(part(0, 'cell-line')).toHaveLength(0);
+        expect(row(0).style.gridTemplateColumns).not.toBe('');
+        expect(row(0).querySelectorAll('[style*="--rr"]')).toHaveLength(0);
+    });
+
+    it('measures the field, and gives each row its number and its labels, once for the eye', async () => {
+        await make({ stackBelow: 'sm', itemLabel: 'Part' });
+        expect(field().classList.contains('@container/repeatable-rows')).toBe(true);
+        expect(part(1, 'number').map((each) => each.textContent)).toEqual(['Part 2 of 3']);
+        expect(part(1, 'cell-label').map((each) => each.textContent)).toEqual(['Part', 'Quantity']);
+        for (const each of [...part(1, 'number'), ...part(1, 'cell-label')]) {
+            expect(each.getAttribute('aria-hidden')).toBe('true');
+            expect(each.classList.contains('hidden')).toBe(true);
+            expect(each.classList.contains('@max-[640px]/repeatable-rows:block')).toBe(true);
+        }
+        expect(byName('Quantity, row 2')).toBeInstanceOf(HTMLInputElement);
+    });
+
+    it('leaves each cell a line of its own, under its label and over its message', async () => {
+        await make({
+            stackBelow: 'md',
+            validate: () => [undefined, { fields: { qty: 'Use a whole number.' }, row: 'Look.' }],
+        });
+        await type(byName('Quantity, row 2') as HTMLInputElement, 'two');
+        expect(part(1, 'cell-label').map(line)).toEqual(['2', '5']);
+        expect(part(1, 'cell-line').map(line)).toEqual(['4']);
+        expect(part(1, 'field-error').map(line)).toEqual(['7']);
+        expect(part(0, 'cell-line').map(line)).toEqual(['4', '7']);
+        expect(part(1, 'remove').map(line)).toEqual(['10']);
+    });
+
+    it('puts the controls after the details and their messages', async () => {
+        await makeLines(
+            {
+                stackBelow: 'sm',
+                moveButtons: true,
+                validate: () => [{ fields: { note: 'Too long.' } }],
+            },
+            { details: true },
+        );
+        await type(byName('Quantity, row 1') as HTMLInputElement, '4');
+        expect(part(0, 'details').map(line)).toEqual(['8']);
+        expect(part(0, 'detail-error').map(line)).toEqual(['9']);
+        expect(part(0, 'move').map(line)).toEqual(['11']);
+        expect(part(0, 'remove').map(line)).toEqual(['11']);
+        const order = [...row(0).querySelectorAll('input, button')];
+        expect(order.indexOf(byName('Quantity, row 1'))).toBeLessThan(
+            order.indexOf(byName('Remove row 1: Brake pads')),
+        );
+    });
+
+    it('asks the same of every breakpoint', () => {
+        const widths = { sm: 640, md: 768, lg: 1024, xl: 1280, '2xl': 1536 } as const;
+        const at = (name: keyof typeof widths) =>
+            JSON.stringify(rowsStack(name)).replaceAll(`[${widths[name]}px]`, '[W]');
+        for (const name of Object.keys(widths) as (keyof typeof widths)[]) {
+            expect(at(name)).toBe(at('sm'));
+            expect(at(name)).not.toContain('px]/');
+        }
     });
 });

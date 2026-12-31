@@ -114,4 +114,23 @@ describe('RepeatableRows on a server', () => {
         expect(html).toContain('Line 1 cannot be read.');
         expect(warn).not.toHaveBeenCalled();
     });
+
+    it('draws a stacked, labelled field without a document', async () => {
+        const warn = vi.spyOn(console, 'warn');
+        const html = await renderToString(
+            createSSRApp(() =>
+                h(RepeatableRows<Line>, {
+                    modelValue: [{ name: 'Bell', qty: '1' }],
+                    columns: [{ key: 'name', label: 'Part' }],
+                    create: () => ({ name: '', qty: '' }),
+                    label: 'Parts',
+                    showLabel: true,
+                    stackBelow: 'sm',
+                }),
+            ),
+        );
+        expect(html).toContain('Row 1 of 1');
+        expect(html).toContain('@container/repeatable-rows');
+        expect(warn).not.toHaveBeenCalled();
+    });
 });

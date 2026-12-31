@@ -42,6 +42,7 @@ const props = withDefaults(
         canRemove: undefined,
         label: undefined,
         emptyText: undefined,
+        stackBelow: undefined,
         addLabel: undefined,
         itemLabel: undefined,
         disabled: false,
@@ -120,6 +121,7 @@ const parse = (text: string) =>
         :default-text="props.defaultText"
         :label="props.label"
         :show-label="props.showLabel"
+        :stack-below="props.stackBelow"
         :empty-text="props.emptyText"
         :add-label="props.addLabel"
         :item-label="props.itemLabel"

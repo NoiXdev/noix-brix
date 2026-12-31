@@ -76,6 +76,10 @@ const FITTED: KeyValueRow[] = [
 const canRemoveFitting = (row: KeyValueRow) =>
     row.key !== 'frame' || 'The frame comes with the bike.';
 const OLD_NOTE = 'saddle height=71 cm\nhandlebar tape, black';
+const STACKED_PARTS: Part[] = [
+    { name: 'Chain, 11-speed', qty: '1' },
+    { name: 'Brake pads', qty: 'two' },
+];
 const CHECKLIST: KeyValueRow[] = [
     { key: 'brakes', value: 'checked' },
     { key: 'chain', value: 'oiled' },
@@ -101,6 +105,7 @@ export function RepeatableRowsView() {
     const [fitted, setFitted] = useState(FITTED);
     const [oldNote, setOldNote] = useState<KeyValueRow[]>([]);
     const [oldNoteView, setOldNoteView] = useState<'rows' | 'text'>('text');
+    const [stackedParts, setStackedParts] = useState(STACKED_PARTS);
     const [checklist, setChecklist] = useState(CHECKLIST);
     const [lockCodes, setLockCodes] = useState(LOCK_CODES);
     const [empty, setEmpty] = useState<KeyValueRow[]>([]);
@@ -359,6 +364,48 @@ export function RepeatableRowsView() {
                                 textView
                                 keyLabel="Check"
                                 valueLabel="Result"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Rows stacked in a narrow field"
+                        note="`stackBelow` measures the field, here 343px wide: each row is a block with its number,
+                      its fields under their columns' labels, and its buttons at the foot. The caller
+                      draws one element per column."
+                    >
+                        <div className="max-w-[343px]">
+                            <RepeatableRows
+                                value={stackedParts}
+                                onValueChange={setStackedParts}
+                                label="Parts for this repair"
+                                showLabel
+                                stackBelow="sm"
+                                columns={PART_COLUMNS}
+                                create={createPart}
+                                isEmpty={partEmpty}
+                                rowLabel={(part) => part.name}
+                                validate={checkParts}
+                                reorder
+                                moveButtons
+                                renderRow={(row, { update, field }) => (
+                                    <>
+                                        <Input
+                                            {...field('name')}
+                                            value={row.name}
+                                            onValueChange={(name) =>
+                                                update({ ...row, name: String(name) })
+                                            }
+                                        />
+                                        <Input
+                                            {...field('qty')}
+                                            value={row.qty}
+                                            inputMode="numeric"
+                                            onValueChange={(qty) =>
+                                                update({ ...row, qty: String(qty) })
+                                            }
+                                        />
+                                    </>
+                                )}
                             />
                         </div>
                     </DemoBlock>

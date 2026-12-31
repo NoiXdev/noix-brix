@@ -13228,3 +13228,26 @@ the handle and number above the fields and move and remove below (302-1 A to 302
   as a form field's does. **Deviation**: the page draws it at a line height of 1.2 and at the touch
   size at 14px; it takes `Label`'s own, `leading-none` and 18px at the touch size, because the
   decision is the form label's look.
+- **Stacked rows (`stackBelow`, #302, 302-1 A to 302-3 A)**: below `sm`, `md`, `lg`, `xl` or `2xl` of
+  the field's own width, by a container query on the root (`@container/repeatable-rows`), each row
+  is a bordered block: the handle and "Row 2 of 3", then per column a label, the caller's control
+  and its message, then the details, the row's message, and move and remove at the foot. The header
+  is hidden. The classes are `rowsStack(below)` in `repeatableRowsClasses.ts`. Without the prop
+  the markup is byte for byte what it was.
+- **One element per column.** The field's own parts name their line and the caller's elements fall
+  into the lines left free, so `renderRow` (the `row` slot) returns exactly one drawn element per
+  column, in the columns' order, and an empty one for a column with nothing to show; a hidden input
+  beside them takes no line. The wide row's grid already asks the same of it. A column without a
+  message draws an empty line (`repeatable-rows-cell-line`), or the next control would take it.
+- **The number and the labels are `aria-hidden`**: the row group and the fields already have those
+  names. With `itemLabel` the number says "Part 2 of 3".
+- **Touch size**: the number, the labels and the messages of a stacked row take 16px from three
+  properties in `control-size.css`; a wide row's messages keep their size there, as before.
+- **Deviation, order**: the page promises that reading and tabbing follow the picture. They do, but
+  for `renderDetails` (the `details` slot): its line is drawn above the buttons, as the page asks,
+  and comes after them in the document, where the wide row has always had it. The document's order
+  cannot follow both pictures.
+- **Not on the page**: the copy a pointer drags is stacked too, without its buttons and messages.
+- **Checked** in a headless Chrome on static markup at 343, 639, 640 and 700px, at the touch size and
+  right to left, with and without the handle, the move pair, details and messages: every control
+  sits directly under its own label. Not looked at in Safari or Firefox.

@@ -39,8 +39,10 @@ import { SegmentedChoice } from '../segmented-choice';
 import { Textarea } from '../textarea';
 import {
     RR_CELLS,
+    RR_CONTAINER,
     RR_COPY,
     RR_COPY_GRIP,
+    RR_COPY_STACKED,
     RR_COUNT,
     RR_DETAILS,
     RR_DRAGGING,
@@ -48,6 +50,7 @@ import {
     RR_DROP_EDGE,
     RR_EMPTY,
     RR_ERROR,
+    RR_ERROR_LINE,
     RR_FOOT,
     RR_GRID,
     RR_HANDLE,
@@ -65,6 +68,7 @@ import {
     RR_TOP_LABELLED,
     RR_TOP_SWITCH,
     RR_TRACK,
+    rowsStack,
 } from './repeatableRowsClasses';
 import type { RepeatableRowsField, RowErrors } from './types';
 import type { RepeatableRowsProps } from './props';
@@ -128,6 +132,15 @@ import type { RepeatableRowsProps } from './props';
  * `showLabel` draws `label` at the start of the line the view switch ends, over the rows, the empty
  * state and the text alike. It is no heading element, because the field cannot know the page's
  * levels, and it names the group unless the caller's `aria-labelledby` does.
+ *
+ * `stackBelow` stacks a row's fields while the field is narrower than that breakpoint, in a phone's
+ * page and in a narrow panel alike; `DetailLayout`'s prop of the same name asks the window. It is
+ * decided in CSS, so nothing changes on the first frame. The `row` slot then has to draw exactly one
+ * element per column, in the columns' order, as the wide row's grid already takes them: the field
+ * cannot wrap a control it does not draw, so it puts the labels and the messages on lines of their
+ * own and the elements fall into the lines between. A second element would push every later one
+ * under the wrong label; a column with nothing to show draws an empty element. The labels and the
+ * row's number are for the eye only, because each field and each row already has that name.
  */
 const props = withDefaults(
     defineProps<RepeatableRowsProps<T> & /* @vue-ignore */ ElementPassThrough>(),
@@ -148,6 +161,7 @@ const props = withDefaults(
         defaultText: undefined,
         label: undefined,
         emptyText: undefined,
+        stackBelow: undefined,
         addLabel: undefined,
         itemLabel: undefined,
         disabled: false,
@@ -333,6 +347,32 @@ const template = computed(() =>
         ...(props.moveButtons ? [RR_TRACK.move] : []),
         RR_TRACK.remove,
     ].join(' '),
+);
+
+const stack = computed(() =>
+    props.stackBelow === undefined ? undefined : rowsStack(props.stackBelow),
+);
+/**
+ * The stacked row's lines: the number, three per column (its label, the caller's cell, its
+ * message), the details and their messages, the row's message, and the buttons.
+ */
+const labelLine = (column: number) => 2 + column * 3;
+const messageLine = (column: number) => 4 + column * 3;
+const detailsLine = computed(() => 2 + props.columns.length * 3);
+const buttonsLine = (index: number) => detailsLine.value + 2 + detailErrors(index).length;
+/** A part's own line in the stacked row; nothing while the field does not stack. */
+const atLine = (line: number) => (stack.value ? { '--rr-line': String(line) } : undefined);
+/** A bare part's class while the field stacks; no attribute, not an empty one, while it does not. */
+const stackedClass = (name: 'handle' | 'remove' | 'head') =>
+    stack.value ? { class: stack.value[name] } : undefined;
+/** Where a part of the row stands: `column` in the wide row, `line` in the stacked one. */
+function placeAt(column: string, line: number, wide: Record<string, string> = {}) {
+    return stack.value
+        ? { '--rr-column': column, '--rr-line': String(line) }
+        : { gridColumn: column, ...wide };
+}
+const rowColumns = computed(() =>
+    stack.value ? { '--rr-columns': template.value } : { gridTemplateColumns: template.value },
 );
 
 const NO_BREAK_SPACE = String.fromCharCode(0xa0);
@@ -817,6 +857,9 @@ const dropLine = computed<{ key: number; edge: 'before' | 'after' } | null>(() =
 });
 
 /** The copy under the pointer: the row's rect at the press, moved by the pointer's travel. */
+const carriedIndex = computed(() =>
+    shown.value.findIndex((draft) => draft.key === carry.value?.key),
+);
 const copyStyle = computed(() => {
     const { origin, translate } = drag.state.value;
     const element = root.value;
@@ -827,7 +870,7 @@ const copyStyle = computed(() => {
         top: `${origin.top - box.top + translate.y}px`,
         width: `${origin.width}px`,
         height: `${origin.height}px`,
-        gridTemplateColumns: template.value,
+        ...rowColumns.value,
     };
 });
 
@@ -852,6 +895,7 @@ function rowClass(draft: Draft): string {
     const ghost = pointerDragging.value && carry.value?.key === draft.key;
     return cn(
         RR_GRID,
+        stack.value?.row,
         ghost ? RR_ROW_GHOST : undefined,
         dropLine.value?.key === draft.key ? RR_ROW_LINE : undefined,
     );
@@ -969,7 +1013,14 @@ const countText = computed(() => {
         :aria-label="namedByLabel ? undefined : props.label"
         :aria-labelledby="namedByLabel ? `${uid}-label` : undefined"
         data-slot="repeatable-rows"
-        :class="cn(RR_ROOT, pointerDragging ? RR_DRAGGING : undefined, props.class)"
+        :class="
+            cn(
+                RR_ROOT,
+                stack && RR_CONTAINER,
+                pointerDragging ? RR_DRAGGING : undefined,
+                props.class,
+            )
+        "
     >
         <div
             v-if="labelShown || hasText"
@@ -1022,7 +1073,7 @@ const countText = computed(() => {
             <div
                 data-slot="repeatable-rows-head"
                 aria-hidden="true"
-                :class="RR_GRID"
+                :class="cn(RR_GRID, stack?.head)"
                 :style="{ gridTemplateColumns: template }"
             >
                 <span v-if="props.reorder" />
@@ -1040,9 +1091,13 @@ const countText = computed(() => {
                 data-slot="repeatable-rows-row"
                 :data-row="draft.key"
                 :class="rowClass(draft)"
-                :style="{ gridTemplateColumns: template }"
+                :style="rowColumns"
             >
-                <span v-if="props.reorder" data-slot="repeatable-rows-handle">
+                <span
+                    v-if="props.reorder"
+                    data-slot="repeatable-rows-handle"
+                    v-bind="stackedClass('handle')"
+                >
                     <Button
                         type="button"
                         variant="ghost"
@@ -1066,7 +1121,14 @@ const countText = computed(() => {
                         <GripVerticalIcon :class="RR_ICON" />
                     </Button>
                 </span>
-                <div data-slot="repeatable-rows-cells" :class="RR_CELLS">
+                <span
+                    v-if="stack"
+                    data-slot="repeatable-rows-number"
+                    aria-hidden="true"
+                    :class="cn(stack.number, props.reorder && stack.numberBesideHandle)"
+                    >{{ rowLine('Row', { index: index + 1, count: shown.length }) }}</span
+                >
+                <div data-slot="repeatable-rows-cells" :class="cn(RR_CELLS, stack?.cells)">
                     <slot
                         name="row"
                         :row="draft.value"
@@ -1075,7 +1137,12 @@ const countText = computed(() => {
                         :field="(key: string, name?: string) => field(draft, index, key, name)"
                     />
                 </div>
-                <span v-if="props.moveButtons" data-slot="repeatable-rows-move" :class="RR_MOVE">
+                <span
+                    v-if="props.moveButtons"
+                    data-slot="repeatable-rows-move"
+                    :class="cn(RR_MOVE, stack?.move)"
+                    :style="atLine(buttonsLine(index))"
+                >
                     <Button
                         type="button"
                         variant="ghost"
@@ -1097,7 +1164,11 @@ const countText = computed(() => {
                         <ChevronDownIcon :class="RR_ICON" />
                     </Button>
                 </span>
-                <span data-slot="repeatable-rows-remove">
+                <span
+                    data-slot="repeatable-rows-remove"
+                    v-bind="stackedClass('remove')"
+                    :style="atLine(buttonsLine(index))"
+                >
                     <Button
                         type="button"
                         variant="ghost"
@@ -1111,24 +1182,42 @@ const countText = computed(() => {
                     </Button>
                 </span>
                 <template v-for="(column, columnIndex) in props.columns" :key="column.key">
+                    <span
+                        v-if="stack"
+                        data-slot="repeatable-rows-cell-label"
+                        aria-hidden="true"
+                        :class="stack.label"
+                        :style="atLine(labelLine(columnIndex))"
+                        >{{ column.label }}</span
+                    >
                     <p
                         v-if="typeof fieldError(index, column.key) === 'string'"
                         :id="`${fieldId(draft, column.key)}-error`"
                         data-slot="repeatable-rows-field-error"
-                        :class="RR_ERROR"
-                        :style="{
-                            gridColumn: String(columnIndex + 1 + (props.reorder ? 1 : 0)),
-                            gridRow: '2',
-                        }"
+                        :class="stack ? cn(RR_ERROR, RR_ERROR_LINE, stack.message) : RR_ERROR"
+                        :style="
+                            placeAt(
+                                String(columnIndex + 1 + (props.reorder ? 1 : 0)),
+                                messageLine(columnIndex),
+                                { gridRow: '2' },
+                            )
+                        "
                     >
                         {{ fieldError(index, column.key) }}
                     </p>
+                    <span
+                        v-else-if="stack"
+                        data-slot="repeatable-rows-cell-line"
+                        aria-hidden="true"
+                        :class="stack.blank"
+                        :style="atLine(messageLine(columnIndex))"
+                    />
                 </template>
                 <template v-if="slots.details">
                     <div
                         data-slot="repeatable-rows-details"
-                        :class="RR_DETAILS"
-                        :style="{ gridColumn: cellSpan }"
+                        :class="cn(RR_DETAILS, stack?.details)"
+                        :style="placeAt(cellSpan, detailsLine)"
                     >
                         <slot
                             name="details"
@@ -1139,12 +1228,12 @@ const countText = computed(() => {
                         />
                     </div>
                     <p
-                        v-for="entry in detailErrors(index)"
+                        v-for="(entry, entryIndex) in detailErrors(index)"
                         :id="`${fieldId(draft, entry.key)}-error`"
                         :key="entry.key"
                         data-slot="repeatable-rows-detail-error"
-                        :class="RR_ERROR"
-                        :style="{ gridColumn: cellSpan }"
+                        :class="cn(RR_ERROR, stack?.message)"
+                        :style="placeAt(cellSpan, detailsLine + 1 + entryIndex)"
                     >
                         {{ entry.message }}
                     </p>
@@ -1152,8 +1241,8 @@ const countText = computed(() => {
                 <p
                     v-if="rowErrors[index]?.row"
                     :id="`${rowId(draft)}-error`"
-                    :class="RR_ERROR"
-                    :style="{ gridColumn: '1 / -1' }"
+                    :class="cn(RR_ERROR, stack?.message)"
+                    :style="placeAt('1 / -1', buttonsLine(index) - 1)"
                 >
                     {{ rowErrors[index]!.row }}
                 </p>
@@ -1169,13 +1258,26 @@ const countText = computed(() => {
                 data-slot="repeatable-rows-copy"
                 aria-hidden="true"
                 inert
-                :class="cn(RR_GRID, RR_COPY)"
+                :class="cn(RR_GRID, stack?.row, stack && RR_COPY_STACKED, RR_COPY)"
                 :style="copyStyle"
             >
-                <span :class="RR_COPY_GRIP"><GripVerticalIcon :class="RR_ICON" /></span>
-                <div ref="copyCells" :class="RR_CELLS" />
-                <span v-if="props.moveButtons" />
-                <span />
+                <span :class="cn(RR_COPY_GRIP, stack?.handle)"
+                    ><GripVerticalIcon :class="RR_ICON"
+                /></span>
+                <template v-if="stack">
+                    <span :class="cn(stack.number, stack.numberBesideHandle)">{{
+                        rowLine('Row', { index: carriedIndex + 1, count: shown.length })
+                    }}</span>
+                    <template v-for="(column, columnIndex) in props.columns" :key="column.key">
+                        <span :class="stack.label" :style="atLine(labelLine(columnIndex))">{{
+                            column.label
+                        }}</span>
+                        <span :class="stack.blank" :style="atLine(messageLine(columnIndex))" />
+                    </template>
+                </template>
+                <div ref="copyCells" :class="cn(RR_CELLS, stack?.cells)" />
+                <span v-if="props.moveButtons" v-bind="stackedClass('head')" />
+                <span v-bind="stackedClass('head')" />
             </div>
             <div :class="RR_FOOT">
                 <span data-slot="repeatable-rows-add">

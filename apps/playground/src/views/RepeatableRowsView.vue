@@ -93,6 +93,11 @@ const canRemoveFitting = (row: KeyValueRow) =>
 const oldNote = ref<KeyValueRow[]>([]);
 const oldNoteView = ref<'rows' | 'text'>('text');
 
+const stackedParts = ref<Part[]>([
+    { name: 'Chain, 11-speed', qty: '1' },
+    { name: 'Brake pads', qty: 'two' },
+]);
+
 const checklist = ref<KeyValueRow[]>([
     { key: 'brakes', value: 'checked' },
     { key: 'chain', value: 'oiled' },
@@ -353,6 +358,47 @@ const required = ref<KeyValueRow[]>([]);
                         key-label="Check"
                         value-label="Result"
                     />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Rows stacked in a narrow field"
+                note="`stackBelow` measures the field, here 343px wide: each row is a block with its number,
+                      its fields under their columns' labels, and its buttons at the foot. The caller
+                      draws one element per column."
+            >
+                <div class="max-w-[343px]">
+                    <RepeatableRows
+                        v-model="stackedParts"
+                        label="Parts for this repair"
+                        show-label
+                        stack-below="sm"
+                        :columns="PART_COLUMNS"
+                        :create="createPart"
+                        :is-empty="partEmpty"
+                        :row-label="(part: Part) => part.name"
+                        :validate="checkParts"
+                        reorder
+                        move-buttons
+                    >
+                        <template #row="{ row, update, field }">
+                            <Input
+                                v-bind="field('name')"
+                                :model-value="row.name"
+                                @update:model-value="
+                                    (name: string | number) =>
+                                        update({ ...row, name: String(name) })
+                                "
+                            />
+                            <Input
+                                v-bind="field('qty')"
+                                :model-value="row.qty"
+                                inputmode="numeric"
+                                @update:model-value="
+                                    (qty: string | number) => update({ ...row, qty: String(qty) })
+                                "
+                            />
+                        </template>
+                    </RepeatableRows>
                 </div>
             </DemoBlock>
         </template>

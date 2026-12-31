@@ -5153,6 +5153,13 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 - **`rowLabel` is given an empty value while the values are masked** (#278), so a label written as
   "name=value" reads "name=". A message of `validate` or a reason of `canRemove` that quotes a value
   is the caller's, and is drawn as given.
+- **A stacked row trusts the caller's element count** (#302): a `renderRow` that draws two elements
+  for a column puts every later control under the wrong label, and nothing warns. Pressing a stacked
+  label does not focus its field, because it is a picture of the column's heading and not a `label`.
+- **A stacked row's details come after its buttons for a keyboard and a screen reader** (#302),
+  while they are drawn above them.
+- **The dragged copy of a stacked row draws no messages**, so below a refused field its controls sit
+  higher than in the row it pictures.
 - **The repeatable rows pages were not looked at in a browser, and the `?dev` instrument was not
   run on them.**
 - **The pointer copy of a row with a details line keeps the row's full height**, so while such a

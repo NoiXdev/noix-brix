@@ -1,5 +1,6 @@
 // The props types of the family's components, apart from the components so that a module
 // that names one never names a `.vue` file for a type.
+import type { BreakpointName } from '@noix-dev/brix-core';
 import type { KeyValueRow, RepeatableRowsColumn, RepeatableRowsParse, RowErrors } from './types';
 
 export interface RepeatableRowsProps<T> {
@@ -51,6 +52,13 @@ export interface RepeatableRowsProps<T> {
      * Not for a field inside a `FormField`, whose own label is the visible one.
      */
     showLabel?: boolean;
+    /**
+     * Below this width of the field itself (not the window's), each row is a bordered block: its
+     * number, then its fields under one another with their columns' labels, then its buttons.
+     * The `row` slot draws exactly one element per column, in the columns' order, and an empty one for a
+     * column with nothing to show.
+     */
+    stackBelow?: BreakpointName;
     /** What the empty state says; the label contract's line when not given. */
     emptyText?: string;
     /** What the add button says; the label contract's "Add a row" when not given. */
@@ -128,6 +136,11 @@ export interface KeyValueRowsProps {
      * Not for a field inside a `FormField`, whose own label is the visible one.
      */
     showLabel?: boolean;
+    /**
+     * Below this width of the field itself (not the window's), each row is a bordered block: its
+     * number, then its fields under one another with their columns' labels, then its buttons.
+     */
+    stackBelow?: BreakpointName;
     /** What the empty state says; the label contract's line when not given. */
     emptyText?: string;
     /** What the add button says; the label contract's "Add a row" when not given. */

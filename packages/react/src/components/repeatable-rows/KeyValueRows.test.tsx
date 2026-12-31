@@ -296,4 +296,13 @@ describe('KeyValueRows', () => {
         const words = document.getElementById(field.getAttribute('aria-labelledby')!)!;
         expect(words.textContent).toBe('Specs');
     });
+
+    it('stacks below a width of its own', async () => {
+        await make({ stackBelow: 'sm' });
+        expect(
+            [...document.querySelectorAll('[data-slot="repeatable-rows-cell-label"]')]
+                .slice(0, 2)
+                .map((each) => each.textContent),
+        ).toEqual(['Name', 'Value']);
+    });
 });

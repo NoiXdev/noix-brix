@@ -620,11 +620,16 @@
 /* ---- Repeatable rows: the tracks round the columns follow their 48px buttons ---------
    The row's grid template is an inline style that reads these properties, with the normal
    size's lengths as fallbacks, so the header, every row and the pointer copy follow them. The
-   tracks are lengths, not targets: the buttons in them are the button rule's 48 x 48. */
+   tracks are lengths, not targets: the buttons in them are the button rule's 48 x 48. The last
+   three are the type of a stacked row's number, labels and messages, which only `stackBelow`
+   reads. */
 [data-brix-control-size='touch'] [data-slot='repeatable-rows'] {
     --brix-rows-handle: 3rem;
     --brix-rows-move: 6.125rem;
     --brix-rows-remove: 3rem;
+    --brix-rows-number: 1rem;
+    --brix-rows-cell-label: 1rem;
+    --brix-rows-message: 1rem;
 }
 /* The move pair's box is the row's 32px line at the normal size; here it is the 48px buttons'. */
 [data-brix-control-size='touch'] [data-slot='repeatable-rows-move'] {

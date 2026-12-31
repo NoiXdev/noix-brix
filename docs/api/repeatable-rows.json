@@ -192,6 +192,15 @@
             "source": "brix"
           },
           {
+            "name": "stackBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": "undefined",
+            "description": "Below this width of the field itself (not the window's), each row is a bordered block: its number, then its fields under one another with their columns' labels, then its buttons. The `row` slot draws exactly one element per column, in the columns' order, and an empty one for a column with nothing to show.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "emptyText",
             "type": "string",
             "required": false,
@@ -441,6 +450,15 @@
             "required": false,
             "default": "false",
             "description": "Shows `label` over the rows, in the look of a form field's label, and names the group by it. Not for a field inside a `FormField`, whose own label is the visible one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "stackBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": "undefined",
+            "description": "Below this width of the field itself (not the window's), each row is a bordered block: its number, then its fields under one another with their columns' labels, then its buttons.",
             "kind": "prop",
             "source": "brix"
           },
@@ -722,6 +740,15 @@
             "source": "brix"
           },
           {
+            "name": "stackBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": null,
+            "description": "Below this width of the field itself (not the window's), each row is a bordered block: its number, then its fields under one another with their columns' labels, then its buttons. `renderRow` draws exactly one element per column, in the columns' order, and an empty one for a column with nothing to show.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "emptyText",
             "type": "string",
             "required": false,
@@ -965,6 +992,15 @@
             "required": false,
             "default": null,
             "description": "Shows `label` over the rows, in the look of a form field's label, and names the group by it. Not for a field inside a `FormField`, whose own label is the visible one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "stackBelow",
+            "type": "BreakpointName",
+            "required": false,
+            "default": null,
+            "description": "Below this width of the field itself (not the window's), each row is a bordered block: its number, then its fields under one another with their columns' labels, then its buttons. `renderRow` draws exactly one element per column, in the columns' order, and an empty one for a column with nothing to show.",
             "kind": "prop",
             "source": "brix"
           },
