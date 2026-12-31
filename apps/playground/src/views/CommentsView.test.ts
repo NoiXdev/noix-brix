@@ -124,6 +124,18 @@ describe('the comments page', () => {
         expect(alone[0]!.get('[role="status"]').text()).toBe('');
     });
 
+    it('jumps to the named answer and rings its item', async () => {
+        const view = await page();
+        const item = view.get('#jump-answer');
+        expect(item.get('[role="article"]').attributes('aria-label')).toBe('Answer by Mara Linden');
+        expect(item.classes()).not.toContain('ring-2');
+
+        const button = view.findAll('button').find((one) => one.text() === 'Go to the answer')!;
+        await button.trigger('click');
+
+        expect(item.classes()).toContain('ring-2');
+    });
+
     it('draws events between the comments and the attachment boxes', async () => {
         const view = await page();
         expect(view.findAll('[data-slot="comment-thread-event"]').length).toBeGreaterThanOrEqual(4);

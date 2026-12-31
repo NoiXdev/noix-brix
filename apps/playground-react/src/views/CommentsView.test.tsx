@@ -182,6 +182,24 @@ describe('the comments page', () => {
         expect(alone[0]!.querySelector('[role="status"]')?.textContent).toBe('');
     });
 
+    it('jumps to the named answer and rings its item', () => {
+        const { container } = render(<CommentsView />);
+        const item = container.querySelector<HTMLElement>('#jump-answer')!;
+        expect(item.querySelector('[role="article"]')?.getAttribute('aria-label')).toBe(
+            'Answer by Mara Linden',
+        );
+        expect(item.classList).not.toContain('ring-2');
+
+        fireEvent.click(
+            [...container.querySelectorAll('button')].find(
+                (one) => one.textContent === 'Go to the answer',
+            )!,
+        );
+
+        expect(item.classList).toContain('ring-2');
+        expect(document.activeElement).toBe(item);
+    });
+
     it('draws events between the comments and the attachment boxes', () => {
         const { container } = render(<CommentsView />);
         expect(

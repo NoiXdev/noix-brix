@@ -688,6 +688,8 @@ export {
     type CommentThreadProps,
 } from './components/comments';
 export type {
+    CommentEntryAttributes,
+    CommentEntryContext,
     CommentEvent,
     CommentLevel,
     CommentNode,

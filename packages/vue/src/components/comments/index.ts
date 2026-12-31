@@ -20,12 +20,17 @@
 export { default as CommentMessage } from './CommentMessage.vue';
 export type { CommentMessageProps } from './props';
 export { default as CommentThread } from './CommentThread.vue';
-export type { CommentThreadProps } from './props';
+export type { CommentEntryAttributes, CommentThreadProps } from './props';
 export { default as CommentAttachments } from './CommentAttachments.vue';
 export type { CommentAttachmentsProps } from './props';
 export { default as CommentAttachment } from './CommentAttachment.vue';
 export type { CommentAttachmentProps } from './props';
-export type { CommentEvent, CommentNode, CommentThreadEntry } from './commentNode';
+export type {
+    CommentEntryContext,
+    CommentEvent,
+    CommentNode,
+    CommentThreadEntry,
+} from './commentNode';
 export {
     levelByKey,
     levelOptions,

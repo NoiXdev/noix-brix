@@ -46,6 +46,11 @@ export type CommentMessageProps = Omit<ComponentProps<'div'>, 'children' | 'role
      * given.
      */
     unreadLabel?: string;
+    /**
+     * Makes the message an `article` with this accessible name ("Comment by Mara"), so that a
+     * screen reader's user can move from message to message. Not given or `''`, the root has no role.
+     */
+    label?: string;
     /** The body, written as children; the same place as `bodySlot`. */
     children?: ReactNode;
     /** Beside the author and the badges, before the timestamp. */
@@ -138,6 +143,10 @@ function initialsOf(author: string, initials: string | undefined): string {
  * blank has no name beside the avatar, so there the avatar stays readable, a picture under the
  * `initials` it was given.
  *
+ * **`label` makes it an `article`.** The root is a plain element until the caller names it, because
+ * an `article` without a name is a stop that says nothing. `role` is not the way there: it is the
+ * pill's text.
+ *
  * **The unread dot is `--primary`.** `--brand-alt` was proposed and measured 2.82 in noix dark
  * and 2.94 in graphite dark, against the 3:1 a non-text mark needs.
  *
@@ -172,6 +181,7 @@ export function CommentMessage({
     level,
     levels,
     unreadLabel,
+    label,
     children,
     meta,
     bodySlot,
@@ -195,6 +205,7 @@ export function CommentMessage({
         <div
             data-testid="comment-message"
             {...rest}
+            {...(label ? { role: 'article', 'aria-label': label } : undefined)}
             data-slot="comment-message"
             className={cn(
                 'relative flex gap-3',

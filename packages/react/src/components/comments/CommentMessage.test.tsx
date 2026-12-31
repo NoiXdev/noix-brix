@@ -95,6 +95,21 @@ describe('CommentMessage', () => {
         expect(get(avatarOf({ ...picture, author: '' }), 'img').getAttribute('alt')).toBe('ML');
     });
 
+    it('is an article once it is named, beside the role pill', () => {
+        const rootOf = (props: Props) => get(at(props), '[data-slot="comment-message"]');
+        const root = rootOf({ label: 'Comment by Mara', role: 'Workshop' });
+        expect(root.getAttribute('role')).toBe('article');
+        expect(root.getAttribute('aria-label')).toBe('Comment by Mara');
+        expect(get(root, '[data-testid="comment-role"]').textContent).toBe('Workshop');
+
+        for (const label of [undefined, '']) {
+            expect(rootOf({ label }).hasAttribute('role')).toBe(false);
+            expect(rootOf({ label }).hasAttribute('aria-label')).toBe(false);
+        }
+        // Without a label a caller's own `aria-label` is still handed on.
+        expect(rootOf({ 'aria-label': 'Mine' }).getAttribute('aria-label')).toBe('Mine');
+    });
+
     // Fails if: the two densities collapse into one, or the answer role is folded into the
     // density prop — the record draws them as two axes.
     it('sizes the avatar from the density, and again from the answer role', () => {

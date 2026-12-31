@@ -13,13 +13,16 @@ import type { CommentEvent } from './commentNode';
  * given): the tone's 10% wash under its on-wash ink, `--foreground` on `--muted` for `neutral`,
  * each a gated pair over a card. The marker is `aria-hidden`; the text says what happened.
  *
- * **There is nothing to do with an event**: it has no tab stop, no role and no answers.
+ * **There is nothing to do with an event**: it has no tab stop and no answers, and no role until the
+ * thread's `entryLabel` names it.
  *
  * @slot icon - - What the marker draws; a 6px dot when not given.
  */
 const props = defineProps<{
     /** The event to draw. */
     event: CommentEvent;
+    /** Makes the row an `article` with this accessible name; `''` or nothing leaves it plain. */
+    label?: string;
 }>();
 
 /** A message's timestamp classes, restated (`CommentMessage`'s `TIME_CLASS`). */
@@ -27,7 +30,12 @@ const TIME_CLASS = 'text-muted-foreground ms-auto text-[11px] whitespace-nowrap'
 </script>
 
 <template>
-    <div data-slot="comment-event" class="flex items-center gap-3">
+    <div
+        data-slot="comment-event"
+        :role="props.label ? 'article' : undefined"
+        :aria-label="props.label || undefined"
+        class="flex items-center gap-3"
+    >
         <span
             data-slot="comment-event-marker"
             aria-hidden="true"

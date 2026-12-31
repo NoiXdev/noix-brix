@@ -258,6 +258,15 @@
             "description": "The unread dot's accessible name and tooltip; the contract's `commentsUnread` when not given.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Makes the message an `article` with this accessible name (\"Comment by Mara\"), so that a screen reader's user can move from message to message. Not given or `''`, the root has no role.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -318,6 +327,24 @@
             "required": false,
             "default": "false",
             "description": "The level filter hides an event whose `levelKey` names a declared level, like a top-level comment. Off: every event is shown whatever the filter.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "entryAttributes",
+            "type": "(context: CommentEntryContext) => CommentEntryAttributes | undefined",
+            "required": false,
+            "default": null,
+            "description": "Attributes for an entry's `li`, called for every comment, answer and event drawn: an `id` to jump to, a class for a highlight, `data-*`, `aria-*`. The thread's own `data-slot` on an event's item wins over one given here.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "entryLabel",
+            "type": "(context: CommentEntryContext) => string | undefined",
+            "required": false,
+            "default": null,
+            "description": "Names an entry, which makes its message (or its event row) an `article` with that accessible name: \"Comment by Mara\", \"Internal note by Tom\". An entry it returns nothing for stays as it is, and so does an event drawn by the `event` slot, whose markup is the caller's.",
             "kind": "prop",
             "source": "brix"
           },
@@ -603,6 +630,8 @@
       "CommentAttachmentsProps",
       "CommentMessageProps",
       "CommentThreadProps",
+      "CommentEntryAttributes",
+      "CommentEntryContext",
       "CommentEvent",
       "CommentLevel",
       "CommentNode",
@@ -857,6 +886,15 @@
             "source": "brix"
           },
           {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Makes the message an `article` with this accessible name (\"Comment by Mara\"), so that a screen reader's user can move from message to message. Not given or `''`, the root has no role.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "children",
             "type": "ReactNode",
             "required": false,
@@ -938,6 +976,24 @@
             "required": false,
             "default": "false",
             "description": "The level filter hides an event whose `levelKey` names a declared level, like a top-level comment. Off: every event is shown whatever the filter.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "entryAttributes",
+            "type": "(context: CommentEntryContext) => CommentEntryAttributes | undefined",
+            "required": false,
+            "default": null,
+            "description": "Attributes for an entry's `li`, called for every comment, answer and event drawn: an `id` to jump to, a class for a highlight, `data-*`, `aria-*`. The thread's own `data-slot` on an event's item wins over one given here.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "entryLabel",
+            "type": "(context: CommentEntryContext) => string | undefined",
+            "required": false,
+            "default": null,
+            "description": "Names an entry, which makes its message (or its event row) an `article` with that accessible name: \"Comment by Mara\", \"Internal note by Tom\". An entry it returns nothing for stays as it is, and so does an event drawn by `event`, whose markup is the caller's.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1290,6 +1346,8 @@
       "CommentAttachmentsProps",
       "CommentMessageProps",
       "CommentThreadProps",
+      "CommentEntryAttributes",
+      "CommentEntryContext",
       "CommentEvent",
       "CommentLevel",
       "CommentNode",

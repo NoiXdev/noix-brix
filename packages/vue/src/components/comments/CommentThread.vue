@@ -46,6 +46,11 @@ import type { CommentThreadProps } from './props';
  * the filter hides every comment, whatever events are still shown, and while it hides every event
  * of a thread that holds no comment.
  *
+ * **An entry can be named and reached.** `entryAttributes` puts attributes on each entry's `li`, an
+ * answer's and an event's included, and `entryLabel` makes the message inside it an `article`. The
+ * `li` keeps its role, so the list still counts its entries, and carries no class of the thread's, so
+ * a caller's highlight has nothing to win against. A comment's `li` holds its answers too.
+ *
  * @slot event { event: CommentEvent } - Replaces an event's whole item, for a state change drawn
  * with badges, say.
  * @slot event-icon { event: CommentEvent } - What an event's marker draws; a dot when not given.
@@ -207,16 +212,26 @@ const gap = computed(() => (props.density === 'row' ? 'gap-2.5' : 'gap-3.5'));
 
         <ul v-if="shown.length > 0" data-slot="comment-thread-list" :class="cn('grid', gap)">
             <template v-for="{ key, comment, event } in rows" :key="key">
-                <li v-if="event !== undefined" data-slot="comment-thread-event">
+                <li
+                    v-if="event !== undefined"
+                    v-bind="props.entryAttributes?.({ entry: event, answer: false })"
+                    data-slot="comment-thread-event"
+                >
                     <slot name="event" :event="event">
-                        <CommentEventRow :event="event">
+                        <CommentEventRow
+                            :event="event"
+                            :label="props.entryLabel?.({ entry: event, answer: false })"
+                        >
                             <template v-if="$slots['event-icon']" #icon>
                                 <slot name="event-icon" :event="event" />
                             </template>
                         </CommentEventRow>
                     </slot>
                 </li>
-                <li v-else-if="comment !== undefined">
+                <li
+                    v-else-if="comment !== undefined"
+                    v-bind="props.entryAttributes?.({ entry: comment, answer: false })"
+                >
                     <CommentMessage
                         :author="comment.author"
                         :initials="comment.initials"
@@ -231,6 +246,7 @@ const gap = computed(() => (props.density === 'row' ? 'gap-2.5' : 'gap-3.5'));
                         :levels="props.levels"
                         :density="props.density"
                         :answer="false"
+                        :label="props.entryLabel?.({ entry: comment, answer: false })"
                     >
                         <!--
                         Each forwarding template is conditional on the consumer having given that
@@ -254,7 +270,11 @@ const gap = computed(() => (props.density === 'row' ? 'gap-2.5' : 'gap-3.5'));
                         </template>
 
                         <template v-if="answersOf(comment).length > 0" #answers>
-                            <li v-for="answer in answersOf(comment)" :key="answer.id">
+                            <li
+                                v-for="answer in answersOf(comment)"
+                                v-bind="props.entryAttributes?.({ entry: answer, answer: true })"
+                                :key="answer.id"
+                            >
                                 <!--
                                 One level, and the nesting is structural rather than a depth
                                 counter: an answer's own `answers` have nowhere to go here, so a
@@ -274,6 +294,7 @@ const gap = computed(() => (props.density === 'row' ? 'gap-2.5' : 'gap-3.5'));
                                     :levels="props.levels"
                                     :density="props.density"
                                     :answer="true"
+                                    :label="props.entryLabel?.({ entry: answer, answer: true })"
                                 >
                                     <template v-if="$slots.meta" #meta>
                                         <slot name="meta" :comment="answer" :answer="true" />

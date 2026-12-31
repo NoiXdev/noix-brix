@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { CommentThread } from './CommentThread';
 import { toneInk, type CommentLevel } from './commentLevels';
-import type { CommentEvent, CommentNode, CommentThreadEntry } from './commentNode';
+import type {
+    CommentEntryContext,
+    CommentEvent,
+    CommentNode,
+    CommentThreadEntry,
+} from './commentNode';
 
 /**
  * The Vue suite's cases, case for case. The filter's model is `filterLevel`,
@@ -667,6 +672,133 @@ describe('CommentThread: events', () => {
             'filtered',
         );
         expect(filtered.querySelector('[data-slot="comment-thread-event"]')).not.toBeNull();
+    });
+
+    // Taken before `entryAttributes` and `entryLabel` existed.
+    it('draws the same markup without the entry functions, or when they return nothing', () => {
+        const markup = (props: Props = {}) =>
+            get(
+                at({ comments: MIXED.slice(0, 2), levels: LEVELS.slice(0, 1), ...props }),
+                '[data-slot="comment-thread-list"]',
+            ).outerHTML.replaceAll('><', '>\n<');
+        expect(markup()).toMatchInlineSnapshot(`
+          "<ul data-slot="comment-thread-list" class="grid gap-3.5">
+          <li>
+          <div data-testid="comment-message" data-slot="comment-message" class="relative flex gap-3 -mx-3 px-3">
+          <span data-slot="comment-level-edge" aria-hidden="true" class="absolute inset-y-0 start-0 w-[3px] rounded-e-[3px] bg-current text-purple-700 dark:text-purple-300">
+          </span>
+          <div data-testid="record-avatar" aria-hidden="true" data-slot="record-avatar" class="text-primary-foreground flex shrink-0 items-center justify-center overflow-hidden font-bold rounded-full size-[34px] text-[12px]" style="background: linear-gradient(135deg, var(--primary), color-mix(in oklab, var(--primary) 65%, var(--brand-alt)));">RS</div>
+          <div data-slot="comment-body-column" class="min-w-0 flex-1">
+          <div data-slot="comment-meta-line" class="mb-0.5 flex flex-wrap items-center gap-2">
+          <span data-slot="comment-author" class="font-bold text-[13.5px]">Rike Steinbach</span>
+          <span data-testid="comment-level" data-slot="badge" data-tone="purple" class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300">
+          <span class="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true">
+          </span>My team only</span>
+          </div>
+          <ul data-slot="comment-answers" class="border-border mt-3 grid list-none gap-3 border-s ps-5">
+          <li>
+          <div data-testid="comment-message" data-slot="comment-message" class="relative flex gap-3">
+          <div data-testid="record-avatar" aria-hidden="true" data-slot="record-avatar" class="text-primary-foreground flex shrink-0 items-center justify-center overflow-hidden font-bold rounded-full size-[26px] text-[10.5px]" style="background: linear-gradient(135deg, var(--primary), color-mix(in oklab, var(--primary) 65%, var(--brand-alt)));">ML</div>
+          <div data-slot="comment-body-column" class="min-w-0 flex-1">
+          <div data-slot="comment-meta-line" class="mb-0.5 flex flex-wrap items-center gap-2">
+          <span data-slot="comment-author" class="font-bold text-[13.5px]">Mara Linden</span>
+          </div>
+          </div>
+          </div>
+          </li>
+          </ul>
+          </div>
+          </div>
+          </li>
+          <li data-slot="comment-thread-event">
+          <div data-slot="comment-event" class="flex items-center gap-3">
+          <span data-slot="comment-event-marker" aria-hidden="true" class="grid w-[34px] shrink-0 place-items-center">
+          <span class="grid size-6 place-items-center rounded-full [&amp;_svg]:size-[13px] bg-info/10 text-info-on-wash">
+          <span class="size-1.5 rounded-full bg-current">
+          </span>
+          </span>
+          </span>
+          <span data-slot="comment-event-text" class="text-foreground flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[12.5px]">
+          <span class="font-semibold">Jonas Brandt</span>
+          <span>changed the status</span>
+          </span>
+          <time datetime="2026-12-12T10:40:00Z" class="text-muted-foreground ms-auto text-[11px] whitespace-nowrap">10:40</time>
+          </div>
+          </li>
+          </ul>"
+        `);
+        const plain = markup();
+        expect(markup({ entryAttributes: () => undefined, entryLabel: () => undefined })).toBe(
+            plain,
+        );
+        expect(markup({ entryAttributes: () => ({}), entryLabel: () => '' })).toBe(plain);
+    });
+
+    describe('the entry functions', () => {
+        const comments: CommentThreadEntry[] = [COMMENTS[0]!, EVENT];
+        const draw = (props: Props) => at({ comments, ...props });
+        const items = (root: ParentNode) => [...root.querySelectorAll('li')];
+
+        it('puts attributes on the item of a comment, an answer and an event', () => {
+            const root = draw({
+                entryAttributes: ({ entry, answer }: CommentEntryContext) => ({
+                    id: `${entry.kind ?? 'comment'}-${entry.id}`,
+                    className: answer ? 'rounded-lg ring-2' : undefined,
+                    'data-answer': answer,
+                    'data-slot': 'mine',
+                    'aria-current': answer ? true : undefined,
+                }),
+            });
+            const [comment, answer, event] = items(root);
+
+            expect(items(root).map((item) => item.id)).toEqual([
+                'comment-1',
+                'comment-11',
+                'event-e1',
+            ]);
+            expect(answer!.className).toBe('rounded-lg ring-2');
+            expect(answer!.getAttribute('aria-current')).toBe('true');
+            expect(answer!.dataset.answer).toBe('true');
+            expect(comment!.hasAttribute('class')).toBe(false);
+            expect(comment!.dataset.answer).toBe('false');
+            // An event's item has a slot of its own, which wins; a comment's has none.
+            expect(event!.dataset.slot).toBe('comment-thread-event');
+            expect(comment!.dataset.slot).toBe('mine');
+        });
+
+        it('makes each entry it names an article, and leaves the list items alone', () => {
+            const root = draw({
+                entryLabel: ({ entry, answer }: CommentEntryContext) =>
+                    entry.kind === 'event'
+                        ? `Event: ${entry.text}`
+                        : `${answer ? 'Answer' : 'Comment'} by ${entry.author}`,
+            });
+            const articles = [...root.querySelectorAll('[role="article"]')];
+
+            expect(articles.map((one) => one.getAttribute('aria-label'))).toEqual([
+                'Comment by Rike Steinbach',
+                'Answer by Mara Linden',
+                'Event: changed the status',
+            ]);
+            expect(articles.map((one) => one.getAttribute('data-slot'))).toEqual([
+                'comment-message',
+                'comment-message',
+                'comment-event',
+            ]);
+            expect(items(root).some((item) => item.hasAttribute('role'))).toBe(false);
+        });
+
+        it('leaves an entry it returns nothing for as it is', () => {
+            const root = draw({
+                entryLabel: ({ entry }: CommentEntryContext) =>
+                    entry.kind === 'event' ? undefined : entry.author,
+            });
+            const row = root.querySelector('[data-slot="comment-event"]')!;
+
+            expect(root.querySelectorAll('[role="article"]')).toHaveLength(2);
+            expect(row.hasAttribute('role')).toBe(false);
+            expect(row.hasAttribute('aria-label')).toBe(false);
+        });
     });
 
     it('draws a thread of comments only exactly as before', () => {

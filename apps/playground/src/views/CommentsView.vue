@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import {
     Badge,
+    Button,
     CommentAttachment,
     CommentAttachments,
     CommentMessage,
     CommentThread,
     FilePreview,
+    type CommentEntryContext,
     type CommentEvent,
     type CommentNode,
     type CommentThreadEntry,
@@ -87,6 +89,30 @@ const eventThread: CommentThreadEntry[] = [
 
 /** A job nobody has written about yet: its history, and no comment. */
 const historyOnly = eventThread.filter((entry) => entry.kind === 'event').slice(0, 1);
+
+/** The entry a jump has just reached, ringed for a moment. */
+const reached = ref('');
+
+const entryId = (id: string | number): string => `jump-${id}`;
+
+/** A focusable item, so that a jump takes the keyboard and the screen reader along. */
+const entryAttributes = ({ entry }: CommentEntryContext) => ({
+    id: entryId(entry.id),
+    tabindex: -1,
+    class:
+        reached.value === entry.id
+            ? 'ring-ring ring-offset-background rounded-sm ring-2 ring-offset-4 outline-none'
+            : 'outline-none',
+});
+
+const entryLabel = ({ entry, answer }: CommentEntryContext): string | undefined =>
+    entry.kind === 'event' ? undefined : `${answer ? 'Answer' : 'Comment'} by ${entry.author}`;
+
+function jump(): void {
+    document.getElementById(entryId('answer'))?.focus();
+    reached.value = 'answer';
+    window.setTimeout(() => (reached.value = ''), 2000);
+}
 
 /** The photos per comment id: a comment that is not in it carries none. */
 const photos: Record<string, string[]> = { photo: ['A photo of the worn chain'] };
@@ -301,6 +327,23 @@ function onSubmit(payload: { body: string; level: string | undefined }): void {
                       thread does not add that there are no comments yet."
             >
                 <CommentThread :comments="historyOnly" />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Jump to a comment"
+                note="`entryAttributes` puts an id, a class and a tab index on each entry's list item, an answer's
+                      included, and `entryLabel` makes each message an article with a name. The
+                      button moves the focus to the answer and rings it for two seconds."
+            >
+                <div class="grid justify-items-start gap-3">
+                    <Button variant="outline" size="sm" @click="jump">Go to the answer</Button>
+                    <CommentThread
+                        class="w-full"
+                        :comments="attachedThread"
+                        :entry-attributes="entryAttributes"
+                        :entry-label="entryLabel"
+                    />
+                </div>
             </DemoBlock>
 
             <DemoBlock

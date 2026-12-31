@@ -42,6 +42,10 @@ import type { CommentMessageProps } from './props';
  * blank has no name beside the avatar, so there the avatar stays readable, a picture under the
  * `initials` it was given.
  *
+ * **`label` makes it an `article`.** The root is a plain element until the caller names it, because
+ * an `article` without a name is a stop that says nothing. `role` is not the way there: it is the
+ * pill's text.
+ *
  * **The unread dot is `--primary`.** `--brand-alt` was proposed and measured 2.82 in noix dark
  * and 2.94 in graphite dark, against the 3:1 a non-text mark needs.
  *
@@ -132,6 +136,8 @@ const tone = computed(() =>
     <div
         data-testid="comment-message"
         data-slot="comment-message"
+        :role="props.label ? 'article' : undefined"
+        :aria-label="props.label || undefined"
         :class="
             cn(
                 'relative flex gap-3',

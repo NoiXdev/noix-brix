@@ -10,12 +10,17 @@
 export { CommentMessage } from './CommentMessage';
 export type { CommentMessageProps } from './CommentMessage';
 export { CommentThread } from './CommentThread';
-export type { CommentThreadProps } from './CommentThread';
+export type { CommentEntryAttributes, CommentThreadProps } from './CommentThread';
 export { CommentAttachments } from './CommentAttachments';
 export type { CommentAttachmentsProps } from './CommentAttachments';
 export { CommentAttachment } from './CommentAttachment';
 export type { CommentAttachmentProps } from './CommentAttachment';
-export type { CommentEvent, CommentNode, CommentThreadEntry } from './commentNode';
+export type {
+    CommentEntryContext,
+    CommentEvent,
+    CommentNode,
+    CommentThreadEntry,
+} from './commentNode';
 export {
     levelByKey,
     levelOptions,

@@ -8,6 +8,8 @@ type CommentEventRowProps = {
     event: CommentEvent;
     /** What the marker draws; a 6px dot when not given. The Vue family's `icon` slot. */
     icon?: ReactNode;
+    /** Makes the row an `article` with this accessible name; `''` or nothing leaves it plain. */
+    label?: string;
 };
 
 /** A message's timestamp classes, restated (`CommentMessage`'s `TIME_CLASS`). */
@@ -23,11 +25,17 @@ const TIME_CLASS = 'text-muted-foreground ms-auto text-[11px] whitespace-nowrap'
  * given): the tone's 10% wash under its on-wash ink, `--foreground` on `--muted` for `neutral`,
  * each a gated pair over a card. The marker is `aria-hidden`; the text says what happened.
  *
- * **There is nothing to do with an event**: it has no tab stop, no role and no answers.
+ * **There is nothing to do with an event**: it has no tab stop and no answers, and no role until the
+ * thread's `entryLabel` names it.
  */
-export function CommentEventRow({ event, icon }: CommentEventRowProps) {
+export function CommentEventRow({ event, icon, label }: CommentEventRowProps) {
     return (
-        <div data-slot="comment-event" className="flex items-center gap-3">
+        <div
+            data-slot="comment-event"
+            role={label ? 'article' : undefined}
+            aria-label={label || undefined}
+            className="flex items-center gap-3"
+        >
             <span
                 data-slot="comment-event-marker"
                 aria-hidden="true"

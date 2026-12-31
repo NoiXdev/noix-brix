@@ -84,6 +84,18 @@ describe('CommentMessage', () => {
         ).toBe('ML');
     });
 
+    it('is an article once it is named, beside the role pill', () => {
+        const root = at({ label: 'Comment by Mara', role: 'Workshop' });
+        expect(root.attributes('role')).toBe('article');
+        expect(root.attributes('aria-label')).toBe('Comment by Mara');
+        expect(root.get('[data-testid="comment-role"]').text()).toBe('Workshop');
+
+        for (const label of [undefined, '']) {
+            expect(at({ label }).attributes()).not.toHaveProperty('role');
+            expect(at({ label }).attributes()).not.toHaveProperty('aria-label');
+        }
+    });
+
     // Fails if: the two densities collapse into one, or the answer role is folded into the
     // density prop — the record draws them as two axes.
     it('sizes the avatar from the density, and again from the answer role', () => {

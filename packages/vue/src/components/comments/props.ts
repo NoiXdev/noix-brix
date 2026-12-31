@@ -2,7 +2,8 @@
 // that names one never names a `.vue` file for a type.
 import type { Tone } from '../badge';
 import type { CommentLevel } from './commentLevels';
-import type { CommentThreadEntry } from './commentNode';
+import type { LiHTMLAttributes } from 'vue';
+import type { CommentEntryContext, CommentThreadEntry } from './commentNode';
 
 export interface CommentComposerProps {
     /**
@@ -79,8 +80,19 @@ export interface CommentMessageProps {
      * given.
      */
     unreadLabel?: string;
+    /**
+     * Makes the message an `article` with this accessible name ("Comment by Mara"), so that a
+     * screen reader's user can move from message to message. Not given or `''`, the root has no role.
+     */
+    label?: string;
     class?: string;
 }
+
+/**
+ * The attributes an entry's `li` takes: everything a template can write on it, its listeners
+ * included, but no content.
+ */
+export type CommentEntryAttributes = Omit<LiHTMLAttributes, 'innerHTML'>;
 
 export interface CommentThreadProps {
     /**
@@ -93,6 +105,18 @@ export interface CommentThreadProps {
      * top-level comment. Off: every event is shown whatever the filter.
      */
     filterEvents?: boolean;
+    /**
+     * Attributes for an entry's `li`, called for every comment, answer and event drawn: an `id` to
+     * jump to, a class for a highlight, `data-*`, `aria-*`. The thread's own
+     * `data-slot` on an event's item wins over one given here.
+     */
+    entryAttributes?: (context: CommentEntryContext) => CommentEntryAttributes | undefined;
+    /**
+     * Names an entry, which makes its message (or its event row) an `article` with that accessible
+     * name: "Comment by Mara", "Internal note by Tom". An entry it returns nothing for stays as it
+     * is, and so does an event drawn by the `event` slot, whose markup is the caller's.
+     */
+    entryLabel?: (context: CommentEntryContext) => string | undefined;
     /** The levels a comment's `levelKey` is resolved against. */
     levels?: readonly CommentLevel[];
     /**

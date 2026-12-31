@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
     Badge,
+    Button,
     CommentAttachment,
     CommentAttachments,
     CommentMessage,
     CommentThread,
     FilePreview,
+    type CommentEntryContext,
     type CommentNode,
     type CommentThreadEntry,
 } from '@noix-dev/brix-react';
@@ -77,6 +79,11 @@ const eventThread: CommentThreadEntry[] = [
 /** A job nobody has written about yet: its history, and no comment. The Vue page's. */
 const historyOnly = eventThread.filter((entry) => entry.kind === 'event').slice(0, 1);
 
+const entryId = (id: string | number): string => `jump-${id}`;
+
+const entryLabel = ({ entry, answer }: CommentEntryContext): string | undefined =>
+    entry.kind === 'event' ? undefined : `${answer ? 'Answer' : 'Comment'} by ${entry.author}`;
+
 /** The photos per comment id: a comment that is not in it carries none. */
 const photos: Record<string, string[]> = { photo: ['A photo of the worn chain'] };
 
@@ -124,6 +131,28 @@ export function CommentsView() {
 
     const timer = useRef<number | undefined>(undefined);
     useEffect(() => () => window.clearTimeout(timer.current), []);
+
+    /** The entry a jump has just reached, ringed for a moment. */
+    const [reached, setReached] = useState('');
+    const reachedTimer = useRef<number | undefined>(undefined);
+    useEffect(() => () => window.clearTimeout(reachedTimer.current), []);
+
+    /** A focusable item, so that a jump takes the keyboard and the screen reader along. */
+    const entryAttributes = ({ entry }: CommentEntryContext) => ({
+        id: entryId(entry.id),
+        tabIndex: -1,
+        className:
+            reached === entry.id
+                ? 'ring-ring ring-offset-background rounded-sm ring-2 ring-offset-4 outline-none'
+                : 'outline-none',
+    });
+
+    function jump(): void {
+        document.getElementById(entryId('answer'))?.focus();
+        setReached('answer');
+        window.clearTimeout(reachedTimer.current);
+        reachedTimer.current = window.setTimeout(() => setReached(''), 2000);
+    }
 
     /**
      * The submit the demo does instead of posting: it reports, then clears the draft, which is
@@ -333,6 +362,25 @@ export function CommentsView() {
                       thread does not add that there are no comments yet."
                     >
                         <CommentThread comments={historyOnly} />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Jump to a comment"
+                        note="`entryAttributes` puts an id, a class and a tab index on each entry's list item, an answer's
+                      included, and `entryLabel` makes each message an article with a name. The
+                      button moves the focus to the answer and rings it for two seconds."
+                    >
+                        <div className="grid justify-items-start gap-3">
+                            <Button variant="outline" size="sm" onClick={jump}>
+                                Go to the answer
+                            </Button>
+                            <CommentThread
+                                className="w-full"
+                                comments={attachedThread}
+                                entryAttributes={entryAttributes}
+                                entryLabel={entryLabel}
+                            />
+                        </div>
                     </DemoBlock>
 
                     <DemoBlock

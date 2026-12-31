@@ -1,5 +1,5 @@
 import { COMMENTS_LABELS } from '@noix-dev/brix-core';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, LiHTMLAttributes, ReactNode } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
@@ -9,10 +9,20 @@ import { CommentMessage } from './CommentMessage';
 import { levelByKey, type CommentLevel } from './commentLevels';
 import {
     isCommentEvent,
+    type CommentEntryContext,
     type CommentEvent,
     type CommentNode,
     type CommentThreadEntry,
 } from './commentNode';
+
+/**
+ * The attributes an entry's `li` takes: everything that can be written on it, its handlers
+ * included, but no content.
+ */
+export type CommentEntryAttributes = Omit<
+    LiHTMLAttributes<HTMLLIElement>,
+    'children' | 'dangerouslySetInnerHTML'
+> & { [key: `data-${string}`]: unknown };
 
 export type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue'> & {
     /**
@@ -25,6 +35,18 @@ export type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defau
      * comment. Off: every event is shown whatever the filter.
      */
     filterEvents?: boolean;
+    /**
+     * Attributes for an entry's `li`, called for every comment, answer and event drawn: an `id` to
+     * jump to, a class for a highlight, `data-*`, `aria-*`. The thread's own
+     * `data-slot` on an event's item wins over one given here.
+     */
+    entryAttributes?: (context: CommentEntryContext) => CommentEntryAttributes | undefined;
+    /**
+     * Names an entry, which makes its message (or its event row) an `article` with that accessible
+     * name: "Comment by Mara", "Internal note by Tom". An entry it returns nothing for stays as it
+     * is, and so does an event drawn by `event`, whose markup is the caller's.
+     */
+    entryLabel?: (context: CommentEntryContext) => string | undefined;
     /** Replaces an event's whole item, for a state change drawn with badges, say. */
     event?: (context: { event: CommentEvent }) => ReactNode;
     /** What an event's marker draws; a dot when not given. */
@@ -112,6 +134,11 @@ export type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defau
  * the filter hides every comment, whatever events are still shown, and while it hides every event
  * of a thread that holds no comment.
  *
+ * **An entry can be named and reached.** `entryAttributes` puts attributes on each entry's `li`, an
+ * answer's and an event's included, and `entryLabel` makes the message inside it an `article`. The
+ * `li` keeps its role, so the list still counts its entries, and carries no class of the thread's, so
+ * a caller's highlight has nothing to win against. A comment's `li` holds its answers too.
+ *
  * The render props `meta`, `bodySlot`, `attachments` and `actions` are the Vue family's scoped
  * slots (`bodySlot` is the `body` slot, renamed because `body` is the HTML string). Each is handed
  * on only when it is given, so a thread with no `bodySlot` leaves every rendered body in place. One
@@ -134,6 +161,8 @@ export function CommentThread({
     allLevelsLabel,
     filterLabel,
     filterEvents = false,
+    entryAttributes,
+    entryLabel,
     event: eventSlot,
     renderEventIcon,
     meta,
@@ -253,6 +282,7 @@ export function CommentThread({
             levels={levels}
             density={density}
             answer={answer}
+            label={entryLabel?.({ entry: comment, answer })}
             meta={meta ? meta({ comment, answer }) : undefined}
             bodySlot={bodySlot ? bodySlot({ comment, answer }) : undefined}
             attachments={attachments ? attachments({ comment, answer }) : undefined}
@@ -287,12 +317,17 @@ export function CommentThread({
                             return (
                                 // Keyed by kind and id: comment 5 and event 5 come from two
                                 // tables with their own counters, which is the normal case.
-                                <li key={`event-${entry.id}`} data-slot="comment-thread-event">
+                                <li
+                                    {...entryAttributes?.({ entry, answer: false })}
+                                    key={`event-${entry.id}`}
+                                    data-slot="comment-thread-event"
+                                >
                                     {eventSlot ? (
                                         eventSlot({ event: entry })
                                     ) : (
                                         <CommentEventRow
                                             event={entry}
+                                            label={entryLabel?.({ entry, answer: false })}
                                             icon={
                                                 renderEventIcon ? renderEventIcon(entry) : undefined
                                             }
@@ -306,7 +341,10 @@ export function CommentThread({
                             (answer) => !isCommentEvent(answer as CommentThreadEntry),
                         );
                         return (
-                            <li key={`comment-${entry.id}`}>
+                            <li
+                                {...entryAttributes?.({ entry, answer: false })}
+                                key={`comment-${entry.id}`}
+                            >
                                 {message(
                                     entry,
                                     false,
@@ -316,7 +354,15 @@ export function CommentThread({
                                           // nowhere to go here, so a second level cannot appear
                                           // by accident.
                                           answers.map((answer) => (
-                                              <li key={answer.id}>{message(answer, true)}</li>
+                                              <li
+                                                  {...entryAttributes?.({
+                                                      entry: answer,
+                                                      answer: true,
+                                                  })}
+                                                  key={answer.id}
+                                              >
+                                                  {message(answer, true)}
+                                              </li>
                                           ))
                                         : undefined,
                                 )}

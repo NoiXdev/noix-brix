@@ -64,6 +64,14 @@ export interface CommentEvent {
 /** One entry of a thread's list: a comment or an event. */
 export type CommentThreadEntry = CommentNode | CommentEvent;
 
+/** What a thread's entry functions (`entryAttributes`, `entryLabel`) are handed. */
+export interface CommentEntryContext {
+    /** The comment, the answer or the event; `entry.kind === 'event'` tells an event apart. */
+    entry: CommentThreadEntry;
+    /** Whether the entry is an answer under a comment; `false` for an event. */
+    answer: boolean;
+}
+
 /** True for an entry that is an event. */
 export function isCommentEvent(
     entry: CommentThreadEntry | null | undefined,
