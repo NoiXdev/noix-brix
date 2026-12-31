@@ -9556,6 +9556,22 @@
         "types": []
       },
       {
+        "id": "chart-fill",
+        "title": "Chart fill",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "chartFillFloor",
+            "kind": "function",
+            "signature": "(minHeight: number | undefined) => ChartFillFloor | null",
+            "value": null,
+            "description": "The floors a chart with `fill` takes from its `minHeight`, in pixels, or `null` to keep the 160px (and the plot's 96px) its classes draw: with no `minHeight`, and with one that is not a finite number of 0 or more. 0 is no floor. The plot beside a legend keeps 96px, or 72px less than `minHeight` where that is less, so that a legend row and a size key stay inside the box."
+          }
+        ],
+        "types": ["ChartFillFloor"]
+      },
+      {
         "id": "chart-marks",
         "title": "Chart marks",
         "family": null,

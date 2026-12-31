@@ -202,6 +202,7 @@ export * from './stepper';
 export * from './tabScroll';
 export * from './timeSeries';
 export * from './segmentShares';
+export * from './chartFill';
 export * from './chartMarks';
 export * from './pieChart';
 export * from './treemapChart';

@@ -8782,6 +8782,10 @@ they leave. Figures are the gate's own maths, in house order where six are given
 - **The filled table view has no tab stop of its own** (`fill` with `table="toggle"`, #271): its box
   scrolls down inside the chart, and a browser that does not make a scroller focusable leaves the
   lower rows to the pointer and to a screen reader's cursor. Not tried in Safari.
+- **A low `minHeight` has not been looked at in a browser** (`fill`, #321). The suites pin the inline
+  floors; that a legend row and a plot of 28px stand inside a 100px box is worked out from the class
+  strings. What does not fit such a box: the default empty state (about 170px tall), the scatter's
+  head with `table="toggle"` beside a legend, and a legend at the touch size once it wraps.
 - **Decimation costs nothing here**: chart.js's `scatter` type never supports it
   (`supportsDecimation` is `false` on every controller but the line's), so drawing the points in the
   plugin gave nothing up.

@@ -9,6 +9,7 @@ Chart.register(LineController, LineElement, PointElement, LinearScale);
 import type { ChartData, ChartOptions, Plugin, Scale } from 'chart.js';
 import { Filler } from 'chart.js';
 import {
+    chartFillFloor,
     CHART_LABELS,
     formatLabel,
     formatTimePoint,
@@ -111,6 +112,8 @@ import type { LineChartProps } from './props';
  * one). A height in `class`, which lands on the plot, is taken instead, as far as the box has room
  * for it. On paper the chart is as tall as its content; a box of a fixed height round it needs
  * `print:h-auto`.
+ * `minHeight` sets another floor than the 160px, and the plot's 96px gives
+ * way with it.
  *
  * Known limits: with no document the chart draws nothing but its box (as the bar charts). Inside
  * a `Card`, the plot's outset focus ring is clipped by the card's `overflow-hidden`.
@@ -134,8 +137,11 @@ const props = withDefaults(defineProps<LineChartProps & /* @vue-ignore */ Elemen
     legend: true,
     ground: '--card',
     fill: false,
+    minHeight: undefined,
     class: undefined,
 });
+/** The floors `minHeight` asks for; `null` keeps those of the classes. */
+const floor = computed(() => (props.fill ? chartFillFloor(props.minHeight) : null));
 
 const emit = defineEmits<{
     /** A legend press asks for this list of hidden series ids. */
@@ -609,7 +615,11 @@ const PLOT =
 </script>
 
 <template>
-    <div data-slot="line-chart" :class="cn('w-full', props.fill && CHART_FILL_ROOT)">
+    <div
+        data-slot="line-chart"
+        :class="cn('w-full', props.fill && CHART_FILL_ROOT)"
+        :style="floor?.box"
+    >
         <div
             v-if="empty"
             data-slot="line-chart-plot"
@@ -622,6 +632,7 @@ const PLOT =
                     props.class,
                 )
             "
+            :style="floor?.box"
         >
             <slot v-if="showEmptySlot" name="empty" />
             <EmptyState v-else :title="labels.lineChartEmptyTitle" />
@@ -634,6 +645,7 @@ const PLOT =
             :aria-label="props.label"
             :aria-describedby="summaryId"
             :class="cn(PLOT, props.fill && CHART_FILL_PLOT, props.class)"
+            :style="floor?.plot"
             @keydown="onKeydown"
             @pointermove="onPointermove"
             @pointerleave="onPointerleave"

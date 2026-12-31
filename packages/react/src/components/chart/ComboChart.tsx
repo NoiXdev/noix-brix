@@ -1,4 +1,4 @@
-import { CHART_LABELS, carryEscapeGuard, formatLabel } from '@noix-dev/brix-core';
+import { chartFillFloor, CHART_LABELS, carryEscapeGuard, formatLabel } from '@noix-dev/brix-core';
 import type { CarryEscapeGuard } from '@noix-dev/brix-core';
 import type { ChartData, ChartOptions, Plugin, ScriptableContext } from 'chart.js';
 import {
@@ -148,6 +148,15 @@ export type ComboChartProps = Omit<ComponentProps<'div'>, 'children'> & {
      * content, so a box of a fixed height round it needs `print:h-auto`.
      */
     fill?: boolean;
+    /**
+     * The least height a chart with `fill` keeps, in pixels, in place of 160: a tile with less
+     * room than that passes what it has. A height in `className` is held to it too. Without `fill`
+     * it does nothing; 0 is no floor, and a negative value or one that is not finite keeps the
+     * 160px. The plot keeps 96px of it, or 72px less than this where that is less, which
+     * leaves room for one row of legend; a small box with more than that beside the plot wants
+     * `legend` off.
+     */
+    minHeight?: number;
 };
 
 const NO_SERIES: ComboSeries[] = [];
@@ -190,6 +199,8 @@ const PLUGINS = [casingPlugin as unknown as Plugin<'bar'>];
  * height in `className`, which lands on the plot, is taken instead, as far as the box has room for it.
  * On paper the chart is as tall as its content; a box of a fixed height round it needs
  * `print:h-auto`.
+ * `minHeight` sets another floor than the 160px, and the plot's 96px gives
+ * way with it.
  *
  * Known limit: with no document the chart draws nothing but its wrapper, its description and its
  * legend, as the other charts of the door.
@@ -211,9 +222,12 @@ export function ComboChart({
     legend = true,
     ground = '--card',
     fill = false,
+    minHeight,
     className,
     ...rest
 }: ComboChartProps) {
+    /** The floors `minHeight` asks for; `null` keeps those of the classes. */
+    const floor = fill ? chartFillFloor(minHeight) : null;
     const words = useFamilyLabels(CHART_LABELS);
     const summaryId = useId();
     const [hidden, setHidden] = useControllableState({
@@ -520,7 +534,12 @@ export function ComboChart({
     };
 
     return (
-        <div {...rest} data-slot="combo-chart" className={cn('w-full', fill && CHART_FILL_ROOT)}>
+        <div
+            {...rest}
+            data-slot="combo-chart"
+            className={cn('w-full', fill && CHART_FILL_ROOT)}
+            style={floor ? { ...floor.box, ...rest.style } : rest.style}
+        >
             <div
                 ref={plotRef}
                 data-slot="combo-chart-plot"
@@ -529,6 +548,7 @@ export function ComboChart({
                 aria-label={label}
                 aria-describedby={summaryId}
                 className={cn(BAR_PLOT, COMBO_CHART_PLOT, fill && CHART_FILL_PLOT, className)}
+                style={floor?.plot}
                 onKeyDown={onKeyDown}
                 onPointerMove={onPointerMove}
                 onPointerLeave={onPointerLeave}

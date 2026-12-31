@@ -8,6 +8,7 @@ Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
 </script>
 
 <script setup lang="ts">
+import { chartFillFloor } from '@noix-dev/brix-core';
 import type { ChartData, ChartOptions, TooltipItem } from 'chart.js';
 import { computed, useId } from 'vue';
 import { Bar } from 'vue-chartjs';
@@ -31,7 +32,8 @@ import type { BarChartProps } from './props';
  *
  * With `fill` the chart takes its parent's height, 160px at the least, in place of the fixed
  * 256px; the parent needs a definite height (a dashboard grid's widget gives one). A height in
- * `class`, which lands on the root, is taken instead, never under 160px.
+ * `class`, which lands on the root, is taken instead, never under that floor.
+ * `minHeight` sets another floor than the 160px.
  *
  * Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page
  * will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds
@@ -48,8 +50,11 @@ const props = withDefaults(defineProps<BarChartProps & /* @vue-ignore */ Element
     orientation: 'horizontal',
     colors: undefined,
     fill: false,
+    minHeight: undefined,
     class: undefined,
 });
+/** The floors `minHeight` asks for; `null` keeps those of the classes. */
+const floor = computed(() => (props.fill ? chartFillFloor(props.minHeight) : null));
 
 const numberFormatter = computed(() => new Intl.NumberFormat(props.locale));
 /** A value as the chart writes it, with the suffix; a missing value is a dash, with none. */
@@ -159,7 +164,7 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => {
 </script>
 
 <template>
-    <div :class="cn('h-64 w-full', props.fill && CHART_FILL_BOX, props.class)">
+    <div :class="cn('h-64 w-full', props.fill && CHART_FILL_BOX, props.class)" :style="floor?.box">
         <Bar
             v-if="hasDocument"
             :data="chartData"

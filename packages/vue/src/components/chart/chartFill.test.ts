@@ -222,3 +222,67 @@ describe('with fill', () => {
         }
     });
 });
+
+describe('minHeight, another floor under fill', () => {
+    const EMPTY = { ...LINE, timestamps: [], series: [] };
+    /** Every box `fill` gives a floor: the chart, its props, the box's slot, and which floor. */
+    const BOXES: [unknown, Record<string, unknown>, string | undefined, 'box' | 'plot'][] = [
+        [BarChart, BAR, undefined, 'box'],
+        [StackedBarChart, STACKED, undefined, 'box'],
+        [LineChart, LINE, undefined, 'box'],
+        [LineChart, LINE, 'line-chart-plot', 'plot'],
+        [LineChart, EMPTY, 'line-chart-plot', 'box'],
+        [ComboChart, COMBO, undefined, 'box'],
+        [ComboChart, COMBO, 'combo-chart-plot', 'plot'],
+        [ScatterChart, SCATTER, undefined, 'box'],
+        [ScatterChart, SCATTER, 'scatter-chart-plot', 'plot'],
+        [ScatterChart, { ...SCATTER, loading: true }, 'scatter-chart-loading', 'box'],
+        [ScatterChart, { ...SCATTER, error: 'No bills' }, 'scatter-chart-error', 'box'],
+        [ScatterChart, { ...SCATTER, series: [] }, 'scatter-chart-plot', 'box'],
+    ];
+    const boxOf = (wrapper: ReturnType<typeof mount>, slot?: string) =>
+        (slot === undefined ? wrapper : wrapper.get(`[data-slot="${slot}"]`))
+            .element as HTMLElement;
+
+    it('puts the floor on every box, beside a height in the class', () => {
+        for (const [chart, props, slot, part] of BOXES) {
+            const box = boxOf(
+                draw(chart, { ...props, fill: true, minHeight: 100, class: 'h-48' }),
+                slot,
+            );
+            expect(box.style.minHeight, slot).toBe(part === 'box' ? '100px' : '28px');
+        }
+        // The stacked bars' plot is a box in the root, as tall as it.
+        const stacked = draw(StackedBarChart, { ...STACKED, fill: true, minHeight: 100 });
+        expect((stacked.element.firstElementChild as HTMLElement).style.minHeight).toBe('100px');
+    });
+
+    it('takes 0 as no floor and writes nothing for a value that is no length', () => {
+        for (const [chart, props, slot] of BOXES) {
+            const none = boxOf(draw(chart, { ...props, fill: true, minHeight: 0 }), slot);
+            expect(none.style.minHeight, slot).toBe('0px');
+            for (const minHeight of [undefined, Number.NaN, -20, Infinity]) {
+                const kept = boxOf(draw(chart, { ...props, fill: true, minHeight }), slot);
+                expect(kept.hasAttribute('style'), slot).toBe(false);
+            }
+        }
+    });
+
+    it('does nothing without fill', () => {
+        for (const [chart, props, slot] of BOXES) {
+            const box = boxOf(draw(chart, { ...props, minHeight: 100 }), slot);
+            expect(box.hasAttribute('style'), slot).toBe(false);
+        }
+    });
+
+    it('keeps a style of the caller on the root, whose own floor wins', () => {
+        const chart = draw(BarChart, {
+            ...BAR,
+            fill: true,
+            minHeight: 100,
+            style: { minHeight: '4rem', width: '50%' },
+        });
+        const root = chart.element as HTMLElement;
+        expect([root.style.minHeight, root.style.width]).toEqual(['4rem', '50%']);
+    });
+});

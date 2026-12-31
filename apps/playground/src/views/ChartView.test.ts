@@ -65,6 +65,7 @@ describe('the chart page', () => {
         const radio = page.findAll('[role="radio"]').find((radio) => radio.text() === '200px')!;
         await radio.trigger('click');
         expect((box.element as HTMLElement).style.height).toBe('200px');
+        expect((chart.element as HTMLElement).style.minHeight).toBe('100px');
     });
 
     it('shows the bar charts and the line charts', async () => {

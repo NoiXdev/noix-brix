@@ -8,6 +8,7 @@ Chart.register(ScatterController, PointElement, LineElement, LinearScale);
 <script setup lang="ts">
 import type { ChartData, ChartOptions } from 'chart.js';
 import {
+    chartFillFloor,
     CHART_LABELS,
     SCATTER_POINT_SIZE,
     SERIES_SHAPES,
@@ -115,6 +116,8 @@ import {
  * in `class`, which lands on the plot and on the states' boxes, is taken instead, as far as the box
  * has room for it. On paper the chart is as tall as its content, its table whole; a box of a fixed
  * height round it needs `print:h-auto`.
+ * `minHeight` sets another floor than the 160px, and the plot's 96px gives
+ * way with it.
  *
  * Known limit: with no document the chart draws its box only, as the line chart does.
  */
@@ -137,9 +140,12 @@ const props = withDefaults(
         loading: false,
         error: undefined,
         fill: false,
+        minHeight: undefined,
         class: undefined,
     },
 );
+/** The floors `minHeight` asks for; `null` keeps those of the classes. */
+const floor = computed(() => (props.fill ? chartFillFloor(props.minHeight) : null));
 
 const emit = defineEmits<{
     /** A legend press asks for this list of hidden series ids. */
@@ -511,6 +517,7 @@ function onFocusout(): void {
         data-slot="scatter-chart"
         :aria-busy="props.loading ? 'true' : undefined"
         :class="cn(SCATTER_CHART, props.fill && CHART_FILL_ROOT)"
+        :style="floor?.box"
     >
         <div
             v-if="props.table === 'toggle' && !props.loading && !props.error && !empty"
@@ -530,6 +537,7 @@ function onFocusout(): void {
             v-if="props.loading"
             data-slot="scatter-chart-loading"
             :class="cn(SCATTER_CHART_LOADING, props.fill && CHART_FILL_BOX, props.class)"
+            :style="floor?.box"
         >
             <span role="status" class="sr-only">{{ labels.chartLoading }}</span>
             <Skeleton shape="block" :class="cn(SCATTER_CHART_LOADING_BAR, 'w-[80%]')" />
@@ -543,6 +551,7 @@ function onFocusout(): void {
             :class="
                 cn(SCATTER_CHART_ERROR, props.fill && CHART_FILL_BOX, props.fill && props.class)
             "
+            :style="floor?.box"
         >
             <span>{{ props.error }}</span>
             <button
@@ -560,6 +569,7 @@ function onFocusout(): void {
             role="group"
             :aria-label="props.label"
             :class="cn(SCATTER_CHART_EMPTY, props.fill && CHART_FILL_BOX, props.class)"
+            :style="floor?.box"
         >
             <slot v-if="showEmptySlot" name="empty" />
             <EmptyState v-else :title="labels.chartEmptyTitle" />
@@ -586,6 +596,7 @@ function onFocusout(): void {
                     :class="
                         cn(BAR_PLOT, SCATTER_CHART_PLOT, props.fill && CHART_FILL_PLOT, props.class)
                     "
+                    :style="floor?.plot"
                     @keydown="onKeydown"
                     @pointermove="onPointermove"
                     @pointerleave="onPointerleave"

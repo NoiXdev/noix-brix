@@ -223,3 +223,83 @@ describe('with fill', () => {
         }
     });
 });
+
+describe('minHeight, another floor under fill', () => {
+    interface Fill {
+        fill?: boolean;
+        minHeight?: number;
+        className?: string;
+    }
+    /** Every box `fill` gives a floor: the chart, the box's slot, and which floor. */
+    const BOXES: [(props: Fill) => ReactElement, string | undefined, 'box' | 'plot'][] = [
+        [(p) => <BarChart {...BAR} {...p} />, undefined, 'box'],
+        [(p) => <StackedBarChart {...STACKED} {...p} />, undefined, 'box'],
+        [(p) => <LineChart {...LINE} {...p} />, undefined, 'box'],
+        [(p) => <LineChart {...LINE} {...p} />, 'line-chart-plot', 'plot'],
+        [
+            (p) => <LineChart {...LINE} timestamps={[]} series={[]} {...p} />,
+            'line-chart-plot',
+            'box',
+        ],
+        [(p) => <ComboChart {...COMBO} {...p} />, undefined, 'box'],
+        [(p) => <ComboChart {...COMBO} {...p} />, 'combo-chart-plot', 'plot'],
+        [(p) => <ScatterChart {...SCATTER} {...p} />, undefined, 'box'],
+        [(p) => <ScatterChart {...SCATTER} {...p} />, 'scatter-chart-plot', 'plot'],
+        [(p) => <ScatterChart {...SCATTER} loading {...p} />, 'scatter-chart-loading', 'box'],
+        [
+            (p) => <ScatterChart {...SCATTER} error="No bills" {...p} />,
+            'scatter-chart-error',
+            'box',
+        ],
+        [(p) => <ScatterChart {...SCATTER} series={[]} {...p} />, 'scatter-chart-plot', 'box'],
+    ];
+    const boxOf = (container: HTMLElement, slot?: string) =>
+        (slot === undefined
+            ? container.firstElementChild
+            : container.querySelector(`[data-slot="${slot}"]`)) as HTMLElement;
+
+    it('puts the floor on every box, beside a height in the class', () => {
+        for (const [chart, slot, part] of BOXES) {
+            const box = boxOf(draw(chart({ fill: true, minHeight: 100, className: 'h-48' })), slot);
+            expect(box.style.minHeight, slot).toBe(part === 'box' ? '100px' : '28px');
+        }
+        // The stacked bars' plot is a box in the root, as tall as it.
+        const stacked = boxOf(draw(<StackedBarChart {...STACKED} fill minHeight={100} />));
+        expect((stacked.firstElementChild as HTMLElement).style.minHeight).toBe('100px');
+    });
+
+    it('takes 0 as no floor and writes nothing for a value that is no length', () => {
+        for (const [chart, slot] of BOXES) {
+            const none = boxOf(draw(chart({ fill: true, minHeight: 0 })), slot);
+            expect(none.style.minHeight, slot).toBe('0px');
+            for (const minHeight of [undefined, Number.NaN, -20, Infinity]) {
+                const kept = boxOf(draw(chart({ fill: true, minHeight })), slot);
+                expect(kept.hasAttribute('style'), slot).toBe(false);
+            }
+        }
+    });
+
+    it('does nothing without fill, and is no attribute of the root', () => {
+        for (const [chart, slot] of BOXES) {
+            const box = boxOf(draw(chart({ minHeight: 100 })), slot);
+            expect(box.hasAttribute('style'), slot).toBe(false);
+            expect(box.hasAttribute('minheight'), slot).toBe(false);
+        }
+    });
+
+    it('keeps a style of the caller on the root, whose own floor wins', () => {
+        const root = boxOf(
+            draw(
+                <BarChart
+                    {...BAR}
+                    fill
+                    minHeight={100}
+                    style={{ minHeight: '4rem', width: '50%' }}
+                />,
+            ),
+        );
+        expect([root.style.minHeight, root.style.width]).toEqual(['4rem', '50%']);
+        const plain = boxOf(draw(<BarChart {...BAR} style={{ width: '50%' }} />));
+        expect(plain.getAttribute('style')).toBe('width: 50%;');
+    });
+});

@@ -87,6 +87,7 @@ describe('the chart page', () => {
         const radios = [...container.querySelectorAll<HTMLElement>('[role="radio"]')];
         fireEvent.click(radios.find((radio) => radio.textContent === '200px')!);
         expect(box.style.height).toBe('200px');
+        expect(chart.style.minHeight).toBe('100px');
     });
 
     it('shows the bar charts and the line charts', () => {

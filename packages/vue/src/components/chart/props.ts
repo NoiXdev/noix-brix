@@ -55,9 +55,16 @@ export interface BarChartProps {
      * sized by its content gives it none, and the chart does not grow. A flex or grid parent
      * that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height.
      * A height in `class`, which lands on the root, is taken
-     * instead, never under 160px.
+     * instead, never under that floor.
      */
     fill?: boolean;
+    /**
+     * The least height a chart with `fill` keeps, in pixels, in place of 160: a tile with less
+     * room than that passes what it has. A height in `class` is held to it too. Without `fill`
+     * it does nothing; 0 is no floor, and a negative value or one that is not finite keeps the
+     * 160px.
+     */
+    minHeight?: number;
     class?: string;
 }
 
@@ -116,9 +123,16 @@ export interface StackedBarChartProps {
      * sized by its content gives it none, and the chart does not grow. A flex or grid parent
      * that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height.
      * A height in `class`, which lands on the root, is taken
-     * instead, never under 160px.
+     * instead, never under that floor.
      */
     fill?: boolean;
+    /**
+     * The least height a chart with `fill` keeps, in pixels, in place of 160: a tile with less
+     * room than that passes what it has. A height in `class` is held to it too. Without `fill`
+     * it does nothing; 0 is no floor, and a negative value or one that is not finite keeps the
+     * 160px.
+     */
+    minHeight?: number;
     class?: string;
 }
 
@@ -212,6 +226,16 @@ export interface LineChartProps {
      * content, so a box of a fixed height round it needs `print:h-auto`.
      */
     fill?: boolean;
+    /**
+     * The least height a chart with `fill` keeps, in pixels, in place of 160: a tile with less
+     * room than that passes what it has. A height in `class` is held to it too. Without `fill`
+     * it does nothing; 0 is no floor, and a negative value or one that is not finite keeps the
+     * 160px. The plot keeps 96px of it, or 72px less than this where that is less, which
+     * leaves room for one row of legend; a small box with more than that beside the plot wants
+     * `legend` off. The default empty state is about 170px tall, so a smaller box wants an
+     * `empty` of its own.
+     */
+    minHeight?: number;
     class?: string;
 }
 
@@ -290,6 +314,16 @@ export interface ScatterChartProps {
      * content, so a box of a fixed height round it needs `print:h-auto`.
      */
     fill?: boolean;
+    /**
+     * The least height a chart with `fill` keeps, in pixels, in place of 160: a tile with less
+     * room than that passes what it has. A height in `class` is held to it too. Without `fill`
+     * it does nothing; 0 is no floor, and a negative value or one that is not finite keeps the
+     * 160px. The plot keeps 96px of it, or 72px less than this where that is less, which
+     * leaves room for one row of legend; a small box with more than that beside the plot wants
+     * `legend` off. The default empty state is about 170px tall, so a smaller box wants an
+     * `empty` of its own.
+     */
+    minHeight?: number;
     class?: string;
 }
 
@@ -368,6 +402,15 @@ export interface ComboChartProps {
      * content, so a box of a fixed height round it needs `print:h-auto`.
      */
     fill?: boolean;
+    /**
+     * The least height a chart with `fill` keeps, in pixels, in place of 160: a tile with less
+     * room than that passes what it has. A height in `class` is held to it too. Without `fill`
+     * it does nothing; 0 is no floor, and a negative value or one that is not finite keeps the
+     * 160px. The plot keeps 96px of it, or 72px less than this where that is less, which
+     * leaves room for one row of legend; a small box with more than that beside the plot wants
+     * `legend` off.
+     */
+    minHeight?: number;
     /** Lands on the plot, whose height it sets (`h-64` by default). */
     class?: string;
 }

@@ -113,8 +113,9 @@ const monthLines = [
     },
 ];
 const DECEMBER = [11];
-/** The box the filling chart sits in, switched between three heights. */
+/** The box the filling chart sits in, switched between four heights. */
 const FILL_HEIGHTS = [
+    { value: '130', label: '130px' },
     { value: '200', label: '200px' },
     { value: '320', label: '320px' },
     { value: '480', label: '480px' },
@@ -494,10 +495,11 @@ export function ChartView() {
 
                     <DemoBlock
                         title="Filling its box"
-                        note="The chart takes the height of the box it sits in, 160px at the least, where
+                        note="The chart takes the height of the box it sits in, 160px at the least (100px
+                      here, with minHeight, so that it fits the small box), where
                       it is otherwise 256px: a dashboard widget the user resizes is the case it is
                       for. The legend keeps its own height and the plot takes the rest, so switching
-                      the box from 480px to 200px shrinks the plot and redraws it, and back again."
+                      the box from 480px to 130px shrinks the plot and redraws it, and back again."
                     >
                         <div className="grid max-w-3xl gap-3">
                             <SegmentedChoice
@@ -513,6 +515,7 @@ export function ChartView() {
                             >
                                 <ComboChart
                                     fill
+                                    minHeight={100}
                                     label="Revenue by month, in a box"
                                     labels={months}
                                     bars={monthBars}

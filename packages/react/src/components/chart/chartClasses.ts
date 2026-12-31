@@ -5,7 +5,9 @@
  * box) takes its parent's height, 160px at the least, in place of `h-64`; positioned, because a
  * bar chart's root is chart.js's own container. The explicit floor also stands in for a flex or
  * grid item's automatic minimum, which would otherwise be the canvas's drawn height and keep the
- * box from shrinking.
+ * box from shrinking. A chart's `minHeight` replaces this floor and the two below with an inline
+ * `min-height` (core's `chartFillFloor`), which outranks the class whatever height a caller's class
+ * sets.
  */
 export const CHART_FILL_BOX = 'relative h-full min-h-40';
 /**

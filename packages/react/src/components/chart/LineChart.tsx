@@ -1,6 +1,7 @@
 import type { ChartData, ChartOptions, Plugin, Scale } from 'chart.js';
 import { Chart, Filler, LinearScale, LineController, LineElement, PointElement } from 'chart.js';
 import {
+    chartFillFloor,
     CHART_LABELS,
     formatLabel,
     formatTimePoint,
@@ -153,6 +154,16 @@ export type LineChartProps = Omit<ComponentProps<'div'>, 'children'> & {
      * content, so a box of a fixed height round it needs `print:h-auto`.
      */
     fill?: boolean;
+    /**
+     * The least height a chart with `fill` keeps, in pixels, in place of 160: a tile with less
+     * room than that passes what it has. A height in `className` is held to it too. Without `fill`
+     * it does nothing; 0 is no floor, and a negative value or one that is not finite keeps the
+     * 160px. The plot keeps 96px of it, or 72px less than this where that is less, which
+     * leaves room for one row of legend; a small box with more than that beside the plot wants
+     * `legend` off. The default empty state is about 170px tall, so a smaller box wants an
+     * `empty` of its own.
+     */
+    minHeight?: number;
 };
 
 const ROLE = /^--[\w-]+$/;
@@ -285,6 +296,8 @@ const PLOT =
  * one). A height in `className`, which lands on the plot, is taken instead, as far as the box has room
  * for it. On paper the chart is as tall as its content; a box of a fixed height round it needs
  * `print:h-auto`.
+ * `minHeight` sets another floor than the 160px, and the plot's 96px gives
+ * way with it.
  *
  * Known limits: with no document the chart draws nothing but its box (as the bar charts). Inside
  * a `Card`, the plot's outset focus ring is clipped by the card's `overflow-hidden`.
@@ -312,9 +325,12 @@ export function LineChart({
     ground = '--card',
     empty: emptyNode,
     fill = false,
+    minHeight,
     className,
     ...rest
 }: LineChartProps) {
+    /** The floors `minHeight` asks for; `null` keeps those of the classes. */
+    const floor = fill ? chartFillFloor(minHeight) : null;
     const labels = useFamilyLabels(CHART_LABELS);
     const summaryId = useId();
     const [hidden, setHidden] = useControllableState({
@@ -761,7 +777,12 @@ export function LineChart({
     };
 
     return (
-        <div {...rest} data-slot="line-chart" className={cn('w-full', fill && CHART_FILL_ROOT)}>
+        <div
+            {...rest}
+            data-slot="line-chart"
+            className={cn('w-full', fill && CHART_FILL_ROOT)}
+            style={floor ? { ...floor.box, ...rest.style } : rest.style}
+        >
             {empty ? (
                 <div
                     data-slot="line-chart-plot"
@@ -772,6 +793,7 @@ export function LineChart({
                         fill && CHART_FILL_BOX,
                         className,
                     )}
+                    style={floor?.box}
                 >
                     {nodeOr(emptyNode, <EmptyState title={labels.lineChartEmptyTitle} />)}
                 </div>
@@ -783,6 +805,7 @@ export function LineChart({
                     aria-label={label}
                     aria-describedby={summaryId}
                     className={cn(PLOT, fill && CHART_FILL_PLOT, className)}
+                    style={floor?.plot}
                     onKeyDown={onKeyDown}
                     onPointerMove={onPointerMove}
                     onPointerLeave={onPointerLeave}

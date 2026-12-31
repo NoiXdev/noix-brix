@@ -1,3 +1,4 @@
+import { chartFillFloor } from '@noix-dev/brix-core';
 import type { ChartData, ChartOptions, TooltipItem } from 'chart.js';
 import { BarController, BarElement, CategoryScale, Chart, LinearScale, Tooltip } from 'chart.js';
 import { type ComponentProps, useId, useMemo } from 'react';
@@ -64,9 +65,16 @@ export type BarChartProps = Omit<ComponentProps<'div'>, 'children' | 'color'> & 
      * sized by its content gives it none, and the chart does not grow. A flex or grid parent
      * that is itself an item needs `min-h-0`, or it is held open at the chart's drawn height.
      * A height in `className`, which lands on the root, is taken
-     * instead, never under 160px.
+     * instead, never under that floor.
      */
     fill?: boolean;
+    /**
+     * The least height a chart with `fill` keeps, in pixels, in place of 160: a tile with less
+     * room than that passes what it has. A height in `className` is held to it too. Without `fill`
+     * it does nothing; 0 is no floor, and a negative value or one that is not finite keeps the
+     * 160px.
+     */
+    minHeight?: number;
 };
 
 /**
@@ -85,7 +93,8 @@ export type BarChartProps = Omit<ComponentProps<'div'>, 'children' | 'color'> & 
  *
  * FILL. With `fill` the chart takes its parent's height, 160px at the least, in place of the
  * fixed 256px; the parent needs a definite height (a dashboard grid's widget gives one). A height
- * in `className`, which lands on the root, is taken instead, never under 160px.
+ * in `className`, which lands on the root, is taken instead, never under that floor.
+ * `minHeight` sets another floor than the 160px.
  *
  * Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page
  * will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds
@@ -104,9 +113,12 @@ export function BarChart({
     orientation = 'horizontal',
     colors,
     fill = false,
+    minHeight,
     className,
     ...rest
 }: BarChartProps) {
+    /** The floors `minHeight` asks for; `null` keeps those of the classes. */
+    const floor = fill ? chartFillFloor(minHeight) : null;
     /*
      * Chart.js paints a <canvas>, so it can't pick up a role from CSS the way the rest of the
      * package does: each role is read out of the stylesheet and resolved to a hex, and read
@@ -231,7 +243,11 @@ export function BarChart({
     const canvasRef = useChartInstance(chartData, chartOptions);
 
     return (
-        <div {...rest} className={cn('h-64 w-full', fill && CHART_FILL_BOX, className)}>
+        <div
+            {...rest}
+            className={cn('h-64 w-full', fill && CHART_FILL_BOX, className)}
+            style={floor ? { ...floor.box, ...rest.style } : rest.style}
+        >
             {/* The canvas the Vue wrapper renders (probed): an image role, named and described
                 when the chart is given a label or a summary, and an empty fallback paragraph. */}
             {hasDocument ? (

@@ -20,7 +20,7 @@ declare const process: { env: { NODE_ENV?: string } };
 </script>
 
 <script setup lang="ts">
-import { CHART_LABELS } from '@noix-dev/brix-core';
+import { chartFillFloor, CHART_LABELS } from '@noix-dev/brix-core';
 import type { ChartData, ChartOptions, LegendElement, LegendOptions } from 'chart.js';
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue';
 import { Bar } from 'vue-chartjs';
@@ -68,7 +68,8 @@ import type { StackDataset, StackedBarChartProps } from './props';
  *
  * FILL. With `fill` the chart takes its parent's height, 160px at the least, in place of the
  * fixed 256px; the parent needs a definite height (a dashboard grid's widget gives one). A height
- * in `class`, which lands on the root, is taken instead, never under 160px.
+ * in `class`, which lands on the root, is taken instead, never under that floor.
+ * `minHeight` sets another floor than the 160px.
  *
  * Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page
  * will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds
@@ -85,9 +86,12 @@ const props = withDefaults(
         formatValue: undefined,
         tooltip: 'segment',
         fill: false,
+        minHeight: undefined,
         class: undefined,
     },
 );
+/** The floors `minHeight` asks for; `null` keeps those of the classes. */
+const floor = computed(() => (props.fill ? chartFillFloor(props.minHeight) : null));
 
 const words = useFamilyLabels(CHART_LABELS);
 
@@ -374,11 +378,12 @@ onMounted(() => {
 </script>
 
 <template>
-    <div :class="cn('h-64 w-full', props.fill && CHART_FILL_BOX, props.class)">
+    <div :class="cn('h-64 w-full', props.fill && CHART_FILL_BOX, props.class)" :style="floor?.box">
         <div
             ref="plotRef"
             data-slot="stacked-bar-chart-plot"
             :class="cn(BAR_PLOT, props.fill && CHART_FILL_BOX)"
+            :style="floor?.box"
             :role="tabStop ? 'img' : undefined"
             :tabindex="tabStop ? 0 : undefined"
             :aria-label="tabStop ? props.label : undefined"

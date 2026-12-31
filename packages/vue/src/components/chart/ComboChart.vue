@@ -24,7 +24,7 @@ Chart.register(
 </script>
 
 <script setup lang="ts">
-import { CHART_LABELS, carryEscapeGuard, formatLabel } from '@noix-dev/brix-core';
+import { chartFillFloor, CHART_LABELS, carryEscapeGuard, formatLabel } from '@noix-dev/brix-core';
 import type { ChartData, ChartOptions, Plugin, ScriptableContext } from 'chart.js';
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { Bar } from 'vue-chartjs';
@@ -97,6 +97,8 @@ import type { ComboChartProps } from './props';
  * height in `class`, which lands on the plot, is taken instead, as far as the box has room for it.
  * On paper the chart is as tall as its content; a box of a fixed height round it needs
  * `print:h-auto`.
+ * `minHeight` sets another floor than the 160px, and the plot's 96px gives
+ * way with it.
  *
  * Known limit: with no document the chart draws nothing but its wrapper, its description and its
  * legend, as the other charts of the door.
@@ -113,8 +115,11 @@ const props = withDefaults(defineProps<ComboChartProps & /* @vue-ignore */ Eleme
     legend: true,
     ground: '--card',
     fill: false,
+    minHeight: undefined,
     class: undefined,
 });
+/** The floors `minHeight` asks for; `null` keeps those of the classes. */
+const floor = computed(() => (props.fill ? chartFillFloor(props.minHeight) : null));
 
 const emit = defineEmits<{
     /** A legend press asks for this list of hidden series ids. */
@@ -443,7 +448,11 @@ function onFocusout(): void {
 </script>
 
 <template>
-    <div data-slot="combo-chart" :class="cn('w-full', props.fill && CHART_FILL_ROOT)">
+    <div
+        data-slot="combo-chart"
+        :class="cn('w-full', props.fill && CHART_FILL_ROOT)"
+        :style="floor?.box"
+    >
         <div
             ref="plotRef"
             data-slot="combo-chart-plot"
@@ -452,6 +461,7 @@ function onFocusout(): void {
             :aria-label="props.label"
             :aria-describedby="summaryId"
             :class="cn(BAR_PLOT, COMBO_CHART_PLOT, props.fill && CHART_FILL_PLOT, props.class)"
+            :style="floor?.plot"
             @keydown="onKeydown"
             @pointermove="onPointermove"
             @pointerleave="onPointerleave"
