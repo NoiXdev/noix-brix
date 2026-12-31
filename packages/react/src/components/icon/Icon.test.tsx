@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { render } from '@testing-library/react';
+import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { AtSignIcon } from './AtSignIcon';
 import { UsersIcon } from './UsersIcon';
@@ -24,6 +25,16 @@ import { CircleStopIcon } from './CircleStopIcon';
 import { ClockIcon } from './ClockIcon';
 import { Columns3Icon } from './Columns3Icon';
 import { FileTextIcon } from './FileTextIcon';
+import { FolderIcon } from './FolderIcon';
+import { FolderOpenIcon } from './FolderOpenIcon';
+import { DriveIcon } from './DriveIcon';
+import { SharedDriveIcon } from './SharedDriveIcon';
+import { FileImageIcon } from './FileImageIcon';
+import { FileVideoIcon } from './FileVideoIcon';
+import { FileAudioIcon } from './FileAudioIcon';
+import { FileArchiveIcon } from './FileArchiveIcon';
+import { FileSpreadsheetIcon } from './FileSpreadsheetIcon';
+import { FilePresentationIcon } from './FilePresentationIcon';
 import { FlipHorizontalIcon } from './FlipHorizontalIcon';
 import { InboxIcon } from './InboxIcon';
 import { InfoIcon } from './InfoIcon';
@@ -99,6 +110,16 @@ const ICONS = [
     ['ClockIcon', ClockIcon],
     ['Columns3Icon', Columns3Icon],
     ['FileTextIcon', FileTextIcon],
+    ['FolderIcon', FolderIcon],
+    ['FolderOpenIcon', FolderOpenIcon],
+    ['DriveIcon', DriveIcon],
+    ['SharedDriveIcon', SharedDriveIcon],
+    ['FileImageIcon', FileImageIcon],
+    ['FileVideoIcon', FileVideoIcon],
+    ['FileAudioIcon', FileAudioIcon],
+    ['FileArchiveIcon', FileArchiveIcon],
+    ['FileSpreadsheetIcon', FileSpreadsheetIcon],
+    ['FilePresentationIcon', FilePresentationIcon],
     ['FlipHorizontalIcon', FlipHorizontalIcon],
     ['InfoIcon', InfoIcon],
     ['InboxIcon', InboxIcon],
@@ -268,5 +289,25 @@ describe('icons', () => {
                 'Deviation from the shared contract',
             );
         }
+    });
+
+    // A file list draws these beside one another, so they share the text file's page and fold.
+    // Fails if: one of them is redrawn on a page of its own.
+    it('draws every file type on the page of FileTextIcon, each with a picture of its own', () => {
+        const drawing = (name: string): (string | null | undefined)[] => {
+            const component = ICONS.find(([key]) => key === name)![1];
+            return [...render(createElement(component)).container.querySelectorAll('path')].map(
+                (path) => path.getAttribute('d'),
+            );
+        };
+        const page = drawing('FileTextIcon').slice(0, 2);
+        const types = ['Image', 'Video', 'Audio', 'Archive', 'Spreadsheet', 'Presentation'];
+        const pictures = types.map((type) => {
+            const paths = drawing(`File${type}Icon`);
+            expect(paths.slice(0, 2), type).toEqual(page);
+            return paths.slice(2).join(' ');
+        });
+        expect(new Set(pictures).size).toBe(types.length);
+        expect(pictures).not.toContain('');
     });
 });

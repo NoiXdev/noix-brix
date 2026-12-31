@@ -104,8 +104,8 @@ newlines in every file of a family's directory, tests included — `address-fiel
 `record-avatar`, `recurrence-field`, `relative-time`, `repeatable-rows`, `result-window`, `rich-editor`, `row-actions`, `rule-builder`, `save-bar`, `search-field`, `search-select`, `section-nav`, `segmented-bar`, `segmented-choice`, `select`, `session`, `settings`,
 `slider`, `sortable-list`, `sortable-tree`, `sparkline`, `spinner`, `split-button`, `stat-tile`, `status-dot`, `stepper`, `switch`, `table`, `tabs`, `tag-input`, `task-list`, `textarea`, `time-picker`, `time-zone-select`, `timeline`, `timeline-rows`, `timer-chip`,
 `toast`, `tooltip`, `tree-diagram`, `tree-nav`, `update-notice`, `user-menu`, `waterfall-chart`, `workflow-builder`.
-Beside them, 2,955 lines in the one internal directory no family owns and the facts bar
-reports separately per family that composes it (`icon/` 2,955). Its glyphs are public through
+Beside them, 3,351 lines in the one internal directory no family owns and the facts bar
+reports separately per family that composes it (`icon/` 3,351). Its glyphs are public through
 the `./icons` door (`src/icons.ts`, outside `components/`, ADR 0013's amendment of 2026-12-26), so
 the directory stays internal. `menu/` and `popover-panel/` were
 internal too until they were published (Wave 3, slice H), and are now families with their own

@@ -1,4 +1,5 @@
-// The glyphs the components show. Not re-exported from the package barrel: the public way in
+// The glyphs the components show, and the folder, drive and file type glyphs an application
+// asked for (ADR 0013's amendment of 2026-12-31). Not re-exported from the package barrel: the public way in
 // is `src/icons.ts`, the `./icons` door, which re-exports every name here (ADR 0013 and its
 // amendment of 2026-12-26). A glyph added here is added there too, or `entry.test.ts` fails.
 //
@@ -86,3 +87,13 @@ export { default as UsersIcon } from './UsersIcon.vue';
 export { default as LocateIcon } from './LocateIcon.vue';
 export { default as MapIcon } from './MapIcon.vue';
 export { default as PinIcon } from './PinIcon.vue';
+export { default as FolderIcon } from './FolderIcon.vue';
+export { default as FolderOpenIcon } from './FolderOpenIcon.vue';
+export { default as DriveIcon } from './DriveIcon.vue';
+export { default as SharedDriveIcon } from './SharedDriveIcon.vue';
+export { default as FileImageIcon } from './FileImageIcon.vue';
+export { default as FileVideoIcon } from './FileVideoIcon.vue';
+export { default as FileAudioIcon } from './FileAudioIcon.vue';
+export { default as FileArchiveIcon } from './FileArchiveIcon.vue';
+export { default as FileSpreadsheetIcon } from './FileSpreadsheetIcon.vue';
+export { default as FilePresentationIcon } from './FilePresentationIcon.vue';

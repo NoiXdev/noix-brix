@@ -145,3 +145,22 @@ components need: it is not a general icon library, and a request for a glyph no 
 is answered by the sizing guidance (in `docs/usage.md`, the door's docblock and `NavItem`'s
 `icon`), not by growing the set. If it ever has to become a library, the slots above still make
 that change invisible to the components.
+
+## Amendment of 2026-12-31: ten glyphs no component draws
+
+**Why.** The amendment above answers a request for a glyph no component draws with the sizing
+guidance, not with a new glyph. An application that shows files asked for a folder, a drive and a
+shared drive (issue 296), and drew its drives with `InboxIcon` meanwhile, a picture that says
+something else. The components here already speak of such places: the drop area takes folders, a
+data table row and a crumb take a dragged item, and `FileTextIcon` is one half of a file list. The
+owner approved ten drawings on 2026-12-31 (`docs/design/issues-283-304-small-additions.html`,
+296-1 A to 296-4 A).
+
+**What is added.** `FolderIcon`, `FolderOpenIcon`, `DriveIcon` and `SharedDriveIcon`, named for what
+they stand for and not for what is drawn, and `FileImageIcon`, `FileVideoIcon`, `FileAudioIcon`,
+`FileArchiveIcon`, `FileSpreadsheetIcon` and `FilePresentationIcon` on `FileTextIcon`'s page. They keep
+the drawing contract with no deviation, in both packages, from the same door.
+
+**What still holds.** This is one decision about one group and not a new rule: the set is still no
+general icon library, and the next glyph no component draws needs the owner's decision again. What
+it costs is what the amendment above says of every glyph, a public name and drawing to keep.

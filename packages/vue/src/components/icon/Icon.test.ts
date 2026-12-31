@@ -68,6 +68,16 @@ import GripVerticalIcon from './GripVerticalIcon.vue';
 import CircleCheckIcon from './CircleCheckIcon.vue';
 import CircleStopIcon from './CircleStopIcon.vue';
 import FileTextIcon from './FileTextIcon.vue';
+import FolderIcon from './FolderIcon.vue';
+import FolderOpenIcon from './FolderOpenIcon.vue';
+import DriveIcon from './DriveIcon.vue';
+import SharedDriveIcon from './SharedDriveIcon.vue';
+import FileImageIcon from './FileImageIcon.vue';
+import FileVideoIcon from './FileVideoIcon.vue';
+import FileAudioIcon from './FileAudioIcon.vue';
+import FileArchiveIcon from './FileArchiveIcon.vue';
+import FileSpreadsheetIcon from './FileSpreadsheetIcon.vue';
+import FilePresentationIcon from './FilePresentationIcon.vue';
 import ArrowDownToLineIcon from './ArrowDownToLineIcon.vue';
 import ArrowRightIcon from './ArrowRightIcon.vue';
 import ArrowUpIcon from './ArrowUpIcon.vue';
@@ -140,6 +150,16 @@ const ICONS = [
     ['CircleCheckIcon', CircleCheckIcon],
     ['CircleStopIcon', CircleStopIcon],
     ['FileTextIcon', FileTextIcon],
+    ['FolderIcon', FolderIcon],
+    ['FolderOpenIcon', FolderOpenIcon],
+    ['DriveIcon', DriveIcon],
+    ['SharedDriveIcon', SharedDriveIcon],
+    ['FileImageIcon', FileImageIcon],
+    ['FileVideoIcon', FileVideoIcon],
+    ['FileAudioIcon', FileAudioIcon],
+    ['FileArchiveIcon', FileArchiveIcon],
+    ['FileSpreadsheetIcon', FileSpreadsheetIcon],
+    ['FilePresentationIcon', FilePresentationIcon],
     ['ArrowRightIcon', ArrowRightIcon],
     ['ArrowUpIcon', ArrowUpIcon],
     ['ArrowDownToLineIcon', ArrowDownToLineIcon],
@@ -277,5 +297,25 @@ describe('icons', () => {
                 'Deviation from the shared contract',
             );
         }
+    });
+
+    // A file list draws these beside one another, so they share the text file's page and fold.
+    // Fails if: one of them is redrawn on a page of its own.
+    it('draws every file type on the page of FileTextIcon, each with a picture of its own', () => {
+        const drawing = (name: string): (string | null | undefined)[] => {
+            const component = ICONS.find(([key]) => key === name)![1];
+            return mount(component)
+                .findAll('path')
+                .map((path) => path.attributes('d'));
+        };
+        const page = drawing('FileTextIcon').slice(0, 2);
+        const types = ['Image', 'Video', 'Audio', 'Archive', 'Spreadsheet', 'Presentation'];
+        const pictures = types.map((type) => {
+            const paths = drawing(`File${type}Icon`);
+            expect(paths.slice(0, 2), type).toEqual(page);
+            return paths.slice(2).join(' ');
+        });
+        expect(new Set(pictures).size).toBe(types.length);
+        expect(pictures).not.toContain('');
     });
 });

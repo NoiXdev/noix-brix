@@ -177,8 +177,15 @@ filled dots of `ListIcon` and `MailDotIcon`), its own docblock says so. It is `a
 `stroke-width="3"` (`strokeWidth={3}` in React) draws at 3 and `aria-hidden="false"` puts the
 glyph in the accessibility tree, and a size class replaces `size-4`. Each name is a named export
 and the path has no side effects, so your bundler keeps only the glyphs you import. The set is
-the one the components need, not a general icon library; the reference lists every glyph under
-"Icons".
+the one the components need, with ten glyphs for an application that shows files, and not a general
+icon library; the reference lists every glyph under "Icons".
+
+**Folders, drives and files.** `FolderIcon` and `FolderOpenIcon` are a folder shut and open,
+`DriveIcon` a drive and `SharedDriveIcon` one several people share. Beside `FileTextIcon` there are
+`FileImageIcon`, `FileVideoIcon`, `FileAudioIcon`, `FileArchiveIcon`, `FileSpreadsheetIcon` and
+`FilePresentationIcon`, all on the same page shape. The spreadsheet's grid is tight at 16px; draw it
+at 20px or more where the grid has to be made out. A glyph is hidden from assistive technology, so the
+kind of a file needs its words where the name does not say it.
 
 **An icon of your own beside them** matches when it keeps the same drawing: a 24 by 24
 `viewBox`, `stroke-width="2"`, `stroke-linecap="round"`, `stroke-linejoin="round"`,

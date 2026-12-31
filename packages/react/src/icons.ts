@@ -1,7 +1,8 @@
 /**
- * The glyphs the components draw, for an application's own markup: a `NavItem`'s icon, a
- * button's, a heading's. Import them from `@noix-dev/brix-react/icons`; the package barrel does not
- * export them (ADR 0013 and its amendment of 2026-12-26).
+ * The glyphs the components draw, and ten for folders, drives and file types that no component
+ * draws, for an application's own markup: a `NavItem`'s icon, a button's, a heading's. Import them
+ * from `@noix-dev/brix-react/icons`; the package barrel does not export them (ADR 0013 and its
+ * amendments of 2026-12-26 and 2026-12-31).
  *
  * Each is an inline SVG on a 24 by 24 grid, drawn with a 2px stroke in `currentColor` with round
  * caps and round joins and no fill, except where a glyph's own docblock names its deviation
@@ -44,13 +45,22 @@ export {
     Columns3Icon,
     CopyIcon,
     DownloadIcon,
+    DriveIcon,
     EllipsisIcon,
     ExternalLinkIcon,
     EyeIcon,
     EyeOffIcon,
+    FileArchiveIcon,
+    FileAudioIcon,
+    FileImageIcon,
+    FilePresentationIcon,
+    FileSpreadsheetIcon,
     FileTextIcon,
+    FileVideoIcon,
     FilterIcon,
     FlipHorizontalIcon,
+    FolderIcon,
+    FolderOpenIcon,
     GripVerticalIcon,
     Heading1Icon,
     Heading2Icon,
@@ -81,6 +91,7 @@ export {
     RotateCcwIcon,
     RotateCwIcon,
     SearchIcon,
+    SharedDriveIcon,
     SquareCodeIcon,
     SquareIcon,
     StarIcon,

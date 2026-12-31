@@ -435,6 +435,13 @@
             "description": "An arrow pointing down into a tray, the glyph of a download."
           },
           {
+            "name": "DriveIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A drive with a closed front and two lights, the glyph of a place that stores files."
+          },
+          {
             "name": "EllipsisIcon",
             "kind": "component",
             "signature": null,
@@ -463,11 +470,53 @@
             "description": "An eye struck through, the glyph of hiding something."
           },
           {
+            "name": "FileArchiveIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and a zip, the glyph of an archive."
+          },
+          {
+            "name": "FileAudioIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and a note, the glyph of an audio file."
+          },
+          {
+            "name": "FileImageIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and a picture, the glyph of an image file."
+          },
+          {
+            "name": "FilePresentationIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and a slide, the glyph of a presentation."
+          },
+          {
+            "name": "FileSpreadsheetIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and a grid, the glyph of a spreadsheet."
+          },
+          {
             "name": "FileTextIcon",
             "kind": "component",
             "signature": null,
             "value": null,
             "description": "A page with a folded corner and two lines of text, the glyph of a document or a note."
+          },
+          {
+            "name": "FileVideoIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and a play mark, the glyph of a video file."
           },
           {
             "name": "FilterIcon",
@@ -482,6 +531,20 @@
             "signature": null,
             "value": null,
             "description": "Two arrowheads pointing away from a vertical axis, the glyph of a left-to-right mirror."
+          },
+          {
+            "name": "FolderIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A closed folder, the glyph of a place that holds files."
+          },
+          {
+            "name": "FolderOpenIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An open folder, the glyph of a folder whose contents are shown."
           },
           {
             "name": "GripVerticalIcon",
@@ -692,6 +755,13 @@
             "signature": null,
             "value": null,
             "description": "A magnifying glass, the glyph of a search."
+          },
+          {
+            "name": "SharedDriveIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A drive with a person in front, the glyph of a drive several people share."
           },
           {
             "name": "SquareCodeIcon",
@@ -1609,6 +1679,13 @@
             "description": "An arrow pointing down into a tray, the glyph of a download."
           },
           {
+            "name": "DriveIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A drive with a closed front and two lights, the glyph of a place that stores files."
+          },
+          {
             "name": "EllipsisIcon",
             "kind": "component",
             "signature": null,
@@ -1637,11 +1714,53 @@
             "description": "An eye struck through, the glyph of hiding something."
           },
           {
+            "name": "FileArchiveIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and a zip, the glyph of an archive."
+          },
+          {
+            "name": "FileAudioIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and a note, the glyph of an audio file."
+          },
+          {
+            "name": "FileImageIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and a picture, the glyph of an image file."
+          },
+          {
+            "name": "FilePresentationIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and a slide, the glyph of a presentation."
+          },
+          {
+            "name": "FileSpreadsheetIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and a grid, the glyph of a spreadsheet."
+          },
+          {
             "name": "FileTextIcon",
             "kind": "component",
             "signature": null,
             "value": null,
             "description": "A page with a folded corner and two lines of text, the glyph of a document or a note."
+          },
+          {
+            "name": "FileVideoIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A page with a folded corner and a play mark, the glyph of a video file."
           },
           {
             "name": "FilterIcon",
@@ -1656,6 +1775,20 @@
             "signature": null,
             "value": null,
             "description": "Two arrowheads pointing away from a vertical axis, the glyph of a left-to-right mirror."
+          },
+          {
+            "name": "FolderIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A closed folder, the glyph of a place that holds files."
+          },
+          {
+            "name": "FolderOpenIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "An open folder, the glyph of a folder whose contents are shown."
           },
           {
             "name": "GripVerticalIcon",
@@ -1866,6 +1999,13 @@
             "signature": null,
             "value": null,
             "description": "A magnifying glass, the glyph of a search."
+          },
+          {
+            "name": "SharedDriveIcon",
+            "kind": "component",
+            "signature": null,
+            "value": null,
+            "description": "A drive with a person in front, the glyph of a drive several people share."
           },
           {
             "name": "SquareCodeIcon",

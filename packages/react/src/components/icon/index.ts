@@ -1,4 +1,5 @@
-// The glyphs the components show. Not re-exported from the package barrel: the public way in
+// The glyphs the components show, and the folder, drive and file type glyphs an application
+// asked for (ADR 0013's amendment of 2026-12-31). Not re-exported from the package barrel: the public way in
 // is `src/icons.ts`, the `./icons` door, which re-exports every name here (ADR 0013 and its
 // amendment of 2026-12-26). A glyph added here is added there too, or `entry.test.ts` fails.
 //
@@ -86,3 +87,13 @@ export { UsersIcon } from './UsersIcon';
 export { LocateIcon } from './LocateIcon';
 export { MapIcon } from './MapIcon';
 export { PinIcon } from './PinIcon';
+export { FolderIcon } from './FolderIcon';
+export { FolderOpenIcon } from './FolderOpenIcon';
+export { DriveIcon } from './DriveIcon';
+export { SharedDriveIcon } from './SharedDriveIcon';
+export { FileImageIcon } from './FileImageIcon';
+export { FileVideoIcon } from './FileVideoIcon';
+export { FileAudioIcon } from './FileAudioIcon';
+export { FileArchiveIcon } from './FileArchiveIcon';
+export { FileSpreadsheetIcon } from './FileSpreadsheetIcon';
+export { FilePresentationIcon } from './FilePresentationIcon';

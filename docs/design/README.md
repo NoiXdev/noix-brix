@@ -13251,3 +13251,12 @@ the handle and number above the fields and move and remove below (302-1 A to 302
 - **Checked** in a headless Chrome on static markup at 343, 639, 640 and 700px, at the touch size and
   right to left, with and without the handle, the move pair, details and messages: every control
   sits directly under its own label. Not looked at in Safari or Firefox.
+
+### Seven small additions: icons and stat tile as built
+
+**The icons (296).** The ten glyphs are the page's drawings, path for path, in both packages: a
+script compared all twenty files with the page. None deviates from the drawing contract, so the pinned
+list of deviating glyphs stays at three. ADR 0013's amendment of 2026-12-31 records why glyphs that no
+component draws are in the set. `FileSpreadsheetIcon` is kept as drawn although its grid is tight at
+16px, where its lines stand about 3px apart; its docblock says to draw it at 20px or more where the
+grid has to be made out. Not seen in a browser beside real text, as the page itself says.

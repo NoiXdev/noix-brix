@@ -317,9 +317,10 @@ import { PointMap } from '@noix-dev/brix-vue/point-map';
 
 ## Icons
 
-The glyphs the components draw are behind `@noix-dev/brix-vue/icons`, for your own markup; the root
-barrel does not export them. Each is a named export with no side effects, so your bundler keeps
-only the glyphs you import.
+The glyphs the components draw are behind `@noix-dev/brix-vue/icons`, for your own markup, with ten
+more for folders, drives and file types (`FolderIcon`, `DriveIcon`, `FileImageIcon` and the rest);
+the root barrel does not export them. Each is a named export with no side effects, so your bundler
+keeps only the glyphs you import.
 
 ```vue
 <script setup lang="ts">

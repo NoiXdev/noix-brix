@@ -263,13 +263,22 @@ import {
     Columns3Icon,
     CopyIcon,
     DownloadIcon,
+    DriveIcon,
     EllipsisIcon,
     ExternalLinkIcon,
     EyeIcon,
     EyeOffIcon,
+    FileArchiveIcon,
+    FileAudioIcon,
+    FileImageIcon,
+    FilePresentationIcon,
+    FileSpreadsheetIcon,
     FileTextIcon,
+    FileVideoIcon,
     FilterIcon,
     FlipHorizontalIcon,
+    FolderIcon,
+    FolderOpenIcon,
     GripVerticalIcon,
     Heading1Icon,
     Heading2Icon,
@@ -300,6 +309,7 @@ import {
     RotateCcwIcon,
     RotateCwIcon,
     SearchIcon,
+    SharedDriveIcon,
     SquareCodeIcon,
     SquareIcon,
     StarIcon,
@@ -872,6 +882,11 @@ function noop(): void {}
     <DownloadIcon v-bind="need(DownloadIcon)" @click="noop" />
     <DownloadIcon v-bind="need(DownloadIcon)" @focus="noop" />
     <DownloadIcon v-bind="need(DownloadIcon)" viewBox="0 0 24 24" />
+    <DriveIcon v-bind="need(DriveIcon)" id="x" />
+    <DriveIcon v-bind="need(DriveIcon)" title="x" />
+    <DriveIcon v-bind="need(DriveIcon)" @click="noop" />
+    <DriveIcon v-bind="need(DriveIcon)" @focus="noop" />
+    <DriveIcon v-bind="need(DriveIcon)" viewBox="0 0 24 24" />
     <EllipsisIcon v-bind="need(EllipsisIcon)" id="x" />
     <EllipsisIcon v-bind="need(EllipsisIcon)" title="x" />
     <EllipsisIcon v-bind="need(EllipsisIcon)" @click="noop" />
@@ -892,11 +907,41 @@ function noop(): void {}
     <EyeOffIcon v-bind="need(EyeOffIcon)" @click="noop" />
     <EyeOffIcon v-bind="need(EyeOffIcon)" @focus="noop" />
     <EyeOffIcon v-bind="need(EyeOffIcon)" viewBox="0 0 24 24" />
+    <FileArchiveIcon v-bind="need(FileArchiveIcon)" id="x" />
+    <FileArchiveIcon v-bind="need(FileArchiveIcon)" title="x" />
+    <FileArchiveIcon v-bind="need(FileArchiveIcon)" @click="noop" />
+    <FileArchiveIcon v-bind="need(FileArchiveIcon)" @focus="noop" />
+    <FileArchiveIcon v-bind="need(FileArchiveIcon)" viewBox="0 0 24 24" />
+    <FileAudioIcon v-bind="need(FileAudioIcon)" id="x" />
+    <FileAudioIcon v-bind="need(FileAudioIcon)" title="x" />
+    <FileAudioIcon v-bind="need(FileAudioIcon)" @click="noop" />
+    <FileAudioIcon v-bind="need(FileAudioIcon)" @focus="noop" />
+    <FileAudioIcon v-bind="need(FileAudioIcon)" viewBox="0 0 24 24" />
+    <FileImageIcon v-bind="need(FileImageIcon)" id="x" />
+    <FileImageIcon v-bind="need(FileImageIcon)" title="x" />
+    <FileImageIcon v-bind="need(FileImageIcon)" @click="noop" />
+    <FileImageIcon v-bind="need(FileImageIcon)" @focus="noop" />
+    <FileImageIcon v-bind="need(FileImageIcon)" viewBox="0 0 24 24" />
+    <FilePresentationIcon v-bind="need(FilePresentationIcon)" id="x" />
+    <FilePresentationIcon v-bind="need(FilePresentationIcon)" title="x" />
+    <FilePresentationIcon v-bind="need(FilePresentationIcon)" @click="noop" />
+    <FilePresentationIcon v-bind="need(FilePresentationIcon)" @focus="noop" />
+    <FilePresentationIcon v-bind="need(FilePresentationIcon)" viewBox="0 0 24 24" />
+    <FileSpreadsheetIcon v-bind="need(FileSpreadsheetIcon)" id="x" />
+    <FileSpreadsheetIcon v-bind="need(FileSpreadsheetIcon)" title="x" />
+    <FileSpreadsheetIcon v-bind="need(FileSpreadsheetIcon)" @click="noop" />
+    <FileSpreadsheetIcon v-bind="need(FileSpreadsheetIcon)" @focus="noop" />
+    <FileSpreadsheetIcon v-bind="need(FileSpreadsheetIcon)" viewBox="0 0 24 24" />
     <FileTextIcon v-bind="need(FileTextIcon)" id="x" />
     <FileTextIcon v-bind="need(FileTextIcon)" title="x" />
     <FileTextIcon v-bind="need(FileTextIcon)" @click="noop" />
     <FileTextIcon v-bind="need(FileTextIcon)" @focus="noop" />
     <FileTextIcon v-bind="need(FileTextIcon)" viewBox="0 0 24 24" />
+    <FileVideoIcon v-bind="need(FileVideoIcon)" id="x" />
+    <FileVideoIcon v-bind="need(FileVideoIcon)" title="x" />
+    <FileVideoIcon v-bind="need(FileVideoIcon)" @click="noop" />
+    <FileVideoIcon v-bind="need(FileVideoIcon)" @focus="noop" />
+    <FileVideoIcon v-bind="need(FileVideoIcon)" viewBox="0 0 24 24" />
     <FilterIcon v-bind="need(FilterIcon)" id="x" />
     <FilterIcon v-bind="need(FilterIcon)" title="x" />
     <FilterIcon v-bind="need(FilterIcon)" @click="noop" />
@@ -907,6 +952,16 @@ function noop(): void {}
     <FlipHorizontalIcon v-bind="need(FlipHorizontalIcon)" @click="noop" />
     <FlipHorizontalIcon v-bind="need(FlipHorizontalIcon)" @focus="noop" />
     <FlipHorizontalIcon v-bind="need(FlipHorizontalIcon)" viewBox="0 0 24 24" />
+    <FolderIcon v-bind="need(FolderIcon)" id="x" />
+    <FolderIcon v-bind="need(FolderIcon)" title="x" />
+    <FolderIcon v-bind="need(FolderIcon)" @click="noop" />
+    <FolderIcon v-bind="need(FolderIcon)" @focus="noop" />
+    <FolderIcon v-bind="need(FolderIcon)" viewBox="0 0 24 24" />
+    <FolderOpenIcon v-bind="need(FolderOpenIcon)" id="x" />
+    <FolderOpenIcon v-bind="need(FolderOpenIcon)" title="x" />
+    <FolderOpenIcon v-bind="need(FolderOpenIcon)" @click="noop" />
+    <FolderOpenIcon v-bind="need(FolderOpenIcon)" @focus="noop" />
+    <FolderOpenIcon v-bind="need(FolderOpenIcon)" viewBox="0 0 24 24" />
     <GripVerticalIcon v-bind="need(GripVerticalIcon)" id="x" />
     <GripVerticalIcon v-bind="need(GripVerticalIcon)" title="x" />
     <GripVerticalIcon v-bind="need(GripVerticalIcon)" @click="noop" />
@@ -1057,6 +1112,11 @@ function noop(): void {}
     <SearchIcon v-bind="need(SearchIcon)" @click="noop" />
     <SearchIcon v-bind="need(SearchIcon)" @focus="noop" />
     <SearchIcon v-bind="need(SearchIcon)" viewBox="0 0 24 24" />
+    <SharedDriveIcon v-bind="need(SharedDriveIcon)" id="x" />
+    <SharedDriveIcon v-bind="need(SharedDriveIcon)" title="x" />
+    <SharedDriveIcon v-bind="need(SharedDriveIcon)" @click="noop" />
+    <SharedDriveIcon v-bind="need(SharedDriveIcon)" @focus="noop" />
+    <SharedDriveIcon v-bind="need(SharedDriveIcon)" viewBox="0 0 24 24" />
     <SquareCodeIcon v-bind="need(SquareCodeIcon)" id="x" />
     <SquareCodeIcon v-bind="need(SquareCodeIcon)" title="x" />
     <SquareCodeIcon v-bind="need(SquareCodeIcon)" @click="noop" />
