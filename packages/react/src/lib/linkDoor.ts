@@ -4,7 +4,14 @@ import {
     type LinkAnchorOptions,
     type LinkTarget,
 } from '@noix-dev/brix-core';
-import { createElement, useCallback, type ElementType, type MouseEvent, type Ref } from 'react';
+import {
+    createElement,
+    useCallback,
+    useRef,
+    type ElementType,
+    type MouseEvent,
+    type Ref,
+} from 'react';
 import { useProvidedLinkDoor } from '../linkDoor';
 import { useComposedRef } from './Slot';
 import { followsInPlace, routesInApp, type LinkNavigate } from './linkPress';
@@ -72,8 +79,9 @@ const guardedTags = new Map<string, ElementType>();
  * in the document, puts the part's value back (or takes the attribute away where the part gave
  * none), and keeps doing so with a `MutationObserver` on that one attribute, because the router's
  * link renders again on a route change of its own without the part rendering. It needs the
- * component to pass the ref on to its anchor, as the door asks. Any other attribute the component
- * writes (a `data-status`, an active class) stays its own. A door's `props` result arrives under
+ * component to pass the ref on to its anchor, as the door asks. A component that merges refs may
+ * drop the cleanup this one returns, so the observer before is ended here as well. Any other
+ * attribute the component writes (a `data-status`, an active class) stays its own. A door's `props` result arrives under
  * `ROUTE_PROPS` and is handed on beneath the part's own props.
  */
 function guardCurrent(component: ElementType): ElementType {
@@ -91,13 +99,18 @@ function guardCurrent(component: ElementType): ElementType {
         const props =
             routed === undefined ? given : { ...(routed as Record<string, unknown>), ...given };
         const wanted = ariaCurrentOf(ariaCurrent);
+        const observerRef = useRef<MutationObserver | null>(null);
         const hold = useCallback(
             (node: HTMLElement | null) => {
+                // Two observers with different values would write over each other without end.
+                observerRef.current?.disconnect();
+                observerRef.current = null;
                 if (node === null) return;
                 holdAriaCurrent(node, wanted);
                 if (typeof MutationObserver === 'undefined') return;
                 const observer = new MutationObserver(() => holdAriaCurrent(node, wanted));
                 observer.observe(node, { attributes: true, attributeFilter: ['aria-current'] });
+                observerRef.current = observer;
                 return () => observer.disconnect();
             },
             [wanted],

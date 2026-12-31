@@ -1,6 +1,6 @@
 import { toast, type LinkTarget } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { useSyncExternalStore, type ComponentPropsWithRef, type MouseEvent } from 'react';
+import { useRef, useSyncExternalStore, type ComponentPropsWithRef, type MouseEvent } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from './test/dom';
@@ -466,6 +466,72 @@ describe('a link door whose component marks the active route itself', () => {
 
         await act(async () => route.go('/jobs/42'));
         expect(marked()).toEqual(['/settings/staff']);
+    });
+
+    // Fails if: the observer of the value before is left on the anchor, where a link component that
+    // merges refs without handing back their cleanup never ends it. The two observers then write
+    // over each other without end, which froze the page; the count stops them here.
+    it('settles behind a link that drops the cleanup of a ref', async () => {
+        function MergingLink({ ref, ...rest }: ComponentPropsWithRef<typeof ActiveLink>) {
+            const own = useRef<HTMLAnchorElement | null>(null);
+            return (
+                <ActiveLink
+                    {...rest}
+                    ref={(node) => {
+                        for (const one of [own, ref]) {
+                            if (typeof one === 'function') one(node);
+                            else if (one) one.current = node;
+                        }
+                    }}
+                />
+            );
+        }
+        const door: LinkDoor = { component: MergingLink, prop: 'to' };
+        const drawn = (current: string) => (
+            <LinkDoorProvider door={door}>
+                <NavSidebar items={items} current={current} />
+            </LinkDoorProvider>
+        );
+        let writes = 0;
+        const count = () => {
+            writes += 1;
+            if (writes > 200) throw new Error('aria-current does not settle');
+        };
+        const set = Element.prototype.setAttribute;
+        const remove = Element.prototype.removeAttribute;
+        const spies = [
+            vi.spyOn(Element.prototype, 'setAttribute').mockImplementation(function (
+                this: Element,
+                name,
+                value,
+            ) {
+                if (name === 'aria-current') count();
+                set.call(this, name, value);
+            }),
+            vi.spyOn(Element.prototype, 'removeAttribute').mockImplementation(function (
+                this: Element,
+                name,
+            ) {
+                if (name === 'aria-current') count();
+                remove.call(this, name);
+            }),
+        ];
+        try {
+            const view = render(drawn('/jobs'));
+            await act(async () => {});
+            expect(marked()).toEqual(['/jobs']);
+            writes = 0;
+            view.rerender(drawn('/settings'));
+            await act(async () => {});
+            expect(marked()).toEqual(['/settings']);
+            expect(writes).toBeLessThan(20);
+            // The one observer left still holds the part's value.
+            await act(async () => route.go('/jobs/42'));
+            expect(marked()).toEqual(['/settings']);
+            expect(writes).toBeLessThan(20);
+        } finally {
+            for (const spy of spies) spy.mockRestore();
+        }
     });
 
     // Fails if: a family that never marks a link current lets the router mark one.
