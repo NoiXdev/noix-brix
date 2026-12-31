@@ -12,7 +12,11 @@ import {
     type CommentNode,
     type CommentThreadEntry,
 } from '@noix-dev/brix-react';
-import { CommentComposer } from '@noix-dev/brix-react/comment-composer';
+import {
+    CommentComposer,
+    type CommentComposerEditorProps,
+} from '@noix-dev/brix-react/comment-composer';
+import type { RichEditorExposed, RichEditorJson } from '@noix-dev/brix-react/rich-editor';
 import {
     commentLevels,
     fiveCommentLevels,
@@ -21,6 +25,30 @@ import {
 import { portrait, transparentSticker } from '../../../playground/src/lib/sampleImages';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
+
+/** What the editor of the composer that stores JSON is given. */
+const BENCH = [
+    { id: 'ml', label: 'Mara Linden', secondary: 'Wheels and brakes' },
+    { id: 'jb', label: 'Jonas Brandt', secondary: 'Front desk' },
+];
+const EDITOR_PROPS: CommentComposerEditorProps = {
+    features: ['bold', 'bulletList', 'link'],
+    placeholder: 'What was done on the bike?',
+    mentions: {
+        items: async (query) =>
+            BENCH.filter((person) => person.label.toLowerCase().includes(query.toLowerCase())),
+    },
+    upload: async (file) => ({
+        src: `https://example.com/files/${encodeURIComponent(file.name)}`,
+    }),
+};
+function attach(handle: RichEditorExposed): void {
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.multiple = true;
+    picker.addEventListener('change', () => handle.insertFiles([...(picker.files ?? [])]));
+    picker.click();
+}
 
 const single: CommentNode[] = [jobComments[0]!];
 
@@ -146,6 +174,8 @@ const firstComment = {
  */
 export function CommentsView() {
     /** The thread's filter is the page's state: the family reports the choice and draws it. */
+    const [stored, setStored] = useState<RichEditorJson | null>(null);
+    const [storedLog, setStoredLog] = useState('Nothing sent.');
     const [filterLevel, setFilterLevel] = useState('');
 
     /** The composer's draft, its level, and the log the demo writes instead of posting. */
@@ -560,6 +590,45 @@ export function CommentsView() {
                                 data-testid="comments-log"
                             >
                                 {log}
+                            </p>
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="A body as JSON, with mentions and an attachment"
+                        note="A composer that stores the editor's JSON (`format` set to `json`) and hands the
+                      editor its own props through `editorProps`: a short `features` list, the
+                      `mentions` list on `@`, an `upload` and a placeholder. The button before Send is
+                      the page's own, drawn through `actions`, and hands the files picked to the
+                      editor's `handle`; a file or a mention alone is enough to send."
+                    >
+                        <div className="grid gap-3">
+                            <CommentComposer
+                                format="json"
+                                value={stored}
+                                onValueChange={setStored}
+                                levels={commentLevels}
+                                editorProps={EDITOR_PROPS}
+                                actions={({ handle }) => (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() => attach(handle)}
+                                    >
+                                        Attach a file
+                                    </Button>
+                                )}
+                                onSubmit={({ body }) => {
+                                    setStoredLog(`Sent: ${JSON.stringify(body)}`);
+                                    setStored(null);
+                                }}
+                            />
+                            <p
+                                className="text-muted-foreground text-[11.5px]"
+                                data-testid="comments-stored"
+                            >
+                                {storedLog}
                             </p>
                         </div>
                     </DemoBlock>

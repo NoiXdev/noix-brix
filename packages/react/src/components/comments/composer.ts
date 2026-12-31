@@ -10,8 +10,9 @@
 //
 // **One name, and no prop types beside it.** `CommentLevel` and `CommentNode` are exported from
 // the root barrel, and a type-only import compiles away, so a consumer behind this door names them
-// from `@noix-dev/brix-react` without any module of this family's graph reaching their bundle.
+// from `@noix-dev/brix-react` without any module of this family's graph reaching their bundle. The
+// types of the editor's own props and of its JSON are the rich editor door's.
 
 /** The box a comment is written in, behind its own door with the rich editor. */
 export { CommentComposer } from './CommentComposer';
-export type { CommentComposerProps } from './CommentComposer';
+export type { CommentComposerEditorProps, CommentComposerProps } from './CommentComposer';

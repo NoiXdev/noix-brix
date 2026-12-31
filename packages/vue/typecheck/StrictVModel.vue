@@ -21,6 +21,7 @@ import {
     Textarea,
     type SegmentedOption,
 } from '../src/index';
+import { CommentComposer } from '../src/components/comments/composer';
 import { RichEditor, type RichEditorJson } from '../src/components/rich-editor/index';
 
 const workshop = ref('Spoke & Chain');
@@ -91,6 +92,19 @@ function refused(): void {
         // @ts-expect-error — with `format="json"` the editor emits a document, never HTML
         'onUpdate:modelValue': (value: string) => value,
     });
+    // @ts-expect-error — the HTML composer binds text, never a document
+    CommentComposer({ modelValue: { type: 'doc' } });
+    CommentComposer({
+        format: 'json',
+        modelValue: null,
+        // @ts-expect-error — with `format="json"` the composer sends a document, never HTML
+        onSubmit: (payload: { body: string }) => payload,
+    });
+    CommentComposer({
+        modelValue: '',
+        // @ts-expect-error — the body is the composer's, never the editor props'
+        editorProps: { modelValue: '<p>Spoke</p>' },
+    });
 }
 void refused;
 
@@ -145,4 +159,6 @@ function seen(value: string): void {
 
     <RichEditor v-model="jobNotes" />
     <RichEditor v-model="jobDocument" format="json" />
+    <CommentComposer v-model="jobNotes" />
+    <CommentComposer v-model="jobDocument" format="json" />
 </template>

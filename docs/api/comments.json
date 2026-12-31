@@ -500,10 +500,28 @@
         "props": [
           {
             "name": "modelValue",
-            "type": "string",
+            "type": "RichEditorValue<F>",
             "required": true,
             "default": null,
-            "description": "The body as HTML: `''` while it is empty, as the editor reports it (and a caller clearing it writes `''`).",
+            "description": "The body as HTML: `''` while it is empty, as the editor reports it (and a caller clearing it writes `''`). With `format=\"json\"`, the editor library's JSON, and `null` clears it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "F",
+            "required": false,
+            "default": null,
+            "description": "The form the body is bound, reported and sent in: `html` (the default) or `json`. Read once; remount with a `key` to bind the other.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "editorProps",
+            "type": "CommentComposerEditorProps",
+            "required": false,
+            "default": null,
+            "description": "Props for the editor inside, in one object: `features`, `mentions`, `upload`, `extensions` and the others `CommentComposerEditorProps` names. Read when `RichEditor` reads each, so most of them once. `submitKey` `enter` makes a plain Enter send.",
             "kind": "prop",
             "source": "brix"
           },
@@ -557,7 +575,7 @@
             "type": "number",
             "required": false,
             "default": null,
-            "description": "Characters of the HTML string, as the server measures it. With it, a counter is drawn.",
+            "description": "The most characters, with a counter drawn from it: of the HTML string, as the server measures it, or with `format=\"json\"` of the text the document holds, because most of JSON's own length is structure. It draws the count and refuses nothing.",
             "kind": "prop",
             "source": "brix"
           },
@@ -602,20 +620,20 @@
         "events": [
           {
             "name": "update:modelValue",
-            "payload": "html: string",
-            "description": "The body as HTML, on every edit.",
-            "source": "brix"
-          },
-          {
-            "name": "submit",
-            "payload": "payload: { body: string; level: string | undefined }",
-            "description": "The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level that applies. Sent once until the body changes or `busy` falls back to false, and never while `busy` is true.",
+            "payload": "body: RichEditorEmitted<F>",
+            "description": "The body, on every edit: HTML, or with `format=\"json\"` its JSON.",
             "source": "brix"
           },
           {
             "name": "update:level",
             "payload": "key: string",
             "description": "The level the writer chose, by key.",
+            "source": "brix"
+          },
+          {
+            "name": "submit",
+            "payload": "payload: { body: RichEditorEmitted<F>; level: string | undefined }",
+            "description": "The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level that applies. Sent once until the body changes or `busy` falls back to false, and never while `busy` is true.",
             "source": "brix"
           }
         ],
@@ -629,6 +647,11 @@
             "name": "hint",
             "props": "",
             "description": "Beside the level choice in the footer, before the send button."
+          },
+          {
+            "name": "actions",
+            "props": "{ handle: RichEditorExposed; }",
+            "description": "The caller's own controls in the footer, between the counter and the send button. `handle` is the editor's (`RichEditorExposed`), so an attach button can call `handle.insertFiles(files)`. The composer neither disables nor styles them."
           }
         ],
         "exposed": []
@@ -646,6 +669,7 @@
       "CommentNode",
       "CommentThreadEntry",
       "CommentTone",
+      "CommentComposerEditorProps",
       "CommentComposerProps"
     ],
     "example": "<script setup lang=\"ts\">\nimport {\n    Button,\n    CommentMessage,\n    CommentThread,\n    isBlankBody,\n    type CommentNode,\n} from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst comments = ref<CommentNode[]>([\n    {\n        id: 1,\n        author: 'Mara Quist',\n        body: '<p>The rear wheel runs out of true.</p>',\n        timestamp: 'Today, 9:12',\n        answers: [{ id: 2, author: 'Tom Lind', body: '<p>Trued, ready for pickup.</p>' }],\n    },\n]);\n// The draft as an editor reports it: `''` is what an empty one holds.\nconst draft = ref('<p>Brake pads ordered.</p>');\n\nfunction post(): void {\n    if (isBlankBody(draft.value)) return;\n    comments.value.push({ id: comments.value.length + 1, author: 'Ines Roos', body: draft.value });\n    draft.value = '';\n}\n</script>\n\n<template>\n    <CommentThread :comments=\"comments\" />\n    <CommentMessage v-if=\"!isBlankBody(draft)\" author=\"Ines Roos\" :body=\"draft\" />\n    <Button :disabled=\"isBlankBody(draft)\" @click=\"post\">Post note</Button>\n</template>\n"
@@ -1193,28 +1217,46 @@
         "props": [
           {
             "name": "value",
-            "type": "string",
+            "type": "RichEditorValue<F>",
             "required": false,
             "default": null,
-            "description": "The body as HTML: `''` while it is empty, as the editor reports it (and a caller clearing it writes `''`). Give it and the caller owns it; leave it out and the composer keeps its own. A parent that stops giving it leaves the draft as it is. A composer that keeps its own draft is cleared by remounting it with a `key`.",
+            "description": "The body as HTML: `''` while it is empty, as the editor reports it (and a caller clearing it writes `''`). With `format=\"json\"`, the editor library's JSON, and `null` clears it. Give it and the caller owns it; leave it out and the composer keeps its own. A parent that stops giving it leaves the draft as it is. A composer that keeps its own draft is cleared by remounting it with a `key`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "'html' | 'json'",
+            "required": false,
+            "default": "'html'",
+            "description": "The form the body is bound, reported and sent in: `html` (the default) or `json`. Read once; remount with a `key` to bind the other.",
             "kind": "prop",
             "source": "brix"
           },
           {
             "name": "onValueChange",
-            "type": "(html: string) => void",
+            "type": "(body: RichEditorEmitted<F>) => void",
             "required": false,
             "default": null,
-            "description": "The body as HTML, on every edit of the editor's own.",
+            "description": "The body, on every edit of the editor's own: HTML, or with `format=\"json\"` its JSON.",
             "kind": "callback",
             "source": "brix"
           },
           {
             "name": "defaultValue",
-            "type": "string",
+            "type": "RichEditorValue<F>",
             "required": false,
             "default": null,
             "description": "The starting body while the composer keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "editorProps",
+            "type": "CommentComposerEditorProps",
+            "required": false,
+            "default": null,
+            "description": "Props for the editor inside, in one object: `features`, `mentions`, `upload`, `extensions` and the others `CommentComposerEditorProps` names. Read when `RichEditor` reads each, so most of them once. `submitKey` `enter` makes a plain Enter send.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1286,7 +1328,7 @@
             "type": "number",
             "required": false,
             "default": null,
-            "description": "Characters of the HTML string, as the server measures it. With it, a counter is drawn.",
+            "description": "The most characters, with a counter drawn from it: of the HTML string, as the server measures it, or with `format=\"json\"` of the text the document holds, because most of JSON's own length is structure. It draws the count and refuses nothing.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1328,7 +1370,7 @@
           },
           {
             "name": "onSubmit",
-            "type": "(payload: { body: string; level: string | undefined }) => void",
+            "type": "(payload: { body: RichEditorEmitted<F>; level: string | undefined }) => void",
             "required": false,
             "default": null,
             "description": "The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level that applies. Sent once until the body changes or `busy` falls back to false, and never while `busy` is true.",
@@ -1352,6 +1394,15 @@
             "description": "Beside the level choice in the footer, before the send button.",
             "kind": "render",
             "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "ReactNode | ((slot: { handle: RichEditorExposed }) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "The caller's own controls in the footer, between the counter and the send button. A function is handed the editor's `handle` (`RichEditorExposed`), so an attach button can call `handle.insertFiles(files)`. The composer neither disables nor styles them.",
+            "kind": "render",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -1372,6 +1423,7 @@
       "CommentNode",
       "CommentThreadEntry",
       "CommentTone",
+      "CommentComposerEditorProps",
       "CommentComposerProps"
     ],
     "example": "import {\n    Button,\n    CommentMessage,\n    CommentThread,\n    isBlankBody,\n    type CommentNode,\n} from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst start: CommentNode[] = [\n    {\n        id: 1,\n        author: 'Mara Quist',\n        body: '<p>The rear wheel runs out of true.</p>',\n        timestamp: 'Today, 9:12',\n        answers: [{ id: 2, author: 'Tom Lind', body: '<p>Trued, ready for pickup.</p>' }],\n    },\n];\n\nexport function Example() {\n    const [comments, setComments] = useState(start);\n    // The draft as an editor reports it: `''` is what an empty one holds.\n    const [draft, setDraft] = useState('<p>Brake pads ordered.</p>');\n    const post = () => {\n        if (isBlankBody(draft)) return;\n        setComments([...comments, { id: comments.length + 1, author: 'Ines Roos', body: draft }]);\n        setDraft('');\n    };\n    return (\n        <>\n            <CommentThread comments={comments} />\n            {isBlankBody(draft) ? null : <CommentMessage author=\"Ines Roos\" body={draft} />}\n            <Button disabled={isBlankBody(draft)} onClick={post}>\n                Post note\n            </Button>\n        </>\n    );\n}\n"

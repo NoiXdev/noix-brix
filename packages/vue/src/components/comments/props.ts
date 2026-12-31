@@ -1,15 +1,55 @@
 // The props types of the family's components, apart from the components so that a module
 // that names one never names a `.vue` file for a type.
 import type { CommentLevel, CommentTone } from './commentLevels';
+import type { RichEditorFormat, RichEditorProps, RichEditorValue } from '../rich-editor';
 import type { LiHTMLAttributes } from 'vue';
 import type { CommentEntryContext, CommentThreadEntry } from './commentNode';
 
-export interface CommentComposerProps {
+/**
+ * What a caller may set on the editor inside the composer: its features, its presets, its
+ * extensions and its keys, each as `RichEditor` documents it. The rest is the composer's: the body
+ * and its changes (`modelValue`, `format`), whether it can be edited (`disabled`), the area's name
+ * (`bodyLabel`), the send key's report (`submit`), and the box, so `invalid` is not one of them.
+ */
+export type CommentComposerEditorProps = Pick<
+    RichEditorProps,
+    | 'features'
+    | 'preserve'
+    | 'trailingParagraph'
+    | 'extensions'
+    | 'toolbarActions'
+    | 'mentions'
+    | 'tables'
+    | 'mergeFields'
+    | 'upload'
+    | 'allowImageSrc'
+    | 'placeholder'
+    | 'submitKey'
+> & {
+    /** `RichEditor`'s `escape`. */
+    onEscape?: (event: KeyboardEvent) => void;
+    /** `RichEditor`'s `preset-error`. */
+    onPresetError?: (error: unknown) => void;
+};
+
+export interface CommentComposerProps<F extends RichEditorFormat = 'html'> {
     /**
      * The body as HTML: `''` while it is empty, as the editor reports it (and a caller
-     * clearing it writes `''`).
+     * clearing it writes `''`). With `format="json"`, the editor library's JSON, and `null`
+     * clears it.
      */
-    modelValue: string;
+    modelValue: RichEditorValue<F>;
+    /**
+     * The form the body is bound, reported and sent in: `html` (the default) or `json`. Read once;
+     * remount with a `key` to bind the other.
+     */
+    format?: F;
+    /**
+     * Props for the editor inside, in one object: `features`, `mentions`, `upload`, `extensions`
+     * and the others `CommentComposerEditorProps` names. Read when `RichEditor` reads each, so most
+     * of them once. `submitKey` `enter` makes a plain Enter send.
+     */
+    editorProps?: CommentComposerEditorProps;
     /** The levels a comment can be posted at; a choice is drawn when there are two or more. */
     levels?: readonly CommentLevel[];
     /** The chosen level's key. Controlled; without it the composer names the narrowest. */
@@ -27,7 +67,11 @@ export interface CommentComposerProps {
      * be selected and copied, not changed, and its toolbar is disabled.
      */
     disabled?: boolean;
-    /** Characters of the HTML string, as the server measures it. With it, a counter is drawn. */
+    /**
+     * The most characters, with a counter drawn from it: of the HTML string, as the server
+     * measures it, or with `format="json"` of the text the document holds, because most of JSON's
+     * own length is structure. It draws the count and refuses nothing.
+     */
     limit?: number;
     /** The send button's text; the contract's `commentsSend` when not given. */
     sendLabel?: string;

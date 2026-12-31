@@ -1,14 +1,23 @@
 import { COMMENTS_LABELS, formatLabel } from '@noix-dev/brix-core';
-import { type ComponentProps, type ReactNode, useEffect, useRef } from 'react';
+import { type ComponentProps, type JSX, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
-import { RichEditor } from '../rich-editor';
+import {
+    RichEditor,
+    type RichEditorEmitted,
+    type RichEditorExposed,
+    type RichEditorFormat,
+    type RichEditorJson,
+    type RichEditorProps,
+    type RichEditorValue,
+} from '../rich-editor';
 import { SegmentedChoice } from '../segmented-choice';
 import { TextLimitCounter, textLength } from '../textarea';
 import { isBlankBody } from './commentBody';
+import { documentText, isBlankDocument, sameBody } from './commentJson';
 import {
     levelByKey,
     levelOptions,
@@ -18,21 +27,56 @@ import {
     type CommentLevel,
 } from './commentLevels';
 
-export type CommentComposerProps = Omit<
+/**
+ * What a caller may set on the editor inside the composer: its features, its presets, its
+ * extensions and its keys, each as `RichEditor` documents it. The rest is the composer's: the body
+ * and its changes (`value`, `format`), whether it can be edited (`disabled`), the area's name
+ * (`bodyLabel`), the send key's report (`onSubmit`), and the box, so `invalid` is not one of them.
+ */
+export type CommentComposerEditorProps = Pick<
+    RichEditorProps,
+    | 'features'
+    | 'preserve'
+    | 'trailingParagraph'
+    | 'extensions'
+    | 'toolbarActions'
+    | 'mentions'
+    | 'tables'
+    | 'mergeFields'
+    | 'upload'
+    | 'allowImageSrc'
+    | 'placeholder'
+    | 'submitKey'
+    | 'onEscape'
+    | 'onPresetError'
+>;
+
+export type CommentComposerProps<F extends RichEditorFormat = 'html'> = Omit<
     ComponentProps<'div'>,
     'children' | 'defaultValue' | 'onSubmit'
 > & {
     /**
      * The body as HTML: `''` while it is empty, as the editor reports it (and a caller clearing it
-     * writes `''`). Give it and the caller owns it; leave it out and the composer keeps its own. A
+     * writes `''`). With `format="json"`, the editor library's JSON, and `null` clears it. Give it and the caller owns it; leave it out and the composer keeps its own. A
      * parent that stops giving it leaves the draft as it is. A composer that keeps its own draft is
      * cleared by remounting it with a `key`.
      */
-    value?: string;
-    /** The body as HTML, on every edit of the editor's own. */
-    onValueChange?: (html: string) => void;
+    value?: RichEditorValue<F>;
+    /**
+     * The form the body is bound, reported and sent in: `html` (the default) or `json`. Read once;
+     * remount with a `key` to bind the other.
+     */
+    format?: F;
+    /** The body, on every edit of the editor's own: HTML, or with `format="json"` its JSON. */
+    onValueChange?: (body: RichEditorEmitted<F>) => void;
     /** The starting body while the composer keeps its own. */
-    defaultValue?: string;
+    defaultValue?: RichEditorValue<F>;
+    /**
+     * Props for the editor inside, in one object: `features`, `mentions`, `upload`, `extensions`
+     * and the others `CommentComposerEditorProps` names. Read when `RichEditor` reads each, so most
+     * of them once. `submitKey` `enter` makes a plain Enter send.
+     */
+    editorProps?: CommentComposerEditorProps;
     /** The levels a comment can be posted at; a choice is drawn when there are two or more. */
     levels?: readonly CommentLevel[];
     /**
@@ -57,7 +101,11 @@ export type CommentComposerProps = Omit<
      * be selected and copied, not changed, and its toolbar is disabled.
      */
     disabled?: boolean;
-    /** Characters of the HTML string, as the server measures it. With it, a counter is drawn. */
+    /**
+     * The most characters, with a counter drawn from it: of the HTML string, as the server
+     * measures it, or with `format="json"` of the text the document holds, because most of JSON's
+     * own length is structure. It draws the count and refuses nothing.
+     */
     limit?: number;
     /** The send button's text; the contract's `commentsSend` when not given. */
     sendLabel?: string;
@@ -72,12 +120,21 @@ export type CommentComposerProps = Omit<
      * that applies. Sent once until the body changes or `busy` falls back to false, and never
      * while `busy` is true.
      */
-    onSubmit?: (payload: { body: string; level: string | undefined }) => void;
+    onSubmit?: (payload: { body: RichEditorEmitted<F>; level: string | undefined }) => void;
     /** A strip above the editor, inside the box. */
     header?: ReactNode;
     /** Beside the level choice in the footer, before the send button. */
     hint?: ReactNode;
+    /**
+     * The caller's own controls in the footer, between the counter and the send button. A function
+     * is handed the editor's `handle` (`RichEditorExposed`), so an attach button can call
+     * `handle.insertFiles(files)`. The composer neither disables nor styles them.
+     */
+    actions?: ReactNode | ((slot: { handle: RichEditorExposed }) => ReactNode);
 };
+
+/** The body in either form, as the composer holds it. */
+type Body = string | RichEditorJson | null;
 
 /**
  * The box a comment is written in: the editor, a footer carrying who will be able to read it, and
@@ -118,15 +175,28 @@ export type CommentComposerProps = Omit<
  * never "no ceiling". The warning comes from a level's `external` flag and never from its name.
  * The default is the narrowest level. One level list serves both writing and filtering.
  *
+ * **A blank body is not sent.** In HTML that is `isBlankBody`'s question; in JSON, the document's
+ * (`isBlankDocument`). In both, a node of the caller's own (`editorProps.extensions`) that carries
+ * no text, an attachment say, is something to send.
+ *
  * **It owns no submission.** No request, no optimistic row, no error state: `onSubmit` is an
  * instruction and `busy` is the consumer's answer (ADR 0017).
  *
  * Attributes and `className` land on the box.
  */
+export function CommentComposer(
+    props: CommentComposerProps<'json'> & { format: 'json' },
+): JSX.Element;
+export function CommentComposer(
+    props: CommentComposerProps<'html'> & { format?: 'html' },
+): JSX.Element;
+// Two signatures, the HTML one last, for the reason `RichEditor` gives.
 export function CommentComposer({
     value,
+    format,
     onValueChange,
     defaultValue,
+    editorProps,
     levels,
     level,
     onLevelChange,
@@ -142,14 +212,17 @@ export function CommentComposer({
     onSubmit,
     header,
     hint,
+    actions,
     className,
     ...rest
-}: CommentComposerProps) {
+}: CommentComposerProps<'html'> | CommentComposerProps<'json'>): JSX.Element {
     const labels = useFamilyLabels(COMMENTS_LABELS);
-    const [body, setBody] = useControllableState<string>({
+    // Read once, as the editor reads it.
+    const [json] = useState(format === 'json');
+    const [body, setBody] = useControllableState<Body>({
         value,
-        defaultValue: defaultValue ?? '',
-        onChange: onValueChange,
+        defaultValue: defaultValue ?? (json ? null : ''),
+        onChange: onValueChange as ((next: Body) => void) | undefined,
         keepOnRelease: true,
     });
     const [asked, setAsked] = useControllableState<string | undefined>({
@@ -160,6 +233,17 @@ export function CommentComposer({
             if (next !== undefined) onLevelChange?.(next);
         },
     });
+
+    const editorRef = useRef<RichEditorExposed>(null);
+    // One object for the composer's life that reads the editor when it is asked.
+    const [handle] = useState<RichEditorExposed>(() => ({
+        get editor() {
+            return editorRef.current?.editor ?? null;
+        },
+        insertText: (text) => editorRef.current?.insertText(text),
+        insertFiles: (files) => editorRef.current?.insertFiles(files),
+        insertMergeField: (token) => editorRef.current?.insertMergeField(token) ?? false,
+    }));
 
     const list = levels ?? [];
 
@@ -240,10 +324,10 @@ export function CommentComposer({
      * `watch` has no such window: it runs before any later event.
      */
     const latched = useRef(false);
-    const latchedBody = useRef<string | null>(null);
+    const latchedBody = useRef<Body>(null);
 
     useEffect(() => {
-        if (body !== latchedBody.current) {
+        if (!sameBody(body, latchedBody.current)) {
             latched.current = false;
         }
     }, [body]);
@@ -257,15 +341,45 @@ export function CommentComposer({
         busyBefore.current = busy;
     }, [busy]);
 
+    /** Whether there is nothing to send, the editor asked about the caller's own nodes. */
+    function blank(): boolean {
+        const editor = editorRef.current?.editor;
+        const kinds = editor?.schema.nodes;
+        if (typeof body !== 'string') return isBlankDocument(body, kinds);
+        if (!isBlankBody(body)) return false;
+        return body === '' || editor == null || isBlankDocument(editor.getJSON(), kinds);
+    }
+
     function onSend(): void {
-        if (busy === true || latched.current || disabled === true || isBlankBody(body)) {
+        if (busy === true || latched.current || disabled === true || blank()) {
             return;
         }
 
         latched.current = true;
         latchedBody.current = body;
-        onSubmit?.({ body, level: chosenKey });
+        // A blank body went no further, so this one is a string or a document, as `format` says.
+        (onSubmit as ((payload: { body: Body; level: string | undefined }) => void) | undefined)?.({
+            body,
+            level: chosenKey,
+        });
     }
+
+    // The caller's props for the editor, and the composer's own over them. The editor drops its box
+    // and this one keeps it: `cn` is tailwind-merge, so `rounded-none border-0 focus-within:ring-0
+    // focus-within:ring-offset-0` removes `rounded-lg`, `border`, `focus-within:ring-2` and
+    // `focus-within:ring-offset-2` from what it would otherwise draw. Measured in the suite against
+    // the MERGED class list, because a concatenated one would measure nothing.
+    const area = {
+        ...editorProps,
+        contentAttributes: {
+            role: 'textbox',
+            'aria-multiline': 'true',
+            'aria-label': bodyLabel ?? labels.commentsBody,
+        },
+        readonly: disabled,
+        onSubmit: onSend,
+        className: 'rounded-none border-0 focus-within:ring-0 focus-within:ring-offset-0',
+    };
 
     return (
         <div
@@ -289,23 +403,23 @@ export function CommentComposer({
                 </div>
             ) : null}
 
-            {/* The editor drops its box and this one keeps it: `cn` is tailwind-merge, so
-                `rounded-none border-0 focus-within:ring-0 focus-within:ring-offset-0` removes
-                `rounded-lg`, `border`, `focus-within:ring-2` and `focus-within:ring-offset-2` from
-                what it would otherwise draw. Measured in the suite against the MERGED class list,
-                because a concatenated one would measure nothing. */}
-            <RichEditor
-                value={body}
-                onValueChange={setBody}
-                contentAttributes={{
-                    role: 'textbox',
-                    'aria-multiline': 'true',
-                    'aria-label': bodyLabel ?? labels.commentsBody,
-                }}
-                readonly={disabled}
-                onSubmit={onSend}
-                className="rounded-none border-0 focus-within:ring-0 focus-within:ring-offset-0"
-            />
+            {json ? (
+                <RichEditor
+                    {...area}
+                    format="json"
+                    value={body as RichEditorJson | null}
+                    onValueChange={setBody}
+                    ref={editorRef}
+                />
+            ) : (
+                <RichEditor
+                    {...area}
+                    format="html"
+                    value={body as string}
+                    onValueChange={setBody}
+                    ref={editorRef}
+                />
+            )}
 
             <div
                 data-slot="comment-footer"
@@ -335,7 +449,12 @@ export function CommentComposer({
                         nothing when `limit` is null, which would leave the send button with no auto
                         margin at all and put it back beside the level switch. */}
                     <div className="ms-auto flex items-center gap-2.5">
-                        <TextLimitCounter count={textLength(body)} limit={limit ?? null} />
+                        <TextLimitCounter
+                            count={textLength(typeof body === 'string' ? body : documentText(body))}
+                            limit={limit ?? null}
+                        />
+
+                        {typeof actions === 'function' ? actions({ handle }) : actions}
 
                         <Button
                             data-testid="comment-send"

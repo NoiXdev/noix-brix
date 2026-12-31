@@ -117,10 +117,8 @@ describe('the comments page', () => {
     it('logs one submit for a double press on the form section’s composer', () => {
         const { container } = render(<CommentsView />);
         const log = container.querySelector('[data-testid="comments-log"]')!;
-        const enabled = [
-            ...container.querySelectorAll<HTMLButtonElement>('[data-testid="comment-send"]'),
-        ].filter((one) => !one.disabled);
-        const send = enabled[enabled.length - 1]!;
+        // The composer the log stands under.
+        const send = log.previousElementSibling!.querySelector('[data-testid="comment-send"]')!;
 
         expect(log.textContent).toBe('nothing yet');
 

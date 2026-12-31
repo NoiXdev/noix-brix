@@ -81,21 +81,22 @@ describe('the comments page', () => {
     // removed. With the count in it, a second submit that gets through reads `submit 2`.
     it('logs one submit for a double press on the form section’s composer', async () => {
         const view = await page();
-        const sends = view.findAll('[data-testid="comment-send"]');
-        // The form section's composer is the only one with the log beside it.
         const log = view.get('[data-testid="comments-log"]');
 
         expect(log.text()).toBe('nothing yet');
 
-        const enabled = sends.filter((one) => one.attributes('disabled') === undefined);
+        // The composer the log stands under.
+        const send = log.element.previousElementSibling!.querySelector<HTMLElement>(
+            '[data-testid="comment-send"]',
+        )!;
 
-        await enabled[enabled.length - 1]!.trigger('click');
+        send.click();
         await flushPromises();
 
         expect(log.text()).toContain('submit 1 · level');
         const once = log.text();
 
-        await enabled[enabled.length - 1]!.trigger('click');
+        send.click();
         await flushPromises();
 
         expect(log.text()).toBe(once);

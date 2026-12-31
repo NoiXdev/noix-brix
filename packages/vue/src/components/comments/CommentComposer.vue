@@ -1,13 +1,20 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="F extends RichEditorFormat = 'html'">
 import { COMMENTS_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
-import { RichEditor } from '../rich-editor';
+import {
+    RichEditor,
+    type RichEditorEmitted,
+    type RichEditorExposed,
+    type RichEditorFormat,
+    type RichEditorJson,
+} from '../rich-editor';
 import { SegmentedChoice } from '../segmented-choice';
 import { TextLimitCounter, textLength } from '../textarea';
 import { isBlankBody } from './commentBody';
+import { documentText, isBlankDocument, sameBody } from './commentJson';
 import { levelByKey, levelOptions, levelTone, narrowestLevel, toneInk } from './commentLevels';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import type { CommentComposerProps } from './props';
@@ -44,17 +51,22 @@ import type { CommentComposerProps } from './props';
  * never "no ceiling". The warning comes from a level's `external` flag and never from its name.
  * The default is the narrowest level. One level list serves both writing and filtering.
  *
+ * **A blank body is not sent.** In HTML that is `isBlankBody`'s question; in JSON, the document's
+ * (`isBlankDocument`). In both, a node of the caller's own (`editorProps.extensions`) that carries
+ * no text, an attachment say, is something to send.
+ *
  * **It owns no submission.** No request, no optimistic row, no error state: `submit` is an
  * instruction and `busy` is the consumer's answer (ADR 0017).
  *
  * @slot header - - A strip above the editor, inside the box.
  * @slot hint - - Beside the level choice in the footer, before the send button.
+ * @slot actions - `{ handle }` - The caller's own controls in the footer, between the counter and the send button. `handle` is the editor's (`RichEditorExposed`), so an attach button can call `handle.insertFiles(files)`. The composer neither disables nor styles them.
  */
-const props = defineProps<CommentComposerProps & /* @vue-ignore */ ElementPassThrough>();
+const props = defineProps<CommentComposerProps<F> & /* @vue-ignore */ ElementPassThrough>();
 
 const emit = defineEmits<{
-    /** The body as HTML, on every edit. */
-    (e: 'update:modelValue', html: string): void;
+    /** The body, on every edit: HTML, or with `format="json"` its JSON. */
+    (e: 'update:modelValue', body: RichEditorEmitted<F>): void;
     /** The level the writer chose, by key. */
     (e: 'update:level', key: string): void;
     /**
@@ -62,7 +74,7 @@ const emit = defineEmits<{
      * that applies. Sent once until the body changes or `busy` falls back to false, and never
      * while `busy` is true.
      */
-    (e: 'submit', payload: { body: string; level: string | undefined }): void;
+    (e: 'submit', payload: { body: RichEditorEmitted<F>; level: string | undefined }): void;
 }>();
 
 const labels = useFamilyLabels(COMMENTS_LABELS);
@@ -156,8 +168,8 @@ const latched = ref(false);
 
 watch(
     () => props.modelValue,
-    () => {
-        latched.value = false;
+    (now, before) => {
+        if (!sameBody(now, before)) latched.value = false;
     },
 );
 
@@ -177,18 +189,41 @@ const contentAttributes = computed(() => ({
     'aria-label': props.bodyLabel ?? labels.value.commentsBody,
 }));
 
+// The editor inside, through what it exposes, and one object that reads it when it is asked.
+const area = shallowRef<RichEditorExposed | null>(null);
+const handle: RichEditorExposed = {
+    get editor() {
+        return area.value?.editor;
+    },
+    insertText: (text) => area.value?.insertText(text),
+    insertFiles: (files) => area.value?.insertFiles(files),
+    insertMergeField: (token) => area.value?.insertMergeField(token) ?? false,
+};
+
+/** Whether there is nothing to send, the editor asked about the caller's own nodes. */
+function blank(): boolean {
+    const body = props.modelValue as string | RichEditorJson | null;
+    const editor = area.value?.editor;
+    const kinds = editor?.schema.nodes;
+    if (typeof body !== 'string') return isBlankDocument(body, kinds);
+    if (!isBlankBody(body)) return false;
+    return body === '' || editor === undefined || isBlankDocument(editor.getJSON(), kinds);
+}
+
+/** How many characters the counter shows. */
+const count = computed(() => {
+    const body = props.modelValue as string | RichEditorJson | null;
+    return textLength(typeof body === 'string' ? body : documentText(body));
+});
+
 function onSend(): void {
-    if (
-        props.busy === true ||
-        latched.value ||
-        props.disabled === true ||
-        isBlankBody(props.modelValue)
-    ) {
+    if (props.busy === true || latched.value || props.disabled === true || blank()) {
         return;
     }
 
     latched.value = true;
-    emit('submit', { body: props.modelValue, level: chosenKey.value });
+    // A blank body went no further, so this one is a string or a document, as `format` says.
+    emit('submit', { body: props.modelValue as RichEditorEmitted<F>, level: chosenKey.value });
 }
 </script>
 
@@ -222,7 +257,10 @@ function onSend(): void {
             because a concatenated one would measure nothing.
         -->
         <RichEditor
+            v-bind="props.editorProps"
+            ref="area"
             :model-value="props.modelValue"
+            :format="props.format"
             :content-attributes="contentAttributes"
             :readonly="props.disabled"
             class="rounded-none border-0 focus-within:ring-0 focus-within:ring-offset-0"
@@ -256,10 +294,9 @@ function onSend(): void {
                     margin at all and put it back beside the level switch.
                 -->
                 <div class="ms-auto flex items-center gap-2.5">
-                    <TextLimitCounter
-                        :count="textLength(props.modelValue)"
-                        :limit="props.limit ?? null"
-                    />
+                    <TextLimitCounter :count="count" :limit="props.limit ?? null" />
+
+                    <slot name="actions" :handle="handle" />
 
                     <Button
                         data-testid="comment-send"

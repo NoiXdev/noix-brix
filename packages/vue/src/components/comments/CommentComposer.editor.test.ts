@@ -1,0 +1,231 @@
+import { type Editor, Node } from '@tiptap/vue-3';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { h } from 'vue';
+import type { RichEditorExposed, RichEditorJson } from '../rich-editor';
+import CommentComposer from './CommentComposer.vue';
+import type { CommentComposerProps } from './props';
+
+/**
+ * What the composer hands the editor inside and what it asks of it: a body as JSON, the editor's
+ * own props, and the caller's actions. The real editor.
+ */
+
+const mounted: VueWrapper[] = [];
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+});
+
+/** jsdom lays nothing out, so a `Range` has no rectangles; the library asks for them. */
+beforeEach(() => {
+    const range = Range.prototype as Partial<Range>;
+    if (typeof range.getClientRects === 'function') return;
+    range.getClientRects = () => [] as unknown as DOMRectList;
+    range.getBoundingClientRect = () => new DOMRect();
+    return () => {
+        delete range.getClientRects;
+        delete range.getBoundingClientRect;
+    };
+});
+
+/** A drawing pinned to the comment: a leaf that carries no text. */
+const Drawing = Node.create({
+    name: 'drawing',
+    group: 'block',
+    atom: true,
+    addAttributes: () => ({ drawingId: { default: null } }),
+    parseHTML: () => [{ tag: 'div[data-drawing]' }],
+    renderHTML: ({ node }) => ['div', { 'data-drawing': String(node.attrs.drawingId) }],
+});
+
+const doc = (words: string): RichEditorJson => ({
+    type: 'doc',
+    content: [{ type: 'paragraph', content: [{ type: 'text', text: words }] }],
+});
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
+
+type Actions = (slot: { handle: RichEditorExposed }) => unknown;
+type Props = (Partial<CommentComposerProps<'html'>> | Partial<CommentComposerProps<'json'>>) & {
+    actions?: Actions;
+};
+
+async function at({ actions, ...props }: Props) {
+    const wrapper = mount(CommentComposer, {
+        props: { modelValue: '<p>the chain was slipping</p>', ...props } as never,
+        slots: actions === undefined ? {} : { actions: actions as never },
+        attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    const root = wrapper.element as HTMLElement;
+    const area = () => root.querySelector<HTMLElement>('[role="textbox"]')!;
+    for (let tries = 0; tries < 200 && area() === null; tries += 1) await settle();
+    await settle();
+    const run = async (edit: () => unknown) => {
+        await edit();
+        await flushPromises();
+        await settle();
+    };
+    return {
+        root,
+        area,
+        run,
+        editor: () => (area() as HTMLElement & { editor: Editor }).editor,
+        press: () => run(() => wrapper.get('[data-testid="comment-send"]').trigger('click')),
+        key: (key: string, init: KeyboardEventInit = {}) =>
+            run(() =>
+                area().dispatchEvent(
+                    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }),
+                ),
+            ),
+        give: (next: Props) => run(() => wrapper.setProps(next as never)),
+        sent: () => (wrapper.emitted('submit') ?? []).map(([payload]) => payload),
+        reported: () =>
+            wrapper.emitted('update:modelValue')?.at(-1)?.[0] as
+                string | RichEditorJson | undefined,
+    };
+}
+
+describe('CommentComposer, the editor inside', () => {
+    describe('a body as JSON', () => {
+        it('sends the document, by the button and by the key', async () => {
+            const box = await at({ format: 'json', modelValue: doc('True the wheel') });
+            await box.press();
+            expect(box.sent()).toEqual([{ body: doc('True the wheel'), level: undefined }]);
+            await box.give({ modelValue: doc('Then the brakes') });
+            await box.key('Enter', { ctrlKey: true });
+            expect(box.sent()).toHaveLength(2);
+        });
+
+        it('reports an edit as a document', async () => {
+            const box = await at({ format: 'json', modelValue: doc('True') });
+            await box.run(() => box.editor().commands.insertContentAt(5, ' it'));
+            expect(box.reported()).toEqual(doc('True it'));
+        });
+
+        it.each([
+            ['null', null],
+            ['an empty paragraph', { type: 'doc', content: [{ type: 'paragraph' }] }],
+            [
+                'an empty list',
+                {
+                    type: 'doc',
+                    content: [
+                        {
+                            type: 'bulletList',
+                            content: [{ type: 'listItem', content: [{ type: 'paragraph' }] }],
+                        },
+                    ],
+                },
+            ],
+        ])('sends nothing for %s', async (_name, value) => {
+            const box = await at({ format: 'json', modelValue: value });
+            await box.press();
+            await box.key('Enter', { ctrlKey: true });
+            expect(box.sent()).toEqual([]);
+        });
+
+        it('sends once for a draft built anew without a change, and again after an edit', async () => {
+            const box = await at({ format: 'json', modelValue: doc('True the wheel') });
+            await box.press();
+            await box.give({ modelValue: doc('True the wheel') });
+            await box.press();
+            expect(box.sent()).toHaveLength(1);
+            await box.give({ modelValue: doc('True both wheels') });
+            await box.press();
+            expect(box.sent()).toHaveLength(2);
+        });
+
+        it('is cleared with null, which reports nothing back', async () => {
+            const box = await at({ format: 'json', modelValue: doc('True the wheel') });
+            await box.press();
+            await box.give({ modelValue: null });
+            expect(box.editor().getText()).toBe('');
+            expect(box.reported()).toBeUndefined();
+            await box.press();
+            expect(box.sent()).toHaveLength(1);
+        });
+
+        it('counts the text of the document against the limit', async () => {
+            const box = await at({ format: 'json', modelValue: doc('True it'), limit: 40 });
+            expect(box.root.querySelector('[data-slot="comment-footer"]')?.textContent).toContain(
+                '7 / 40',
+            );
+        });
+    });
+
+    describe('editorProps', () => {
+        it('reach the editor', async () => {
+            const box = await at({
+                modelValue: '',
+                editorProps: {
+                    features: ['bold'],
+                    placeholder: 'What was done?',
+                    submitKey: 'enter',
+                },
+            });
+            expect(box.root.querySelectorAll('[data-testid^="rich-editor-"] button')).toHaveLength(
+                1,
+            );
+            expect(box.area().getAttribute('data-placeholder')).toBe('What was done?');
+            await box.give({ modelValue: '<p>Trued</p>' });
+            await box.key('Enter');
+            expect(box.sent()).toEqual([{ body: '<p>Trued</p>', level: undefined }]);
+        });
+
+        it('never outrank what is the composer’s', async () => {
+            const box = await at({
+                disabled: true,
+                editorProps: {
+                    readonly: false,
+                    format: 'json',
+                    contentAttributes: { 'aria-label': 'Other' },
+                } as never,
+            });
+            expect(box.area().getAttribute('contenteditable')).toBe('false');
+            expect(box.area().getAttribute('aria-label')).toBe('Comment');
+            expect(box.area().textContent).toBe('the chain was slipping');
+        });
+    });
+
+    describe('actions', () => {
+        it.each(['html', 'json'] as const)(
+            'sit before the send button and reach the upload, whose node alone can be sent (%s)',
+            async (format) => {
+                const file = new File(['x'], 'fork.dwg');
+                const box = await at({
+                    format: format as 'html',
+                    modelValue: (format === 'json' ? null : '') as string,
+                    editorProps: {
+                        extensions: [Drawing],
+                        upload: async () => ({ type: 'drawing', attrs: { drawingId: 'd-7' } }),
+                    },
+                    actions: ({ handle }) =>
+                        h('button', {
+                            type: 'button',
+                            'data-testid': 'pin',
+                            onClick: () => handle.insertFiles([file]),
+                        }),
+                });
+                const pin = box.root.querySelector<HTMLElement>('[data-testid="pin"]')!;
+                expect(pin.nextElementSibling?.getAttribute('data-testid')).toBe('comment-send');
+                await box.press();
+                expect(box.sent()).toEqual([]);
+
+                await box.run(() => pin.click());
+                const body = box.reported();
+                if (format === 'json') {
+                    expect(body).toMatchObject({
+                        content: expect.arrayContaining([
+                            { type: 'drawing', attrs: { drawingId: 'd-7' } },
+                        ]),
+                    });
+                } else expect(body).toContain('<div data-drawing="d-7"></div>');
+                await box.give({ modelValue: body as string });
+                await box.press();
+                expect(box.sent()).toEqual([{ body, level: undefined }]);
+            },
+        );
+    });
+});
