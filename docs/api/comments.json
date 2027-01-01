@@ -633,7 +633,7 @@
           {
             "name": "submit",
             "payload": "payload: { body: RichEditorEmitted<F>; level: string | undefined }",
-            "description": "The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level that applies. Sent once until the body changes or `busy` falls back to false, and never while `busy` is true.",
+            "description": "The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level that applies. Sent once until the body changes, `busy` falls back to false or a promise the listener returned settles, and never while `busy` is true. Return one (an `async` listener does) where a request may fail before `busy` was rendered: the same text can then be sent again, half a second after the press at the earliest.",
             "source": "brix"
           }
         ],
@@ -1370,10 +1370,10 @@
           },
           {
             "name": "onSubmit",
-            "type": "(payload: { body: RichEditorEmitted<F>; level: string | undefined }) => void",
+            "type": "(payload: { body: RichEditorEmitted<F>; level: string | undefined; }) => void | Promise<unknown>",
             "required": false,
             "default": null,
-            "description": "The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level that applies. Sent once until the body changes or `busy` falls back to false, and never while `busy` is true.",
+            "description": "The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level that applies. Sent once until the body changes, `busy` falls back to false or a promise returned from here settles, and never while `busy` is true. Return one where a request may fail before `busy` was rendered: the same text can then be sent again, half a second after the press at the earliest.",
             "kind": "callback",
             "source": "brix"
           },

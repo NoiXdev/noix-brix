@@ -114,6 +114,23 @@ describe('the comments page', () => {
 
     // Fails if: the composer stops being wired to the page's own submit, or the guard stops
     // holding. The line carries a COUNT, which is what a second submit would have to change.
+    it('sends a refused text again, unchanged', async () => {
+        const { container } = render(<CommentsView />);
+        const line = container.querySelector('[data-testid="comments-refused"]')!;
+        const send = line.previousElementSibling!.querySelector('[data-testid="comment-send"]')!;
+        let now = 1000;
+        const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+        for (const tries of [1, 2]) {
+            now += 600;
+            await act(async () => {
+                fireEvent.click(send);
+                fireEvent.click(send);
+            });
+            expect(line.textContent).toBe(`Not sent. Tries: ${tries}`);
+        }
+        clock.mockRestore();
+    });
+
     it('logs one submit for a double press on the form section’s composer', () => {
         const { container } = render(<CommentsView />);
         const log = container.querySelector('[data-testid="comments-log"]')!;

@@ -184,6 +184,8 @@ const firstComment = {
 export function CommentsView() {
     /** The thread's filter is the page's state: the family reports the choice and draws it. */
     const [stored, setStored] = useState<RichEditorJson | null>(null);
+    const [refusedDraft, setRefusedDraft] = useState('<p>The chain is ordered.</p>');
+    const [refused, setRefused] = useState(0);
     const [storedLevel, setStoredLevel] = useState(commentLevels[0]!.key);
     const [storedLog, setStoredLog] = useState('Nothing sent.');
     const [filterLevel, setFilterLevel] = useState('');
@@ -647,6 +649,32 @@ export function CommentsView() {
                                 data-testid="comments-stored"
                             >
                                 {storedLog}
+                            </p>
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="A send that fails at once"
+                        note="A send may answer with a promise. This one is refused at once, before a `busy` flag
+                      could have been drawn; the draft stays, and once the promise settles the same
+                      text can be sent again."
+                    >
+                        <div className="grid gap-3">
+                            <CommentComposer
+                                value={refusedDraft}
+                                onValueChange={setRefusedDraft}
+                                levels={commentLevels}
+                                onSubmit={async () => {
+                                    await Promise.resolve();
+                                    setRefused((times) => times + 1);
+                                }}
+                            />
+                            <p
+                                role="status"
+                                className="text-muted-foreground text-[11.5px]"
+                                data-testid="comments-refused"
+                            >
+                                {refused === 0 ? 'Not sent yet.' : `Not sent. Tries: ${refused}`}
                             </p>
                         </div>
                     </DemoBlock>

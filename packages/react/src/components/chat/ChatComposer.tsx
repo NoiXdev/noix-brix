@@ -6,10 +6,12 @@ import {
     type ChatMessageItem,
     type ChatQuote,
 } from '@noix-dev/brix-core';
-import { useEffect, useId, useImperativeHandle, useRef } from 'react';
+import { useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 import type { ComponentProps, ComponentPropsWithRef, KeyboardEvent, ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn';
+import { createConfirmGuard } from '../../lib/confirmGuard';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import { whenAnswered } from '../../lib/whenAnswered';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
 import { CommentAttachment } from '../comments';
@@ -87,8 +89,12 @@ export type ChatComposerProps = Omit<
     disabled?: boolean;
     /** Why the reader cannot write here; wins over `disabled` and keeps the editor a stop. */
     disabledReason?: string;
-    /** Send or Save: the body, the key being answered, and while editing the edited key. */
-    onSubmit?: (payload: ChatComposerSubmit) => void;
+    /**
+     * Send or Save: the body, the key being answered, and while editing the edited key. A promise
+     * returned from here lets the same text be sent again once it settles, half a second
+     * after the press at the earliest.
+     */
+    onSubmit?: (payload: ChatComposerSubmit) => void | Promise<unknown>;
     /** Escape in the editor, or the bar's cross: cancel the reply or the edit. */
     onCancel?: () => void;
     /** ArrowUp in an empty box: edit the reader's latest message. */
@@ -127,7 +133,8 @@ type EditorHandle =
  * `submitKey`); with `enterSends` false Enter breaks the line and only Send sends. Ctrl or Cmd+Enter
  * sends either way. Nothing is sent during an input method's composition, while the mention list
  * is open, from an empty box, over `limit`, while `busy`, `disabled` or `disabledReason`, and a
- * second time until the text changes or `busy` falls (the comment composer's re-entry latch).
+ * second time until the text changes, `busy` falls or the promise `onSubmit` returned settles
+ * (the comment composer's re-entry latch).
  * ArrowUp in an empty box calls `onEditLast`. Escape in the editor calls `onCancel` while replying
  * or editing (and cancels the key); otherwise it is left to what is around.
  *
@@ -223,6 +230,9 @@ export function ChatComposer({
     // render.
     const latched = useRef(false);
     const latchedBody = useRef<string | null>(null);
+    const sends = useRef(0);
+    // The second press of a double click, where the promise of the first has settled by then.
+    const [guard] = useState(createConfirmGuard);
     function forget(): void {
         if (editingKey !== undefined) saved.current = undefined;
     }
@@ -230,6 +240,7 @@ export function ChatComposer({
         if (body === latchedBody.current) return;
         latched.current = false;
         latchedBody.current = null;
+        guard.release();
         forget();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [body]);
@@ -238,9 +249,10 @@ export function ChatComposer({
         if (busyBefore.current === true && busy !== true) {
             latched.current = false;
             latchedBody.current = null;
+            guard.release();
         }
         busyBefore.current = busy;
-    }, [busy]);
+    }, [busy, guard]);
 
     /**
      * Escape, the bar's cross or Cancel: the reader cancels, so a save that has come back is
@@ -252,15 +264,26 @@ export function ChatComposer({
     }
 
     function send(): void {
-        if (busy || latched.current || !canSend) return;
+        if (busy || latched.current || !canSend || !guard.take()) return;
         latched.current = true;
         saved.current = editingKey;
         latchedBody.current = body;
-        onSubmit?.({
-            body,
-            ...(replyTo ? { replyTo: replyTo.key } : {}),
-            ...(editingKey === undefined ? {} : { editing: editingKey }),
-        });
+        sends.current += 1;
+        const sent = sends.current;
+        whenAnswered(
+            () =>
+                onSubmit?.({
+                    body,
+                    ...(replyTo ? { replyTo: replyTo.key } : {}),
+                    ...(editingKey === undefined ? {} : { editing: editingKey }),
+                }),
+            () => {
+                // As `busy` falling, and for this send only.
+                if (sent !== sends.current) return;
+                latched.current = false;
+                latchedBody.current = null;
+            },
+        );
     }
 
     function onEscape(event: globalThis.KeyboardEvent): void {

@@ -1,7 +1,18 @@
 <script setup lang="ts">
 import { CHAT_LABELS, formatLabel, type ChatAttachment, type ChatKey } from '@noix-dev/brix-core';
-import { computed, nextTick, onMounted, ref, useAttrs, useId, watch } from 'vue';
+import {
+    computed,
+    getCurrentInstance,
+    nextTick,
+    onMounted,
+    ref,
+    useAttrs,
+    useId,
+    watch,
+} from 'vue';
 import { cn } from '../../lib/cn';
+import { createConfirmGuard } from '../../lib/confirmGuard';
+import { emitAnswer } from '../../lib/emitAnswer';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useListened } from '../../lib/listened';
 import type { ElementPassThrough } from '../../lib/passThrough';
@@ -48,8 +59,8 @@ import type { ChatComposerProps } from './composerProps';
  * `submitKey`); with `enterSends` false Enter breaks the line and only Send sends. Ctrl or Cmd+Enter
  * sends either way. Nothing is sent during an input method's composition, while the mention list
  * is open (its Enter inserts), from an empty box, over `limit`, while `busy`, `disabled` or
- * `disabledReason`, and a second time until the text changes or `busy` falls (the comment
- * composer's re-entry latch). ArrowUp in an empty box emits `edit-last`; the caller passes the
+ * `disabledReason`, and a second time until the text changes, `busy` falls or the promise the
+ * listener returned settles (the comment composer's re-entry latch). ArrowUp in an empty box emits `edit-last`; the caller passes the
  * reader's latest editable message as `editing`, which draws the bar and fills the box. Escape
  * in the editor emits `cancel` while replying or editing (and cancels the key, so a dialog round
  * it stays open); otherwise it is left to what is around.
@@ -95,7 +106,11 @@ const props = withDefaults(
 const emit = defineEmits<{
     /** The message as HTML, on every edit, and the edited message's text as an edit starts. */
     'update:modelValue': [html: string];
-    /** Send or Save: the body, the key being answered, and while editing the edited key. */
+    /**
+     * Send or Save: the body, the key being answered, and while editing the edited key. A promise
+     * the listener returns lets the same text be sent again once it settles, half a second
+     * after the press at the earliest.
+     */
     submit: [payload: { body: string; replyTo?: ChatKey; editing?: ChatKey }];
     /** Escape in the editor, or the bar's cross: cancel the reply or the edit. */
     cancel: [];
@@ -164,6 +179,10 @@ let saved: ChatKey | undefined;
 // edit that ends in the same change keeps it. `busy` falling forgets nothing: it falls after a save
 // that worked too, and the caller may end the edit in a later update.
 const latched = ref(false);
+const instance = getCurrentInstance();
+let sends = 0;
+// The second press of a double click, where the promise of the first has settled by then.
+const guard = createConfirmGuard();
 function forget(): void {
     if (editingKey.value !== undefined) saved = undefined;
 }
@@ -171,13 +190,16 @@ watch(
     () => props.modelValue,
     () => {
         latched.value = false;
+        guard.release();
         forget();
     },
 );
 watch(
     () => props.busy,
     (now, before) => {
-        if (before === true && now !== true) latched.value = false;
+        if (before !== true || now === true) return;
+        latched.value = false;
+        guard.release();
     },
 );
 
@@ -191,13 +213,19 @@ function cancel(): void {
 }
 
 function send(): void {
-    if (props.busy || latched.value || !canSend.value) return;
+    if (props.busy || latched.value || !canSend.value || !guard.take()) return;
     latched.value = true;
     saved = editingKey.value;
-    emit('submit', {
-        body: props.modelValue,
-        ...(props.replyTo ? { replyTo: props.replyTo.key } : {}),
-        ...(editingKey.value === undefined ? {} : { editing: editingKey.value }),
+    sends += 1;
+    const sent = sends;
+    void emitAnswer(instance, 'onSubmit', () =>
+        emit('submit', {
+            body: props.modelValue,
+            ...(props.replyTo ? { replyTo: props.replyTo.key } : {}),
+            ...(editingKey.value === undefined ? {} : { editing: editingKey.value }),
+        }),
+    )?.then(() => {
+        if (sent === sends) latched.value = false;
     });
 }
 

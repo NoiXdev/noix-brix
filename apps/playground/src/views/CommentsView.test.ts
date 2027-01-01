@@ -1,5 +1,5 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import FamilyPage from '../components/FamilyPage.vue';
 import CommentsView from './CommentsView.vue';
 
@@ -79,6 +79,24 @@ describe('the comments page', () => {
     // case an assertion rather than a decoration: the rest of the line — level and length — is
     // identical on a second submit, so comparing the line to itself would pass with the latch
     // removed. With the count in it, a second submit that gets through reads `submit 2`.
+    it('sends a refused text again, unchanged', async () => {
+        const view = await page();
+        const line = view.get('[data-testid="comments-refused"]');
+        const send = line.element.previousElementSibling!.querySelector<HTMLElement>(
+            '[data-testid="comment-send"]',
+        )!;
+        let now = 1000;
+        const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+        for (const tries of [1, 2]) {
+            now += 600;
+            send.click();
+            send.click();
+            await flushPromises();
+            expect(line.text()).toBe(`Not sent. Tries: ${tries}`);
+        }
+        clock.mockRestore();
+    });
+
     it('logs one submit for a double press on the form section’s composer', async () => {
         const view = await page();
         const log = view.get('[data-testid="comments-log"]');

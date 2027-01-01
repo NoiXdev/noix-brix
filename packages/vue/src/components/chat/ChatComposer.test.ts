@@ -67,6 +67,13 @@ function key(target: HTMLElement, init: KeyboardEventInit): KeyboardEvent {
 
 const send = (wrapper: Wrapper) => wrapper.get('[data-testid="chat-composer-send"]');
 
+/** Lets the half second of the double-click guard pass. */
+function later(): void {
+    const now = performance.now() + 600;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    onTestFinished(() => clock.mockRestore());
+}
+
 describe('ChatComposer', () => {
     it('reports a typed message cleared again as an empty string', async () => {
         const wrapper = await at({ modelValue: '' });
@@ -129,6 +136,22 @@ describe('ChatComposer', () => {
         await wrapper.setProps({ modelValue: '<p>Is it free now?</p>' });
         await send(wrapper).trigger('click');
         expect(wrapper.emitted('submit')).toHaveLength(3);
+    });
+
+    it('sends the same text again once the promise a send returned has settled', async () => {
+        let settle!: () => void;
+        const onSubmit = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)));
+        const wrapper = await at({ onSubmit });
+        await send(wrapper).trigger('click');
+        await send(wrapper).trigger('click');
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+        settle();
+        await flushPromises();
+        await send(wrapper).trigger('click');
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+        later();
+        await send(wrapper).trigger('click');
+        expect(onSubmit).toHaveBeenCalledTimes(2);
     });
 
     it('over the limit, draws the invalid edge and refuses to send', async () => {

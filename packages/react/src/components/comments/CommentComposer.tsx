@@ -2,6 +2,8 @@ import { COMMENTS_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { type ComponentProps, type JSX, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
+import { createConfirmGuard } from '../../lib/confirmGuard';
+import { whenAnswered } from '../../lib/whenAnswered';
 import { hasContent } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
@@ -118,10 +120,14 @@ export type CommentComposerProps<F extends RichEditorFormat = 'html'> = Omit<
     bodyLabel?: string;
     /**
      * The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level
-     * that applies. Sent once until the body changes or `busy` falls back to false, and never
-     * while `busy` is true.
+     * that applies. Sent once until the body changes, `busy` falls back to false or a promise
+     * returned from here settles, and never while `busy` is true. Return one where a request may
+     * fail before `busy` was rendered: the same text can then be sent again, half a second after the press at the earliest.
      */
-    onSubmit?: (payload: { body: RichEditorEmitted<F>; level: string | undefined }) => void;
+    onSubmit?: (payload: {
+        body: RichEditorEmitted<F>;
+        level: string | undefined;
+    }) => void | Promise<unknown>;
     /** A strip above the editor, inside the box. */
     header?: ReactNode;
     /** Beside the level choice in the footer, before the send button. */
@@ -152,14 +158,16 @@ type Body = string | RichEditorJson | null;
  * dialog, while `FileUpload`, its library-free sibling, stays in the barrel.
  *
  * **The re-entry guard latches here and releases on evidence.** `onSubmit` is called once; a
- * second press does nothing until either the body changes — any edit, and a successful post
- * clears the draft — or `busy` falls from true to false, which is a failure the consumer
- * reported. A guard that waited only on `busy` would be the original defect again, because the
- * implementation that has that defect never passed one. A guard that never released would be
- * worse. So both. The latch is a ref rather than state, so a second press that arrives before a
- * render is refused as well. While `busy` is true nothing is sent at all, whatever the latch says:
- * an edit made meanwhile may open the latch, but the send is refused until the flag falls, and a
- * refused press latches nothing.
+ * second press does nothing until the body changes — any edit, and a successful post clears the
+ * draft — or `busy` falls from true to false, which is a failure the consumer reported, or the
+ * promise `onSubmit` returned settles: a flag that goes up and down between two renders is never
+ * seen to fall. A press within half a second of the last send is dropped even then, as the second
+ * of a double click. A rejection is left to the consumer to report. A guard that waited only on
+ * `busy` would be the original defect again, because the implementation that has that defect never
+ * passed one. A guard that never released would be worse. So all three. The latch is a ref rather
+ * than state, so a second press that arrives before a render is refused as well. While `busy` is
+ * true nothing is sent at all, whatever the latch says: an edit made meanwhile may open the latch,
+ * but the send is refused until the flag falls, and a refused press latches nothing.
  *
  * **It neither clears nor refocuses anything after a send**, as the Vue family does not (probed):
  * the draft stays in the editor until the consumer clears it, which it does by setting `value` to
@@ -316,7 +324,8 @@ export function CommentComposer({
 
     /**
      * The re-entry latch. Set when `onSubmit` goes out, cleared only on evidence that the last one
-     * was dealt with: an edit, or a `busy` flag falling back down.
+     * was dealt with: an edit, a `busy` flag falling back down, or the send's own promise settling,
+     * which counts for that send only.
      *
      * The body it was set on is kept beside it, and the body's effect releases it only for a body
      * that differs from that one. An effect can run late: a `value` that moved outside an event
@@ -327,21 +336,26 @@ export function CommentComposer({
      */
     const latched = useRef(false);
     const latchedBody = useRef<Body>(null);
+    const sends = useRef(0);
+    // The second press of a double click, where the promise of the first has settled by then.
+    const [guard] = useState(createConfirmGuard);
 
     useEffect(() => {
         if (!sameBody(body, latchedBody.current)) {
             latched.current = false;
+            guard.release();
         }
-    }, [body]);
+    }, [body, guard]);
 
     const busyBefore = useRef(busy);
     useEffect(() => {
         // Falling only. A flag going UP is the consumer acknowledging the submit, not finishing it.
         if (busyBefore.current === true && busy !== true) {
             latched.current = false;
+            guard.release();
         }
         busyBefore.current = busy;
-    }, [busy]);
+    }, [busy, guard]);
 
     /** Whether there is nothing to send, the editor asked about the caller's own nodes. */
     function blank(): boolean {
@@ -356,14 +370,21 @@ export function CommentComposer({
         if (busy === true || latched.current || disabled === true || blank()) {
             return;
         }
+        if (!guard.take()) return;
 
         latched.current = true;
         latchedBody.current = body;
         // A blank body went no further, so this one is a string or a document, as `format` says.
-        (onSubmit as ((payload: { body: Body; level: string | undefined }) => void) | undefined)?.({
-            body,
-            level: chosenKey,
-        });
+        sends.current += 1;
+        const send = sends.current;
+        const given = onSubmit as
+            ((payload: { body: Body; level: string | undefined }) => unknown) | undefined;
+        whenAnswered(
+            () => given?.({ body, level: chosenKey }),
+            () => {
+                if (send === sends.current) latched.current = false;
+            },
+        );
     }
 
     // The caller's props for the editor, and the composer's own over them. The editor drops its box

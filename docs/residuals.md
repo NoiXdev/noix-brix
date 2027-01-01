@@ -5453,6 +5453,17 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   consumer's that takes one of them over is not known to the tooltip.
 - **Not heard with a screen reader**: `aria-keyshortcuts`, which readers support unevenly.
 
+## The composers' send and its promise (issue #359)
+
+- **An `async` handler that resolves before its request is done opens the latch early.** One that
+  starts a request without awaiting it, and gives no `busy`, can then be pressed again after the half
+  second that drops the second press of a double click. **Repair:** the
+  caller returns the request's own promise, or keeps `busy`.
+- **In React a rejection returned to the composer is reported as unhandled**, as from any handler, so
+  a caller that returns a request's promise handles its error first. In Vue it goes to the
+  application's `errorHandler`, as before.
+- **In Vue a `@submit.once` listener's promise is not heard**, and `busy` or an edit releases the latch.
+
 ## RichEditor: what mentions, tables and uploads leave open
 
 - **The size grid has no two-dimensional arrows.** Its 36 cells are menu items, and the menu

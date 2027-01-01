@@ -64,6 +64,14 @@ function sendStored({ body }: { body: RichEditorJson }): void {
     stored.value = null;
 }
 
+/** The composer whose send is refused at once: how often it was tried. */
+const refusedDraft = ref('<p>The chain is ordered.</p>');
+const refused = ref(0);
+async function refuse(): Promise<void> {
+    await Promise.resolve();
+    refused.value += 1;
+}
+
 /** The composer's draft, its level, and the log the demo writes instead of posting anything. */
 const draft = ref('<p>The bearings arrived — fitting them after lunch.</p>');
 const level = ref('internal');
@@ -582,6 +590,28 @@ function onSubmit(payload: { body: string; level: string | undefined }): void {
                     </CommentComposer>
                     <p class="text-muted-foreground text-[11.5px]" data-testid="comments-stored">
                         {{ storedLog }}
+                    </p>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A send that fails at once"
+                note="A send may answer with a promise. This one is refused at once, before a `busy` flag
+                      could have been drawn; the draft stays, and once the promise settles the same
+                      text can be sent again."
+            >
+                <div class="grid gap-3">
+                    <CommentComposer
+                        v-model="refusedDraft"
+                        :levels="commentLevels"
+                        @submit="refuse"
+                    />
+                    <p
+                        role="status"
+                        class="text-muted-foreground text-[11.5px]"
+                        data-testid="comments-refused"
+                    >
+                        {{ refused === 0 ? 'Not sent yet.' : `Not sent. Tries: ${refused}` }}
                     </p>
                 </div>
             </DemoBlock>

@@ -1,6 +1,6 @@
 import { act, cleanup, render } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest';
 import type { ChatMessageItem } from '@noix-dev/brix-core';
 import { installDomShims } from '../../test/dom';
 import { ChatComposer } from './ChatComposer';
@@ -92,6 +92,13 @@ const EDITED: ChatMessageItem = {
     text: 'Chain <ok>',
 };
 
+/** Lets the half second of the double-click guard pass. */
+function later(): void {
+    const now = performance.now() + 600;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    onTestFinished(() => clock.mockRestore());
+}
+
 describe('ChatComposer', () => {
     it('reports a typed message cleared again as an empty string', async () => {
         const onValueChange = vi.fn();
@@ -160,6 +167,21 @@ describe('ChatComposer', () => {
         await host.rerender({ value: '<p>Is it free now?</p>' });
         click(host.send());
         expect(host.onSubmit).toHaveBeenCalledTimes(3);
+    });
+
+    it('sends the same text again once the promise a send returned has settled', async () => {
+        let settle!: () => void;
+        const onSubmit = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)));
+        const host = await at({ onSubmit });
+        click(host.send());
+        click(host.send());
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+        await act(async () => settle());
+        click(host.send());
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+        later();
+        click(host.send());
+        expect(onSubmit).toHaveBeenCalledTimes(2);
     });
 
     it('over the limit, draws the invalid edge and refuses to send', async () => {

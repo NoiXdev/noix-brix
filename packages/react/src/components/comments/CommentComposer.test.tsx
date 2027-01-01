@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { type ComponentProps, StrictMode, useLayoutEffect, useRef, useState } from 'react';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi, onTestFinished } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 import { CommentComposer } from './CommentComposer';
@@ -90,6 +90,13 @@ async function until(check: () => boolean): Promise<void> {
     }
 }
 
+/** Lets the half second of the double-click guard pass. */
+function later(): void {
+    const now = performance.now() + 600;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    onTestFinished(() => clock.mockRestore());
+}
+
 describe('CommentComposer', () => {
     describe('the writing area', () => {
         const field = (root: ParentNode) => get(root, '[role="textbox"]');
@@ -165,6 +172,61 @@ describe('CommentComposer', () => {
             rerender({ busy: false });
             fireEvent.click(send(container));
 
+            expect(onSubmit).toHaveBeenCalledTimes(2);
+        });
+
+        // Fails if: a request that fails before `busy` was rendered leaves the latch shut (issue
+        // #359): a batched flag goes up and down between two renders, and no render shows it.
+        it('sends the same body again once the promise a send returned has settled', async () => {
+            const answers: { resolve: () => void; reject: (reason: Error) => void }[] = [];
+            const onSubmit = vi.fn(
+                () =>
+                    new Promise<void>((resolve, reject) => {
+                        answers.push({ resolve, reject });
+                    }),
+            );
+            const { container } = at({ onSubmit });
+            fireEvent.click(send(container));
+            fireEvent.click(send(container));
+            expect(onSubmit).toHaveBeenCalledTimes(1);
+
+            await act(async () => answers[0]!.resolve());
+            // The second of a double click is dropped, however fast the answer was.
+            fireEvent.click(send(container));
+            expect(onSubmit).toHaveBeenCalledTimes(1);
+            later();
+            fireEvent.click(send(container));
+            expect(onSubmit).toHaveBeenCalledTimes(2);
+        });
+
+        it('reads a rejection as an answer, and leaves the error to be reported', async () => {
+            const unhandled = vi.fn();
+            process.on('unhandledRejection', unhandled);
+            const onSubmit = vi.fn().mockRejectedValueOnce(new Error('offline'));
+            const { container } = at({ onSubmit });
+            fireEvent.click(send(container));
+            await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+            process.off('unhandledRejection', unhandled);
+            later();
+            fireEvent.click(send(container));
+            expect(onSubmit).toHaveBeenCalledTimes(2);
+            expect(unhandled).toHaveBeenCalledTimes(1);
+        });
+
+        // Fails if: an older send's answer opens the latch of a newer one.
+        it('keeps a newer send latched when an older one settles', async () => {
+            let settle!: () => void;
+            const onSubmit = vi
+                .fn()
+                .mockReturnValueOnce(new Promise<void>((resolve) => (settle = resolve)))
+                .mockReturnValue(new Promise<void>(() => {}));
+            const { container, rerender } = at({ onSubmit });
+            fireEvent.click(send(container));
+            rerender({ onSubmit, value: '<p>the chain was slipping badly</p>' });
+            fireEvent.click(send(container));
+            await act(async () => settle());
+            later();
+            fireEvent.click(send(container));
             expect(onSubmit).toHaveBeenCalledTimes(2);
         });
 

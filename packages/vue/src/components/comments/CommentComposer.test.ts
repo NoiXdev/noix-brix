@@ -1,6 +1,6 @@
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi, onTestFinished } from 'vitest';
 import { defineComponent, h } from 'vue';
 import CommentComposer from './CommentComposer.vue';
 import { toneInk, type CommentLevel } from './commentLevels';
@@ -19,6 +19,13 @@ const at = (props: Record<string, unknown> = {}, slots: Record<string, string> =
     });
 
 const send = (wrapper: ReturnType<typeof at>) => wrapper.get('[data-testid="comment-send"]');
+
+/** Lets the half second of the double-click guard pass. */
+function later(): void {
+    const now = performance.now() + 600;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    onTestFinished(() => clock.mockRestore());
+}
 
 describe('CommentComposer', () => {
     describe('the writing area', () => {
@@ -111,6 +118,61 @@ describe('CommentComposer', () => {
             await send(wrapper).trigger('click');
 
             expect(wrapper.emitted('submit')).toHaveLength(2);
+        });
+
+        // Fails if: a request that fails before `busy` was rendered leaves the latch shut (issue
+        // #359): a flag that goes up and down between two renders is never seen to fall.
+        it('sends the same body again once the promise a send returned has settled', async () => {
+            let settle!: () => void;
+            const onSubmit = vi.fn(() => new Promise<void>((resolve) => (settle = resolve)));
+            const wrapper = at({ onSubmit });
+            await send(wrapper).trigger('click');
+            await send(wrapper).trigger('click');
+            expect(onSubmit).toHaveBeenCalledTimes(1);
+            settle();
+            await flushPromises();
+            await send(wrapper).trigger('click');
+            expect(onSubmit).toHaveBeenCalledTimes(1);
+            later();
+            await send(wrapper).trigger('click');
+            expect(onSubmit).toHaveBeenCalledTimes(2);
+            // The event is still one, for a listener and for a test that reads it.
+            expect(wrapper.emitted('submit')).toHaveLength(2);
+        });
+
+        it('reads a rejection as an answer, and leaves the error to the application', async () => {
+            const onSubmit = vi.fn().mockRejectedValueOnce(new Error('offline'));
+            const errorHandler = vi.fn();
+            const wrapper = mount(CommentComposer, {
+                props: { modelValue: '<p>the chain was slipping</p>', onSubmit } as never,
+                global: { config: { errorHandler } },
+            });
+            await send(wrapper as never).trigger('click');
+            await flushPromises();
+            later();
+            await send(wrapper as never).trigger('click');
+            expect(onSubmit).toHaveBeenCalledTimes(2);
+            expect(errorHandler).toHaveBeenCalledTimes(1);
+        });
+
+        // Fails if: an older send's answer opens the latch of a newer one.
+        it('keeps a newer send latched when an older one settles', async () => {
+            let settle!: () => void;
+            const onSubmit = vi
+                .fn()
+                .mockReturnValueOnce(new Promise<void>((resolve) => (settle = resolve)))
+                .mockReturnValue(new Promise<void>(() => {}));
+            const wrapper = at({ onSubmit });
+            await send(wrapper).trigger('click');
+            await wrapper.setProps({ modelValue: '<p>the chain was slipping badly</p>' });
+            await send(wrapper).trigger('click');
+            settle();
+            await flushPromises();
+            await send(wrapper).trigger('click');
+            expect(onSubmit).toHaveBeenCalledTimes(2);
+            later();
+            await send(wrapper).trigger('click');
+            expect(onSubmit).toHaveBeenCalledTimes(2);
         });
 
         // Fails if: the latch releases on a busy flag that only went up, or on an unrelated prop.

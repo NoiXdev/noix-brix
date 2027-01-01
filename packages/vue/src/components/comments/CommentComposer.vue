@@ -1,8 +1,10 @@
 <script setup lang="ts" generic="F extends RichEditorFormat = 'html'">
 import { COMMENTS_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, getCurrentInstance, ref, shallowRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
+import { createConfirmGuard } from '../../lib/confirmGuard';
+import { emitAnswer } from '../../lib/emitAnswer';
 import { Button } from '../button';
 import {
     RichEditor,
@@ -34,13 +36,15 @@ import type { CommentComposerProps } from './composerProps';
  * dialog, while `FileUpload`, its library-free sibling, stays in the barrel.
  *
  * **The re-entry guard latches here and releases on evidence.** `submit` is emitted once; a second
- * press does nothing until either `modelValue` changes — any edit, and a successful post clears
- * the draft — or `busy` falls from true to false, which is a failure the consumer reported. A
- * guard that waited only on `busy` would be the original defect again, because the implementation
- * that has that defect never passed one. A guard that never released would be worse. So both.
- * While `busy` is true nothing is sent at all, whatever the latch says: an edit made meanwhile may
- * open the latch, but the send is refused until the flag falls, and a refused press latches
- * nothing.
+ * press does nothing until `modelValue` changes — any edit, and a successful post clears the draft
+ * — or `busy` falls from true to false, which is a failure the consumer reported, or the promise
+ * an `async` listener returned settles: a flag that goes up and down between two renders is never
+ * seen to fall. A press within half a second of the last send is dropped even then, as the second
+ * of a double click. A rejection still reaches the application's error handler. A guard that
+ * waited only on `busy` would be the original defect again, because the implementation that has
+ * that defect never passed one. A guard that never released would be worse. So all three. While
+ * `busy` is true nothing is sent at all, whatever the latch says: an edit made meanwhile may open
+ * the latch, but the send is refused until the flag falls, and a refused press latches nothing.
  *
  * **Ctrl+Enter or Cmd+Enter in the editor sends**, through `onSend`, the Send button's own
  * guard: the latch, `busy`, `disabled` and a blank body refuse it exactly as they refuse a press.
@@ -71,8 +75,10 @@ const emit = defineEmits<{
     (e: 'update:level', key: string): void;
     /**
      * The writer pressed send, or Ctrl+Enter or Cmd+Enter in the editor: the body and the level
-     * that applies. Sent once until the body changes or `busy` falls back to false, and never
-     * while `busy` is true.
+     * that applies. Sent once until the body changes, `busy` falls back to false or a promise the
+     * listener returned settles, and never while `busy` is true. Return one (an `async` listener
+     * does) where a request may fail before `busy` was rendered: the same text can then be sent
+     * again, half a second after the press at the earliest.
      */
     (e: 'submit', payload: { body: RichEditorEmitted<F>; level: string | undefined }): void;
 }>();
@@ -162,14 +168,21 @@ const sendingText = computed(() => props.sendingLabel ?? labels.value.commentsSe
 
 /**
  * The re-entry latch. Set when `submit` goes out, cleared only on evidence that the last one was
- * dealt with: an edit, or a `busy` flag falling back down.
+ * dealt with: an edit, a `busy` flag falling back down, or the promise the listener returned
+ * settling, which counts for that send only.
  */
 const latched = ref(false);
+const instance = getCurrentInstance();
+let sends = 0;
+// The second press of a double click, where the promise of the first has settled by then.
+const guard = createConfirmGuard();
 
 watch(
     () => props.modelValue,
     (now, before) => {
-        if (!sameBody(now, before)) latched.value = false;
+        if (sameBody(now, before)) return;
+        latched.value = false;
+        guard.release();
     },
 );
 
@@ -179,6 +192,7 @@ watch(
         // Falling only. A flag going UP is the consumer acknowledging the submit, not finishing it.
         if (before === true && now !== true) {
             latched.value = false;
+            guard.release();
         }
     },
 );
@@ -221,10 +235,17 @@ function onSend(): void {
     if (props.busy === true || latched.value || props.disabled === true || blank()) {
         return;
     }
+    if (!guard.take()) return;
 
     latched.value = true;
     // A blank body went no further, so this one is a string or a document, as `format` says.
-    emit('submit', { body: props.modelValue as RichEditorEmitted<F>, level: chosenKey.value });
+    sends += 1;
+    const send = sends;
+    void emitAnswer(instance, 'onSubmit', () =>
+        emit('submit', { body: props.modelValue as RichEditorEmitted<F>, level: chosenKey.value }),
+    )?.then(() => {
+        if (send === sends) latched.value = false;
+    });
 }
 </script>
 

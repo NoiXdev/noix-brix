@@ -747,7 +747,7 @@
           {
             "name": "submit",
             "payload": "payload: { body: string; replyTo?: ChatKey; editing?: ChatKey }",
-            "description": "Send or Save: the body, the key being answered, and while editing the edited key.",
+            "description": "Send or Save: the body, the key being answered, and while editing the edited key. A promise the listener returns lets the same text be sent again once it settles, half a second after the press at the earliest.",
             "source": "brix"
           },
           {
@@ -1667,10 +1667,10 @@
           },
           {
             "name": "onSubmit",
-            "type": "(payload: ChatComposerSubmit) => void",
+            "type": "(payload: ChatComposerSubmit) => void | Promise<unknown>",
             "required": false,
             "default": null,
-            "description": "Send or Save: the body, the key being answered, and while editing the edited key.",
+            "description": "Send or Save: the body, the key being answered, and while editing the edited key. A promise returned from here lets the same text be sent again once it settles, half a second after the press at the earliest.",
             "kind": "callback",
             "source": "brix"
           },
