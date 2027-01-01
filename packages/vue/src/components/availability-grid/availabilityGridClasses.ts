@@ -101,6 +101,8 @@ export const AVAILABILITY_HEAD_TIMELINE = 'relative h-full';
  * block lifted to layer 10 stays inside it, under the sticky name column at the same layer.
  */
 export const AVAILABILITY_CELL = 'relative isolate shrink-0 px-[18px]';
+/** That cell's padding in px, which `initialScroll` keeps between the names and the hour it opens at. */
+export const AVAILABILITY_CELL_INSET = 18;
 
 /** The timeline: an hour line every hour (`--brix-availability-hour` is one hour's share). */
 export const AVAILABILITY_TIMELINE =

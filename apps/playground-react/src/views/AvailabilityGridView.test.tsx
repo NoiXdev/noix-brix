@@ -36,6 +36,8 @@ describe('the availability grid page', () => {
             'Benches, a closed morning and an overlap',
             'A month in day columns',
             'A month with labels and marks',
+            'A week that opens at today',
+            'A month under a row of notices',
             'On a phone',
             'Rows that show no blocks',
             'Read-only, disabled and invalid',
@@ -45,7 +47,7 @@ describe('the availability grid page', () => {
         ]) {
             expect(text).toContain(title);
         }
-        expect(container.querySelectorAll('[data-slot="availability-grid"]')).toHaveLength(17);
+        expect(container.querySelectorAll('[data-slot="availability-grid"]')).toHaveLength(19);
     });
 
     it('prints the summary and moves the range to the suggestion', async () => {

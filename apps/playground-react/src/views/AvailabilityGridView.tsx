@@ -18,6 +18,7 @@ import {
     availabilityDraft,
     availabilityMonthFittedRows,
     availabilityMonthMarkedRows,
+    availabilityMonthNoticeRows,
     availabilityMonthRows,
     availabilityNow,
     availabilityRows,
@@ -51,6 +52,9 @@ export function AvailabilityGridView() {
     const [used, setUsed] = useState('none yet');
     const [weekDate, setWeekDate] = useState(availabilityDay);
     const [labelledDate, setLabelledDate] = useState(availabilityDay);
+    const [openWeek, setOpenWeek] = useState('2026-12-07');
+    const [openMonth, setOpenMonth] = useState(availabilityDay);
+    const [noticeCreated, setNoticeCreated] = useState('none yet');
     const [labelledOpened, setLabelledOpened] = useState('none yet');
     const [weekDraft, setWeekDraft] = useState<AvailabilityDraft | null>({ ...availabilityDraft });
     const [phoneDraft, setPhoneDraft] = useState<AvailabilityDraft | null>({
@@ -226,6 +230,41 @@ export function AvailabilityGridView() {
                         />
                         <p className="text-muted-foreground mt-1 text-sm">
                             Opened: {labelledOpened}
+                        </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A week that opens at today"
+                        note="Seven days from Monday, 06:00 to 24:00, are wider than the box. `initialScroll` at `now` opens the grid on today rather than on Monday, and again in each week that holds today; scrolling a week is left alone."
+                    >
+                        <AvailabilityGrid
+                            {...shared}
+                            date={openWeek}
+                            onDateChange={setOpenWeek}
+                            rows={availabilityWeekRows}
+                            days={7}
+                            hours={[6, 24]}
+                            hourWidth={56}
+                            initialScroll="now"
+                            data-testid="availability-grid-open-week"
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A month under a row of notices"
+                        note="The first row is no bench: with `pressable: false` its days take no press, show no pointer and do not say they are free, and the tab stop starts in the first bench. The month opens on today."
+                    >
+                        <AvailabilityGrid
+                            {...shared}
+                            date={openMonth}
+                            onDateChange={setOpenMonth}
+                            rows={availabilityMonthNoticeRows}
+                            scale="days"
+                            dayLabel="start"
+                            initialScroll="now"
+                            data-testid="availability-grid-notices"
+                            onSlotPress={(slot) => setNoticeCreated(said(slot))}
+                        />
+                        <p className="text-muted-foreground mt-1 text-sm">
+                            Create: {noticeCreated}
                         </p>
                     </DemoBlock>
                     <DemoBlock

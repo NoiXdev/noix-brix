@@ -72,6 +72,13 @@ export interface AvailabilityRow {
      * the dot's tooltip and listed in the day's "+n" list. The hours draw none.
      */
     dayMarks?: readonly AvailabilityDayMark[];
+    /**
+     * Whether the row's empty time and its days take a press, true by default. `false` is for a row
+     * that is no resource, such as one that marks the days with a notice: they call no `onSlotPress`
+     * and place no range, a free day says nothing after its name, and the day columns' tab stop does
+     * not start there. Its blocks are pressed as before.
+     */
+    pressable?: boolean;
 }
 
 /**

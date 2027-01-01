@@ -9,6 +9,7 @@ import {
     availabilityDayBlocks,
     availabilityDayPlaces,
     isWeekendDay,
+    scrollToInlineStart,
     weekendDays,
     availabilityDayColumns,
     availabilityDayEntryCap,
@@ -27,6 +28,8 @@ import {
     availabilityRepeats,
     availabilityRowEntries,
     availabilityShift,
+    availabilityScrollMinute,
+    availabilityScrollTarget,
     availabilitySlot,
     availabilitySnap,
     availabilitySummary,
@@ -116,6 +119,7 @@ import {
     AVAILABILITY_DAY_CELL_TODAY,
     AVAILABILITY_BOX,
     AVAILABILITY_CELL,
+    AVAILABILITY_CELL_INSET,
     AVAILABILITY_CLOSURE,
     AVAILABILITY_COMPACT_MARK,
     AVAILABILITY_COMPACT_NAME,
@@ -343,6 +347,12 @@ declare const process: { env: { NODE_ENV?: string } };
  * language's region's own, is grey in the head and half as grey in the rows, and the full grey stays
  * a day with no working hours. `fitDayRows` makes a row only as tall as its fullest shown day.
  *
+ * WHERE IT OPENS (`initialScroll`): at its start, unless a day, an instant or `'now'` is given, which
+ * the grid's own scroller brings next to the names where the range is wider than the box.
+ *
+ * A ROW WITHOUT A PRESS (`row.pressable: false`): its empty time and its days take none and a free
+ * day does not say so; its blocks are pressed as before.
+ *
  * A SECOND LINE (`block.detail`) stands under a block's title in the hours, where the title fits,
  * and follows it in the block's words, its tooltip and a day's list.
  *
@@ -378,6 +388,7 @@ const props = withDefaults(
         dayEntries: undefined,
         fitDayRows: false,
         pressCoveredDays: false,
+        initialScroll: undefined,
     },
 );
 
@@ -790,6 +801,44 @@ function nudge(handle: 'time' | 'length', key: AvailabilityKey): void {
 const root = useTemplateRef<HTMLElement>('root');
 const scroller = useTemplateRef<HTMLElement>('scroller');
 const headTimeline = useTemplateRef<HTMLElement>('headTimeline');
+
+// `initialScroll`: applied once the days are drawn and again when other days, another scale or
+// another layout are, and never for anything else, so a reader's own scrolling is left alone.
+const shownDays = computed(() => {
+    const days = dayScale.value ? columns.value : axis.value.days;
+    const kind = `${dayScale.value ? 'days' : 'hours'} ${stacked.value ? 'stacked' : 'full'}`;
+    return `${kind} ${days[0]} ${days.length}`;
+});
+watch(
+    () => (mounted.value && !compact.value ? shownDays.value : null),
+    (shown) => {
+        if (shown !== null) openAt();
+    },
+    { flush: 'post' },
+);
+function openAt(): void {
+    const element = scroller.value;
+    const target = availabilityScrollTarget(props.initialScroll, nowMs.value, zone.value);
+    if (!element || !target) return;
+    const names = stacked.value
+        ? 0
+        : (element.querySelector('[role="columnheader"]')?.getBoundingClientRect().width ?? 0);
+    if (dayScale.value) {
+        const head = element.querySelectorAll('[data-slot="availability-grid-day-head"]')[
+            columns.value.indexOf(target.day)
+        ];
+        if (head) scrollToInlineStart(element, head, 0, names);
+        return;
+    }
+    const line = headTimeline.value;
+    if (!line) return;
+    const inset = names + AVAILABILITY_CELL_INSET;
+    const width = line.getBoundingClientRect().width;
+    const total = axis.value.total;
+    const room = width > 0 ? ((element.clientWidth - inset) / width) * total : total;
+    const minute = availabilityScrollMinute(axis.value, target, room);
+    if (minute !== null) scrollToInlineStart(element, line, minute / total, inset);
+}
 type Grip = 'time' | 'length' | 'band' | 'start' | 'end';
 let pressAt: number | null = null;
 let pressRange: AvailabilityAxisRange | null = null;
@@ -884,6 +933,7 @@ function pressRow(event: MouseEvent, row: AvailabilityRow): void {
         }
     }
     if (event.target instanceof Element && event.target.closest(CLOSURE_SLOT)) return;
+    if (row.pressable === false) return;
     if (listensForSlots.value) {
         if (props.disabled) return;
         const at = minutesAt(event.currentTarget as Element, event.clientX);
@@ -1412,7 +1462,13 @@ const hoursText = computed(
 );
 
 /** What a day says after its name: free, how much is taken, busy, closed or off. */
-function dayWords(state: AvailabilityDayState, taken: number, window: number, closures: string[]) {
+function dayWords(
+    state: AvailabilityDayState,
+    taken: number,
+    window: number,
+    closures: string[],
+    pressable: boolean,
+) {
     const closed = closures.length
         ? `${labels.value.availabilityGridClosed}, ${closures.join(', ')}`
         : labels.value.availabilityGridClosed;
@@ -1431,6 +1487,7 @@ function dayWords(state: AvailabilityDayState, taken: number, window: number, cl
                     window: hoursText.value.format(window / 60),
                 })
               : labels.value.availabilityGridDayFree;
+    if (!pressable && state === 'free') return closed;
     return closures.length ? `${words}. ${closed}` : words;
 }
 
@@ -1463,16 +1520,22 @@ function dayCells(row: AvailabilityRow): DayCell[] {
             ? on.entries.map((block, place) => dayEntry(row, block, day, place))
             : [];
         const marks = dayMarksOf(row, day);
-        const span = dayWords(read.state, read.taken, read.window, read.closures);
-        const words = formatLabel(labels.value.availabilityGridOnDay, {
-            day: name,
-            span: marks
+        const pressable = row.pressable !== false;
+        // A free day of a row that takes no press is not on offer, so it does not say "free".
+        const span =
+            pressable || read.state !== 'free' || read.closures.length > 0
+                ? dayWords(read.state, read.taken, read.window, read.closures, pressable)
+                : '';
+        const marked =
+            span && marks
                 ? formatLabel(labels.value.availabilityGridDayMarked, {
                       words: span,
                       marks: marks.words,
                   })
-                : span,
-        });
+                : span || (marks?.words ?? '');
+        const words = marked
+            ? formatLabel(labels.value.availabilityGridOnDay, { day: name, span: marked })
+            : name;
         return {
             day,
             blocks: on,
@@ -1487,20 +1550,30 @@ function dayCells(row: AvailabilityRow): DayCell[] {
                 entriesPressable.value || entries.length === 0
                     ? words
                     : [words, ...entries.map((entry) => entry.line)].join('. ') + '.',
-            start: read.firstFree ?? (props.pressCoveredDays ? read.firstOpen : null),
+            start: pressable
+                ? (read.firstFree ?? (props.pressCoveredDays ? read.firstOpen : null))
+                : null,
         };
     });
 }
 
 /** The cell that holds the grid's one tab stop. */
-const cellFocus = ref({ row: 0, column: -1 });
+const cellFocus = ref({ row: -1, column: -1 });
 const focusColumn = computed(() => {
     const count = columns.value.length;
     if (cellFocus.value.column >= 0) return Math.min(count - 1, cellFocus.value.column);
     const today = columns.value.indexOf(zonedDay(nowMs.value, zone.value));
     return today >= 0 ? today : 0;
 });
-const focusRow = computed(() => Math.min(props.rows.length - 1, cellFocus.value.row));
+// Until a cell was focused the stop is in the first row that takes a press, else in the first.
+const focusRow = computed(() =>
+    cellFocus.value.row >= 0
+        ? Math.min(props.rows.length - 1, cellFocus.value.row)
+        : Math.max(
+              0,
+              props.rows.findIndex((row) => row.pressable !== false),
+          ),
+);
 const dayGrid = useTemplateRef<HTMLElement>('dayGrid');
 
 /** A day cell's own controls: its entries, "+n", and the list's panel where it is drawn in place. */
@@ -2308,7 +2381,9 @@ const lengthText = computed(() =>
                                         :data-column="column"
                                         :data-state="cell.state"
                                         :aria-disabled="
-                                            listensForSlots && cell.start === null
+                                            listensForSlots &&
+                                            row.pressable !== false &&
+                                            cell.start === null
                                                 ? 'true'
                                                 : undefined
                                         "

@@ -165,6 +165,7 @@ export * from './messageFrame';
 export * from './messageMail';
 export * from './messageReader';
 export * from './availabilityGrid';
+export * from './availabilityScroll';
 export * from './money';
 export * from './optionList';
 export * from './outsidePress';

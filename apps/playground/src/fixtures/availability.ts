@@ -32,6 +32,7 @@ export interface AvailabilityFixtureRow {
         label: string;
         tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
     }[];
+    pressable?: boolean;
 }
 
 export const availabilityRows: AvailabilityFixtureRow[] = [
@@ -261,4 +262,21 @@ export const availabilityMonthFittedRows: AvailabilityFixtureRow[] = [
             },
         ],
     },
+];
+
+/** The marked month under a first row that is no bench: it holds the days' notices, and no press. */
+export const availabilityMonthNoticeRows: AvailabilityFixtureRow[] = [
+    {
+        id: 'notices',
+        name: 'Notices',
+        secondary: 'The whole workshop',
+        kind: 'resource',
+        initials: 'N',
+        pressable: false,
+        dayMarks: [
+            { day: '2026-12-11', label: 'Stocktaking, no walk-ins', tone: 'warning' },
+            { day: '2026-12-24', label: 'Closes at noon', tone: 'info' },
+        ],
+    },
+    ...availabilityMonthRows,
 ];

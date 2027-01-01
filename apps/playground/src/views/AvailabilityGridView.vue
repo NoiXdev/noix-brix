@@ -19,6 +19,7 @@ import {
     availabilityDraft,
     availabilityMonthFittedRows,
     availabilityMonthMarkedRows,
+    availabilityMonthNoticeRows,
     availabilityMonthRows,
     availabilityNow,
     availabilityRows,
@@ -43,6 +44,9 @@ const monthDate = ref(availabilityDay);
 const monthCreated = ref('none yet');
 const monthOpened = ref('none yet');
 const labelledDate = ref(availabilityDay);
+const openWeek = ref('2026-12-07');
+const openMonth = ref(availabilityDay);
+const noticeCreated = ref('none yet');
 const labelledOpened = ref('none yet');
 const phoneOpened = ref('none yet');
 const plainDate = ref(availabilityDay);
@@ -217,6 +221,45 @@ const opened = (press: AvailabilityBlockPress) =>
                     @block-press="labelledOpened = opened($event)"
                 />
                 <p class="text-muted-foreground mt-1 text-sm">Opened: {{ labelledOpened }}</p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A week that opens at today"
+                note="Seven days from Monday, 06:00 to 24:00, are wider than the box. `initial-scroll` at `now` opens the grid on today rather than on Monday, and again in each week that holds today; scrolling a week is left alone."
+            >
+                <AvailabilityGrid
+                    v-model:date="openWeek"
+                    :rows="availabilityWeekRows"
+                    :days="7"
+                    :hours="[6, 24]"
+                    :hour-width="56"
+                    initial-scroll="now"
+                    :now="availabilityNow"
+                    :time-zone="availabilityZone"
+                    locale="en-GB"
+                    layout="full"
+                    data-testid="availability-grid-open-week"
+                />
+            </DemoBlock>
+
+            <DemoBlock
+                title="A month under a row of notices"
+                note="The first row is no bench: with `pressable: false` its days take no press, show no pointer and do not say they are free, and the tab stop starts in the first bench. The month opens on today."
+            >
+                <AvailabilityGrid
+                    v-model:date="openMonth"
+                    :rows="availabilityMonthNoticeRows"
+                    scale="days"
+                    day-label="start"
+                    initial-scroll="now"
+                    :now="availabilityNow"
+                    :time-zone="availabilityZone"
+                    locale="en-GB"
+                    layout="full"
+                    data-testid="availability-grid-notices"
+                    @slot-press="noticeCreated = said($event)"
+                />
+                <p class="text-muted-foreground mt-1 text-sm">Create: {{ noticeCreated }}</p>
             </DemoBlock>
 
             <DemoBlock

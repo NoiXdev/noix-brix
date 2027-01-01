@@ -95,6 +95,15 @@ export interface AvailabilityGridProps {
      */
     pressCoveredDays?: boolean;
     /**
+     * What the full and the stacked layout open at, next to the names, where the range is wider than
+     * the box: `'now'`, a day ('YYYY-MM-DD') or an instant. The day columns open on its day; the
+     * hours on that day's start, or on the hour before the instant where it would be out of view.
+     * Applied once mounted and again when the days shown, the scale or the layout change, never
+     * while the reader scrolls the same days, and not when this value alone changes. A target the
+     * grid does not show moves nothing. Only the grid's own scroller moves.
+     */
+    initialScroll?: 'now' | (string & {}) | number;
+    /**
      * A press on a row's empty time, or on a day (written `@slot-press`): the row, the instant
      * (on the snap grid, or the day's first free working instant) and its day. Giving it turns
      * a press from placing the range into this.

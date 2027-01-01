@@ -10,6 +10,7 @@ import {
     availabilityDayBlocks,
     availabilityDayPlaces,
     isWeekendDay,
+    scrollToInlineStart,
     weekendDays,
     availabilityDayEntryCap,
     availabilityDayLabelFits,
@@ -28,6 +29,8 @@ import {
     availabilityRepeats,
     availabilityRowEntries,
     availabilityShift,
+    availabilityScrollMinute,
+    availabilityScrollTarget,
     availabilitySlot,
     availabilitySnap,
     availabilitySummary,
@@ -123,6 +126,7 @@ import {
     AVAILABILITY_DAY_CELL_TODAY,
     AVAILABILITY_BOX,
     AVAILABILITY_CELL,
+    AVAILABILITY_CELL_INSET,
     AVAILABILITY_CLOSURE,
     AVAILABILITY_COMPACT_MARK,
     AVAILABILITY_COMPACT_NAME,
@@ -331,6 +335,15 @@ export interface AvailabilityGridProps extends Omit<
      * instead of refusing it. A closed day and one with no working hours still take no press.
      */
     pressCoveredDays?: boolean;
+    /**
+     * What the full and the stacked layout open at, next to the names, where the range is wider than
+     * the box: `'now'`, a day ('YYYY-MM-DD') or an instant. The day columns open on its day; the
+     * hours on that day's start, or on the hour before the instant where it would be out of view.
+     * Applied once mounted and again when the days shown, the scale or the layout change, never
+     * while the reader scrolls the same days, and not when this value alone changes. A target the
+     * grid does not show moves nothing. Only the grid's own scroller moves.
+     */
+    initialScroll?: 'now' | (string & {}) | number;
     /**
      * Replaces the name cell's two lines, on a phone too (not the avatar). Its content is read as
      * written and may hold a control; the row header keeps the row's name, secondary line and
@@ -613,6 +626,12 @@ function minutesAt(axis: AvailabilityAxis, element: Element | null, x: number): 
  * language's region's own, is grey in the head and half as grey in the rows, and the full grey stays
  * a day with no working hours. `fitDayRows` makes a row only as tall as its fullest shown day.
  *
+ * WHERE IT OPENS (`initialScroll`): at its start, unless a day, an instant or `'now'` is given, which
+ * the grid's own scroller brings next to the names where the range is wider than the box.
+ *
+ * A ROW WITHOUT A PRESS (`row.pressable: false`): its empty time and its days take none and a free
+ * day does not say so; its blocks are pressed as before.
+ *
  * A SECOND LINE (`block.detail`) stands under a block's title in the hours, where the title fits,
  * and follows it in the block's words, its tooltip and a day's list.
  *
@@ -655,6 +674,7 @@ export function AvailabilityGrid({
     dayEntries,
     fitDayRows = false,
     pressCoveredDays = false,
+    initialScroll,
     row: rowSlot,
     empty,
     className,
@@ -954,6 +974,40 @@ export function AvailabilityGrid({
     );
     /** A drag that just ended swallows the click its release makes on a row. */
     const dropped = useRef(0);
+    // `initialScroll`: applied once the days are drawn and again when other days, another scale or
+    // another layout are, and never for anything else, so a reader's own scrolling is left alone.
+    const shownRange = `${dayScale ? 'days' : 'hours'} ${stacked ? 'stacked' : 'full'} ${
+        dayScale ? `${columns[0]} ${columns.length}` : `${axis.days[0]} ${axis.days.length}`
+    }`;
+    const opening = () => {
+        const box = scroller.current;
+        const target = availabilityScrollTarget(initialScroll, nowMs, zone);
+        if (!box || !target) return;
+        const names = stacked
+            ? 0
+            : (box.querySelector('[role="columnheader"]')?.getBoundingClientRect().width ?? 0);
+        if (dayScale) {
+            const head = box.querySelectorAll('[data-slot="availability-grid-day-head"]')[
+                columns.indexOf(target.day)
+            ];
+            if (head) scrollToInlineStart(box, head, 0, names);
+            return;
+        }
+        const line = headTimeline.current;
+        if (!line) return;
+        const inset = names + AVAILABILITY_CELL_INSET;
+        const width = line.getBoundingClientRect().width;
+        const room = width > 0 ? ((box.clientWidth - inset) / width) * axis.total : axis.total;
+        const minute = availabilityScrollMinute(axis, target, room);
+        if (minute !== null) scrollToInlineStart(box, line, minute / axis.total, inset);
+    };
+    const latestOpening = useRef(opening);
+    useLayoutEffect(() => {
+        latestOpening.current = opening;
+    });
+    useLayoutEffect(() => {
+        if (!compact) latestOpening.current();
+    }, [compact, shownRange]);
     const live = useRef({ axis, snap, write });
     useLayoutEffect(() => {
         live.current = { axis, snap, write };
@@ -1052,6 +1106,7 @@ export function AvailabilityGrid({
             }
         }
         if (event.target instanceof Element && event.target.closest(CLOSURE_SLOT)) return;
+        if (row.pressable === false) return;
         if (onSlotPress !== undefined) {
             if (disabled) return;
             const at = minutesAt(axis, event.currentTarget, event.clientX);
@@ -1426,6 +1481,7 @@ export function AvailabilityGrid({
         taken: number,
         window: number,
         closures: string[],
+        pressable: boolean,
     ) => {
         const closed = closures.length
             ? `${labels.availabilityGridClosed}, ${closures.join(', ')}`
@@ -1445,6 +1501,7 @@ export function AvailabilityGrid({
                         window: hoursText.format(window / 60),
                     })
                   : labels.availabilityGridDayFree;
+        if (!pressable && state === 'free') return closed;
         return closures.length ? `${words}. ${closed}` : words;
     };
 
@@ -1477,16 +1534,22 @@ export function AvailabilityGrid({
                 ? on.entries.map((block, place) => dayEntry(row, block, day, place))
                 : [];
             const marks = dayMarksOf(row, day);
-            const span = dayWords(one.state, one.taken, one.window, one.closures);
-            const words = formatLabel(labels.availabilityGridOnDay, {
-                day: name,
-                span: marks
+            const pressable = row.pressable !== false;
+            // A free day of a row that takes no press is not on offer, so it does not say "free".
+            const span =
+                pressable || one.state !== 'free' || one.closures.length > 0
+                    ? dayWords(one.state, one.taken, one.window, one.closures, pressable)
+                    : '';
+            const marked =
+                span && marks
                     ? formatLabel(labels.availabilityGridDayMarked, {
                           words: span,
                           marks: marks.words,
                       })
-                    : span,
-            });
+                    : span || (marks?.words ?? '');
+            const words = marked
+                ? formatLabel(labels.availabilityGridOnDay, { day: name, span: marked })
+                : name;
             return {
                 day,
                 blocks: on,
@@ -1501,7 +1564,9 @@ export function AvailabilityGrid({
                     entriesPressable || entries.length === 0
                         ? words
                         : [words, ...entries.map((entry) => entry.line)].join('. ') + '.',
-                start: one.firstFree ?? (pressCoveredDays ? one.firstOpen : null),
+                start: pressable
+                    ? (one.firstFree ?? (pressCoveredDays ? one.firstOpen : null))
+                    : null,
             };
         });
     };
@@ -1620,7 +1685,7 @@ export function AvailabilityGrid({
     };
 
     /** The cell that holds the grid's one tab stop. */
-    const [cellFocus, setCellFocus] = useState({ row: 0, column: -1 });
+    const [cellFocus, setCellFocus] = useState({ row: -1, column: -1 });
     const todayColumn = columns.indexOf(today);
     const focusColumn =
         cellFocus.column >= 0
@@ -1628,7 +1693,14 @@ export function AvailabilityGrid({
             : todayColumn >= 0
               ? todayColumn
               : 0;
-    const focusRow = Math.min(rows.length - 1, cellFocus.row);
+    // Until a cell was focused the stop is in the first row that takes a press, else in the first.
+    const focusRow =
+        cellFocus.row >= 0
+            ? Math.min(rows.length - 1, cellFocus.row)
+            : Math.max(
+                  0,
+                  rows.findIndex((row) => row.pressable !== false),
+              );
     const dayGrid = useRef<HTMLDivElement>(null);
     /** The cell a key moved the tab stop to, focused once it is drawn. */
     const moved = useRef<{ row: number; column: number } | null>(null);
@@ -2763,6 +2835,7 @@ export function AvailabilityGrid({
                                                         data-state={cell.state}
                                                         aria-disabled={
                                                             onSlotPress !== undefined &&
+                                                            row.pressable !== false &&
                                                             cell.start === null
                                                                 ? 'true'
                                                                 : undefined
