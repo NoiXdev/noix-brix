@@ -473,6 +473,7 @@ export { LocationField, type LocationFieldProps } from './components/location-fi
 export type { LocationFieldMapSlotProps } from './components/location-field';
 export { CronField, type CronFieldProps } from './components/cron-field';
 export { MoneyField, type MoneyFieldProps } from './components/money-field';
+export { IpField, type IpFieldProps } from './components/ip-field';
 export { Combobox, type ComboboxProps } from './components/combobox';
 export {
     CodeSnippet,

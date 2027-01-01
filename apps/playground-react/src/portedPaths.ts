@@ -120,6 +120,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/point-map', family: 'point-map' },
     { path: '/cron-field', family: 'cron-field' },
     { path: '/money-field', family: 'money-field' },
+    { path: '/ip-field', family: 'ip-field' },
     { path: '/popover-panel', family: 'popover-panel' },
     { path: '/rating', family: 'rating' },
     { path: '/slider', family: 'slider' },

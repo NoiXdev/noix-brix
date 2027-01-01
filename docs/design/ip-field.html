@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — a field for IP addresses, networks and ranges</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code,.opt code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.sec>header p+p{margin-top:var(--s2)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes and option cards ------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr));gap:24px 28px}
+.opts.one{grid-template-columns:1fr}
+.opt{min-width:0;display:grid;gap:10px;align-content:start}
+.opt>h3{font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.opt>h3 .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted-foreground);font-weight:600}
+.opt>p{font-size:13px;color:var(--muted-foreground)}
+.opt>p b{color:var(--foreground)}
+.opt .cost{font-size:12.5px;color:var(--foreground)}
+.opt .cost::before{content:"What it costs: ";font-weight:700}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:4px 0 2px}
+.measure{font-size:11px;color:var(--muted-foreground);margin-top:2px;font-variant-numeric:tabular-nums}
+/* review annotations, not part of the design */
+.rvn{position:absolute;z-index:20;display:grid;place-items:center;width:15px;height:15px;border-radius:99px;background:var(--foreground);color:var(--background);font:700 9.5px/1 system-ui,sans-serif;pointer-events:none}
+
+/* ---- the field ---------------------------------------------------------------- */
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:24px 28px}
+.f{display:grid;gap:6px;min-width:0;max-width:460px;align-content:start}
+.f>label,.f>.lb{font-size:14px;font-weight:500;line-height:1}
+.box{box-sizing:border-box;display:flex;align-items:center;gap:6px;height:32px;min-width:0;padding:0 10px;border:1px solid var(--muted-foreground);border-radius:8px;font-size:14px}
+.dark .box{background:color-mix(in srgb,var(--input) 30%,transparent)}
+.box:focus-within{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.box.bad{border-color:var(--destructive)}
+.box.bad:not(:focus-within){box-shadow:0 0 0 3px color-mix(in srgb,var(--destructive) 20%,transparent)}
+.box input{min-width:0;flex:1;height:100%;border:0;background:none;outline:none;color:inherit;font:14px ui-monospace,SFMono-Regular,Menlo,monospace}
+.box input::placeholder{color:var(--muted-foreground);opacity:1}
+.ver{flex:none;font-size:12px;color:var(--muted-foreground)}
+.pre{flex:none;align-self:stretch;margin-inline-end:-10px;display:flex;align-items:center;gap:4px;padding:0 8px;border:0;border-inline-start:1px solid var(--border);border-radius:0 7px 7px 0;background:none;color:var(--foreground);font:13px ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer}
+.pre:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--ring)}
+.pre svg{width:12px;height:12px;fill:none;stroke:var(--muted-foreground);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wrap{position:relative}
+.menu{position:absolute;z-index:30;inset-inline-end:0;top:36px;width:min(320px,100%);max-height:236px;overflow:auto;padding:4px;border-radius:10px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 8px 24px rgb(0 0 0/.14)}
+.menu button{display:grid;grid-template-columns:42px 1fr auto;gap:8px;width:100%;padding:6px 8px;border:0;border-radius:6px;background:none;color:inherit;text-align:start;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer}
+.menu button span:last-child{color:var(--muted-foreground);font-family:system-ui,sans-serif}
+.menu button:hover,.menu button:focus-visible,.menu button[aria-selected=true]{outline:none;background:var(--muted)}
+.menu button:is(:hover,:focus-visible,[aria-selected=true]) span:last-child{color:var(--foreground)}
+.menu button:focus-visible{box-shadow:inset 0 0 0 2px var(--ring)}
+.note{font-size:12px;line-height:16px;color:var(--muted-foreground);overflow-wrap:anywhere}
+.note b{font-weight:600;color:var(--foreground)}
+.err{font-size:14px;line-height:20px;color:var(--destructive);overflow-wrap:anywhere}
+.det{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:2px 0 0;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--muted) 40%,transparent);font-size:12px;line-height:16px}
+.det dt{color:var(--muted-foreground)}
+.det dd{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.two{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.two .box{flex:1 1 150px}
+.try{display:flex;flex-wrap:wrap;gap:6px}
+.try button{padding:3px 8px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:var(--foreground);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer}
+.try button:focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.phone{width:340px;max-width:100%}
+</style>
+</head>
+<body>
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="false">Outlined</button><button type="button" data-mark="off" aria-pressed="true">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+<h1>A field for IP addresses, networks and ranges</h1>
+<p class="lede"><b><b>Approved on 2027-01-01: B, A, B and A.</b></b> A new family, <code>IpField</code>, in both packages. Every field on this page works: type, paste, or press an example. It reads the text when you leave the field or press Enter.</p>
+<p class="lede">The caller says what the field takes: <code>kinds</code> (one address, a network, a range, or several of them) and <code>versions</code> (4, 6 or both). The value is always one clean text, <code>192.0.2.0/24</code> or <code>2001:db8::1</code>.</p>
+<nav class="toc"><a class="lk" href="#s1">Try it</a><a class="lk" href="#s2">1 Mask</a><a class="lk" href="#s3">2 Host part</a><a class="lk" href="#s4">3 Preview</a><a class="lk" href="#s5">4 Range</a><a class="lk" href="#s6">Limits</a><a class="lk" href="#s7">Rules</a></nav>
+<section class="sec" id="s1"><header><p class="n">Try it</p><h2>Everything in one field</h2><p>This one takes an address, a network or a range, in both versions.</p></header><div class="pane" data-pane="light"><p class="pl">Light</p><div class="grid2"><div class="f" data-field data-kinds="address network range" data-versions="4 6" data-prefix="1" data-details="1" data-examples="192.0.2.37 255.255.255.0|192.0.2.10-50|192.0.2.0-192.0.2.127|2001:DB8:0:0:0:0:0:1|2001:db8::42/64|192.0.2.300|192.0.02.1|192.0.2.0 255.0.255.0" data-start="192.0.2.37/255.255.255.0" data-label="Allowed for the workshop door"></div><div class="phone"><div class="f" data-field data-kinds="address network range" data-versions="4 6" data-details="1" data-start="2001:db8:aaaa:bbbb:cccc:dddd:eeee:1-2001:db8:aaaa:bbbb:cccc:dddd:eeee:ff" data-label="On a phone"></div></div></div></div></section><section class="sec" id="s2"><header><p class="n">Decision 1</p><h2>How is the mask entered?</h2><p>Typing or pasting <code>/24</code>, <code>/255.255.255.0</code> or a mask after a space works in A and B alike.</p></header><div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">A</span>In the text only</h3><p>The plain field. Nothing helps someone who does not know the number.</p><div class="f" data-field data-kinds="network" data-versions="4" data-start="192.0.2.0/24" data-label="Bench network"></div></div><div class="opt"><h3><span class="id">B</span>In the text, and a list at the end<span class="prop rec">recommended</span></h3><p>The end of the box shows the prefix and opens a list with its mask and how many addresses it holds. Press it.</p><div class="f" data-field data-kinds="network" data-versions="4" data-prefix="1" data-start="192.0.2.0/24" data-label="Bench network"></div><p class=cost>one more stop for the Tab key. <code>prefixMenu={false}</code> gives A.</p></div><div class="opt"><h3><span class="id">C</span>Two boxes</h3><p>Address and mask apart, as older routers ask.</p><div class="f"><span class="lb">Bench network</span><div class="two"><div class="box"><input aria-label="Address" value="192.0.2.0"></div><div class="box"><input aria-label="Mask" value="255.255.255.0"></div></div></div><p class=cost>a whole network can no longer be pasted in one go, and IPv6 has no such mask.</p></div></div></div></section><section class="sec" id="s3"><header><p class="n">Decision 2</p><h2>What happens to an address inside a network?</h2><p>Someone types <code>192.0.2.37/24</code> where a network is asked for. The network is <code>192.0.2.0/24</code>.</p></header><div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">A</span>Mask it and say so<span class="prop rec">recommended</span></h3><p>The value becomes the network, and the line under the field says what was typed.</p><div class="f" data-field data-kinds="network" data-versions="4" data-prefix="1" data-start="192.0.2.37/24" data-label="Bench network"></div></div><div class="opt"><h3><span class="id">B</span>Refuse it</h3><p>The message names the network to type instead.</p><div class="f" data-field data-kinds="network" data-versions="4" data-prefix="1" data-host="refuse" data-start="192.0.2.37/24" data-label="Bench network"></div></div><div class="opt"><h3><span class="id">C</span>Keep it</h3><p>Right for the address of a device together with its network.</p><div class="f" data-field data-kinds="network" data-versions="4" data-prefix="1" data-host="keep" data-start="192.0.2.37/24" data-label="Address of the till"></div></div></div><p class="ns"><b>All three ship</b> as <code>hostPart="mask" | "refuse" | "keep"</code>. The decision is the default.</p></div></section><section class="sec" id="s4"><header><p class="n">Decision 3</p><h2>How much does the preview show?</h2><p></p></header><div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">A</span>Nothing</h3><p>Only errors and corrections.</p><div class="f" data-field data-kinds="network" data-versions="4" data-prefix="1" data-line="0" data-start="192.0.2.0/26" data-label="Bench network"></div></div><div class="opt"><h3><span class="id">B</span>One line<span class="prop rec">recommended</span></h3><p>First and last address and how many can be used.</p><div class="f" data-field data-kinds="network" data-versions="4" data-prefix="1" data-start="192.0.2.0/26" data-label="Bench network"></div></div><div class="opt"><h3><span class="id">C</span>The full table</h3><p>Mask, broadcast, first and last usable address, and what kind of network it is.</p><div class="f" data-field data-kinds="network" data-versions="4" data-prefix="1" data-details="1" data-start="192.0.2.0/26" data-label="Bench network"></div></div></div><p class="ns"><b>All three ship</b> as <code>preview="none" | "line" | "details"</code>. The decision is the default.</p></div></section><section class="sec" id="s5"><header><p class="n">Decision 4</p><h2>How is a range entered?</h2><p></p></header><div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">A</span>In one box<span class="prop rec">recommended</span></h3><p><code>192.0.2.10-192.0.2.50</code>, or short <code>192.0.2.10-50</code>. A range that is exactly one network says so.</p><div class="f" data-field data-kinds="range" data-versions="4" data-examples="192.0.2.64-127|192.0.2.50-192.0.2.10" data-start="192.0.2.10-50" data-label="Addresses for guests"></div></div><div class="opt"><h3><span class="id">B</span>In two boxes</h3><p>From and to apart.</p><div class="f"><span class="lb">Addresses for guests</span><div class="two"><div class="box"><input aria-label="From" value="192.0.2.10"></div><span aria-hidden="true">–</span><div class="box"><input aria-label="To" value="192.0.2.50"></div></div></div><p class=cost>a field that takes a range <i>or</i> a network cannot look like this.</p></div></div></div></section><section class="sec" id="s6"><header><p class="n">Limits</p><h2>What the caller can restrict</h2><p>Each refusal names the rule. These are not decisions, only more states to look at.</p></header><div class="pane" data-pane="light"><p class="pl">Light</p><div class="grid2"><div><p class="st">Only inside one network: <code>within</code></p><div class="f" data-field data-kinds="address" data-versions="4" data-within="192.0.2.0/24" data-examples="192.0.2.7|198.51.100.7" data-start="198.51.100.7" data-label="Address of the till"></div></div><div><p class="st">Not these: <code>exclude</code></p><div class="f" data-field data-kinds="address" data-versions="4" data-exclude="192.0.2.1" data-examples="192.0.2.1|192.0.2.2" data-start="192.0.2.1" data-label="Address of the till"></div></div><div><p class="st">Size of the network: <code>minPrefix</code>, <code>maxPrefix</code></p><div class="f" data-field data-kinds="network" data-versions="4" data-prefix="1" data-min="16" data-max="30" data-examples="10.0.0.0/8|10.1.0.0/16" data-start="10.0.0.0/8" data-label="Bench network"></div></div><div><p class="st">IPv6 only</p><div class="f" data-field data-kinds="address" data-versions="6" data-examples="192.0.2.1|2001:0db8:0000:0000:0000:ff00:0042:8329|fe80::1%en0" data-start="192.0.2.1" data-label="Address of the till"></div></div></div></div></section><section class="sec" id="s7"><header><p class="n">Rules</p><h2>What the field does with the text</h2></header><ul class="kb">
+<li><b>While typing:</b> characters no address can hold are dropped, and a comma becomes a dot, because a German number pad has no dot. No dots are added by themselves: that breaks pasting and correcting.</li>
+<li><b>On leaving or Enter:</b> the text is read and written cleanly. IPv6 becomes lower case and short (<code>2001:db8::1</code>).</li>
+<li><b>Leading zeros are refused</b> in IPv4 (<code>192.0.02.1</code>), because some programs read them as another number.</li>
+<li><b>A mask with gaps is refused</b> (<code>255.0.255.0</code>).</li>
+<li><b>/31 and /32</b> count two and one usable addresses; an IPv6 network has no broadcast address.</li>
+<li><b>An unreadable text stays</b> in the field with its message, and the value is empty until it is right.</li>
+<li><b>The checks live in core</b> as plain functions (read, write, mask, contains, overlaps, range to networks), so a table, a form or a server can use the same ones. No new library.</li>
+<li><b>Several entries in one field</b> are not part of this. <code>RepeatableRows</code> holds one field per row.</li>
+</ul></section>
+</main>
+<script>
+(function(){
+ var CH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+ function p4(s){var m=/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(s);if(!m)return{e:'x'};var n=0n;for(var i=1;i<5;i++){if(m[i].length>1&&m[i][0]=='0')return{e:'zero'};if(+m[i]>255)return{e:'big',p:m[i]};n=n*256n+BigInt(m[i])}return{v:4,n:n}}
+ function p6(s){if(!/^[0-9a-f:.]+$/i.test(s)||!s.includes(':'))return{e:'x'};var t=/^(.*:)([\d.]+)$/.exec(s);if(t&&t[2].includes('.')){var q=p4(t[2]);if(q.e)return q;s=t[1]+(q.n>>16n).toString(16)+':'+(q.n&65535n).toString(16)}var h=s.split('::');if(h.length>2)return{e:'x'};var a=h[0]?h[0].split(':'):[],b=h.length>1&&h[1]?h[1].split(':'):[];var k=8-a.length-b.length;if(h.length>1?k<1:k!=0)return{e:'x'};var all=a.concat(Array(h.length>1?k:0).fill('0'),b),n=0n;for(var g of all){if(!/^[0-9a-f]{1,4}$/i.test(g))return{e:'x'};n=n*65536n+BigInt('0x'+g)}return{v:6,n:n}}
+ function pa(s){return s.includes(':')?p6(s):p4(s)}
+ function w(v,n){if(v==4)return[24n,16n,8n,0n].map(function(x){return String(n>>x&255n)}).join('.');var g=[];for(var i=7n;i>=0n;i--)g.push((n>>(i*16n)&65535n).toString(16));var b=-1,l=1;for(var i=0;i<8;i++){var j=i;while(j<8&&g[j]=='0')j++;if(j-i>l){b=i;l=j-i}}return b<0?g.join(':'):g.slice(0,b).join(':')+'::'+g.slice(b+l).join(':')}
+ function B(v){return v==4?32:128}
+ function mask(v,p){var b=BigInt(B(v));return((1n<<b)-1n)^((1n<<(b-BigInt(p)))-1n)}
+ function pre(v,s){if(/^\d{1,3}$/.test(s))return +s<=B(v)?+s:-1;if(v==4){var m=p4(s);if(m.e)return-1;for(var p=0;p<33;p++)if(mask(4,p)==m.n)return p;return-2}return-1}
+ function num(n){if(n<10n**15n)return n.toLocaleString('en');var s=n.toString();return 'about '+s[0]+'.'+s[1]+' × 10^'+(s.length-1)}
+ function usable(v,p){var c=1n<<BigInt(B(v)-p);return v==4&&p<31?c-2n:c}
+ function net(s){var q=s.split('/'),a=pa(q[0]),p=q[1]==null?B(a.v):+q[1];return{v:a.v,a:a.n&mask(a.v,p),b:(a.n&mask(a.v,p))|((1n<<BigInt(B(a.v)-p))-1n)}}
+ function scope(v,n){var L=v==4?[['10.0.0.0/8','Private'],['172.16.0.0/12','Private'],['192.168.0.0/16','Private'],['127.0.0.0/8','This device'],['169.254.0.0/16','Link-local'],['224.0.0.0/4','Multicast'],['192.0.2.0/24','Documentation'],['198.51.100.0/24','Documentation'],['203.0.113.0/24','Documentation']]:[['fc00::/7','Private'],['fe80::/10','Link-local'],['ff00::/8','Multicast'],['::1/128','This device'],['2001:db8::/32','Documentation']];for(var l of L){var k=net(l[0]);if(n>=k.a&&n<=k.b)return l[1]}return'Public'}
+ function why(a,c){if(a.e=='zero')return'Write the numbers without a leading zero.';if(a.e=='big')return a.p+' is too large. Each part goes up to 255.';var k=c.kinds,x=c.versions=='6'?'2001:db8::1':'192.0.2.10';return'Type '+[k.includes('address')&&'an address such as '+x,k.includes('network')&&'a network such as '+(c.versions=='6'?'2001:db8::/64':'192.0.2.0/24'),k.includes('range')&&'a range such as 192.0.2.10-50'].filter(Boolean).join(', or ')+'.'}
+ function read(t,c){t=t.trim();if(!t)return{};var K=c.kinds,o={typed:t},a,b;
+  if(/%/.test(t))return{err:'Leave out the part after %. It is only valid on one device.'};
+  var r=/^(\S+)\s*[-–]\s*(\S+)$/.exec(t),m=/^([^\s\/]+)(?:\s*\/\s*|\s+)(\S+)$/.exec(t);
+  if(r){if(!K.includes('range'))return{err:'A range is not allowed here. '+why({},c)};a=pa(r[1]);if(a.e)return{err:why(a,c)};b=a.v==4&&/^\d{1,3}$/.test(r[2])?p4(r[1].replace(/\d+$/,r[2])):pa(r[2]);if(b.e)return{err:why(b,c)};if(a.v!=b.v)return{err:'Both ends need the same version.'};if(a.n>b.n)return{err:'The end comes before the start.'};o.kind='range';o.v=a.v;o.a=a.n;o.b=b.n;o.text=w(a.v,a.n)+'-'+w(b.v,b.n)}
+  else if(m){a=pa(m[1]);if(a.e)return{err:why(a,c)};var p=pre(a.v,m[2]);if(p==-2)return{err:m[2]+' is not a subnet mask.'};if(p<0)return{err:'The prefix goes from 0 to '+B(a.v)+'.'};if(!K.includes('network'))return{err:'A network is not allowed here. '+why({},c)};
+   if(c.min&&p<+c.min)return{err:'The network is too large. At least /'+c.min+'.',p:p};if(c.max&&p>+c.max)return{err:'The network is too small. At most /'+c.max+'.',p:p};
+   var n0=a.n&mask(a.v,p);o.kind='network';o.v=a.v;o.p=p;o.a=n0;o.b=n0|((1n<<BigInt(B(a.v)-p))-1n);o.text=w(a.v,c.host=='keep'?a.n:n0)+'/'+p;if(a.n!=n0&&c.host=='refuse')return{err:w(a.v,a.n)+' is an address inside the network. Type '+w(a.v,n0)+'/'+p+'.',p:p};if(a.n!=n0&&c.host!='keep')o.fix='Masked to '+o.text+' (typed '+t+').'}
+  else{a=pa(t);if(a.e)return{err:why(a,c)};if(!K.includes('address'))return{err:K.includes('network')?'Add the size of the network, such as '+w(a.v,a.n)+(a.v==4?'/24':'/64')+'.':why({},c)};o.kind='address';o.v=a.v;o.a=o.b=a.n;o.text=w(a.v,a.n)}
+  if(!c.versions.includes(String(o.v)))return{err:'Only IPv'+c.versions+' is allowed here.'};
+  if(c.within){var k=net(c.within);if(k.v!=o.v||o.a<k.a||o.b>k.b)return{err:'Not inside '+c.within+'.'}}
+  if(c.exclude){var k=net(c.exclude);if(k.v==o.v&&o.a<=k.b&&o.b>=k.a)return{err:c.exclude+' is not available.'}}
+  return o}
+ function asNet(o){var c=o.b-o.a+1n;if(c&(c-1n))return;var p=B(o.v)-(c.toString(2).length-1);return(o.a&mask(o.v,p))==o.a?w(o.v,o.a)+'/'+p:undefined}
+ function draw(f){var c=f.dataset,o=read(f._t,{kinds:c.kinds,versions:c.versions,within:c.within,exclude:c.exclude,min:c.min,max:c.max,host:c.host}),t=o.text||f._t,h='';
+  var v=o.v||(t.includes(':')?6:4),p=o.p,both=c.versions.length>1,id=f._id;
+  h+='<label for="'+id+'">'+c.label+'</label><div class="wrap"><div class="box'+(o.err?' bad':'')+'"><input id="'+id+'" spellcheck="false" autocomplete="off" aria-invalid="'+!!o.err+'" aria-describedby="'+id+'n" value="'+t.replace(/"/g,'&quot;')+'" placeholder="'+(c.versions=='6'?'2001:db8::1':c.kinds=='network'?'192.0.2.0/24':'192.0.2.10')+'">'+(both&&o.v?'<span class="ver">IPv'+o.v+'</span>':'')+(c.prefix?'<button type="button" class="pre" data-new data-pre aria-haspopup="listbox" aria-expanded="false" aria-label="Size of the network'+(p!=null?', /'+p:'')+'">'+(p!=null?'/'+p:'/')+CH+'</button>':'')+'</div></div><div id="'+id+'n" role="status">';
+  if(o.err)h+='<p class="err">'+o.err+'</p>';
+  else if(o.kind){if(o.fix)h+='<p class="note"><b>'+o.fix+'</b></p>';
+   if(c.line!='0'&&!c.details){if(o.kind=='network')h+='<p class="note" data-new>'+w(o.v,o.a)+' – '+w(o.v,o.b)+' · '+num(usable(o.v,o.p))+' usable</p>';if(o.kind=='range')h+='<p class="note" data-new>'+num(o.b-o.a+1n)+' addresses'+(asNet(o)?' · the same as '+asNet(o):'')+'</p>'}
+   if(c.details){var D=[];if(o.kind=='network'){var e=o.v==4&&o.p<31;D.push(['Network',w(o.v,o.a)+'/'+o.p]);if(o.v==4)D.push(['Mask',w(4,mask(4,o.p))]);if(e)D.push(['Broadcast',w(4,o.b)]);D.push(['First',w(o.v,e?o.a+1n:o.a)],['Last',w(o.v,e?o.b-1n:o.b)],['Usable',num(usable(o.v,o.p))])}else if(o.kind=='range'){D.push(['First',w(o.v,o.a)],['Last',w(o.v,o.b)],['Addresses',num(o.b-o.a+1n)]);if(asNet(o))D.push(['Same as',asNet(o)])}else D.push(['Address',w(o.v,o.a)]);D.push(['Kind',scope(o.v,o.a)]);h+='<dl class="det" data-new>'+D.map(function(d){return'<dt>'+d[0]+'</dt><dd>'+d[1]+'</dd>'}).join('')+'</dl>'}}
+  h+='</div>';if(c.examples)h+='<div class="try" role="group" aria-label="Examples">'+c.examples.split('|').map(function(x){return'<button type="button" data-ex="'+x+'">'+x+'</button>'}).join('')+'</div>';
+  f.innerHTML=h}
+ function menu(f,b){var c=f.dataset,t=f.querySelector('input').value,v=t.includes(':')?6:4,cur=+(b.textContent.slice(1)||-1),lo=+(c.min||(v==4?8:32)),hi=+(c.max||(v==4?32:128)),L=[];for(var p=hi;p>=lo;p-=v==4?1:(p>64?8:4))L.push(p);var m=document.createElement('div');m.className='menu';m.setAttribute('role','listbox');m.innerHTML=L.map(function(p){return'<button type="button" role="option" data-p="'+p+'" aria-selected="'+(p==cur)+'"><span>/'+p+'</span><span>'+(v==4?w(4,mask(4,p)):'')+'</span><span>'+num(usable(v,p))+'</span></button>'}).join('');f.querySelector('.wrap').append(m);b.setAttribute('aria-expanded','true');var s=m.querySelector('[aria-selected=true]')||m.firstChild;m.scrollTop=s.offsetTop-80;s.focus({preventScroll:true})}
+ function shut(){document.querySelectorAll('.menu').forEach(function(m){var b=m.closest('.f').querySelector('[data-pre]');m.remove();b&&b.setAttribute('aria-expanded','false')})}
+ var root=document.documentElement,THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']],theme=new URLSearchParams(location.search).get('theme')||'kingfisher';
+ document.querySelectorAll('[data-pane="light"]').forEach(function(p){var d=p.cloneNode(true);d.dataset.pane='dark';d.classList.add('dark');d.querySelector('.pl').textContent='Dark';p.after(d)});
+ document.querySelectorAll('[data-field]').forEach(function(f,i){f._id='ip'+i;f._t=f.dataset.start;draw(f)});
+ document.querySelector('[data-bar="theme"]').innerHTML=THEMES.map(function(t){return '<button type="button" data-bar-v="'+t[0]+'">'+t[1]+'</button>'}).join('');
+ document.addEventListener('input',function(e){var i=e.target,f=i.closest('[data-field]');if(!f)return;var s=i.selectionStart,x=i.value,n=x.replace(/,/g,'.').replace(/[^0-9a-fA-F:.\/%\s\u2013-]/g,'');if(n!=x){i.value=n;s-=x.length-n.length;i.setSelectionRange(s,s)}f._d=true});
+ function commit(f){f._t=f.querySelector('input').value;f._d=false;draw(f)}
+ document.addEventListener('focusout',function(e){var f=e.target.closest('[data-field]');if(f&&f._d&&e.target.tagName=='INPUT'){var to=e.relatedTarget,pr=to&&f.contains(to)&&to.dataset.pre!=null;setTimeout(function(){if(f._d){commit(f);if(pr)f.querySelector('[data-pre]').focus()}},150)}});
+ document.addEventListener('keydown',function(e){var f=e.target.closest('[data-field]');if(!f)return;if(e.key=='Enter'&&e.target.tagName=='INPUT'){commit(f);f.querySelector('input').focus()}var m=e.target.closest('.menu');if(m){var n={ArrowDown:'nextElementSibling',ArrowUp:'previousElementSibling'}[e.key];if(n){e.preventDefault();e.target[n]&&e.target[n].focus()}if(e.key=='Escape'){shut();f.querySelector('[data-pre]').focus()}}});
+ document.addEventListener('click',function(e){var b=e.target.closest('button'),f=e.target.closest('[data-field]');if(!b||(!b.dataset.p&&b.dataset.pre==null)){shut()}if(!b)return;
+  if(b.dataset.ex){f._t=b.dataset.ex;f._d=false;draw(f)}
+  if(b.dataset.pre!=null){var o=f.querySelector('.menu');shut();if(!o)menu(f,b)}
+  if(b.dataset.p){var t=f.querySelector('input').value.split(/[\s\/-]/)[0];f._t=t?t+'/'+b.dataset.p:'';f._d=false;draw(f);f.querySelector('[data-pre]').focus()}
+  if(b.dataset.barV){theme=b.dataset.barV;apply()}if(b.dataset.mark){document.body.classList.toggle('mark',b.dataset.mark=='on');document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String(x==b))})}});
+ function apply(){root.setAttribute('data-brix-theme',theme);document.querySelectorAll('[data-pane]').forEach(function(d){d.setAttribute('data-brix-theme',theme)});document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.barV==theme))})}
+ apply();
+})();
+</script>
+</body></html>

@@ -62,6 +62,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Location field', 'location-field'),
             shipped('Location map', 'location-map'),
             shipped('Money field', 'money-field'),
+            shipped('IP field', 'ip-field'),
             shipped('Cron field', 'cron-field'),
             shipped('Settings', 'settings'),
             shipped('Save bar', 'save-bar'),

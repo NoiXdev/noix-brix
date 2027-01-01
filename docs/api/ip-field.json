@@ -1,0 +1,311 @@
+{
+  "schema": 1,
+  "family": "ip-field",
+  "title": "IP field",
+  "group": "Controls",
+  "summary": "A text field for an IP address, a network or a range of addresses, in either version of the protocol.",
+  "playground": {
+    "vue": "/ip-field",
+    "react": "/ip-field"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "IpField",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A text field for an IP address, a network or a range of addresses, in either version of the protocol. The value is one clean text: an IPv6 address in lower case and short (`2001:db8::1`), a network with its prefix (`192.0.2.0/24`), a range with both ends (`192.0.2.10-192.0.2.50`), and the empty string while the field is empty or its text cannot be read. The reading is core's `readIp`, for a form or a server to use as well.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The value as one clean text (`192.0.2.1`, `192.0.2.0/24`, `192.0.2.10-192.0.2.50`), `''` while it is empty or the text cannot be read. Leave it out and the field keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "kinds",
+            "type": "readonly IpKind[]",
+            "required": false,
+            "default": "() => ['address']",
+            "description": "What the field takes: one address, a network, a range, or several of them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "versions",
+            "type": "readonly IpVersion[]",
+            "required": false,
+            "default": "() => [4, 6]",
+            "description": "The versions it takes: `4`, `6` or both.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hostPart",
+            "type": "'mask' | 'refuse' | 'keep'",
+            "required": false,
+            "default": "'mask'",
+            "description": "What happens to an address inside a network (`192.0.2.37/24`): `mask` makes it the network and says so, `refuse` asks for the network, `keep` keeps the address beside its size.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "preview",
+            "type": "'none' | 'line' | 'details'",
+            "required": false,
+            "default": "'line'",
+            "description": "What stands under a value: `line` is its ends and its size, `details` a table, `none` nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "prefixMenu",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Shows the size at the end of the box, which opens a list of sizes. Where networks are taken.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "within",
+            "type": "string | readonly string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "Networks, ranges or addresses the value must lie in, in any one of them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "exclude",
+            "type": "string | readonly string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "Networks, ranges or addresses the value must not touch.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minPrefix",
+            "type": "number | Partial<Record<IpVersion, number>>",
+            "required": false,
+            "default": "undefined",
+            "description": "The shortest prefix taken, so the largest network; one number, or one per version.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxPrefix",
+            "type": "number | Partial<Record<IpVersion, number>>",
+            "required": false,
+            "default": "undefined",
+            "description": "The longest prefix taken, so the smallest network; one number, or one per version.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The language the counts are grouped in, a BCP 47 tag; else the provided language, else the document's `lang`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Shown while the field is empty. Defaults to an example of what it takes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys the field out.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": "Called with the clean text when a new value is read, and with `''` when there is none.",
+            "source": "brix"
+          },
+          {
+            "name": "refusal-change",
+            "payload": "message: string | null",
+            "description": "Called with a refusal's message, and with `null` when it is gone.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["IpFieldProps"],
+    "example": "<script setup lang=\"ts\">\nimport { FormField, IpField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst network = ref('192.0.2.0/24');\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Bench network\">\n        <IpField v-bind=\"attrs\" v-model=\"network\" :kinds=\"['network']\" />\n    </FormField>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "IpField",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A text field for an IP address, a network or a range of addresses, in either version of the protocol. The value is one clean text: an IPv6 address in lower case and short (`2001:db8::1`), a network with its prefix (`192.0.2.0/24`), a range with both ends (`192.0.2.10-192.0.2.50`), and the empty string while the field is empty or its text cannot be read. The reading is core's `readIp`, for a form or a server to use as well.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The value as one clean text (`192.0.2.1`, `192.0.2.0/24`, `192.0.2.10-192.0.2.50`), `''` while it is empty or the text cannot be read. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The value the field starts with while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the clean text when a new value is read, and with `''` when there is none.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRefusalChange",
+            "type": "(message: string | null) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with a refusal's message, and with `null` when it is gone.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "kinds",
+            "type": "readonly IpKind[]",
+            "required": false,
+            "default": "['address']",
+            "description": "What the field takes: one address, a network, a range, or several of them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "versions",
+            "type": "readonly IpVersion[]",
+            "required": false,
+            "default": "[4, 6]",
+            "description": "The versions it takes: `4`, `6` or both.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hostPart",
+            "type": "'mask' | 'refuse' | 'keep'",
+            "required": false,
+            "default": "'mask'",
+            "description": "What happens to an address inside a network (`192.0.2.37/24`): `mask` makes it the network and says so, `refuse` asks for the network, `keep` keeps the address beside its size.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "preview",
+            "type": "'none' | 'line' | 'details'",
+            "required": false,
+            "default": "'line'",
+            "description": "What stands under a value: `line` is its ends and its size, `details` a table, `none` nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "prefixMenu",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Shows the size at the end of the box, which opens a list of sizes. Where networks are taken.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "within",
+            "type": "string | readonly string[]",
+            "required": false,
+            "default": null,
+            "description": "Networks, ranges or addresses the value must lie in, in any one of them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "exclude",
+            "type": "string | readonly string[]",
+            "required": false,
+            "default": null,
+            "description": "Networks, ranges or addresses the value must not touch.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minPrefix",
+            "type": "number | Partial<Record<IpVersion, number>>",
+            "required": false,
+            "default": null,
+            "description": "The shortest prefix taken, so the largest network; one number, or one per version.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxPrefix",
+            "type": "number | Partial<Record<IpVersion, number>>",
+            "required": false,
+            "default": null,
+            "description": "The longest prefix taken, so the smallest network; one number, or one per version.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The language the counts are grouped in, a BCP 47 tag; else the provided language, else the document's `lang`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["IpFieldProps"],
+    "example": "import { FormField, IpField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [network, setNetwork] = useState('192.0.2.0/24');\n    return (\n        <FormField label=\"Bench network\">\n            {(field) => (\n                <IpField\n                    {...field.attrs}\n                    value={network}\n                    onValueChange={setNetwork}\n                    kinds={['network']}\n                />\n            )}\n        </FormField>\n    );\n}\n"
+  }
+}

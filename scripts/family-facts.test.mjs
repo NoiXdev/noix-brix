@@ -98,6 +98,7 @@ describe('familyFacts, over the real tree', () => {
             'image-crop-dialog',
             'image-upload',
             'input',
+            'ip-field',
             'json-viewer',
             'keycap',
             'label',
