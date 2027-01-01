@@ -84,6 +84,16 @@ const STACKED: Widget[] = [
     { ...OVERVIEW[3]!, x: 6, y: 5, w: 6, h: 2 },
 ];
 
+/** Four tiles, each one row high, in a grid of 80px rows. */
+const LOW: Widget[] = OVERVIEW.slice(0, 4).map((widget, index) => ({
+    ...widget,
+    x: index * 3,
+    y: 0,
+    w: 3,
+    h: 1,
+    minH: 1,
+}));
+
 const copy = (widgets: Widget[]) => widgets.map((widget) => ({ ...widget }));
 
 const editing = ref(false);
@@ -124,6 +134,8 @@ function reset(): void {
 
 const stacked = ref<Widget[]>(copy(STACKED));
 const closeGaps = ref(true);
+const low = ref<Widget[]>(copy(LOW));
+const stripOver = ref(true);
 const compact = computed(() => (closeGaps.value ? 'vertical' : undefined));
 
 /** Removes the parts tile, or puts it in the first free place of the layout as it is drawn. */
@@ -323,6 +335,67 @@ const openStates: OpenState[] = [
                     >
                         <template #item="{ item }">
                             <StatTile :label="item.label" :value="item.value ?? null" />
+                        </template>
+                    </DashboardGrid>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Tiles one row high"
+                note="`strip` set to `over` lays the edit strip over the first 32px of a widget, where a tile prints its label, and the strip prints that label instead: a tile one row of 80px high keeps its number whole. Switched off, the strip takes its 36px from the tile."
+            >
+                <div class="grid gap-3" data-testid="dg-low">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <SwitchField v-model="stripOver" label="The strip over the tile" />
+                        <Button variant="ghost" size="sm" @click="low = copy(LOW)">Reset</Button>
+                    </div>
+                    <DashboardGrid
+                        v-model="low"
+                        editing
+                        :strip="stripOver ? 'over' : 'above'"
+                        :row-height="80"
+                        label="An overview of low tiles"
+                    >
+                        <template #item="{ item }">
+                            <StatTile :label="item.label" :value="item.value ?? null" />
+                        </template>
+                        <template #chrome="{ item }">
+                            <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                :aria-label="`Settings for ${item.label}`"
+                                @click="settings(item)"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path v-for="d in PEN" :key="d" :d="d" />
+                                </svg>
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="icon-xs"
+                                :aria-label="`Remove ${item.label}`"
+                                @click="low = low.filter((widget) => widget.id !== item.id)"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path v-for="d in CLOSE" :key="d" :d="d" />
+                                </svg>
+                            </Button>
                         </template>
                     </DashboardGrid>
                 </div>

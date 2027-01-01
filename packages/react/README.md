@@ -568,7 +568,8 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   Space or Enter picks up, the arrow keys move a cell or change the size, pushing down what is in
   the way, Space or Enter drops and Escape puts everything back; a pointer drags either handle the same
   way. `onMove` and `onResize` follow `onValueChange`. Below `collapseBelow` of its own width the grid is one column, and the handles
-  are not drawn. `compact="vertical"` closes the gaps between the widgets, at rest, while one is
+  are not drawn. `strip="over"` lays a widget's edit strip over its first 32px, with the widget's
+  label in it, for widgets one row high. `compact="vertical"` closes the gaps between the widgets, at rest, while one is
   carried and after a drop.
 - `RepeatableRows` and `KeyValueRows`, with the types `RepeatableRowsColumn`, `RepeatableRowsField`,
   `RepeatableRowsParse`, `RowErrors` and `KeyValueRow`: rows a person adds and removes.

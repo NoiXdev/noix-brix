@@ -46,8 +46,10 @@ import {
     DASHBOARD_GRID_HINT_GROUP,
     DASHBOARD_GRID_ITEM,
     DASHBOARD_GRID_ITEM_EDITING,
+    DASHBOARD_GRID_ITEM_OVER,
     DASHBOARD_GRID_LIFTED,
     DASHBOARD_GRID_MOVE,
+    DASHBOARD_GRID_NAME,
     DASHBOARD_GRID_NOTE,
     DASHBOARD_GRID_READOUT,
     DASHBOARD_GRID_RESIZE,
@@ -55,6 +57,7 @@ import {
     DASHBOARD_GRID_ROOT,
     DASHBOARD_GRID_SLOT,
     DASHBOARD_GRID_STRIP,
+    DASHBOARD_GRID_STRIP_OVER,
     dashboardGridCollapse,
 } from './dashboardGridClasses';
 import type { DashboardGridProps } from './props';
@@ -68,7 +71,8 @@ import type { DashboardGridProps } from './props';
  * mode (`editing`) the grid is a named group with a guide down every column; each widget carries a
  * 32px strip above its content with a move handle at its start and the `chrome` slot at its end,
  * and a resize handle in its content's bottom-end corner, unless its size is fixed. The content is
- * inert while editing, and clipped to its cells.
+ * inert while editing, and clipped to its cells. With `strip="over"` the strip lies over the top of
+ * the content instead and prints the widget's label, for widgets one row high.
  *
  * Below a width of the grid itself (`collapseBelow`, `md` by default) the widgets are drawn in one
  * column in reading order, each its own height, and the handles and guides are not drawn: a note
@@ -123,6 +127,7 @@ const props = withDefaults(
         columns: 12,
         rowHeight: 56,
         editing: false,
+        strip: 'above',
         collapseBelow: 'md',
         compact: undefined,
         labels: undefined,
@@ -809,12 +814,16 @@ watch(
     { flush: 'post' },
 );
 
+/** Whether the edit strip lies over the content rather than above it. */
+const over = computed(() => props.strip === 'over');
+
 function itemClass(item: T): string {
     const current = carry.value;
     const carriedHere = current?.id === item.id;
     return cn(
         DASHBOARD_GRID_ITEM,
-        props.editing ? DASHBOARD_GRID_ITEM_EDITING : undefined,
+        props.editing && !over.value ? DASHBOARD_GRID_ITEM_EDITING : undefined,
+        props.editing && over.value ? DASHBOARD_GRID_ITEM_OVER : undefined,
         carriedHere && pointerMoving.value ? DASHBOARD_GRID_GHOST : undefined,
         carriedHere && !pointerMoving.value ? DASHBOARD_GRID_LIFTED : undefined,
         collapse.value?.item,
@@ -890,7 +899,8 @@ function readout(current: NonNullable<typeof carry.value>): string {
                 <div
                     v-if="props.editing"
                     data-slot="dashboard-grid-strip"
-                    :class="DASHBOARD_GRID_STRIP"
+                    :data-over="over ? '' : undefined"
+                    :class="cn(DASHBOARD_GRID_STRIP, over ? DASHBOARD_GRID_STRIP_OVER : undefined)"
                 >
                     <button
                         type="button"
@@ -906,6 +916,13 @@ function readout(current: NonNullable<typeof carry.value>): string {
                     >
                         <GripVerticalIcon />
                     </button>
+                    <span
+                        v-if="over"
+                        data-slot="dashboard-grid-name"
+                        aria-hidden="true"
+                        :class="DASHBOARD_GRID_NAME"
+                        >{{ item.label }}</span
+                    >
                     <div data-slot="dashboard-grid-chrome" :class="DASHBOARD_GRID_CHROME">
                         <slot name="chrome" :item="modelOf(item.id) ?? item" />
                     </div>
@@ -968,7 +985,7 @@ function readout(current: NonNullable<typeof carry.value>): string {
                 :class="
                     cn(
                         DASHBOARD_GRID_ITEM,
-                        DASHBOARD_GRID_ITEM_EDITING,
+                        over ? DASHBOARD_GRID_ITEM_OVER : DASHBOARD_GRID_ITEM_EDITING,
                         DASHBOARD_GRID_LIFTED,
                         DASHBOARD_GRID_COPY,
                     )

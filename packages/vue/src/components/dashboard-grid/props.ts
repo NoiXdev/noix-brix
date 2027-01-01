@@ -14,6 +14,12 @@ export interface DashboardGridProps<T extends DashboardItem> {
     rowHeight?: number;
     /** Edit mode: the guides, the strips and the handles. */
     editing?: boolean;
+    /**
+     * Where a widget's edit strip sits: `'above'` takes 36px of the widget's height (52px at the
+     * touch size), `'over'` lies over its first 32px and prints the widget's `label`, so a
+     * widget one row high keeps its content.
+     */
+    strip?: 'above' | 'over';
     /** Names the grid for a screen reader in edit mode. */
     label: string;
     /** The width of the grid below which it is drawn in one column; `false` never. */

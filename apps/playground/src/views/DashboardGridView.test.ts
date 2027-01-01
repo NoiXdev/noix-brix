@@ -29,6 +29,7 @@ describe('the dashboard grid page', () => {
         for (const title of [
             'The workshop overview',
             'No gaps',
+            'Tiles one row high',
             'Moving and resizing',
             'Empty',
             'A narrow frame',

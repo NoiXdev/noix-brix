@@ -101,6 +101,29 @@ describe('DashboardGrid', () => {
         expect(wrapper.emitted('update:modelValue')).toBeUndefined();
     });
 
+    it('lays the strip over the widget with its label, and leaves the content its whole height', () => {
+        const wrapper = grid({ editing: true, strip: 'over' });
+        const item = itemOf(wrapper, 'A');
+        const strip = item.querySelector('[data-slot="dashboard-grid-strip"]')!;
+        const name = strip.querySelector('[data-slot="dashboard-grid-name"]')!;
+        expect(name.textContent).toBe('On the bench');
+        // The move handle beside it carries the same label for a screen reader.
+        expect(name.getAttribute('aria-hidden')).toBe('true');
+        expect(strip.children[1]).toBe(name);
+        expect(strip.hasAttribute('data-over')).toBe(true);
+        expect(strip.classList.contains('absolute')).toBe(true);
+        expect(item.className).toContain('grid-rows-[minmax(0,1fr)]');
+        expect(item.className).not.toContain('grid-rows-[2rem');
+    });
+
+    it('draws the strip above by default, without the label', () => {
+        const wrapper = grid({ editing: true });
+        const strip = itemOf(wrapper, 'A').querySelector('[data-slot="dashboard-grid-strip"]')!;
+        expect(strip.querySelector('[data-slot="dashboard-grid-name"]')).toBeNull();
+        expect(strip.hasAttribute('data-over')).toBe(false);
+        expect(itemOf(wrapper, 'A').className).toContain('grid-rows-[2rem_minmax(0,1fr)]');
+    });
+
     it('draws edit mode: a named group, the guides, a strip and both handles per widget', () => {
         const wrapper = grid(
             { editing: true },

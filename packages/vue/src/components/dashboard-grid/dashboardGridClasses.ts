@@ -25,12 +25,22 @@ export const DASHBOARD_GRID_ITEM =
 /** A widget's cells in edit mode: the 32px strip above the content, 4px apart. */
 export const DASHBOARD_GRID_ITEM_EDITING = 'grid-rows-[2rem_minmax(0,1fr)] gap-1';
 
+/** A widget's cells in edit mode with the strip over it: one row, and a stacking order of its own. */
+export const DASHBOARD_GRID_ITEM_OVER = 'isolate';
+
 /**
  * The edit strip above a widget's content: the panel's ground and edge, stretched to the widget's
  * width, so the grip and the caller's ghost buttons read on `--popover` as the page measured them.
  */
 export const DASHBOARD_GRID_STRIP =
     'flex h-8 min-w-0 items-center gap-0.5 rounded-lg bg-popover p-0.5 text-muted-foreground ring-1 ring-foreground/10 shadow-sm';
+
+/** The strip laid over the content's first 32px, which keeps the widget its whole height. */
+export const DASHBOARD_GRID_STRIP_OVER = 'absolute inset-x-0 top-0 z-10';
+
+/** The widget's label in a strip that covers the heading, in the heading's place. */
+export const DASHBOARD_GRID_NAME =
+    'min-w-0 flex-1 truncate text-xs font-semibold text-popover-foreground';
 
 /**
  * The move handle at the strip's start, with the recipe's outset focus ring. A pointer drags by

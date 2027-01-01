@@ -54,8 +54,10 @@ import {
     DASHBOARD_GRID_HINT_GROUP,
     DASHBOARD_GRID_ITEM,
     DASHBOARD_GRID_ITEM_EDITING,
+    DASHBOARD_GRID_ITEM_OVER,
     DASHBOARD_GRID_LIFTED,
     DASHBOARD_GRID_MOVE,
+    DASHBOARD_GRID_NAME,
     DASHBOARD_GRID_NOTE,
     DASHBOARD_GRID_READOUT,
     DASHBOARD_GRID_RESIZE,
@@ -63,6 +65,7 @@ import {
     DASHBOARD_GRID_ROOT,
     DASHBOARD_GRID_SLOT,
     DASHBOARD_GRID_STRIP,
+    DASHBOARD_GRID_STRIP_OVER,
     dashboardGridCollapse,
 } from './dashboardGridClasses';
 
@@ -89,6 +92,12 @@ export type DashboardGridProps<T extends DashboardItem> = Omit<
     rowHeight?: number;
     /** Edit mode: the guides, the strips and the handles. */
     editing?: boolean;
+    /**
+     * Where a widget's edit strip sits: `'above'` takes 36px of the widget's height (52px at the
+     * touch size), `'over'` lies over its first 32px and prints the widget's `label`, so a
+     * widget one row high keeps its content.
+     */
+    strip?: 'above' | 'over';
     /** Names the grid for a screen reader in edit mode. */
     label: string;
     /** The width of the grid below which it is drawn in one column; `false` never. */
@@ -154,7 +163,9 @@ function itemStyle(item: DashboardItem): CSSProperties {
  * cells, and the layout is pure CSS. In edit mode (`editing`) the grid is a named group with a
  * guide down every column; each widget carries a 32px strip above its content with a move handle
  * at its start and `chrome` at its end, and a resize handle in its content's bottom-end corner,
- * unless its size is fixed. The content is inert while editing, and clipped to its cells.
+ * unless its size is fixed. The content is inert while editing, and clipped to its cells. With
+ * `strip="over"` the strip lies over the top of the content instead and prints the widget's label,
+ * for widgets one row high.
  *
  * Below a width of the grid itself (`collapseBelow`, `md` by default) the widgets are drawn in one
  * column in reading order, each its own height, and the handles and guides are not drawn: a note
@@ -212,6 +223,7 @@ export function DashboardGrid<T extends DashboardItem>({
     columns = 12,
     rowHeight = 56,
     editing = false,
+    strip = 'above',
     label,
     collapseBelow = 'md',
     compact,
@@ -223,6 +235,8 @@ export function DashboardGrid<T extends DashboardItem>({
     ref,
     ...rest
 }: DashboardGridProps<T>) {
+    /** Whether the edit strip lies over the content rather than above it. */
+    const over = strip === 'over';
     const contract = useFamilyLabels(DASHBOARD_GRID_LABELS);
     const labels: DashboardGridLabels = {
         ...contract,
@@ -935,7 +949,8 @@ export function DashboardGrid<T extends DashboardItem>({
                             data-item={entry.id}
                             className={cn(
                                 DASHBOARD_GRID_ITEM,
-                                editing ? DASHBOARD_GRID_ITEM_EDITING : undefined,
+                                editing && !over ? DASHBOARD_GRID_ITEM_EDITING : undefined,
+                                editing && over ? DASHBOARD_GRID_ITEM_OVER : undefined,
                                 carry?.id === entry.id && pointerMoving
                                     ? DASHBOARD_GRID_GHOST
                                     : undefined,
@@ -949,7 +964,11 @@ export function DashboardGrid<T extends DashboardItem>({
                             {editing ? (
                                 <div
                                     data-slot="dashboard-grid-strip"
-                                    className={DASHBOARD_GRID_STRIP}
+                                    data-over={over ? '' : undefined}
+                                    className={cn(
+                                        DASHBOARD_GRID_STRIP,
+                                        over ? DASHBOARD_GRID_STRIP_OVER : undefined,
+                                    )}
                                 >
                                     <button
                                         type="button"
@@ -970,6 +989,15 @@ export function DashboardGrid<T extends DashboardItem>({
                                     >
                                         <GripVerticalIcon />
                                     </button>
+                                    {over ? (
+                                        <span
+                                            data-slot="dashboard-grid-name"
+                                            aria-hidden="true"
+                                            className={DASHBOARD_GRID_NAME}
+                                        >
+                                            {entry.label}
+                                        </span>
+                                    ) : null}
                                     <div
                                         data-slot="dashboard-grid-chrome"
                                         className={DASHBOARD_GRID_CHROME}
@@ -1039,7 +1067,7 @@ export function DashboardGrid<T extends DashboardItem>({
                         inert
                         className={cn(
                             DASHBOARD_GRID_ITEM,
-                            DASHBOARD_GRID_ITEM_EDITING,
+                            over ? DASHBOARD_GRID_ITEM_OVER : DASHBOARD_GRID_ITEM_EDITING,
                             DASHBOARD_GRID_LIFTED,
                             DASHBOARD_GRID_COPY,
                         )}

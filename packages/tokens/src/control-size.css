@@ -1452,13 +1452,16 @@
 /* ---- The dashboard grid in edit mode: a 48px strip holding 44px controls -------
    The strip grows from 32px to 48px, so a widget's content is 16px shorter again; the move handle,
    a caller's control in the strip and the resize handle are 44 x 44, the approved page's figure, so
-   the strip fits a three-column widget on a tablet. */
+   the strip fits a three-column widget on a tablet. A strip laid over its widget (`data-over`) stays
+   32px, its controls reaching 6px past it on both sides, so that it covers no more of the widget. */
 [data-brix-control-size='touch']
-    [data-slot='dashboard-grid-item']:has(> [data-slot='dashboard-grid-strip']) {
+    [data-slot='dashboard-grid-item']:has(> [data-slot='dashboard-grid-strip']:not([data-over])) {
     grid-template-rows: 3rem minmax(0, 1fr);
 }
-[data-brix-control-size='touch'] [data-slot='dashboard-grid-strip'] {
+[data-brix-control-size='touch'] [data-slot='dashboard-grid-strip']:not([data-over]) {
     height: 3rem;
+}
+[data-brix-control-size='touch'] [data-slot='dashboard-grid-strip'] {
     border-radius: 0.75rem;
 }
 [data-brix-control-size='touch'] [data-slot='dashboard-grid-move'],

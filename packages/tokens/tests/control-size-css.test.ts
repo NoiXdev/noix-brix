@@ -142,13 +142,17 @@ describe('control size CSS', () => {
         expect(of('dashboard-grid')).toEqual([
             {
                 selectors: [
-                    `${T}[data-slot='dashboard-grid-item']:has(> [data-slot='dashboard-grid-strip'])`,
+                    `${T}[data-slot='dashboard-grid-item']:has(> [data-slot='dashboard-grid-strip']:not([data-over]))`,
                 ],
                 declarations: ['grid-template-rows: 3rem minmax(0, 1fr)'],
             },
             {
+                selectors: [`${T}[data-slot='dashboard-grid-strip']:not([data-over])`],
+                declarations: ['height: 3rem'],
+            },
+            {
                 selectors: [`${T}[data-slot='dashboard-grid-strip']`],
-                declarations: ['height: 3rem', 'border-radius: 0.75rem'],
+                declarations: ['border-radius: 0.75rem'],
             },
             {
                 selectors: [

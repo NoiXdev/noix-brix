@@ -974,6 +974,8 @@ and a popover, the hint bar's keycaps, the size readout, the muted words on the 
 guides' wash, and the empty box's recorded `--border` edge). Figures are the gate's own, indicator
 path, in all three themes and both dark preludes.
 
+**No new entry arrived with the dashboard grid's strip laid over a widget** (#342, `strip="over"`). The widget's label in it is `--popover-foreground` on `--popover`, the sixty-eighth of `pairs` (14.11 at worst, graphite dark), whose site names it; the grip, the caller's buttons and the strip's edge are the strip's above a widget, and the item takes `isolate`, so a strip never paints over a carried widget.
+
 **Five indicators arrived with the line chart's area**, the hundred-and-twelfth to the
 hundred-and-sixteenth of `indicators`, all recorded and none enforced: each series' 10% wash over a
 card, read against the card, one entry per role. In house order `--series-1` reads 1.24 1.10 1.23

@@ -7647,6 +7647,9 @@ nothing out. Nothing below was run in a browser or heard with a screen reader.
 - **`narrow` is `false` on a server and until the grid has been measured**, so a widget that
   draws differently when narrow renders once wide (the approval's decision 6, and its cost); the
   collapse itself is CSS only and is right from the first paint.
+- **A strip laid over a widget (`strip="over"`, issue #342) covers the widget's first 32px**: a widget
+  with no heading, a picture say, has its top covered while it is arranged. At the touch size the
+  strip stays 32px and its 44px controls reach 6px past it, into the gap above and over the widget.
 
 ## Rich editor merge fields: what no browser and no screen reader has seen, and what is left
 

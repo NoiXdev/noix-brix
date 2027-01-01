@@ -67,6 +67,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `issue-272-timer-chip.html`                                          | the timer chip's full label, a stop that takes time and a stop hint (#272): approved 2026-12-29         | —    |
 | `issues-283-304-small-additions.html`                                | seven small additions (#283, #285, #289, #296, #301, #302, #304): approved 2026-12-31                   | —    |
 | `issue-306-panel-stack.html`                                         | panels at the foot of the page that leave it usable, and their bars (#306): approved 2026-12-31         | —    |
+| `issue-342-short-widget-strip.html`                                  | the dashboard's edit strip laid over a low widget, with its name, 2027-01-01                            | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                               | —    |
@@ -13478,3 +13479,12 @@ No contract entry arrived. The stack is a site of pairs 24, 42, 68 and 75, of in
 positions, and, by hand, a popover (React) and a select list (Vue) opened inside an enlarged panel. The built part has been
 driven in jsdom, with injected widths. `docs/residuals.md` ("Panel stack") lists what no browser has
 seen.
+
+## The edit strip over a low widget (`issue-342-short-widget-strip.html`, 2027-01-01)
+
+Variant A: `DashboardGrid` takes `strip="over"`, the strip above stays the default.
+
+- **The label in the strip is hidden from a screen reader**, because the move handle beside it is named
+  after the widget already.
+- **At the touch size the strip stays 32px** with 44px controls reaching past it, where the strip above
+  a widget is 48px: a taller one would cover the number the variant is there to show.

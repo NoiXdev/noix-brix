@@ -101,6 +101,16 @@ const STACKED: Widget[] = [
     { ...OVERVIEW[3]!, x: 6, y: 5, w: 6, h: 2 },
 ];
 
+/** Four tiles, each one row high, in a grid of 80px rows. */
+const LOW: Widget[] = OVERVIEW.slice(0, 4).map((widget, index) => ({
+    ...widget,
+    x: index * 3,
+    y: 0,
+    w: 3,
+    h: 1,
+    minH: 1,
+}));
+
 const copy = (widgets: Widget[]) => widgets.map((widget) => ({ ...widget }));
 
 const strips = (): number =>
@@ -169,6 +179,8 @@ export function DashboardGridView() {
 
     const [stacked, setStacked] = useState<Widget[]>(() => copy(STACKED));
     const [closeGaps, setCloseGaps] = useState(true);
+    const [low, setLow] = useState<Widget[]>(() => copy(LOW));
+    const [stripOver, setStripOver] = useState(true);
     const compact = closeGaps ? 'vertical' : undefined;
     const hasParts = stacked.some((widget) => widget.id === 'parts');
 
@@ -321,6 +333,62 @@ export function DashboardGridView() {
                                 label="An overview without gaps"
                                 item={(item) => (
                                     <StatTile label={item.label} value={item.value ?? null} />
+                                )}
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Tiles one row high"
+                        note="`strip` set to `over` lays the edit strip over the first 32px of a widget, where a tile prints its label, and the strip prints that label instead: a tile one row of 80px high keeps its number whole. Switched off, the strip takes its 36px from the tile."
+                    >
+                        <div className="grid gap-3" data-testid="dg-low">
+                            <div className="flex flex-wrap items-center gap-3">
+                                <SwitchField
+                                    value={stripOver}
+                                    onValueChange={setStripOver}
+                                    label="The strip over the tile"
+                                />
+                                <Button variant="ghost" size="sm" onClick={() => setLow(copy(LOW))}>
+                                    Reset
+                                </Button>
+                            </div>
+                            <DashboardGrid
+                                value={low}
+                                onValueChange={setLow}
+                                editing
+                                strip={stripOver ? 'over' : 'above'}
+                                rowHeight={80}
+                                label="An overview of low tiles"
+                                item={(item) => (
+                                    <StatTile label={item.label} value={item.value ?? null} />
+                                )}
+                                chrome={(item) => (
+                                    <>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            aria-label={`Settings for ${item.label}`}
+                                            onClick={() =>
+                                                setSaid(
+                                                    `${item.label} has no settings in this demo.`,
+                                                )
+                                            }
+                                        >
+                                            <Glyph paths={PEN} />
+                                        </Button>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            aria-label={`Remove ${item.label}`}
+                                            onClick={() =>
+                                                setLow(
+                                                    low.filter((widget) => widget.id !== item.id),
+                                                )
+                                            }
+                                        >
+                                            <Glyph paths={CLOSE} />
+                                        </Button>
+                                    </>
                                 )}
                             />
                         </div>

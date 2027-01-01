@@ -682,7 +682,8 @@ const NOT_A_TARGET = new Set([
     "[data-slot='month-navigator-number']",
     // A dashboard grid's widget in edit mode, which sets the strip's row, the strip itself and the
     // glyphs of its handles and of a caller's control: read inside a target, not pressed apart.
-    "[data-slot='dashboard-grid-item']:has(> [data-slot='dashboard-grid-strip'])",
+    "[data-slot='dashboard-grid-item']:has(> [data-slot='dashboard-grid-strip']:not([data-over]))",
+    "[data-slot='dashboard-grid-strip']:not([data-over])",
     "[data-slot='dashboard-grid-strip']",
     "[data-slot='dashboard-grid-move'] svg",
     "[data-slot='dashboard-grid-chrome'] > :is(button, a) svg",

@@ -57,6 +57,15 @@
             "source": "brix"
           },
           {
+            "name": "strip",
+            "type": "'above' | 'over'",
+            "required": false,
+            "default": "'above'",
+            "description": "Where a widget's edit strip sits: `'above'` takes 36px of the widget's height (52px at the touch size), `'over'` lies over its first 32px and prints the widget's `label`, so a widget one row high keeps its content.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "label",
             "type": "string",
             "required": true,
@@ -218,6 +227,15 @@
             "required": false,
             "default": "false",
             "description": "Edit mode: the guides, the strips and the handles.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "strip",
+            "type": "'above' | 'over'",
+            "required": false,
+            "default": "'above'",
+            "description": "Where a widget's edit strip sits: `'above'` takes 36px of the widget's height (52px at the touch size), `'over'` lies over its first 32px and prints the widget's `label`, so a widget one row high keeps its content.",
             "kind": "prop",
             "source": "brix"
           },
