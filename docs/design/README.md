@@ -5426,8 +5426,9 @@ example and page.
   `RICH_IMAGE_RULES`, so a stored mention and a picture read as the editor drew them.
 - **The additions, the mockup's**: `h4` at 14px bold; a code block on `--code-surface` in
   `--code-foreground`, 10px radius, 12.5px, scrolling inline; a table in a scroll box with a 1px
-  `--border` ring, 8px radius, a `--muted` head row at weight 600, `--border` row rules, 13px,
-  `nowrap` cells; the container at 14px, line height 1.625, `max-width: 72ch`.
+  `--border` ring, 8px radius, a `--muted` head row at weight 600, `--border` row rules, 13px, cells
+  that wrap from the top as the editor's do (the mockup's were `nowrap`; issue #361,
+  2027-01-01); the container at 14px, line height 1.625, `max-width: 72ch`.
 - **The offset look**: `data-level` 2 and 3 take the editor's `h2` and `h3`; 4 to 6 take `h4`.
 - **The focus stop**: the focus recipe (full strength, with the gap) as descendant variants on a
   `pre` or a scroll box, drawn only while `enhanceProse` makes it a stop.

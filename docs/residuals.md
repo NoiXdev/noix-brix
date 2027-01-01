@@ -6098,8 +6098,9 @@ never read as saying anything about the scripts.
   takes that shape (the part) or a raw `data-slot` wrapper is the owner's.
 - **Tables read differently in the editor and in Prose**: bordered cells on a 50% `--muted` head
   in the editor, the mockup's frame and row rules in Prose. Which look both should take is the
-  owner's; the mockup's stands in Prose for now, `nowrap` cells included, so a cell holding a
-  sentence never wraps there.
+  owner's; the mockup's stands in Prose for now, except that its cells wrap as the editor's do
+  (issue #361). A table of short values keeps its words whole and scrolls once they no longer fit;
+  a consumer who wants one line per row writes `whitespace-nowrap` on the cells.
 - **The editor itself is not right-to-left safe**: its list indent and quote rule are physical, and
   pinned so; Prose restates those three logically.
 - **h5 and h6 have no margins of their own** (the editor and the mockup draw none); an offset level

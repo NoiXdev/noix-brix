@@ -31,8 +31,12 @@ const name = ref('');
 const narrow = [
     '<p>Spoke tension for the common rims:</p>',
     '<table><thead><tr><th>Rim</th><th>Spokes</th><th>Front (kgf)</th>',
-    '<th>Rear, drive side (kgf)</th></tr></thead><tbody><tr><td>700c road</td><td>28</td>',
-    '<td>100–120</td><td>120–130</td></tr></tbody></table>',
+    '<th>Rear, drive side (kgf)</th><th>Rear, other side (kgf)</th><th>Gauge</th></tr></thead>',
+    '<tbody><tr><td>700c road</td><td>28</td><td>100–120</td><td>120–130</td><td>60–75</td>',
+    '<td>2.0 mm</td></tr></tbody></table>',
+    '<table><tbody><tr><th><p>Step</p></th><th><p>What to look for</p></th></tr><tr><td><p>1</p></td>',
+    '<td><p>Spin the wheel slowly and watch the gap on both sides before you touch a spoke.</p></td></tr>',
+    '</tbody></table>',
     '<pre><code>stand set --gauge 1.0 --rim 700c --log ./truing.log</code></pre>',
 ].join('');
 </script>
@@ -115,7 +119,7 @@ const narrow = [
         <template #states>
             <DemoBlock
                 title="At 375px"
-                note="The table and the code block scroll on their own, the page does not. Each is a focus stop while it overflows, named by its caption or by the label contract (Table, Code), so the arrows scroll it."
+                note="A cell wraps, so a sentence stays readable. The first table and the code block are wider than the box all the same and scroll on their own; the page does not. Each is a focus stop while it overflows, named by its caption or by the label contract (Table, Code), so the arrows scroll it."
             >
                 <div class="border-border w-[375px] max-w-full rounded-lg border p-4">
                     <Prose v-html="narrow" />

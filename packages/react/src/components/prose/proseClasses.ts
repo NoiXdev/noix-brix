@@ -58,10 +58,11 @@ export const PROSE_ADDITIONS = [
     '[&_pre_a]:text-inherit',
     '[&_[data-slot=prose-table]]:my-3 [&_[data-slot=prose-table]]:overflow-x-auto [&_[data-slot=prose-table]]:rounded-lg [&_[data-slot=prose-table]]:ring-1 [&_[data-slot=prose-table]]:ring-border',
     '[&_table]:min-w-full [&_table]:border-collapse [&_table]:text-[13px]',
-    '[&_th]:bg-muted [&_th]:px-3 [&_th]:py-[7px] [&_th]:text-start [&_th]:font-semibold [&_th]:whitespace-nowrap',
-    '[&_td]:border-border [&_td]:border-t [&_td]:px-3 [&_td]:py-[7px] [&_td]:whitespace-nowrap',
+    '[&_th]:bg-muted [&_th]:px-3 [&_th]:py-[7px] [&_th]:text-start [&_th]:font-semibold',
+    '[&_td]:border-border [&_td]:border-t [&_td]:px-3 [&_td]:py-[7px]',
     // A table the editor stored holds a paragraph in every cell; the cell's padding is the room.
-    '[&_:is(td,th)>p]:my-0',
+    // A cell wraps and its text starts at the top, as the editor draws it.
+    '[&_:is(td,th)>p]:my-0 [&_:is(td,th)]:align-top',
 ].join(' ');
 
 /**

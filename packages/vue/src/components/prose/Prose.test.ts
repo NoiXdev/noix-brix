@@ -122,6 +122,7 @@ describe('Prose', () => {
             '[&_td]:border-t',
             // A table the editor stored holds a paragraph in every cell: no margin there.
             '[&_:is(td,th)>p]:my-0',
+            '[&_:is(td,th)]:align-top',
             // A link in a code block takes the block's ink, which reads on the code surface.
             '[&_pre_a]:text-inherit',
             "[&_[data-level='2']]:text-lg",
@@ -130,6 +131,8 @@ describe('Prose', () => {
         ]) {
             expect(classes.has(rule), rule).toBe(true);
         }
+        // A cell wraps, as in the editor: stored tables hold sentences (issue #361).
+        expect([...classes].filter((rule) => /^\[&_t[dh]\]:whitespace/.test(rule))).toEqual([]);
     });
 
     it('merges a consumer’s class and lets attributes fall through to the root', () => {
