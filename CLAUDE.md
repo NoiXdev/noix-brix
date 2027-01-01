@@ -4093,6 +4093,10 @@ code:
 - **One invented world for demos and fixtures**: a bicycle workshop, its customers, the
   repair jobs on the bench, the parts on the shelf (`apps/playground/src/fixtures/`). It is
   not decoration — it is what keeps real domain language out of the repository.
+- **No deployment files or server details in the repository.** It is public, so no compose file for
+  a server, no `deploy/` folder, no setup or update steps for one, and nothing about the host, its
+  proxy, its networks or its registry login. What builds and publishes the packages and the image
+  (the workflows, the `Dockerfile`) stays. How and where it runs is kept privately.
 - **Internal imports are relative.** There is no `@/*` alias and no `resolve.alias` in any
   config; an alias is a promise only the defining application's bundler keeps.
 - **Before implementing user-facing UI that gives a component a look it does not have

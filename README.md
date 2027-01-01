@@ -9,8 +9,8 @@ pick a theme, and build screens on the same tokens everywhere.
   source. For a reader who is already in the code, [`docs/usage.md`](docs/usage.md) covers the
   same ground without leaving the repository.
 - **Playground** — [brix.noix.dev](https://brix.noix.dev). It renders every component in every
-  theme, mode and density. It is served from the release's image by the stack in
-  [`deploy/`](deploy/); to run it yourself, see [`CONTRIBUTING.md`](CONTRIBUTING.md). The image
+  theme, mode and density. To run it yourself, see
+  [`CONTRIBUTING.md`](CONTRIBUTING.md). The release's image
   holds the Vue playground under `/vue/` and the React reference under `/react/`, with a page at the root to choose one, and a switch in
   each top bar that opens the same page in the other. A theme and mode chosen in one are the
   theme and mode in the other. Locally the two stay on ports 5179 and 5180; the switch works
