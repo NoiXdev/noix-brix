@@ -40,7 +40,7 @@ import {
     storedKey,
     UPLOAD_SPINNER,
 } from './readout';
-import type { StoredFile } from './readout';
+import type { Refusal, StoredFile } from './readout';
 import type { ElementPassThrough } from '../../lib/passThrough';
 import type { FileUploadProps } from './props';
 
@@ -124,6 +124,12 @@ declare const process: { env: { NODE_ENV?: string } };
  * Bind a `FormField`'s whole `attrs` (`v-bind="attrs"`): the id, the label, the description,
  * `aria-invalid`, the required word and `disabled` all arrive.
  *
+ * A REFUSAL STANDS until the next pick, and each one's id joins the dropzone's `aria-describedby`
+ * after the host's ids and the required word, so a reader who comes back to an invalid field hears
+ * why. Once the field holds fewer stored files than before, the refusals about the number and the
+ * total go, and the invalid edge with the last one; a refusal about a file's own size or type
+ * stays. A stored file that only changes, or that another takes the place of, clears nothing.
+ *
  * ICONS. Both glyphs sit behind named slots (ADR 0013): `icon` is the plus in the dropzone and
  * `warning-icon` the triangle before each refusal message.
  *
@@ -176,7 +182,7 @@ const isDragging = ref(false);
  * One message per file of the last pick that was refused, for its type or a limit. The name is
  * older than the other checks and is kept with the `file-upload-too-large` test id it draws.
  */
-const tooLarge = ref<string[]>([]);
+const tooLarge = ref<Refusal[]>([]);
 
 const dropzoneRef = ref<HTMLElement>();
 const rootRef = ref<HTMLElement>();
@@ -332,6 +338,10 @@ watch(
         for (const key of [...guards.keys()]) {
             if (!keys.includes(key)) guards.delete(key);
         }
+        // Fewer files, not a key that is gone: a record that changes its address keeps its room.
+        if (keys.length < before.length) {
+            tooLarge.value = tooLarge.value.filter((refusal) => !refusal.whole);
+        }
         if (uploading && !wasUploading) announced.value = null;
         const gained = keys.some((key) => !before.includes(key));
         if (gained && (uploading || wasUploading)) announced.value = labels.value.uploadDone;
@@ -365,7 +375,9 @@ const shownHint = computed(
  * what the field held before this pick, unless a new file replaces it, and each file handed on.
  */
 function handOn(files: File[]): void {
-    tooLarge.value = [];
+    const refusals: Refusal[] = [];
+    const refuse = (message: string, whole: boolean): void =>
+        void refusals.push({ message, at: refusals.length, whole });
     const images: { file: File; seen: boolean }[] = [];
     const kept = props.multiple ? stored.value : [];
     let held = {
@@ -374,12 +386,13 @@ function handOn(files: File[]): void {
     };
     for (const file of files) {
         if (props.accept && !matchesAccept(file, props.accept)) {
-            tooLarge.value.push(formatLabel(labels.value.fileUploadWrongType, { name: file.name }));
+            refuse(formatLabel(labels.value.fileUploadWrongType, { name: file.name }), false);
             continue;
         }
         const message = uploadRefusal(file, held, props, labels.value, language.value);
         if (message) {
-            tooLarge.value.push(message);
+            // The file's own size is judged first, so a file within it broke a limit on the whole.
+            refuse(message, file.size <= props.maxBytes);
         } else {
             if (file.type.startsWith('image/')) {
                 // A row of its name may already be there: the file replacing a stored one.
@@ -390,6 +403,7 @@ function handOn(files: File[]): void {
             emit('select', file);
         }
     }
+    tooLarge.value = refusals;
     if (files.length > 0) picked.value = images;
 }
 
@@ -452,8 +466,13 @@ const labelledBy = (): string | undefined => {
     const host = hostLabelledBy();
     return host ? `${host} ${wordsId}` : undefined;
 };
+const refusalId = (refusal: Refusal): string => `${uid}-refusal-${refusal.at}`;
 const describedBy = (): string | undefined =>
-    [attrs['aria-describedby'] as string | undefined, isRequired() ? requiredId : undefined]
+    [
+        attrs['aria-describedby'] as string | undefined,
+        isRequired() ? requiredId : undefined,
+        ...tooLarge.value.map(refusalId),
+    ]
         .filter(Boolean)
         .join(' ') || undefined;
 
@@ -657,14 +676,15 @@ function onChange(event: Event): void {
             {{ statusText }}
         </p>
         <p
-            v-for="(message, index) in tooLarge"
-            :key="`${index}:${message}`"
+            v-for="refusal in tooLarge"
+            :id="refusalId(refusal)"
+            :key="`${refusal.at}:${refusal.message}`"
             role="alert"
             data-testid="file-upload-too-large"
             class="text-destructive mt-1.5 flex items-center gap-1 text-xs"
         >
             <slot name="warning-icon"><TriangleAlertIcon class="size-3.5 shrink-0" /></slot>
-            {{ message }}
+            {{ refusal.message }}
         </p>
     </div>
 </template>

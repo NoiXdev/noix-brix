@@ -52,7 +52,7 @@ import {
     storedKey,
     UPLOAD_SPINNER,
 } from './readout';
-import type { StoredFile } from './readout';
+import type { Refusal, StoredFile } from './readout';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -224,6 +224,12 @@ export type FileUploadProps = Omit<
  * Spread a `FormField`'s whole `attrs` (`{...field.attrs}`): the id, the label, the description,
  * `aria-invalid`, the required word and `disabled` all arrive.
  *
+ * A REFUSAL STANDS until the next pick, and each one's id joins the dropzone's `aria-describedby`
+ * after the host's ids and the required word, so a reader who comes back to an invalid field hears
+ * why. Once the field holds fewer stored files than before, the refusals about the number and the
+ * total go, and the invalid edge with the last one; a refusal about a file's own size or type
+ * stays. A stored file that only changes, or that another takes the place of, clears nothing.
+ *
  * ICONS. Both glyphs are node props (ADR 0013): `icon` is the plus in the dropzone and
  * `warningIcon` the triangle before each refusal message.
  *
@@ -299,9 +305,6 @@ export function FileUpload({
     const wordsId = `${uid}-words`;
     /** The host's label first, then the dropzone's own words, so the label does not replace them. */
     const labelledBy = hostLabelledBy ? `${hostLabelledBy} ${wordsId}` : undefined;
-    const describedBy =
-        [hostDescribedBy, isRequired ? requiredId : undefined].filter(Boolean).join(' ') ||
-        undefined;
     /**
      * The name the row's controls and the status say: the shown name, so a direction control that
      * the row leaves out is not read out either, and the label contract's when nothing of it shows.
@@ -313,7 +316,13 @@ export function FileUpload({
      * One message per file of the last pick that was refused, for its type or a limit. The name
      * is older than the other checks and is kept with the `file-upload-too-large` test id it draws.
      */
-    const [tooLarge, setTooLarge] = useState<string[]>([]);
+    const [tooLarge, setTooLarge] = useState<Refusal[]>([]);
+
+    const refusalId = (refusal: Refusal): string => `${uid}-refusal-${refusal.at}`;
+    const describedBy =
+        [hostDescribedBy, isRequired ? requiredId : undefined, ...tooLarge.map(refusalId)]
+            .filter(Boolean)
+            .join(' ') || undefined;
 
     const dropzoneRef = useRef<HTMLDivElement | null>(null);
     const rootRef = useRef<HTMLDivElement>(null);
@@ -397,6 +406,10 @@ export function FileUpload({
     /** Counts the removals carried out, so the effect below moves focus once per removal. */
     const [removals, setRemovals] = useState(0);
     if (seen.busy !== busy || seen.keys.join('\n') !== keys.join('\n')) {
+        // Fewer files, not a key that is gone: a record that changes its address keeps its room.
+        if (keys.length < seen.keys.length && tooLarge.some((refusal) => refusal.whole)) {
+            setTooLarge(tooLarge.filter((refusal) => !refusal.whole));
+        }
         let next = announced;
         if (busy && !seen.busy) next = null;
         const gained = keys.some((key) => !seen.keys.includes(key));
@@ -493,7 +506,9 @@ export function FileUpload({
      * file handed on.
      */
     function handOn(files: File[]): void {
-        const messages: string[] = [];
+        const refusals: Refusal[] = [];
+        const refuse = (message: string, whole: boolean): void =>
+            void refusals.push({ message, at: refusals.length, whole });
         const images: { file: File; seen: boolean }[] = [];
         const kept = multiple ? stored : [];
         let held = {
@@ -502,13 +517,15 @@ export function FileUpload({
         };
         for (const file of files) {
             if (accept && !matchesAccept(file, accept)) {
-                messages.push(formatLabel(labels.fileUploadWrongType, { name: file.name }));
+                refuse(formatLabel(labels.fileUploadWrongType, { name: file.name }), false);
                 continue;
             }
             const limits = { maxBytes, maxFiles, maxTotalBytes };
             const message = uploadRefusal(file, held, limits, labels, language);
             if (message) {
-                messages.push(message);
+                // The file's own size is judged first, so a file within it broke a limit on the
+                // whole.
+                refuse(message, file.size <= maxBytes);
             } else {
                 // A row of its name may already be there: the file replacing a stored one.
                 if (file.type.startsWith('image/')) {
@@ -518,7 +535,7 @@ export function FileUpload({
                 onSelect?.(file);
             }
         }
-        setTooLarge(messages);
+        setTooLarge(refusals);
         if (files.length > 0) setPicked(images);
     }
 
@@ -797,15 +814,16 @@ export function FileUpload({
             <p role="status" data-slot="file-upload-status" className="sr-only">
                 {statusText}
             </p>
-            {tooLarge.map((message, index) => (
+            {tooLarge.map((refusal) => (
                 <p
-                    key={`${index}:${message}`}
+                    key={`${refusal.at}:${refusal.message}`}
+                    id={refusalId(refusal)}
                     role="alert"
                     data-testid="file-upload-too-large"
                     className="text-destructive mt-1.5 flex items-center gap-1 text-xs"
                 >
                     {nodeOr(warningIcon, <TriangleAlertIcon className="size-3.5 shrink-0" />)}
-                    {message}
+                    {refusal.message}
                 </p>
             ))}
         </div>

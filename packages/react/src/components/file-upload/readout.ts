@@ -64,6 +64,16 @@ export const UPLOAD_SPINNER =
 /** The dropzone's padding while a stored file is shown above it: 10px in place of 14px. */
 export const DROPZONE_SLIM = 'px-3.5 py-2.5';
 
+/** One refused file of the last pick. */
+export interface Refusal {
+    /** What is said under the dropzone. */
+    message: string;
+    /** Its place in the pick, which its key and its id keep when others are cleared. */
+    at: number;
+    /** It is about the number or the total of the files, which a stored file that leaves eases. */
+    whole: boolean;
+}
+
 /** A key for a stored file, to tell whether the caller still holds it. */
 export function storedKey(file: StoredFile): string {
     return `${file.name}\u0000${file.url ?? ''}`;
