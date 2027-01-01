@@ -61,6 +61,10 @@ export interface RichEditorMergeFields {
  * What an upload answers: where the file is (`src`), or a node of the editor's schema to put where
  * the file went, such as one of the caller's own (`extensions`) that names the file by its id. An
  * inline node gets a paragraph of its own. An answer that carries a `src` is always the first.
+ *
+ * A node named `image` among `extensions` stands in for the editor's own picture, and an answer with
+ * it is taken with whatever attributes it has. A picture answered with a `src` then needs that node
+ * to have a `src`, or the block fails.
  */
 export type RichEditorUploadAnswer =
     | { src: string; alt?: string }

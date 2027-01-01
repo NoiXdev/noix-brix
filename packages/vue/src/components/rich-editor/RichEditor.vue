@@ -19,6 +19,7 @@ import {
     Editor,
     EditorContent,
     Extension,
+    flattenExtensions,
     getSchema,
     InputRule,
     Node as EditorNode,
@@ -739,6 +740,10 @@ async function loadRuntime(): Promise<void> {
     let added: AnyExtension[];
     try {
         loaded = await import('./presetRuntime');
+        // The caller's own node named `image`, one of their extensions' own included.
+        const ownPicture = flattenExtensions([...(props.extensions ?? [])]).some(
+            (entry) => entry.type === 'node' && entry.name === 'image',
+        );
         const made =
             upload === undefined
                 ? undefined
@@ -748,6 +753,7 @@ async function loadRuntime(): Promise<void> {
                       labels: () => labels.value,
                       announce,
                       ...(allowImageSrc === undefined ? {} : { allowImageSrc }),
+                      ownPicture,
                   });
         const result = await loaded.loadPresets(
             {
@@ -763,7 +769,7 @@ async function loadRuntime(): Promise<void> {
                           },
                 mentionBridge,
                 tables,
-                upload: made === undefined ? undefined : { plugin: made.plugin },
+                upload: made === undefined ? undefined : { plugin: made.plugin, ownPicture },
                 mergeFields:
                     mergeFields === undefined
                         ? undefined

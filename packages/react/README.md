@@ -92,7 +92,8 @@ Its four presets are opt-in, and three of them need packages of their own, which
 peers too. Install only those of the presets you give: `mentions` needs
 `@tiptap/extension-mention`, `@tiptap/suggestion` and `@tiptap/pm`, with `@floating-ui/dom`, which
 `@tiptap/suggestion` declares as a peer of its own; `tables` needs `@tiptap/extension-table`;
-`upload` needs `@tiptap/extension-image` and `@tiptap/pm`. `mergeFields` needs nothing more for its
+`upload` needs `@tiptap/extension-image` and `@tiptap/pm`, the first not when your `extensions`
+bring a node named `image`, which then stands in for the editor's own picture. `mergeFields` needs nothing more for its
 chips and its Field menu; its typed trigger (`{{`, on unless `trigger: false`) needs
 `@tiptap/suggestion` and `@tiptap/pm`, with `@floating-ui/dom`, as `mentions` does. An editor given none of them loads none, and its
 bundle carries none of the presets' code beyond a small bridge (the mention bridge, the presets'

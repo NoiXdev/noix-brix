@@ -40,7 +40,8 @@ import type { PmModules } from './richEditorUpload';
  * its `id` and `label`; a picture its `src` and `alt`, the `src` held to the link's schemes; a
  * table cell its `colspan` and `rowspan`, each clamped to `1`-`MAX_SPAN`; a table and a row keep
  * nothing, and a table is written as `<table><tbody>` with no `style` and no `colgroup`. These
- * nodes are new, so no stored document relies on an attribute the library would have kept.
+ * nodes are new, so no stored document relies on an attribute the library would have kept. A node
+ * named `image` among the caller's `extensions` takes the picture's place and is the caller's.
  *
  * **A TABLE SCROLLS SIDEWAYS IN ITS OWN BOX**, drawn in the editing view only (a node view), so a
  * wide table does not run under the editor's clipped edge and a saved text carries no wrapper.
@@ -67,6 +68,8 @@ export interface PresetInputs {
     upload?: {
         /** The upload plugin, given the loaded `@tiptap/pm` modules and the source check. */
         plugin: (pm: PmModules, allowed: (src: unknown) => boolean) => unknown;
+        /** Whether the caller's extensions bring a node named `image`: the preset's is left out. */
+        ownPicture?: boolean;
     };
     /** The merge fields: the list and the words, read live, and what a typed chip says. */
     mergeFields?: MergeFieldInputs;
@@ -343,46 +346,50 @@ export async function loadPresets(
     }
 
     if (inputs.upload !== undefined && pm !== undefined) {
-        const { Image } = (await import(
-            // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- see the file's docblock
-            // @ts-ignore: an optional peer, which a consumer's type check may not resolve
-            '@tiptap/extension-image'
-        )) as unknown as { Image: Extendable };
         const allowed = (src: unknown) => isAllowedSource(src, (uri) => isAllowedUri(uri));
         const plugin = inputs.upload.plugin(pm, allowed);
-        added.push(
-            Image.extend({
-                addAttributes(this: Parent) {
-                    const parent = keep(this.parent?.() ?? {}, ['src', 'alt']);
-                    return {
-                        ...parent,
-                        src: {
-                            ...parent.src,
-                            parseHTML: (element: HTMLElement) => {
-                                const src = element.getAttribute('src');
-                                return allowed(src) ? src : null;
+        if (inputs.upload.ownPicture !== true) {
+            const { Image } = (await import(
+                // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- see the file's docblock
+                // @ts-ignore: an optional peer, which a consumer's type check may not resolve
+                '@tiptap/extension-image'
+            )) as unknown as { Image: Extendable };
+            added.push(
+                Image.extend({
+                    addAttributes(this: Parent) {
+                        const parent = keep(this.parent?.() ?? {}, ['src', 'alt']);
+                        return {
+                            ...parent,
+                            src: {
+                                ...parent.src,
+                                parseHTML: (element: HTMLElement) => {
+                                    const src = element.getAttribute('src');
+                                    return allowed(src) ? src : null;
+                                },
+                                renderHTML: (attributes: Record<string, unknown>) =>
+                                    allowed(attributes.src) ? { src: attributes.src } : {},
                             },
-                            renderHTML: (attributes: Record<string, unknown>) =>
-                                allowed(attributes.src) ? { src: attributes.src } : {},
-                        },
-                    };
-                },
-                // A picture without an allowed source is not a picture: the rule refuses it.
-                parseHTML() {
-                    return [
-                        {
-                            tag: 'img[src]',
-                            getAttrs: (element: HTMLElement) =>
-                                allowed(element.getAttribute('src')) ? null : false,
-                        },
-                    ];
-                },
-                // The library turns `![alt](src)` typed in the text into a picture; this editor
-                // takes pictures from its upload only.
-                addInputRules() {
-                    return [];
-                },
-            }).configure({ inline: false, allowBase64: false, resize: false }),
+                        };
+                    },
+                    // A picture without an allowed source is not a picture: the rule refuses it.
+                    parseHTML() {
+                        return [
+                            {
+                                tag: 'img[src]',
+                                getAttrs: (element: HTMLElement) =>
+                                    allowed(element.getAttribute('src')) ? null : false,
+                            },
+                        ];
+                    },
+                    // The library turns `![alt](src)` typed in the text into a picture; this editor
+                    // takes pictures from its upload only.
+                    addInputRules() {
+                        return [];
+                    },
+                }).configure({ inline: false, allowBase64: false, resize: false }),
+            );
+        }
+        added.push(
             Extension.create({
                 name: 'brixUpload',
                 addProseMirrorPlugins() {

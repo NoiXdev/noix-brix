@@ -5460,6 +5460,10 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 - **A consumer's own extension can add back what the presets hold out.** The presets' nodes keep
   only the attributes `presetRuntime.ts` names, with or without `features`, but `extensions` is
   outside that allowlist as it is outside the `features` one.
+- **A node named `image` of the consumer's takes the place of the upload's own picture** (issue
+  #347), so its rules are the consumer's: which `<img>` of a pasted HTML it reads, and whether a
+  `src` it has is held to the link's schemes. The paste still leaves out a picture whose source this
+  editor does not know, and keeps one that names none.
 - **The preset libraries' `import()` lines carry `@ts-ignore`**, so a consumer's type check
   without them passes (the proof's plain editor applications run `tsc` and `vue-tsc`); the
   comment silences any other error on those lines too, and their results are read through the

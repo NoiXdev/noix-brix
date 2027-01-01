@@ -1,4 +1,4 @@
-import { type Editor, Node } from '@tiptap/vue-3';
+import { type Editor, Extension, Node } from '@tiptap/vue-3';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RichEditor from './RichEditor.vue';
@@ -539,6 +539,67 @@ describe('the upload in the text', () => {
             const editor = editorOf(wrapper);
             await paste(editor, PDF());
             expect(editor.getHTML()).toContain('href="/files/torque.pdf"');
+        });
+
+        describe('with a node named `image` of the caller', () => {
+            const picture = (attributes: Record<string, object>) =>
+                Node.create({
+                    name: 'image',
+                    group: 'block',
+                    atom: true,
+                    addAttributes: () => attributes,
+                    parseHTML: () => [{ tag: 'img' }],
+                    renderHTML: ({ HTMLAttributes }) => ['img', HTMLAttributes],
+                });
+            const ById = picture({ attachmentId: { default: null } });
+
+            it('takes an answer with it, without a src, and leaves the preset picture out', async () => {
+                const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+                const answer = async () => ({ type: 'image', attrs: { attachmentId: 'a1' } });
+                // Brought by an extension of the caller's rather than named in the list itself.
+                const Kit = Extension.create({ name: 'pictures', addExtensions: () => [ById] });
+                const wrapper = await mountEditor(answer, { extensions: [Kit] });
+                const editor = editorOf(wrapper);
+                await paste(editor, PHOTO());
+                expect(block()).toBeNull();
+                expect(editor.getHTML()).toContain('<img attachmentid="a1">');
+                expect(Object.keys(editor.schema.nodes.image!.spec.attrs ?? {})).toEqual([
+                    'attachmentId',
+                ]);
+                expect(warn).not.toHaveBeenCalled();
+            });
+
+            it('refuses an address the node has nowhere to keep, and takes one it has', async () => {
+                const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+                const answer = async () => ({ src: '/files/hub.jpg', alt: 'Hub' });
+                const wrapper = await mountEditor(answer, { extensions: [ById] });
+                await paste(editorOf(wrapper), PHOTO());
+                expect(block()?.getAttribute('aria-label')).toBe(
+                    'rear-hub-crack.jpg could not be uploaded',
+                );
+                expect(warn).toHaveBeenCalledTimes(1);
+                mounted.splice(0).forEach((made) => made.unmount());
+                const BySrc = picture({ src: { default: null }, width: { default: null } });
+                const second = await mountEditor(answer, { extensions: [BySrc] });
+                const editor = editorOf(second);
+                await paste(editor, PHOTO());
+                expect(editor.getHTML()).toContain('<img src="/files/hub.jpg">');
+            });
+
+            it('keeps a pasted picture that names no source, and no foreign one', async () => {
+                const answer = async () => ({ type: 'image' });
+                const wrapper = await mountEditor(answer, { extensions: [ById] });
+                const editor = editorOf(wrapper);
+                const read = (html: string) => {
+                    let out = html;
+                    editor.view.someProp('transformPastedHTML', (transform) => {
+                        out = transform(out, editor.view);
+                    });
+                    return out;
+                };
+                expect(read('<img attachmentid="a1">')).toBe('<img attachmentid="a1">');
+                expect(read('<p>x</p><img src="https://else.example/x.png">')).toBe('<p>x</p>');
+            });
         });
     });
 });

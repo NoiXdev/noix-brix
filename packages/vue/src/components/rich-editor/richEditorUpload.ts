@@ -181,6 +181,11 @@ export interface UploadOptions {
      * answered. Without it, none may.
      */
     allowImageSrc?: (src: string) => boolean;
+    /**
+     * Whether the node named `image` is the caller's own (`extensions`) rather than the preset's:
+     * an answer with it is then taken as any other node of theirs, whatever its attributes.
+     */
+    ownPicture?: boolean;
 }
 
 export interface UploadController {
@@ -206,8 +211,7 @@ export function withoutForeignPictures(html: string, keeps: (src: string) => boo
     template.innerHTML = html;
     let dropped = false;
     template.content.querySelectorAll('img').forEach((picture) => {
-        const src = picture.getAttribute('src') ?? '';
-        if (src !== '' && keeps(src)) return;
+        if (keeps(picture.getAttribute('src') ?? '')) return;
         picture.remove();
         dropped = true;
     });
@@ -399,7 +403,8 @@ export function createUploadController(options: UploadOptions): UploadController
     /**
      * The node an upload answered with, as JSON for the text at `pos`, or nothing where the schema
      * does not have it, cannot make it from its attributes, or does not take it between blocks. An
-     * inline one is put in a paragraph. A picture's `src` is held to what a link could carry.
+     * inline one is put in a paragraph. The `src` of the preset's own picture is held to what a link
+     * could carry; a node named `image` of the caller's is theirs.
      */
     const nodeAt = (
         editor: Editor,
@@ -410,7 +415,13 @@ export function createUploadController(options: UploadOptions): UploadController
         try {
             const alone = schema.nodeFromJSON({ type: answer.type, attrs: answer.attrs });
             if (alone.isText) return undefined;
-            if (alone.type.name === 'image' && !isAllowed(alone.attrs.src)) return undefined;
+            if (
+                alone.type.name === 'image' &&
+                options.ownPicture !== true &&
+                !isAllowed(alone.attrs.src)
+            ) {
+                return undefined;
+            }
             const paragraph = schema.nodes.paragraph;
             const node =
                 alone.isInline && paragraph !== undefined ? paragraph.create(null, alone) : alone;
@@ -455,6 +466,26 @@ export function createUploadController(options: UploadOptions): UploadController
     };
 
     /**
+     * A picture's address for a node named `image` that is the caller's: put in where the node has
+     * a `src` to hold it, and refused otherwise, because the address would be lost in silence.
+     */
+    const landOwnPicture = (item: Upload, answer: { src: string; alt?: string }) => {
+        const attributes = options.editor()?.schema.nodes.image?.spec.attrs ?? {};
+        if ('src' in attributes) {
+            known.add(answer.src);
+            landNode(item, { type: 'image', attrs: { src: answer.src, alt: answer.alt ?? '' } });
+            return;
+        }
+        if (process.env.NODE_ENV !== 'production') {
+            console.warn(
+                'Warning: `RichEditor` refused an upload that answered with a `src`. The node ' +
+                    '`image` among `extensions` has no such attribute; answer with the node.',
+            );
+        }
+        drawFailed(item, '');
+    };
+
+    /**
      * Puts the answer into the text where the block is, and takes the block away. An answer whose
      * source a link could not carry (or no answer at all) fails the block instead, so it does not
      * vanish without a word.
@@ -472,6 +503,10 @@ export function createUploadController(options: UploadOptions): UploadController
                 );
             }
             drawFailed(item, '');
+            return;
+        }
+        if (options.ownPicture === true && isPicture(item.file)) {
+            landOwnPicture(item, answer);
             return;
         }
         const pos = positionOf(item.id);
@@ -565,7 +600,11 @@ export function createUploadController(options: UploadOptions): UploadController
         return resolved.depth === 0 ? pos : resolved.after(1);
     };
 
-    const keepsPasted = (src: string) => known.has(src) || (options.allowImageSrc?.(src) ?? false);
+    // A picture with no source fetches nothing, and only the caller's own node may be one.
+    const keepsPasted = (src: string) =>
+        src === ''
+            ? options.ownPicture === true
+            : known.has(src) || (options.allowImageSrc?.(src) ?? false);
 
     /** Records every picture source the document holds now. */
     const learn = (doc: PmNode) => {

@@ -12,6 +12,7 @@ import {
     type AnyExtension,
     type Editor,
     Extension,
+    flattenExtensions,
     InputRule,
     Node as EditorNode,
     PasteRule,
@@ -216,7 +217,9 @@ export type RichEditorProps<F extends RichEditorFormat = 'html'> = Omit<
      * reaches is: an extension can add back a node the list left out, and the running editor can
      * do anything. `features` bounds the kit, not what a consumer adds to it. To replace one of the kit's (a code block with highlighting, a link
      * with other attributes), leave the kit's out of `features` and pass your own: two
-     * extensions of one name are the library's warning, not this family's error. What they
+     * extensions of one name are the library's warning, not this family's error. A node named
+     * `image` is the exception: `upload` leaves its own picture out for it, and what a pasted
+     * `<img>` becomes is then that node's rule. What they
      * render is yours to style; the content styles cover the kit's nodes only.
      */
     extensions?: readonly AnyExtension[];
@@ -928,6 +931,10 @@ export function RichEditor({
         presets: presets
             ? async () => {
                   const loaded = await import('./presetRuntime');
+                  // The caller's own node named `image`, one of their extensions' own included.
+                  const ownPicture = flattenExtensions([...(extensions ?? [])]).some(
+                      (entry) => entry.type === 'node' && entry.name === 'image',
+                  );
                   const made =
                       upload === undefined
                           ? undefined
@@ -937,6 +944,7 @@ export function RichEditor({
                                 labels: () => live.get().labels,
                                 announce,
                                 ...(allowImageSrc === undefined ? {} : { allowImageSrc }),
+                                ownPicture,
                             });
                   const result = await loaded.loadPresets(
                       {
@@ -949,7 +957,8 @@ export function RichEditor({
                                     },
                           mentionBridge,
                           tables,
-                          upload: made === undefined ? undefined : { plugin: made.plugin },
+                          upload:
+                              made === undefined ? undefined : { plugin: made.plugin, ownPicture },
                           mergeFields:
                               mergeFields === undefined
                                   ? undefined
