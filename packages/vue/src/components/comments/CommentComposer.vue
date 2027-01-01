@@ -198,6 +198,7 @@ const handle: RichEditorExposed = {
     insertText: (text) => area.value?.insertText(text),
     insertFiles: (files) => area.value?.insertFiles(files),
     insertMergeField: (token) => area.value?.insertMergeField(token) ?? false,
+    closeSuggestions: () => area.value?.closeSuggestions(),
 };
 
 /** Whether there is nothing to send, the editor asked about the caller's own nodes. */

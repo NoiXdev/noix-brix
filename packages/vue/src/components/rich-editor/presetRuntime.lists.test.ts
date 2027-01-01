@@ -68,4 +68,30 @@ describe('the list subscriptions of the presets', () => {
         await build();
         expect([mention.live(), field.live()]).toEqual([1, 1]);
     });
+
+    // Fails if: each load makes a key of its own. Two loads run at once under StrictMode, and the
+    // list then could not be closed when the editor ran with the one that came first.
+    it('can be closed in an editor built from the first of two loads', async () => {
+        const bridge = createMentionBridge(() => undefined, { answers: true });
+        const people = async () => [{ id: 'ml', label: 'Mara Linden' }];
+        const load = () =>
+            loadPresets(
+                {
+                    mentions: { items: () => people },
+                    mentionBridge: bridge,
+                    tables: false,
+                },
+                { Extension, Node, InputRule, PasteRule },
+            );
+        const [first] = await Promise.all([load(), load()]);
+        const editor = new Editor({ extensions: [StarterKit, ...first.extensions] });
+        editors.push(editor);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        editor.commands.insertContent('@');
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(bridge.state().open).toBe(true);
+        bridge.dismiss();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(bridge.state().open).toBe(false);
+    });
 });

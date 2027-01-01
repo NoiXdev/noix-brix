@@ -30,10 +30,12 @@ export interface RichEditorMentions {
      *
      * Read live, as the merge fields are: a query asks the function given at that moment. When
      * another one is given while an answer is awaited, that answer is dropped and the new function
-     * is asked for the same query. Rows already drawn stay until the next character. So give one
-     * that keeps its identity while its source does: a function written anew on every render has
-     * each query asked again after the edit that typed it. A query is asked three times at the
-     * most; the third answer is drawn whatever was given since.
+     * is asked for the same query. A list that is open then closes, its query left as text, so no
+     * row of the older function can be chosen. So give one that keeps its identity while its source
+     * does, and another when the people change: a function written anew on every render closes the
+     * list whenever the parent renders, and has each query asked again after the edit that typed it.
+     * A query is asked three times at the most; where the function had changed by each answer, none
+     * is drawn.
      *
      * An answer that takes longer than a quarter of a second draws "Loading…" under the caret,
      * and an empty one to a typed query "No one found"; Enter and the arrows are the text's while
@@ -206,13 +208,23 @@ export function createMentionBridge(
     };
     /** The editable's attributes for the combobox pattern. */
     attributes: () => Record<string, string>;
-    /** The suggestion plugin's key, which `dismiss` closes the list through. */
-    setPluginKey: (key: unknown) => void;
+    /**
+     * The suggestion plugin's key, which `dismiss` closes the list through: made once and the same
+     * for every build after it. A build can be loaded twice at once (StrictMode), and whichever
+     * comes last need not be the one the editor runs with.
+     */
+    pluginKey: <K>(make: () => K) => K;
     /**
      * The running query was rejected. The plugin reports that as an empty answer, which is no
      * answer: the panel shuts instead of saying that nothing was found.
      */
     failed: () => void;
+    /**
+     * The caller gave another source: a panel that shows the older one's answer closes, as `dismiss`
+     * does. A query still running is left alone, because it is asked again of the new source, and
+     * the rows drawn meanwhile insert nothing.
+     */
+    sourceChanged: () => void;
 } {
     bridges += 1;
     const listId = `brix-mention-list-${bridges}`;
@@ -292,11 +304,15 @@ export function createMentionBridge(
             place();
         },
         dismiss,
-        setPluginKey(key) {
-            pluginKey = key;
+        pluginKey<K>(make: () => K): K {
+            pluginKey ??= make();
+            return pluginKey as K;
         },
         failed() {
             rejected = true;
+        },
+        sourceChanged() {
+            if (current.open && !current.busy && current.line !== 'loading') dismiss();
         },
         renderer: () => ({
             onStart(next) {

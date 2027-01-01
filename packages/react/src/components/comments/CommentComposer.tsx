@@ -244,6 +244,7 @@ export function CommentComposer({
         insertText: (text) => editorRef.current?.insertText(text),
         insertFiles: (files) => editorRef.current?.insertFiles(files),
         insertMergeField: (token) => editorRef.current?.insertMergeField(token) ?? false,
+        closeSuggestions: () => editorRef.current?.closeSuggestions(),
     }));
 
     const list = levels ?? [];

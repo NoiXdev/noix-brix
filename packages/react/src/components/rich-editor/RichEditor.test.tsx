@@ -78,6 +78,7 @@ interface Handle {
     insertText(text: string): void;
     insertFiles(files: readonly File[]): void;
     insertMergeField(token: string): boolean;
+    closeSuggestions(): void;
 }
 
 afterEach(() => {

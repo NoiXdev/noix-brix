@@ -5469,6 +5469,13 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   pasted HTML and is asked about; one dragged inside it is moved and is not.
 - **No playground page draws a node of the consumer's own** (`richEditorNodeView`): the playgrounds
   depend on no package of the editor library, and a node needs its `Node`. The suites draw one.
+- **A new `mentions.items` closes an open list** (issue #358), and the same `@` does not open it again:
+  the reader types another. A function written anew on every render therefore closes the list whenever
+  the parent renders while it stands open, and one that also renders the parent each time it is asked
+  never answers, with one warning in development. A query still running is asked again of the new
+  function, and until it answers the older rows stay drawn, busy: none of them can be chosen. A
+  function that keeps its identity while the people behind it change is not seen to change; the
+  caller then closes the list with the handle's `closeSuggestions()`.
 - **The mention list's count is a number, not the names.** The polite region says "Suggestions:
   3" once as the list opens and again when the count changes; the names are read through
   `aria-activedescendant` as the arrows move.

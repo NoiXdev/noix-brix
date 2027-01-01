@@ -16,6 +16,10 @@ import {
 } from './presets';
 import type { PmModules } from './richEditorUpload';
 
+// The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
+// types reads this file.
+declare const process: { env: { NODE_ENV?: string } };
+
 /**
  * The rich editor's four presets at run time, private to the family: the one place their
  * libraries are reached, with the upload block, the mention list, the table menu and the merge
@@ -175,12 +179,15 @@ function tableView({ node }: { node: ViewNode }) {
 
 /** How often one query is asked while the caller's function keeps changing. */
 const MOST_ASKS = 3;
+/** Why a query ends without rows when every answer came from a function no longer given. */
+const OUTDATED = new Error('The mentions changed while every answer was awaited.');
 
 /**
  * The answer to one query from the function the caller gives now. When another function was given
  * while the answer was awaited, a rejection included, the answer is dropped and the new one is
- * asked. Bounded, because a function written anew on every render, or one that sets the parent's
- * state, changes each time it is asked: the last answer is then taken as it is.
+ * asked. Bounded, because a function written anew on every render that also sets the parent's state
+ * changes each time it is asked. Rejects with `OUTDATED` when the last answer is not from the
+ * function given by then: who it names may be no one the current source would offer.
  */
 async function askLive(
     items: () => RichEditorMentions['items'],
@@ -189,12 +196,21 @@ async function askLive(
 ): Promise<RichEditorMentionItem[]> {
     for (let asked = 1; ; asked += 1) {
         const ask = items();
-        const last = () => signal.aborted || asked >= MOST_ASKS || items() === ask;
+        const settled = () => signal.aborted || items() === ask;
         try {
             const answer = await ask(query, { signal });
-            if (last()) return [...answer];
+            if (settled()) return [...answer];
         } catch (error) {
-            if (last()) throw error;
+            if (settled()) throw error;
+        }
+        if (asked >= MOST_ASKS) {
+            if (process.env.NODE_ENV !== 'production') {
+                console.warn(
+                    `\`RichEditor\` dropped ${MOST_ASKS} answers to one mention: \`mentions.items\` ` +
+                        'was another function each time. Give one that keeps its identity.',
+                );
+            }
+            throw OUTDATED;
         }
     }
 }
@@ -232,8 +248,7 @@ export async function loadPresets(
         const { items } = inputs.mentions;
         const trigger = inputs.mentions.trigger ?? '@';
         // A key of the family's own, so the bridge can close the list as Escape does.
-        const pluginKey = new pm.state.PluginKey('brixMention');
-        bridge.setPluginKey(pluginKey);
+        const pluginKey = bridge.pluginKey(() => new pm.state.PluginKey('brixMention'));
         const { Mention } = (await import(
             // eslint-disable-next-line @typescript-eslint/ban-ts-comment -- see the file's docblock
             // @ts-ignore: an optional peer, which a consumer's type check may not resolve
@@ -418,8 +433,9 @@ export async function loadPresets(
                     // @ts-ignore: an optional peer, which a consumer's type check may not resolve
                     '@tiptap/suggestion'
                 )) as unknown as { Suggestion: SuggestionFactory };
-                const pluginKey = new triggerPm.state.PluginKey('brixMergeField');
-                bridge.setPluginKey(pluginKey);
+                const pluginKey = bridge.pluginKey(
+                    () => new triggerPm.state.PluginKey('brixMergeField'),
+                );
                 added.push(
                     mergeFieldTrigger(
                         library,

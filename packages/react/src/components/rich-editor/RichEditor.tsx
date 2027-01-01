@@ -127,6 +127,12 @@ export interface RichEditorExposed {
      * is built or once destroyed.
      */
     readonly insertMergeField: (token: string) => boolean;
+    /**
+     * Closes the list under the caret, mentions or merge fields, and leaves what was typed as text,
+     * as Escape does; a query still waiting for its answer ends too. It opens again at the next
+     * trigger. Moves no focus, and does nothing while no list is open or asked for.
+     */
+    readonly closeSuggestions: () => void;
 }
 
 /**
@@ -1040,14 +1046,17 @@ export function RichEditor({
         },
     });
     useLayoutEffect(() => {
+        const before = live.get().items;
         live.set({
             running: () => running(editorRef.current),
             labels,
             fields: mergeFieldsProp?.fields ?? [],
             // The preset outlives a parent that stops giving it, with the last function given.
-            items: mentionsProp?.items ?? live.get().items,
+            items: mentionsProp?.items ?? before,
             allowed: isAllowedLink,
         });
+        // Before the browser paints, so no row of the older source is there to be chosen.
+        if (live.get().items !== before) mentionBridge?.sourceChanged();
     });
     // The field list and the chip's words, live: every chip is drawn again, and nothing is
     // reported.
@@ -1136,6 +1145,10 @@ export function RichEditor({
                 if (running(editorRef.current)?.isEditable !== true) return;
                 uploads.get()?.insertFiles(files);
             },
+            closeSuggestions() {
+                mentionBridge?.dismiss();
+                fieldBridge?.dismiss();
+            },
             insertMergeField(token: string) {
                 const current = running(editorRef.current);
                 if (
@@ -1162,7 +1175,7 @@ export function RichEditor({
                 return inserted;
             },
         }),
-        [editorRef, uploads, mergeFields, announceField, fieldList],
+        [editorRef, uploads, mergeFields, announceField, fieldList, mentionBridge, fieldBridge],
     );
 
     const active = useMemo(() => {

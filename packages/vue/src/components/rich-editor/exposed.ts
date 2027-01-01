@@ -35,4 +35,10 @@ export interface RichEditorExposed {
      * is built or once destroyed.
      */
     readonly insertMergeField: (token: string) => boolean;
+    /**
+     * Closes the list under the caret, mentions or merge fields, and leaves what was typed as text,
+     * as Escape does; a query still waiting for its answer ends too. It opens again at the next
+     * trigger. Moves no focus, and does nothing while no list is open or asked for.
+     */
+    readonly closeSuggestions: () => void;
 }

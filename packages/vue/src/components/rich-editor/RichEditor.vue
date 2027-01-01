@@ -637,6 +637,15 @@ function refreshListAria(): void {
 }
 const mentionBridge =
     mentions === undefined ? undefined : createMentionBridge(refreshListAria, { answers: true });
+// Another source: a list that shows the older one's answer closes, so none of its rows is chosen.
+watch(
+    () => props.mentions?.items,
+    (now) => {
+        if (now === undefined || now === mentionItems) return;
+        mentionItems = now;
+        mentionBridge?.sourceChanged();
+    },
+);
 /** The characters that open the field list; none without the preset or with `trigger` off. */
 const fieldTrigger =
     mergeFields === undefined
@@ -1187,7 +1196,13 @@ function rootAttrs(): Record<string, unknown> {
     return consumerFirst(attrs, { onDragenter: own, onDragover: own, onDrop: own });
 }
 
-defineExpose({ editor, insertText, insertFiles, insertMergeField });
+/** Closes the list under the caret, whichever it is, and leaves what was typed as text. */
+function closeSuggestions(): void {
+    mentionBridge?.dismiss();
+    fieldBridge?.dismiss();
+}
+
+defineExpose({ editor, insertText, insertFiles, insertMergeField, closeSuggestions });
 
 // One tab stop for all the tools, whoever draws them, for as long as the toolbar is there.
 const toolbar = ref<HTMLElement | null>(null);

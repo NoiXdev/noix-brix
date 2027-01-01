@@ -47,11 +47,20 @@ async function mountEditor(first: Items) {
             act(() => void handle.current!.editor!.chain().focus('end').insertContent(text).run());
             await settle();
         },
+        key: async (key: string) => {
+            const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+            act(() => void handle.current!.editor!.view.dom.dispatchEvent(event));
+            await settle();
+        },
+        close: async () => act(async () => handle.current!.closeSuggestions()),
+        text: () => handle.current!.editor!.getText(),
+        html: () => handle.current!.editor!.getHTML(),
     };
 }
 
 const people = (...labels: string[]): RichEditorMentionItem[] =>
     labels.map((label) => ({ id: label.toLowerCase(), label }));
+const panel = () => document.querySelector('[data-slot="rich-editor-mention-list"]');
 const rows = () =>
     [...document.body.querySelectorAll('[role="option"]')].map(
         (row) => row.querySelector('.truncate')?.textContent,
@@ -100,6 +109,7 @@ describe('RichEditor mentions, items read live', () => {
     });
 
     it('stops asking a function that changes each time it is asked', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         const asked = vi.fn();
         const handle: { current: RichEditorExposed | null } = { current: null };
         function Host() {
@@ -127,6 +137,92 @@ describe('RichEditor mentions, items read live', () => {
             environment.IS_REACT_ACT_ENVIRONMENT = true;
         }
         expect(asked).toHaveBeenCalledTimes(3);
-        expect(rows()).toEqual(['Marek']);
+        expect(rows()).toEqual([]);
+        expect(warn.mock.calls[0]?.[0]).toContain('mentions.items');
+        warn.mockRestore();
+    });
+
+    it('closes an open list when the function changes, and keeps what was typed', async () => {
+        const box = await mountEditor(async () => people('Mara'));
+        await box.type('@m');
+        expect(rows()).toEqual(['Mara']);
+        await box.give(async () => people('Tilda'));
+        await settle();
+        expect(rows()).toEqual([]);
+        await box.key('Enter');
+        expect(box.text()).toContain('@m');
+        expect(box.html()).not.toContain('data-type="mention"');
+        // The next mention asks the new function.
+        await box.type(' @');
+        expect(rows()).toEqual(['Tilda']);
+    });
+
+    it('closes “No one found” of the older function too', async () => {
+        const box = await mountEditor(async () => []);
+        await box.type('@zz');
+        expect(panel()).not.toBeNull();
+        await box.give(async () => people('Tilda'));
+        await settle();
+        expect(panel()).toBeNull();
+    });
+
+    it('leaves the list open when the same function is given again', async () => {
+        const items: Items = async () => people('Mara');
+        const box = await mountEditor(items);
+        await box.type('@m');
+        await box.give(items);
+        await settle();
+        expect(rows()).toEqual(['Mara']);
+    });
+
+    it('keeps older rows from being chosen while the new function is asked', async () => {
+        const slow = deferred();
+        const items = vi.fn<Items>().mockResolvedValueOnce(people('Mara'));
+        items.mockReturnValueOnce(slow.promise);
+        const box = await mountEditor(items);
+        await box.type('@m');
+        await box.type('a');
+        await box.give(async () => people('Tilda'));
+        await box.key('Enter');
+        expect(box.html()).not.toContain('data-type="mention"');
+        slow.resolve(people('Mara'));
+        await settle();
+        expect(rows()).toEqual(['Tilda']);
+    });
+
+    it('drops the last answer of a function that is no longer given', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const answers = [deferred(), deferred(), deferred()];
+        const box = await mountEditor(() => answers[0]!.promise);
+        await box.type('@m');
+        for (const [index, answer] of answers.entries()) {
+            const next = answers[index + 1];
+            await box.give(next === undefined ? async () => [] : () => next.promise);
+            answer.resolve(people('Mara'));
+            await settle();
+        }
+        expect(rows()).toEqual([]);
+        expect(panel()).toBeNull();
+        expect(warn).toHaveBeenCalledTimes(1);
+        warn.mockRestore();
+    });
+
+    it('closes the list from outside, a query still waiting included', async () => {
+        const slow = deferred();
+        const items = vi.fn<Items>().mockResolvedValueOnce(people('Mara'));
+        items.mockReturnValueOnce(slow.promise);
+        const box = await mountEditor(items);
+        await box.close();
+        await box.type('@m');
+        expect(rows()).toEqual(['Mara']);
+        await box.close();
+        expect(rows()).toEqual([]);
+        expect(box.text()).toBe('@m');
+
+        await box.type(' @t');
+        await box.close();
+        slow.resolve(people('Tilda'));
+        await settle();
+        expect(rows()).toEqual([]);
     });
 });

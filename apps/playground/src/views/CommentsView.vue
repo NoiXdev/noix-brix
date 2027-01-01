@@ -18,7 +18,7 @@ import {
     type CommentComposerEditorProps,
 } from '@noix-dev/brix-vue/comment-composer';
 import type { RichEditorExposed, RichEditorJson } from '@noix-dev/brix-vue/rich-editor';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import { commentLevels, fiveCommentLevels, jobComments } from '../fixtures/workshop';
@@ -34,17 +34,24 @@ const bench = [
     { id: 'ml', label: 'Mara Linden', secondary: 'Wheels and brakes' },
     { id: 'jb', label: 'Jonas Brandt', secondary: 'Front desk' },
 ];
-const editorProps: CommentComposerEditorProps = {
+const search =
+    (people: typeof bench) =>
+    async (query: string): Promise<typeof bench> =>
+        people.filter((person) => person.label.toLowerCase().includes(query.toLowerCase()));
+/** One function per audience, each kept, so the list changes only when the audience does. */
+const searchBench = search(bench);
+const searchAll = search([...bench, { id: 'is', label: 'Ida Sommer', secondary: 'Customer' }]);
+const storedLevel = ref(commentLevels[0]!.key);
+const editorProps = computed<CommentComposerEditorProps>(() => ({
     features: ['bold', 'bulletList', 'link'],
     placeholder: 'What was done on the bike?',
     mentions: {
-        items: async (query) =>
-            bench.filter((person) => person.label.toLowerCase().includes(query.toLowerCase())),
+        items: storedLevel.value === commentLevels.at(-1)!.key ? searchAll : searchBench,
     },
     upload: async (file) => ({
         src: `https://example.com/files/${encodeURIComponent(file.name)}`,
     }),
-};
+}));
 function attach(handle: RichEditorExposed): void {
     const picker = document.createElement('input');
     picker.type = 'file';
@@ -554,11 +561,14 @@ function onSubmit(payload: { body: string; level: string | undefined }): void {
                       editor its own props through `editorProps`: a short `features` list, the
                       `mentions` list on `@`, an `upload` and a placeholder. The button before Send is
                       the page's own, drawn through `actions`, and hands the files picked to the
-                      editor's `handle`; a file or a mention alone is enough to send."
+                      editor's `handle`; a file or a mention alone is enough to send. Who `@` offers follows
+                      the level: the customer only on the widest. Changing the level gives the editor
+                      another `items`, and a list that is open closes."
             >
                 <div class="grid gap-3">
                     <CommentComposer
                         v-model="stored"
+                        v-model:level="storedLevel"
                         format="json"
                         :levels="commentLevels"
                         :editor-props="editorProps"
