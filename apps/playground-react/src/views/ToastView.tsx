@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { toast } from '@noix-dev/brix-core';
 import {
     Button,
@@ -137,6 +137,17 @@ const openStates: OpenState[] = [
         close: () => hide('toast-success'),
     },
     {
+        name: 'a notice with an action',
+        open: () =>
+            show('toast-neutral', () =>
+                toast.neutral('3 parts removed', 'Brake pads, chain, bottom bracket', {
+                    action: { label: 'Undo', onPress: () => {} },
+                    duration: null,
+                }),
+            ),
+        close: () => hide('toast-neutral'),
+    },
+    {
         name: 'an error with the fallback wording',
         open: () => show('toast-error', () => toast.error('Saving the job failed')),
         close: () => hide('toast-error'),
@@ -183,6 +194,27 @@ function reasoned(): void {
 }
 function warned(): void {
     toast.warning('The chain is nearly worn', 'Swap it at the next service.');
+}
+/** An undo that has to ask the server, which answers after a while, or refuses. */
+function archived(works: boolean): void {
+    toast.neutral(
+        works ? 'Job W-1043 archived' : 'Job W-1044 archived',
+        'It is under Archive now.',
+        {
+            action: {
+                label: 'Undo',
+                onPress: async () => {
+                    await new Promise((resolve) => later(() => resolve(undefined), 1_500));
+                    if (works) return;
+                    toast.error(
+                        'The job could not be brought back',
+                        'The archive does not answer.',
+                    );
+                    throw new Error('The archive does not answer.');
+                },
+            },
+        },
+    );
 }
 function noticed(): void {
     toast.neutral('The workshop closes at six today', 'Jobs can be picked up until then.');
@@ -263,6 +295,16 @@ export function ToastView() {
     const [editing, setEditing] = useState(false);
     const [note, setNote] = useState(headline?.note ?? '');
     const holding = useSyncExternalStore(subscribeHeld, readHeld);
+    const [onBench, setOnBench] = useState(3);
+    const removal = useRef<number | null>(null);
+    /** Takes a job off the bench and offers to put it back; taken again, the older offer goes. */
+    function offBench(): void {
+        if (removal.current !== null) toast.dismiss(removal.current);
+        setOnBench((count) => count - 1);
+        removal.current = toast.success('Job W-1042 taken off the bench', null, {
+            action: { label: 'Undo', onPress: () => setOnBench((count) => count + 1) },
+        });
+    }
     const [barMode, setBarMode] = useState<BarMode>('edge');
     const [pauseOnBlur, setPauseOnBlur] = useState(true);
 
@@ -333,6 +375,32 @@ export function ToastView() {
                                 </Button>
                                 <Button variant="outline" onClick={noticed}>
                                     Post a notice
+                                </Button>
+                            </div>
+                        </DemoBlock>
+
+                        <DemoBlock
+                            title="Something to take back"
+                            note="A toast can offer one command, a small button at its end. It stays ten seconds, longer
+                      while the pointer or the focus is on it, and F8 goes to the button from anywhere
+                      on the page and back. Where the command takes time the button is busy and the
+                      clock waits; where it fails the button is live again. Taking a second job off
+                      the bench takes the first offer back with `toast.dismiss`."
+                        >
+                            <div className="flex flex-wrap items-center gap-3">
+                                <Button
+                                    variant="outline"
+                                    disabled={onBench === 0}
+                                    onClick={offBench}
+                                >
+                                    Take a job off the bench
+                                </Button>
+                                <span className="text-sm">On the bench: {onBench}</span>
+                                <Button variant="outline" onClick={() => archived(true)}>
+                                    Archive, slow undo
+                                </Button>
+                                <Button variant="outline" onClick={() => archived(false)}>
+                                    Archive, undo fails
                                 </Button>
                             </div>
                         </DemoBlock>
@@ -468,6 +536,7 @@ export function ToastView() {
 import { toast } from '@noix-dev/brix-core';
 toast.success('Job saved', { to: '/jobs/1042' });
 toast.error('Saving failed', 'The job is closed.', { duration: 10_000 });
+toast.success('Job archived', null, { action: { label: 'Undo', onPress: restore } });
 
 const task = toast.task('Importing the parts list');
 task.progress(0.4, '48 of 120 parts');

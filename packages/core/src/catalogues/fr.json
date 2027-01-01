@@ -26,6 +26,8 @@
   "endedAgainText": "Tout est resté tel que vous l’avez laissé sur la page.",
   "warningChecking": "Vérification de votre connexion…",
   "warningCheckFailed": "La session n’a pas pu être vérifiée. Une nouvelle vérification aura lieu sous peu.",
+  "toastActionAvailable": "{action} disponible.",
+  "toastActionKey": "{action} : appuyez sur {key}.",
   "toastOpen": "Ouvrir →",
   "writeError": "Une erreur s’est produite. Veuillez réessayer.",
   "pagerRange": "{from}–{to} sur {total}",

@@ -6721,6 +6721,19 @@ preview box only and the box holds no navigation.
 - the React playground (nothing to check: no page);
 - a consumer's own theme with its own `grounds`.
 
+## Toast: the action
+
+- **A command that fails is not reported.** The toast takes the rejection of a promise `onPress`
+  returns, so it reaches no `unhandledrejection` listener. **Repair:** none; the docblock says that the
+  command says itself what failed.
+- **`F8` is some editors' key as well** (the next problem in the code editor). The control that has the
+  focus and takes the key keeps it, so from there it does not go to the toast.
+- **Inside a shadow root a dialog takes the focus back.** The focus events are stopped at `body`, and
+  a layer in a shadow root listens below it. **Repair:** stop them at the root of the toasts.
+- **Not heard with a screen reader**: the sentence after the words ("Undo: press F8."), and whether a
+  reader says the button's label a second time with the toast.
+- **The button's dark hover has no contrast entry**, as on every outline button.
+
 ## Toast: the warning and the neutral kind
 
 Shipped in both packages (`toast/ToastHost.vue`, `toast/ToastHost.tsx`, core's `toast.ts` and

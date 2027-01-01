@@ -18,7 +18,12 @@ import {
     startToastClock,
     toast,
     toastClockLength,
+    createToastFocus,
+    formatLabel,
+    pressToastAction,
+    TOAST_ACTION_KEY,
     type ToastClock,
+    type ToastFocus,
     type ToastHoldCause,
     type ToastItem,
     type LinkTarget,
@@ -29,8 +34,10 @@ import type { LinkNavigate } from '../../lib/linkPress';
 import { cn } from '../../lib/cn';
 import { boundaryFor, drawPortal, usePortalPlace } from '../../lib/portalTarget';
 import { nodeOr } from '../../lib/slotContent';
+import { useComposedRef } from '../../lib/Slot';
 import { useToasts } from '../../toasts';
 import { TOAST_HOST_ATTRIBUTE } from '../dialog/toastHost';
+import { Button } from '../button';
 import { CheckIcon, LoaderCircleIcon, MessageSquareIcon, TriangleAlertIcon, XIcon } from '../icon';
 
 export type ToastHostProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
@@ -44,6 +51,13 @@ export type ToastHostProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     progress?: 'edge' | 'inline' | 'none';
     /** Holds every clock while the window has lost focus or the document is hidden. */
     pauseOnWindowBlur?: boolean;
+    /**
+     * The key that takes the focus to the newest toast's button from anywhere on the page, and back:
+     * a `KeyboardEvent.key`, pressed without modifiers. `F8` unless another is named, a function key
+     * as a rule, because a letter would be taken from a text field too; `null` for none. It is taken
+     * only while a toast with an `action` is up.
+     */
+    actionKey?: string | null;
     /** Replaces the check in a success's badge. */
     successIcon?: ReactNode;
     /** Replaces the `!` in an error's badge. */
@@ -72,6 +86,13 @@ export type ToastHostProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
      */
     portalTarget?: PortalTarget;
 };
+
+/** React's focus event as the element itself heard it: what core's focus way reads of it. */
+const heard = (event: FocusEvent<HTMLElement>) => ({
+    target: event.target,
+    currentTarget: event.currentTarget,
+    relatedTarget: event.relatedTarget,
+});
 
 /** The 4px start edge, in the toast's tone. */
 const EDGE: Record<ToastItem['kind'], string> = {
@@ -179,6 +200,15 @@ interface ClockView {
  * of its track, under reduced motion. The bar is never the only cue: the clock is the toast going
  * away, the percentage is in text, and the outcome replaces the task in place.
  *
+ * THE ACTION (`action` in `toast.success`, `warning`, `neutral` and a task's outcome). One command,
+ * "Undo" say, drawn as a small outline button at the toast's end, in place of a link where both are
+ * given. Such a toast stays `TOAST_ACTION_MS` (ten seconds) unless it names a duration. A press
+ * closes it; where the command returns a promise the button is busy and the clock is held until it
+ * settles, and a command that fails leaves the button live and the clock running on. `actionKey`
+ * (`F8`) goes to the newest one's button from anywhere and, pressed again, back; the toast says so
+ * to a screen reader ("Undo: press F8."). When the toast goes while it holds the focus, the focus
+ * returns to where it was.
+ *
  * THE LINK. A toast's `to` is drawn through the application's link door (`LinkDoorProvider`): the
  * door's component, or a plain anchor whose press the door's `navigate` routes; with no door, a
  * string `to` is a plain `<a href>`, whose plain press is handed to `onNavigate` where one is
@@ -245,6 +275,7 @@ export function ToastHost({
     duration = TOAST_SUCCESS_MS,
     progress = 'edge',
     pauseOnWindowBlur = true,
+    actionKey = TOAST_ACTION_KEY,
     successIcon,
     errorIcon,
     warningIcon,
@@ -254,6 +285,7 @@ export function ToastHost({
     onNavigate,
     className,
     portalTarget,
+    ref,
     ...rest
 }: ToastHostProps) {
     const toasts = useToasts();
@@ -296,8 +328,13 @@ export function ToastHost({
     const windowHolds = (): boolean =>
         latestPause.current && (blurred.current || hidden.current === true);
 
+    const busy = useRef(new Set<number>());
+
     function causesOf(id: number): ToastHoldCause[] {
         const causes: ToastHoldCause[] = [];
+        if (busy.current.has(id)) {
+            causes.push('busy');
+        }
         if (hovered.current.has(id)) {
             causes.push('pointer');
         }
@@ -388,8 +425,10 @@ export function ToastHost({
                 focused.current.delete(id);
             }
         }
+        busy.current = new Set(queue.filter((item) => item.actionBusy).map((item) => item.id));
         for (const item of queue) {
             const ms = toastClockLength(item, hostDuration);
+            hold(item.id, 'busy', item.actionBusy === true);
             if (ms !== null && !clocks.current.has(item.id)) {
                 start(item.id, ms);
             }
@@ -409,6 +448,33 @@ export function ToastHost({
             views.clear();
         };
     }, []);
+
+    // The way to a toast's button and back. Connected once; the key is this render's.
+    const viewportEl = useRef<HTMLDivElement | null>(null);
+    const viewportRef = useComposedRef(ref, viewportEl);
+    const latestKey = useRef(actionKey);
+    useLayoutEffect(() => {
+        latestKey.current = actionKey;
+    });
+    const way = useRef<ToastFocus | null>(null);
+    useEffect(() => {
+        const focus = createToastFocus({
+            root: () => viewportEl.current,
+            key: () => latestKey.current,
+        });
+        way.current = focus;
+        const stop = focus.connect();
+        return () => {
+            stop();
+            way.current = null;
+        };
+    }, []);
+    useLayoutEffect(() => way.current?.redrawn(), [toasts]);
+    /** What a screen reader hears of a toast's action, after its words. */
+    const actionHint = (action: string): string =>
+        actionKey === null
+            ? formatLabel(labels.toastActionAvailable, { action })
+            : formatLabel(labels.toastActionKey, { action, key: actionKey });
 
     // A clock the host's duration set was set with the old value; each of those starts over with
     // the new one, and so does its bar. A toast that named its own duration keeps its clock. A
@@ -536,6 +602,7 @@ export function ToastHost({
         <div
             {...rest}
             {...boundaryFor(place, rest)}
+            ref={viewportRef}
             data-testid="toast-host"
             {...{ [TOAST_HOST_ATTRIBUTE]: '' }}
             className={cn(
@@ -565,8 +632,14 @@ export function ToastHost({
                         )}
                         onMouseEnter={() => enter(item.id)}
                         onMouseLeave={() => leave(item.id)}
-                        onFocus={() => focusIn(item.id)}
-                        onBlur={(event) => focusOut(item.id, event)}
+                        onFocus={(event) => {
+                            focusIn(item.id);
+                            way.current?.entered(heard(event));
+                        }}
+                        onBlur={(event) => {
+                            focusOut(item.id, event);
+                            way.current?.left(heard(event));
+                        }}
                     >
                         <span
                             aria-hidden="true"
@@ -687,7 +760,12 @@ export function ToastHost({
                                     </span>
                                 </div>
                             ) : null}
-                            {item.link && toastLink(item.link.to) !== null
+                            {item.action ? (
+                                <span data-slot="toast-action-hint" className="sr-only">
+                                    {actionHint(item.action.label)}
+                                </span>
+                            ) : null}
+                            {item.link && !item.action && toastLink(item.link.to) !== null
                                 ? (() => {
                                       const link = toastLink(item.link.to)!;
                                       const Link = link.as;
@@ -707,6 +785,19 @@ export function ToastHost({
                                   })()
                                 : null}
                         </div>
+                        {item.action ? (
+                            <span data-slot="toast-action" className="flex-none self-center">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    data-testid="toast-action"
+                                    loading={item.actionBusy}
+                                    onClick={() => pressToastAction(item.id)}
+                                >
+                                    {item.action.label}
+                                </Button>
+                            </span>
+                        ) : null}
                         <button
                             type="button"
                             data-testid="toast-close"

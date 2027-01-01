@@ -1,5 +1,7 @@
 {
   "dismiss": "Dismiss notice",
+  "toastActionAvailable": "{action} available.",
+  "toastActionKey": "{action}: press {key}.",
   "toastOpen": "Open →",
   "writeError": "Something went wrong. Please try again."
 }

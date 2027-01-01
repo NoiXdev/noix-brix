@@ -1,4 +1,4 @@
-import { TOAST_WARNING_MS, type ToastItem } from './toast';
+import { TOAST_ACTION_MS, TOAST_WARNING_MS, type ToastItem } from './toast';
 
 /**
  * The longest clock a toast can have: the largest delay `setTimeout` takes. A longer one would
@@ -9,9 +9,9 @@ export const TOAST_CLOCK_MAX_MS = 2 ** 31 - 1;
 /**
  * What holds a toast's clock. `pointer`: the pointer is on the toast. `focus`: focus is inside
  * it. `window`: the window has lost focus or the document is hidden, as far as the host counts
- * that cause at all.
+ * that cause at all. `busy`: the toast's action is still running.
  */
-export type ToastHoldCause = 'pointer' | 'focus' | 'window';
+export type ToastHoldCause = 'pointer' | 'focus' | 'window' | 'busy';
 
 /**
  * The clock rule, for one toast: its length in milliseconds, or `null` for none, in which case
@@ -22,14 +22,15 @@ export type ToastHoldCause = 'pointer' | 'focus' | 'window';
  * {@link TOAST_WARNING_MS} when it is a warning, whatever `hostDuration` is, and has none
  * otherwise: an error stays, and so does a success that carries a link, because a host draws its
  * toasts among the last tab stops of a page and a short clock expires before a keyboard user can
- * reach the link.
+ * reach the link. A toast with an action takes {@link TOAST_ACTION_MS}, whatever `hostDuration` is
+ * and with a link beside it too: its button has a key of its own, so it is reached in time.
  *
  * A length that is not a finite number greater than 0 (`Infinity`, `NaN`, `0`, a negative) is no
  * clock either: `Infinity` is a natural way to say "keep it", and none of them is a term a timer
  * can run. A finite one is capped at {@link TOAST_CLOCK_MAX_MS}.
  */
 export function toastClockLength(
-    item: Pick<ToastItem, 'kind' | 'link' | 'duration'>,
+    item: Pick<ToastItem, 'kind' | 'link' | 'duration' | 'action'>,
     hostDuration: number | null,
 ): number | null {
     if (item.kind === 'task') {
@@ -38,11 +39,13 @@ export function toastClockLength(
     const ms =
         item.duration !== undefined
             ? item.duration
-            : item.kind === 'warning'
-              ? TOAST_WARNING_MS
-              : (item.kind === 'success' || item.kind === 'neutral') && item.link === null
-                ? hostDuration
-                : null;
+            : item.action !== undefined
+              ? TOAST_ACTION_MS
+              : item.kind === 'warning'
+                ? TOAST_WARNING_MS
+                : (item.kind === 'success' || item.kind === 'neutral') && item.link === null
+                  ? hostDuration
+                  : null;
     if (ms === null || !Number.isFinite(ms) || ms <= 0) {
         return null;
     }

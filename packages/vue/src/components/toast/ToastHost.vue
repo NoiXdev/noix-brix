@@ -6,6 +6,10 @@ import {
     startToastClock,
     toast,
     toastClockLength,
+    createToastFocus,
+    formatLabel,
+    pressToastAction,
+    TOAST_ACTION_KEY,
     type ToastClock,
     type ToastHoldCause,
     type ToastItem,
@@ -14,7 +18,8 @@ import {
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { useLinkDoor, type DrawnLink } from '../../lib/routerLink';
 import { useToasts } from '../../toasts';
-import { onBeforeUnmount, onMounted, shallowReactive, useAttrs, useId, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, shallowReactive, useAttrs, useId, watch } from 'vue';
+import { Button } from '../button';
 import { CheckIcon, LoaderCircleIcon, MessageSquareIcon, TriangleAlertIcon, XIcon } from '../icon';
 import { TOAST_HOST_ATTRIBUTE } from '../dialog/toastHost';
 import { type ClassValue, cn } from '../../lib/cn';
@@ -89,6 +94,15 @@ import type { ToastHostProps } from './props';
  * of its track, under reduced motion. The bar is never the only cue: the clock is the toast going
  * away, the percentage is in text, and the outcome replaces the task in place.
  *
+ * THE ACTION (`action` in `toast.success`, `warning`, `neutral` and a task's outcome). One command,
+ * "Undo" say, drawn as a small outline button at the toast's end, in place of a link where both are
+ * given. Such a toast stays `TOAST_ACTION_MS` (ten seconds) unless it names a duration. A press
+ * closes it; where the command returns a promise the button is busy and the clock is held until it
+ * settles, and a command that fails leaves the button live and the clock running on. `actionKey`
+ * (`F8`) goes to the newest one's button from anywhere and, pressed again, back; the toast says so
+ * to a screen reader ("Undo: press F8."). When the toast goes while it holds the focus, the focus
+ * returns to where it was.
+ *
  * COLOUR. Every colour here is a role, and no `dark:` variant survives. The surface is
  * `--popover`, the role for something that floats over the page, which in dark is lighter than
  * the page, so every figure for ink in a toast is taken against the panel and not the page. The
@@ -155,6 +169,7 @@ const props = withDefaults(defineProps<ToastHostProps & /* @vue-ignore */ Elemen
     duration: TOAST_SUCCESS_MS,
     progress: 'edge',
     pauseOnWindowBlur: true,
+    actionKey: TOAST_ACTION_KEY,
 });
 const portal = usePortalBinding(() => props.portalTarget);
 
@@ -198,6 +213,9 @@ const windowHolds = (): boolean => props.pauseOnWindowBlur && (blurred || hidden
 
 function causesOf(id: number): ToastHoldCause[] {
     const causes: ToastHoldCause[] = [];
+    if (toasts.value.some((item) => item.id === id && item.actionBusy)) {
+        causes.push('busy');
+    }
     if (hovered.has(id)) {
         causes.push('pointer');
     }
@@ -281,7 +299,8 @@ function leave(id: number): void {
     hold(id, 'pointer', false);
 }
 
-function focusIn(id: number): void {
+function focusIn(id: number, event: FocusEvent): void {
+    way.entered(event);
     focused.add(id);
     hold(id, 'focus', true);
 }
@@ -310,6 +329,7 @@ function focusIn(id: number): void {
  * stop being adjacent. Do not read the absence of a test as permission to delete it; read this.
  */
 function focusOut(id: number, event: FocusEvent): void {
+    way.left(event);
     const to = event.relatedTarget;
     if (to instanceof Node && (event.currentTarget as Node | null)?.contains(to)) {
         return;
@@ -334,6 +354,7 @@ function sync(): void {
     }
     for (const item of toasts.value) {
         const ms = toastClockLength(item, props.duration);
+        hold(item.id, 'busy', item.actionBusy === true);
         if (ms !== null && !clocks.has(item.id)) {
             start(item.id, ms);
         }
@@ -365,6 +386,18 @@ watch(
     },
 );
 
+// The way to a toast's button and back.
+const viewport = ref<HTMLElement | null>(null);
+const way = createToastFocus({ root: () => viewport.value, key: () => props.actionKey });
+let leaveWay = (): void => {};
+watch(toasts, way.redrawn, { flush: 'post' });
+/** What a screen reader hears of a toast's action, after its words. */
+function actionHint(action: string): string {
+    return props.actionKey === null
+        ? formatLabel(labels.value.toastActionAvailable, { action })
+        : formatLabel(labels.value.toastActionKey, { action, key: props.actionKey });
+}
+
 // The handlers apply at once rather than through a watcher, so a clock is held in the same task
 // the window went away in.
 function onWindowBlur(): void {
@@ -383,12 +416,14 @@ function onVisibility(): void {
 }
 
 onMounted(() => {
+    leaveWay = way.connect();
     window.addEventListener('blur', onWindowBlur);
     window.addEventListener('focus', onWindowFocus);
     document.addEventListener('visibilitychange', onVisibility);
 });
 
 onBeforeUnmount(() => {
+    leaveWay();
     window.removeEventListener('blur', onWindowBlur);
     window.removeEventListener('focus', onWindowFocus);
     document.removeEventListener('visibilitychange', onVisibility);
@@ -452,6 +487,7 @@ function countdownStyle(id: number): Record<string, string> {
     <Teleport :to="portal.to ?? 'body'" :disabled="portal.disabled" :defer="portal.defer">
         <div
             v-if="toasts.length > 0"
+            ref="viewport"
             v-bind="{ ...attrs, class: undefined }"
             data-testid="toast-host"
             :[TOAST_HOST_ATTRIBUTE]="''"
@@ -476,7 +512,7 @@ function countdownStyle(id: number): Record<string, string> {
                 :class="EDGE[item.kind]"
                 @mouseenter="enter(item.id)"
                 @mouseleave="leave(item.id)"
-                @focusin="focusIn(item.id)"
+                @focusin="focusIn(item.id, $event)"
                 @focusout="focusOut(item.id, $event)"
             >
                 <span
@@ -575,9 +611,12 @@ function countdownStyle(id: number): Record<string, string> {
                             />
                         </span>
                     </div>
+                    <span v-if="item.action" data-slot="toast-action-hint" class="sr-only">{{
+                        actionHint(item.action.label)
+                    }}</span>
                     <component
                         :is="toastLink(item.link.to)!.is"
-                        v-if="item.link && toastLink(item.link.to)"
+                        v-else-if="item.link && toastLink(item.link.to)"
                         v-bind="{
                             ...toastLink(item.link.to)!.bind,
                             ...toastLink(item.link.to)!.on,
@@ -588,6 +627,16 @@ function countdownStyle(id: number): Record<string, string> {
                         >{{ item.link.label ?? labels.toastOpen }}</component
                     >
                 </div>
+                <span v-if="item.action" data-slot="toast-action" class="flex-none self-center">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        data-testid="toast-action"
+                        :loading="item.actionBusy"
+                        @click="pressToastAction(item.id)"
+                        >{{ item.action.label }}</Button
+                    >
+                </span>
                 <button
                     type="button"
                     data-testid="toast-close"

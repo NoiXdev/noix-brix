@@ -26,6 +26,8 @@
   "endedAgainText": "Alles op de pagina staat nog zoals u het achterliet.",
   "warningChecking": "Controleren of u nog bent aangemeld…",
   "warningCheckFailed": "De sessie kon niet worden gecontroleerd. Dat gebeurt zo opnieuw.",
+  "toastActionAvailable": "{action} beschikbaar.",
+  "toastActionKey": "{action}: druk op {key}.",
   "toastOpen": "Openen →",
   "writeError": "Er ging iets mis. Probeer het opnieuw.",
   "pagerRange": "{from}–{to} van {total}",

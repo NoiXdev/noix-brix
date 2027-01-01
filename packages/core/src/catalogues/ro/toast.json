@@ -1,5 +1,7 @@
 {
   "dismiss": "Închideți notificarea",
+  "toastActionAvailable": "Acțiune disponibilă: {action}.",
+  "toastActionKey": "{action}: apăsați {key}.",
   "toastOpen": "Deschideți →",
   "writeError": "Ceva nu a funcționat. Încercați din nou."
 }

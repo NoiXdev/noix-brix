@@ -26,6 +26,8 @@
   "endedAgainText": "Wszystko na stronie pozostało tak, jak było.",
   "warningChecking": "Sprawdzanie, czy sesja jest nadal aktywna…",
   "warningCheckFailed": "Nie udało się sprawdzić sesji. Wkrótce nastąpi ponowna próba.",
+  "toastActionAvailable": "Dostępne działanie: {action}.",
+  "toastActionKey": "{action}: naciśnij {key}.",
   "toastOpen": "Otwórz →",
   "writeError": "Coś poszło nie tak. Spróbuj ponownie.",
   "pagerRange": "{from}–{to} z {total}",

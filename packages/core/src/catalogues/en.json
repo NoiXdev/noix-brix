@@ -26,6 +26,8 @@
   "endedAgainText": "Everything on the page is as you left it.",
   "warningChecking": "Checking whether you are still signed in…",
   "warningCheckFailed": "The session could not be checked. It is checked again shortly.",
+  "toastActionAvailable": "{action} available.",
+  "toastActionKey": "{action}: press {key}.",
   "toastOpen": "Open →",
   "writeError": "Something went wrong. Please try again.",
   "pagerRange": "{from}–{to} of {total}",

@@ -26,6 +26,8 @@
   "endedAgainText": "Die Seite ist unverändert.",
   "warningChecking": "Anmeldung wird geprüft…",
   "warningCheckFailed": "Die Anmeldung konnte nicht geprüft werden. Sie wird gleich erneut geprüft.",
+  "toastActionAvailable": "{action} verfügbar.",
+  "toastActionKey": "{action}: {key} drücken.",
   "toastOpen": "Öffnen →",
   "writeError": "Es ist ein Fehler aufgetreten. Bitte erneut versuchen.",
   "pagerRange": "{from}–{to} von {total}",

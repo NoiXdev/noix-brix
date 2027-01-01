@@ -1,5 +1,7 @@
 {
   "dismiss": "Zamknij komunikat",
+  "toastActionAvailable": "Dostępne działanie: {action}.",
+  "toastActionKey": "{action}: naciśnij {key}.",
   "toastOpen": "Otwórz →",
   "writeError": "Coś poszło nie tak. Spróbuj ponownie."
 }

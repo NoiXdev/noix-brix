@@ -1,5 +1,7 @@
 {
   "dismiss": "Melding sluiten",
+  "toastActionAvailable": "{action} beschikbaar.",
+  "toastActionKey": "{action}: druk op {key}.",
   "toastOpen": "Openen →",
   "writeError": "Er ging iets mis. Probeer het opnieuw."
 }

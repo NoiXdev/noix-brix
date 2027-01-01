@@ -6,6 +6,8 @@ import { dismiss } from './common';
 // Declared first, so its values are typed `string` rather than their literal wording.
 const toast = {
     dismiss,
+    toastActionAvailable: '{action} available.',
+    toastActionKey: '{action}: press {key}.',
     toastOpen: 'Open →',
     writeError: 'Something went wrong. Please try again.',
 } satisfies Partial<UiLabels>;

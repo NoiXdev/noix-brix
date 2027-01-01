@@ -70,6 +70,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `issue-342-short-widget-strip.html`                                  | the dashboard's edit strip laid over a low widget, with its name, 2027-01-01                            | —    |
 | `ip-field.html`                                                      | a field for IP addresses, networks and ranges, approved 2027-01-01                                      | —    |
 | `web-address-field.html`                                             | a field for domains and web addresses, approved 2027-01-01                                              | —    |
+| `issue-349-toast-action.html`                                        | a button in a toast, for "Undo", 2027-01-01                                                             | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                               | —    |
@@ -13519,3 +13520,15 @@ about the subdomain where the domain is known (4-A), and `suffix` beside it. Bui
   front of a stored `http` address where only `https` is taken, and the whole domain where it does
   not lie under the fixed end.
 - **A wildcard is no level**: `*.example.com` has no subdomain.
+
+## A button in a toast (`issue-349-toast-action.html`, 2027-01-01)
+
+Approved: a small outline button at the toast's end (1-A), and a key of its own that the toast says
+(2-A). Built as `action` in the options of `toast.success`, `warning`, `neutral` and a task's outcome.
+
+- **The key works from inside an open dialog too**, and goes back into it. The page does not show that
+  case; a dialog takes the focus back unless it is kept from hearing the move.
+- **A second press within half a second does nothing on the next toast.** The closed toast's neighbour
+  moves up under the pointer, where a double press would have undone that as well.
+- **With no key named the toast says "Undo available."**, the words of 2-B.
+- **The busy button grows by its spinner**, as every busy button does; the page draws it so.

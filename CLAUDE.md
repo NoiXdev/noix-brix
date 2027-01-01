@@ -1590,6 +1590,8 @@ already and name the family. A level's and a role's `tone` and `roleTone` take a
 one of these four; `neutral` stays the hue of that name. `orange` and `teal` follow the theme's brand
 colours. Figures are the gate's own, pair path, in all three themes and both dark preludes.
 
+**No new entry arrived with the toast's action** (#349). Its label on the toast's `--popover` panel is the numeric keypad's entry in a dialog, the hundred-and-fifth of `pairs` (12.67 at worst, graphite dark), and its outset ring the eighty-fourth of `indicators` (4.09 at worst, noix light); both name the toast as a site.
+
 **No new entry arrived with the selection bar** (#291). Its count, buttons, tooltips, rings and docked
 panel are entries already and name it as a site.
 
@@ -3502,6 +3504,8 @@ per press however long it is held; a move past the last drawn chip opens the "+N
 arrows with Ctrl, Meta or Shift beside Alt, and all of them without `reorder`, are left alone.
 
 **A panel stack keeps the page's Tab order and adds two keys** (`PanelStack`, in both packages). Escape in a panel minimises it, after anything open inside it, and never closes it; from the enlarged dialog it shrinks first. F6 goes from the page to the panel used last and back to the control it came from. It is taken only while the stack holds something, without a modifier and not under a modal layer. Both act once per press however long the key is held.
+
+**A toast with an action takes one key** (`ToastHost`, in both packages). F8 (`actionKey`, `null` for none) goes from anywhere to the newest such toast's button, out of an open dialog too, and back to the control it came from. It is taken only while such a toast is up, without a modifier and where no control took it first, and a held key moves once. A toast that goes while it holds the focus gives it back.
 
 **A native drag adds no key.** A data table row or a tile dragged onto a folder row, a crumb or a tree row,
 and files dropped on a `DropArea`, are pointer gestures (ADR 0039); their keyboard way is a row or

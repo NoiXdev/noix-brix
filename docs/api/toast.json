@@ -48,6 +48,15 @@
             "source": "brix"
           },
           {
+            "name": "actionKey",
+            "type": "string | null",
+            "required": false,
+            "default": "TOAST_ACTION_KEY",
+            "description": "The key that takes the focus to the newest toast's button from anywhere on the page, and back: a `KeyboardEvent.key`, pressed without modifiers. `F8` unless another is named, a function key as a rule, because a letter would be taken from a text field too; `null` for none. It is taken only while a toast with an `action` is up.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "portalTarget",
             "type": "PortalTarget",
             "required": false,
@@ -133,6 +142,15 @@
             "required": false,
             "default": "true",
             "description": "Holds every clock while the window has lost focus or the document is hidden.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "actionKey",
+            "type": "string | null",
+            "required": false,
+            "default": "TOAST_ACTION_KEY",
+            "description": "The key that takes the focus to the newest toast's button from anywhere on the page, and back: a `KeyboardEvent.key`, pressed without modifiers. `F8` unless another is named, a function key as a rule, because a letter would be taken from a text field too; `null` for none. It is taken only while a toast with an `action` is up.",
             "kind": "prop",
             "source": "brix"
           },

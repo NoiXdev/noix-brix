@@ -1470,12 +1470,12 @@
       "icon": { "deps": [], "files": 92, "fixed": 0, "lines": 3151, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 3,
+    "files": 4,
     "fixed": 0,
-    "lines": 2529,
+    "lines": 2791,
     "roles": 35,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "tooltip": {
     "composes": {},

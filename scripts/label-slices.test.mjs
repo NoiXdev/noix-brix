@@ -59,8 +59,14 @@ describe('familyLabelKeys, over the fixture tree', () => {
 describe('familyLabelKeys, over the repository', () => {
     const families = familyLabelKeys(repoRoot);
 
-    it("reads the toast's three keys, its shared word included", () => {
-        assert.deepEqual([...families.get('toast')].sort(), ['dismiss', 'toastOpen', 'writeError']);
+    it("reads the toast's five keys, its shared word included", () => {
+        assert.deepEqual([...families.get('toast')].sort(), [
+            'dismiss',
+            'toastActionAvailable',
+            'toastActionKey',
+            'toastOpen',
+            'writeError',
+        ]);
     });
 
     it("reads the date picker's spread group", () => {

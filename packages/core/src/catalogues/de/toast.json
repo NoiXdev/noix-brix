@@ -1,5 +1,7 @@
 {
   "dismiss": "Hinweis schließen",
+  "toastActionAvailable": "{action} verfügbar.",
+  "toastActionKey": "{action}: {key} drücken.",
   "toastOpen": "Öffnen →",
   "writeError": "Es ist ein Fehler aufgetreten. Bitte erneut versuchen."
 }

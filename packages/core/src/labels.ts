@@ -978,6 +978,10 @@ export interface UiLabels {
     warningChecking: string;
     /** Said in the warning when the check at zero failed or timed out; it is asked again shortly. */
     warningCheckFailed: string;
+    /** Said after a toast that offers an action no key goes to; `{action}` is the button's label. */
+    toastActionAvailable: string;
+    /** Said after a toast that offers an action; `{action}` is the button's label, `{key}` the key that goes to it. */
+    toastActionKey: string;
     toastOpen: string;
     /** What an error toast says when the error it reports carries no message of its own. */
     writeError: string;

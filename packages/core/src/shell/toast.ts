@@ -14,6 +14,21 @@ export interface ToastLink {
     label?: string;
 }
 
+/**
+ * One command a toast offers, "Undo" say, drawn as a button at its end. Where it goes somewhere
+ * rather than doing something, it is a {@link ToastLink}.
+ */
+export interface ToastAction {
+    label: string;
+    /**
+     * Runs the command; {@link pressToastAction} closes the toast after it. Where it returns a
+     * promise the button is busy and the clock stands still until it settles: fulfilled closes the
+     * toast, rejected makes the button live again and lets the clock go on. The toast takes that
+     * rejection, so the command says itself what failed, with an error toast say.
+     */
+    onPress: () => unknown;
+}
+
 export interface ToastItem {
     id: number;
     kind: ToastKind;
@@ -30,6 +45,10 @@ export interface ToastItem {
      */
     message: string | null;
     link: ToastLink | null;
+    /** The command the toast offers, where it has one. With a `link` as well, hosts draw this alone. */
+    action?: ToastAction;
+    /** Whether that command is still running, so that a second press does nothing. */
+    actionBusy?: boolean;
     /** A task's fraction, 0 to 1; `null` is indeterminate. `null` for the other kinds. */
     progress: number | null;
     /** `undefined`: the host's rule. `null`: no clock. A number: that many milliseconds. */
@@ -41,7 +60,22 @@ export interface ToastOptions {
     duration?: number | null;
 }
 
-export interface ToastTaskSuccessOptions extends ToastOptions {
+/** The options of the kinds that can offer a command: a success, a warning and a neutral toast. */
+export interface ToastActionOptions extends ToastOptions {
+    /**
+     * The toast's button. Such a toast stays {@link TOAST_ACTION_MS} unless `duration` says
+     * otherwise, and the call that raises it returns its id, for `toast.dismiss` once the command
+     * no longer applies.
+     */
+    action?: ToastAction | null;
+}
+
+/** Options that do offer a command: the call then returns the toast's id. */
+export type ToastWithAction<T extends ToastActionOptions = ToastActionOptions> = T & {
+    action: ToastAction;
+};
+
+export interface ToastTaskSuccessOptions extends ToastActionOptions {
     /** A second line under the title, "8 of 8 done" say. Omitted or `null`: the title alone. */
     message?: string | null;
 }
@@ -51,6 +85,15 @@ export interface ToastTask {
     readonly id: number;
     /** `message` omitted keeps the current one; `null` clears it. */
     progress(fraction: number | null, message?: string | null): void;
+    /**
+     * With an `action` it returns the id of the toast that shows the outcome: the task's own, or a
+     * new one's where the task had been dismissed.
+     */
+    success(
+        title: string,
+        link: ToastLink | null | undefined,
+        options: ToastWithAction<ToastTaskSuccessOptions>,
+    ): number;
     success(title: string, link?: ToastLink | null, options?: ToastTaskSuccessOptions): void;
     /** `message` of `''` (or only whitespace) draws the title alone; `null` or omitted: the host's fallback. */
     error(title: string, message?: string | null, options?: ToastOptions): void;
@@ -58,7 +101,8 @@ export interface ToastTask {
      * Settles the task as a warning: it ended, but with something the person should know. The
      * warning's clock is {@link TOAST_WARNING_MS} unless `options` names a duration (`null`: none).
      */
-    warn(title: string, message?: string | null, options?: ToastOptions): void;
+    warn(title: string, message: string | null | undefined, options: ToastWithAction): number;
+    warn(title: string, message?: string | null, options?: ToastActionOptions): void;
     /** Removes the toast and cancels nothing: a later settle arrives as a new toast. */
     dismiss(): void;
 }
@@ -85,8 +129,20 @@ export const TOAST_SUCCESS_MS = 6_000;
  */
 export const TOAST_WARNING_MS = 10_000;
 /**
- * How many toasts the queue holds: a push beyond it drops the oldest that is not a running task.
- * Running tasks and the toast just pushed are never dropped, so they can hold the queue above it.
+ * How long a toast with an action stays when it names no duration of its own, whatever the host's
+ * duration is: long enough to reach its button from the keyboard. `duration: null` keeps one until
+ * it is closed. `toastClockLength` holds the rule.
+ */
+export const TOAST_ACTION_MS = 10_000;
+/**
+ * How long after a press on a toast's button a press on another toast's does nothing: the toast
+ * closes and the next one moves up under the pointer, where a double press would undo that too.
+ */
+const ACTION_GUARD_MS = 500;
+/**
+ * How many toasts the queue holds: a push beyond it drops the oldest that is neither a running task
+ * nor busy with its action. Those and the toast just pushed are never dropped, so they can hold the
+ * queue above it.
  */
 export const TOAST_MAX = 3;
 
@@ -120,7 +176,7 @@ function push(item: Omit<ToastItem, 'id'>): number {
     while (next.length > TOAST_MAX) {
         let index = -1;
         for (let i = next.length - 1; i > 0; i--) {
-            if (next[i]!.kind !== 'task') {
+            if (next[i]!.kind !== 'task' && next[i]!.actionBusy !== true) {
                 index = i;
                 break;
             }
@@ -159,6 +215,50 @@ function remove(id: number): void {
     }
 }
 
+/** The `action` of an item, left out where there is none. */
+function withAction(options: ToastActionOptions | undefined): Pick<ToastItem, 'action'> {
+    return options?.action ? { action: options.action } : {};
+}
+
+/** When a toast's button was last pressed, and whose it was. */
+let lastPress: { id: number; at: number } | null = null;
+
+/**
+ * Presses a toast's button, for a host that draws it: runs the action and closes the toast, or,
+ * where the action returns a promise, makes the item busy (`actionBusy`) until that settles.
+ * Fulfilled closes the toast; rejected clears `actionBusy` and is taken here, never reported. An
+ * action that throws leaves the toast as it was, and the error is the caller's. It does nothing for
+ * an id that is gone, an item with no action or one that is busy, and for a press within half a
+ * second of one on another toast (the second half of a double press).
+ */
+export function pressToastAction(id: number): void {
+    const item = items.find((one) => one.id === id);
+    if (item?.action === undefined || item.actionBusy === true) {
+        return;
+    }
+    const now = performance.now();
+    // A clock a test has set anew may read earlier than the last press, which then guards nothing.
+    const since = lastPress === null || lastPress.id === id ? Infinity : now - lastPress.at;
+    if (since >= 0 && since < ACTION_GUARD_MS) {
+        return;
+    }
+    lastPress = { id, at: now };
+    const answer = item.action.onPress();
+    if (
+        typeof answer === 'object' &&
+        answer !== null &&
+        typeof (answer as { then?: unknown }).then === 'function'
+    ) {
+        update(id, { actionBusy: true });
+        Promise.resolve(answer as PromiseLike<unknown>).then(
+            () => remove(id),
+            () => update(id, { actionBusy: false }),
+        );
+    } else {
+        remove(id);
+    }
+}
+
 /** Whether the one development warning about a server call has been given in this process. */
 let serverWarned = false;
 
@@ -189,9 +289,9 @@ function onServer(): boolean {
 const SERVER_TASK: ToastTask = Object.freeze({
     id: 0,
     progress() {},
-    success() {},
+    success: () => 0,
     error() {},
-    warn() {},
+    warn: () => 0,
     dismiss() {},
 });
 
@@ -206,16 +306,69 @@ function createTask(title: string, message: string | null): ToastTask {
     });
     let settled = false;
 
-    const settle = (outcome: Omit<ToastItem, 'id' | 'progress'>): void => {
+    const settle = (outcome: Omit<ToastItem, 'id' | 'progress'>): number => {
         if (settled) {
-            return;
+            return id;
         }
         settled = true;
         // Dismissed or cleared meanwhile: the outcome still has to reach the person, as a new toast.
         if (!update(id, { ...outcome, progress: null })) {
-            push({ ...outcome, progress: null });
+            return push({ ...outcome, progress: null });
         }
+        return id;
     };
+
+    // As `raise`: the id only for an outcome with an action.
+    function success(
+        next: string,
+        link: ToastLink | null | undefined,
+        options: ToastWithAction<ToastTaskSuccessOptions>,
+    ): number;
+    function success(
+        next: string,
+        link?: ToastLink | null,
+        options?: ToastTaskSuccessOptions,
+    ): void;
+    function success(
+        next: string,
+        link: ToastLink | null = null,
+        options?: ToastTaskSuccessOptions,
+    ): number | void {
+        const shown = settle({
+            kind: 'success',
+            title: next,
+            message: options?.message ?? null,
+            link,
+            ...withAction(options),
+            duration: options?.duration,
+        });
+        if (options?.action) {
+            return shown;
+        }
+    }
+    function warn(
+        next: string,
+        message: string | null | undefined,
+        options: ToastWithAction,
+    ): number;
+    function warn(next: string, message?: string | null, options?: ToastActionOptions): void;
+    function warn(
+        next: string,
+        message: string | null = null,
+        options?: ToastActionOptions,
+    ): number | void {
+        const shown = settle({
+            kind: 'warning',
+            title: next,
+            message,
+            link: null,
+            ...withAction(options),
+            duration: options?.duration,
+        });
+        if (options?.action) {
+            return shown;
+        }
+    }
 
     return {
         id,
@@ -234,15 +387,7 @@ function createTask(title: string, message: string | null): ToastTask {
             }
             update(id, change);
         },
-        success(next, link = null, options) {
-            settle({
-                kind: 'success',
-                title: next,
-                message: options?.message ?? null,
-                link,
-                duration: options?.duration,
-            });
-        },
+        success,
         error(next, message = null, options) {
             settle({
                 kind: 'error',
@@ -252,19 +397,25 @@ function createTask(title: string, message: string | null): ToastTask {
                 duration: options?.duration,
             });
         },
-        warn(next, message = null, options) {
-            settle({
-                kind: 'warning',
-                title: next,
-                message,
-                link: null,
-                duration: options?.duration,
-            });
-        },
+        warn,
         dismiss() {
             remove(id);
         },
     };
+}
+
+/**
+ * Pushes an item with its action. The id is returned for a toast with an action only, so that an
+ * arrow function that raises a plain toast still returns nothing (an effect's, say).
+ */
+function raise(
+    item: Omit<ToastItem, 'id'>,
+    options: ToastActionOptions | undefined,
+): number | void {
+    const id = push({ ...item, ...withAction(options) });
+    if (options?.action) {
+        return id;
+    }
 }
 
 /**
@@ -273,28 +424,94 @@ function createTask(title: string, message: string | null): ToastTask {
  * host's duration, as a success without a link does, unless `options` names one. A polite status.
  *
  * `options` comes third, as for `warning` and `error`, or second where there is no second line.
+ * With an `action` it stays {@link TOAST_ACTION_MS} and the call returns its id.
  */
-function neutral(title: string, message?: string | null, options?: ToastOptions): void;
-function neutral(title: string, options?: ToastOptions): void;
 function neutral(
     title: string,
-    second: string | ToastOptions | null = null,
-    third?: ToastOptions,
-): void {
+    message: string | null | undefined,
+    options: ToastWithAction,
+): number;
+function neutral(title: string, options: ToastWithAction): number;
+function neutral(title: string, message?: string | null, options?: ToastActionOptions): void;
+function neutral(title: string, options?: ToastActionOptions): void;
+function neutral(
+    title: string,
+    second: string | ToastActionOptions | null = null,
+    third?: ToastActionOptions,
+): number | void {
     if (onServer()) {
-        return;
+        return 0;
     }
     // An object in the second place is the options of a call that names no second line.
     const [message, options] =
         typeof second === 'object' && second !== null ? [null, second] : [second, third];
-    push({
-        kind: 'neutral',
-        title,
-        message,
-        link: null,
-        progress: null,
-        duration: options?.duration,
-    });
+    return raise(
+        {
+            kind: 'neutral',
+            title,
+            message,
+            link: null,
+            progress: null,
+            duration: options?.duration,
+        },
+        options,
+    );
+}
+
+/** See `toast.success`. */
+function success(
+    title: string,
+    link: ToastLink | null | undefined,
+    options: ToastWithAction,
+): number;
+function success(title: string, link?: ToastLink | null, options?: ToastActionOptions): void;
+function success(
+    title: string,
+    link: ToastLink | null = null,
+    options?: ToastActionOptions,
+): number | void {
+    if (onServer()) {
+        return 0;
+    }
+    return raise(
+        {
+            kind: 'success',
+            title,
+            message: null,
+            link,
+            progress: null,
+            duration: options?.duration,
+        },
+        options,
+    );
+}
+
+/** See `toast.warning`. */
+function warning(
+    title: string,
+    message: string | null | undefined,
+    options: ToastWithAction,
+): number;
+function warning(title: string, message?: string | null, options?: ToastActionOptions): void;
+function warning(
+    title: string,
+    message: string | null = null,
+    options?: ToastActionOptions,
+): number | void {
+    if (onServer()) {
+        return 0;
+    }
+    return raise(
+        {
+            kind: 'warning',
+            title,
+            message,
+            link: null,
+            progress: null,
+            duration: options?.duration,
+        },
+        options,
+    );
 }
 
 /**
@@ -312,19 +529,12 @@ function neutral(
  * development warning. `dismiss`, `clear` and the readers stay harmless there.
  */
 export const toast = {
-    success(title: string, link: ToastLink | null = null, options?: ToastOptions): void {
-        if (onServer()) {
-            return;
-        }
-        push({
-            kind: 'success',
-            title,
-            message: null,
-            link,
-            progress: null,
-            duration: options?.duration,
-        });
-    },
+    /**
+     * Something went well: a title, and a link that goes on from there. With an `action` in
+     * `options` it offers a command instead ("Undo"), stays {@link TOAST_ACTION_MS}, and the call
+     * returns its id for `dismiss`.
+     */
+    success,
     /**
      * A failure, an assertive `alert`. Its second line is `message`; `null` or omitted draws the
      * host's fallback (`writeError`), and `''` (or only whitespace) draws the title alone, still an
@@ -346,21 +556,9 @@ export const toast = {
     /**
      * Something the person should know that did not fail, with an optional second line. It stays
      * {@link TOAST_WARNING_MS} unless `options` names a duration; `duration: null` keeps it until
-     * it is closed. A polite status, like a success.
+     * it is closed. A polite status, like a success. With an `action` the call returns its id.
      */
-    warning(title: string, message: string | null = null, options?: ToastOptions): void {
-        if (onServer()) {
-            return;
-        }
-        push({
-            kind: 'warning',
-            title,
-            message,
-            link: null,
-            progress: null,
-            duration: options?.duration,
-        });
-    },
+    warning,
     neutral,
     task(title: string, message: string | null = null): ToastTask {
         if (onServer()) {
@@ -425,6 +623,7 @@ export const toast = {
         remove(id);
     },
     clear(): void {
+        lastPress = null;
         // An empty queue changes nothing, and must not wake a subscriber.
         if (items.length > 0) {
             publish([]);

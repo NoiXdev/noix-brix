@@ -1,5 +1,7 @@
 {
   "dismiss": "Masquer l’avis",
+  "toastActionAvailable": "{action} disponible.",
+  "toastActionKey": "{action} : appuyez sur {key}.",
   "toastOpen": "Ouvrir →",
   "writeError": "Une erreur s’est produite. Veuillez réessayer."
 }

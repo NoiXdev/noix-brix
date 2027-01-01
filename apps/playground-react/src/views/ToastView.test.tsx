@@ -65,6 +65,19 @@ describe('the toast page', () => {
         expect(at('toast-neutral')?.textContent).toContain('Jobs can be picked up until then.');
     });
 
+    it('takes a job off the bench and puts it back', async () => {
+        const { container } = render(<ToastView />);
+        await press(buttonReading('Take a job off the bench'));
+        await press(buttonReading('Take a job off the bench'));
+        expect(container.textContent).toContain('On the bench: 1');
+        // The older offer goes as the next one is made.
+        expect(document.querySelectorAll('[data-testid="toast-action"]')).toHaveLength(1);
+
+        await press(at('toast-action')!);
+        expect(container.textContent).toContain('On the bench: 2');
+        expect(at('toast-success')).toBeNull();
+    });
+
     it('keeps three of four raised successes, the oldest gone', async () => {
         render(<ToastView />);
         await press(buttonReading('Raise four at once'));
@@ -88,11 +101,12 @@ describe('the toast page', () => {
         expect(document.querySelector('[role="dialog"]')).not.toBeNull();
     });
 
-    it('declares three open states, each shows its toast and closes again', async () => {
+    it('declares its open states, each shows its toast and closes again', async () => {
         render(<ToastView />);
         const states = declared.current ?? [];
         expect(states.map((s) => s.name)).toEqual([
             'a success with a link',
+            'a notice with an action',
             'an error with the fallback wording',
             'a full stack of both kinds',
             'a task with measured progress',
@@ -111,17 +125,26 @@ describe('the toast page', () => {
         await act(async () => {
             await states[1]!.open();
         });
-        expect(at('toast-message')?.textContent).toBe('Something went wrong. Please try again.');
+        expect(at('toast-action')?.textContent).toBe('Undo');
         await act(async () => {
             await states[1]!.close();
         });
+        expect(at('toast-neutral')).toBeNull();
 
         await act(async () => {
             await states[2]!.open();
         });
-        expect(document.querySelectorAll('[data-toast-id]')).toHaveLength(3);
+        expect(at('toast-message')?.textContent).toBe('Something went wrong. Please try again.');
         await act(async () => {
             await states[2]!.close();
+        });
+
+        await act(async () => {
+            await states[3]!.open();
+        });
+        expect(document.querySelectorAll('[data-toast-id]')).toHaveLength(3);
+        await act(async () => {
+            await states[3]!.close();
         });
         expect(at('toast-host')).toBeNull();
     });
@@ -131,25 +154,25 @@ describe('the toast page', () => {
         const states = declared.current ?? [];
 
         await act(async () => {
-            await states[3]!.open();
+            await states[4]!.open();
         });
         expect(
             at('toast-task')?.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow'),
         ).toBe('40');
         expect(at('toast-message')?.textContent).toContain('48 of 120 parts');
         await act(async () => {
-            await states[3]!.close();
+            await states[4]!.close();
         });
         expect(at('toast-task')).toBeNull();
 
         await act(async () => {
-            await states[4]!.open();
+            await states[5]!.open();
         });
         const bar = at('toast-task')?.querySelector('[role="progressbar"]');
         expect(bar).not.toBeNull();
         expect(bar?.hasAttribute('aria-valuenow')).toBe(false);
         await act(async () => {
-            await states[4]!.close();
+            await states[5]!.close();
         });
         expect(at('toast-task')).toBeNull();
     });

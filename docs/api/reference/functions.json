@@ -6581,7 +6581,7 @@
           {
             "name": "TOAST_LABELS",
             "kind": "constant",
-            "signature": "Readonly<{ dismiss: string; toastOpen: string; writeError: string; }>",
+            "signature": "Readonly<{ dismiss: string; toastActionAvailable: string; toastActionKey: string; toastOpen: string; writeError: string; }>",
             "value": null,
             "description": "The labels the toast family reads, with their English defaults."
           },
@@ -11131,6 +11131,13 @@
             "description": "The live toasts, newest first; the same array until the queue changes. A push trims the queue to {@link TOAST_MAX}, dropping the oldest entries that are not running tasks and never the one pushed, so running tasks can hold it above the limit. A task that settles stays where it is, so after tasks settle the queue can stay above the limit until the next push, which then trims it back and can drop several entries at once."
           },
           {
+            "name": "pressToastAction",
+            "kind": "function",
+            "signature": "(id: number) => void",
+            "value": null,
+            "description": "Presses a toast's button, for a host that draws it: runs the action and closes the toast, or, where the action returns a promise, makes the item busy (`actionBusy`) until that settles. Fulfilled closes the toast; rejected clears `actionBusy` and is taken here, never reported. An action that throws leaves the toast as it was, and the error is the caller's. It does nothing for an id that is gone, an item with no action or one that is busy, and for a press within half a second of one on another toast (the second half of a double press)."
+          },
+          {
             "name": "subscribeToasts",
             "kind": "function",
             "signature": "(listener: () => void) => () => void",
@@ -11145,11 +11152,18 @@
             "description": "Shows a toast from anywhere: `success`, `error`, `warning`, `neutral`, `task` (a running toast the caller settles), `promise` (a task that settles as the given work does), `dismiss` by id, and `clear`. Every call goes into the one queue `getToasts` and `subscribeToasts` read; on a server nothing is queued."
           },
           {
+            "name": "TOAST_ACTION_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "10_000",
+            "description": "How long a toast with an action stays when it names no duration of its own, whatever the host's duration is: long enough to reach its button from the keyboard. `duration: null` keeps one until it is closed. `toastClockLength` holds the rule."
+          },
+          {
             "name": "TOAST_MAX",
             "kind": "constant",
             "signature": "number",
             "value": "3",
-            "description": "How many toasts the queue holds: a push beyond it drops the oldest that is not a running task. Running tasks and the toast just pushed are never dropped, so they can hold the queue above it."
+            "description": "How many toasts the queue holds: a push beyond it drops the oldest that is neither a running task nor busy with its action. Those and the toast just pushed are never dropped, so they can hold the queue above it."
           },
           {
             "name": "TOAST_SUCCESS_MS",
@@ -11167,6 +11181,8 @@
           }
         ],
         "types": [
+          "ToastAction",
+          "ToastActionOptions",
           "ToastItem",
           "ToastKind",
           "ToastLink",
@@ -11174,7 +11190,8 @@
           "ToastPromiseWords",
           "ToastReport",
           "ToastTask",
-          "ToastTaskSuccessOptions"
+          "ToastTaskSuccessOptions",
+          "ToastWithAction"
         ]
       },
       {
@@ -11223,12 +11240,35 @@
           {
             "name": "toastClockLength",
             "kind": "function",
-            "signature": "(item: Pick<ToastItem, \"kind\" | \"link\" | \"duration\">, hostDuration: number | null) => number | null",
+            "signature": "(item: Pick<ToastItem, \"kind\" | \"link\" | \"duration\" | \"action\">, hostDuration: number | null) => number | null",
             "value": null,
             "description": "The clock rule, for one toast: its length in milliseconds, or `null` for none, in which case the toast stays until it is closed."
           }
         ],
         "types": ["ToastClock", "ToastHoldCause"]
+      },
+      {
+        "id": "toast-focus",
+        "title": "Toast focus",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "createToastFocus",
+            "kind": "function",
+            "signature": "({ root, key }: ToastFocusOptions) => ToastFocus",
+            "value": null,
+            "description": "THE WAY TO A TOAST'S BUTTON AND BACK. Toasts are drawn at the end of the page, so Tab takes longer to reach one than its clock runs. While a toast with an action is drawn (its button sits in `data-slot=\"toast-action\"`), the key takes the focus to the newest one's button from anywhere, and pressed again, inside the toasts, back to where the person was. It is left alone with a modifier, where a control has already taken it, and while no toast has an action; held, it moves once."
+          },
+          {
+            "name": "TOAST_ACTION_KEY",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'F8'",
+            "description": "The key that goes to the newest toast's button, unless a host names another."
+          }
+        ],
+        "types": ["ToastFocus", "ToastFocusEvent", "ToastFocusOptions"]
       },
       {
         "id": "tree-nav",

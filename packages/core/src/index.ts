@@ -227,6 +227,7 @@ export * from './calendar/timeOfDay';
 export * from './shell/toast';
 export * from './calendar/timerClock';
 export * from './shell/toastClock';
+export * from './shell/toastFocus';
 export * from './trees/treeNav';
 export * from './trees/treeMove';
 export * from './trees/treeDiagram';
