@@ -43,6 +43,8 @@ import {
     RR_COPY,
     RR_COPY_GRIP,
     RR_COPY_STACKED,
+    RR_ADD,
+    RR_ADD_BUTTON,
     RR_COUNT,
     RR_DETAILS,
     RR_DRAGGING,
@@ -362,6 +364,9 @@ const detailsLine = computed(() => 2 + props.columns.length * 3);
 const buttonsLine = (index: number) => detailsLine.value + 2 + detailErrors(index).length;
 /** A part's own line in the stacked row; nothing while the field does not stack. */
 const atLine = (line: number) => (stack.value ? { '--rr-line': String(line) } : undefined);
+/** The Add button's classes, written once for its two places, under the rows and in the empty state. */
+const ADD_SLOT = { class: RR_ADD };
+const ADD_BUTTON = { class: RR_ADD_BUTTON };
 /** A bare part's class while the field stacks; no attribute, not an empty one, while it does not. */
 const stackedClass = (name: 'handle' | 'remove' | 'head') =>
     stack.value ? { class: stack.value[name] } : undefined;
@@ -1280,11 +1285,12 @@ const countText = computed(() => {
                 <span v-bind="stackedClass('head')" />
             </div>
             <div :class="RR_FOOT">
-                <span data-slot="repeatable-rows-add">
+                <span data-slot="repeatable-rows-add" v-bind="ADD_SLOT">
                     <Button
                         type="button"
                         variant="outline"
                         size="sm"
+                        v-bind="ADD_BUTTON"
                         :disabled="props.disabled || atMax"
                         @click="add"
                     >
@@ -1299,11 +1305,12 @@ const countText = computed(() => {
         </template>
         <div v-else data-slot="repeatable-rows-empty" :class="RR_EMPTY">
             {{ props.emptyText ?? labels.repeatableRowsEmpty }}
-            <span data-slot="repeatable-rows-add">
+            <span data-slot="repeatable-rows-add" v-bind="ADD_SLOT">
                 <Button
                     type="button"
                     variant="outline"
                     size="sm"
+                    v-bind="ADD_BUTTON"
                     :disabled="props.disabled || atMax"
                     @click="add"
                 >

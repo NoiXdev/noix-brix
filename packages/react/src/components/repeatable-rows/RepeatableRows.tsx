@@ -36,6 +36,8 @@ import {
     RR_COPY,
     RR_COPY_GRIP,
     RR_COPY_STACKED,
+    RR_ADD,
+    RR_ADD_BUTTON,
     RR_COUNT,
     RR_DETAILS,
     RR_DRAGGING,
@@ -980,11 +982,12 @@ export function RepeatableRows<T>({
     }
 
     const addControl = (
-        <span data-slot="repeatable-rows-add">
+        <span data-slot="repeatable-rows-add" className={RR_ADD}>
             <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                className={RR_ADD_BUTTON}
                 disabled={disabled || atMax}
                 onClick={add}
             >

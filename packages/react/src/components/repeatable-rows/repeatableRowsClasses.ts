@@ -59,6 +59,21 @@ export const RR_ERROR = 'text-[12.5px] text-destructive';
 
 export const RR_FOOT = 'flex flex-wrap items-center gap-3';
 
+/**
+ * The Add button's place: as wide as its label and never wider than the line it is on, so a long
+ * label wraps inside it.
+ */
+export const RR_ADD = 'min-w-0 max-w-full';
+
+/**
+ * The Add button over `Button`'s `sm` string. A one-line label keeps the 28px box, because the
+ * minimum holds it: the line with this padding and the two edges is under it. `wrap-anywhere` and
+ * not `break-words`, because only the first lowers the least width of a label with no space in it,
+ * and the label is a flex item that would otherwise hold the button open.
+ */
+export const RR_ADD_BUTTON =
+    'h-auto min-h-7 max-w-full py-0.5 text-start whitespace-normal wrap-anywhere';
+
 export const RR_COUNT = 'text-[12.5px] text-muted-foreground';
 
 export const RR_EMPTY =
