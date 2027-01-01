@@ -5460,6 +5460,9 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 - **A consumer's own extension can add back what the presets hold out.** The presets' nodes keep
   only the attributes `presetRuntime.ts` names, with or without `features`, but `extensions` is
   outside that allowlist as it is outside the `features` one.
+- **A file dragged over an editor that takes none still shows the browser's own cursor** (issue #348).
+  The drop is cancelled, but the drop effect is not set to `none`: an element round the editor that
+  takes the file itself would then get no drop.
 - **A node named `image` of the consumer's takes the place of the upload's own picture** (issue
   #347), so its rules are the consumer's: which `<img>` of a pasted HTML it reads, and whether a
   `src` it has is held to the link's schemes. The paste still leaves out a picture whose source this

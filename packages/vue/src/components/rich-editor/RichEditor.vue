@@ -6,6 +6,9 @@ declare const process: { env: { NODE_ENV?: string } };
 
 <script setup lang="ts" generic="F extends RichEditorFormat = 'html'">
 import {
+    claimDrop,
+    claimedDrop,
+    dragHasFiles,
     formatLabel,
     isMergeFieldToken,
     type MergeField,
@@ -13,6 +16,7 @@ import {
     richEditorKitOptions,
     richEditorToolbar,
 } from '@noix-dev/brix-core';
+import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import {
     type AnyExtension,
@@ -25,7 +29,7 @@ import {
     Node as EditorNode,
     PasteRule,
 } from '@tiptap/vue-3';
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import {
@@ -113,6 +117,13 @@ type PresetRuntime = typeof import('./presetRuntime');
  * a hydration mismatch when the client adds the editable area, and a consumer who minds should
  * wrap this in a client-only boundary. Server rendering is not otherwise supported.
  *
+ * **A DROPPED FILE NEVER REACHES THE BROWSER**, which would open it in place of the page. With
+ * `upload`, a file dropped on the text goes where it was dropped, and one dropped elsewhere on the
+ * box goes where a paste would. Without `upload`, before its run time has arrived or while the editor
+ * is not editable, the drop is cancelled and nothing happens; dropped text and HTML are untouched.
+ * An editor that takes the files claims the drag, so a `DropArea` round it leaves them alone; one
+ * that does not leaves them to the area.
+ *
  * **FOUR PRESETS, EACH OPT-IN AND READ ONCE.** `mentions` opens a list under the caret while
  * its trigger is typed and inserts an atom (`<span data-type="mention" data-id data-label>`),
  * drawn in the info tone; `tables` adds a "Table" menu to the toolbar and the table's content
@@ -191,11 +202,15 @@ type PresetRuntime = typeof import('./presetRuntime');
  * @slot link-icon - - The link button's glyph.
  */
 
+defineOptions({ inheritAttrs: false });
+
 // Named, because an absent boolean prop reads as `false`: `trailingParagraph` not given is true.
 const props = withDefaults(
     defineProps<RichEditorProps<F> & /* @vue-ignore */ ElementPassThrough>(),
     { trailingParagraph: true },
 );
+
+const attrs = useAttrs();
 
 const emit = defineEmits<{
     /** Called with the document after every edit: HTML, or with `format="json"` its JSON. */
@@ -1143,6 +1158,27 @@ function insertMergeField(token: string): boolean {
     return inserted;
 }
 
+/**
+ * Files dragged over the box or dropped on it, after the library's own listener on the text. The
+ * drag is cancelled too, or a browser would not ask the box about the drop and open the file. The
+ * drop effect is left alone: an element round the box may take what this editor does not.
+ */
+function onFiles(event: Event): void {
+    const drag = event as DragEvent;
+    if (!dragHasFiles(drag) || claimedDrop(drag) !== null) return;
+    const takes = uploads !== undefined && running()?.isEditable === true;
+    if (takes) claimDrop(drag, '');
+    if (drag.defaultPrevented) return;
+    drag.preventDefault();
+    if (takes && drag.type === 'drop') insertFiles([...(drag.dataTransfer?.files ?? [])]);
+}
+
+/** The consumer's attributes, whose listener for an event runs before the box's own. */
+function rootAttrs(): Record<string, unknown> {
+    const own = onFiles as Listener;
+    return consumerFirst(attrs, { onDragenter: own, onDragover: own, onDrop: own });
+}
+
 defineExpose({ editor, insertText, insertFiles, insertMergeField });
 </script>
 
@@ -1164,6 +1200,7 @@ defineExpose({ editor, insertText, insertFiles, insertMergeField });
                 props.class,
             )
         "
+        v-bind="rootAttrs()"
     >
         <!-- The hairline and the separators stay on `--input`, as the mockup draws them: they
              divide two areas inside one box, which is decoration, while the box's own edge is an

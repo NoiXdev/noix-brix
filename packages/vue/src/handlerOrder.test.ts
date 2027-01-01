@@ -1496,6 +1496,15 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'rich-editor',
+        part: 'the box, which cancels a dropped file',
+        mount: () => h(RichEditor, { modelValue: '<p>Hi</p>', ...on('drop') }),
+        target: (root) => $(root, '[data-slot="rich-editor"]'),
+        event: 'drop',
+        init: { dataTransfer: { types: ['Files'], items: [], files: [] } },
+        effect: (event) => event.defaultPrevented,
+    },
+    {
         family: 'drop-area',
         part: 'the root',
         mount: () => h(DropArea, { ...on('dragover') }, () => h('p', 'Job #1042')),
@@ -3863,6 +3872,7 @@ describe('the families', () => {
             'date-range-picker: the input, blur',
             'date-time-picker: the input, blur',
             'file-upload: the dropzone, keydown',
+            'rich-editor: the box, which cancels a dropped file, drop',
             'drop-area: the root, dragover',
             'drop-area: the root, dragenter',
             'input: the input, input',

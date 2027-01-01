@@ -114,7 +114,8 @@ export interface RichEditorProps<F extends RichEditorFormat = 'html'> {
     /**
      * Uploads pasted and dropped files, and those `insertFiles` is given: a picture (`image/*`)
      * becomes an image, any other file a link named by the file, and an answer that is a node
-     * (`{ type, attrs }`) that node. Read once.
+     * (`{ type, attrs }`) that node. A file dropped beside the text goes where a paste would;
+     * without `upload` a dropped file is cancelled and nothing happens. Read once.
      */
     upload?: RichEditorUpload;
     /**

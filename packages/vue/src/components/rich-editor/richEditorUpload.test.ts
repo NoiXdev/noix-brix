@@ -1,3 +1,4 @@
+import { claimedDrop } from '@noix-dev/brix-core';
 import { type Editor, Extension, Node } from '@tiptap/vue-3';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -600,6 +601,92 @@ describe('the upload in the text', () => {
                 expect(read('<img attachmentid="a1">')).toBe('<img attachmentid="a1">');
                 expect(read('<p>x</p><img src="https://else.example/x.png">')).toBe('<p>x</p>');
             });
+        });
+    });
+
+    describe('a file dropped where the library takes none', () => {
+        /** A drag of files over an element, and what the drop's own `files` hold. */
+        async function drag(el: Element, type: string, ...files: File[]) {
+            const event = new Event(type, { bubbles: true, cancelable: true }) as DragEvent;
+            Object.defineProperty(event, 'dataTransfer', {
+                value: { files, types: ['Files'], items: [], getData: () => '' },
+            });
+            el.dispatchEvent(event);
+            await flushPromises();
+            await settle();
+            return event;
+        }
+        const answer = async () => ({ src: '/files/hub.jpg' });
+
+        it('uploads one dropped beside the text, where a paste would go', async () => {
+            const upload = vi.fn(answer);
+            for (const on of ['the text, at no position', 'the box']) {
+                const wrapper = await mountEditor(upload, {});
+                const editor = editorOf(wrapper);
+                const box = wrapper.element as HTMLElement;
+                vi.spyOn(editor.view, 'posAtCoords').mockReturnValue(null);
+                const target = on === 'the box' ? box : editor.view.dom;
+                expect((await drag(box, 'dragover')).defaultPrevented, on).toBe(true);
+                const event = await drag(target, 'drop', PHOTO());
+                expect(event.defaultPrevented, on).toBe(true);
+                expect(editor.getHTML(), on).toContain('<img src="/files/hub.jpg"');
+                expect(claimedDrop(event), on).toEqual({ name: '' });
+                mounted.splice(0).forEach((made) => made.unmount());
+            }
+            expect(upload).toHaveBeenCalledTimes(2);
+        });
+
+        it('uploads one dropped on the text once, where it was dropped', async () => {
+            const upload = vi.fn(answer);
+            const wrapper = await mountEditor(upload, {});
+            const editor = editorOf(wrapper);
+            const box = wrapper.element as HTMLElement;
+            vi.spyOn(editor.view, 'posAtCoords').mockReturnValue({
+                pos: 1,
+                inside: 0,
+                affinity: 1,
+            });
+            const event = await drag(editor.view.dom, 'drop', PHOTO());
+            expect(event.defaultPrevented).toBe(true);
+            expect(upload).toHaveBeenCalledTimes(1);
+            expect(box.querySelectorAll('img')).toHaveLength(1);
+        });
+
+        it('cancels it and does nothing without an upload, or while it is read-only', async () => {
+            const upload = vi.fn(answer);
+            for (const props of [{ upload: undefined }, { readonly: true }]) {
+                const wrapper = await mountEditor(upload, props);
+                const editor = editorOf(wrapper);
+                const box = wrapper.element as HTMLElement;
+                const before = editor.getHTML();
+                for (const target of [box, editor.view.dom]) {
+                    vi.spyOn(editor.view, 'posAtCoords').mockReturnValue(null);
+                    const over = await drag(target, 'dragover');
+                    const event = await drag(target, 'drop', PHOTO());
+                    expect(over.defaultPrevented).toBe(true);
+                    expect(event.defaultPrevented).toBe(true);
+                    // An area round it may take what this editor does not.
+                    expect(claimedDrop(event)).toBeNull();
+                }
+                expect(editor.getHTML()).toBe(before);
+                mounted.splice(0).forEach((made) => made.unmount());
+            }
+            expect(upload).not.toHaveBeenCalled();
+        });
+
+        it('stands back for a listener of the caller that took it, and for no files', async () => {
+            const upload = vi.fn(answer);
+            const onDrop = (event: { preventDefault: () => void }) => event.preventDefault();
+            const wrapper = await mountEditor(upload, { onDrop });
+            const editor = editorOf(wrapper);
+            const box = wrapper.element as HTMLElement;
+            await drag(box, 'drop', PHOTO());
+            expect(upload).not.toHaveBeenCalled();
+            expect(editor.isEditable).toBe(true);
+            const text = new Event('dragover', { bubbles: true, cancelable: true });
+            Object.defineProperty(text, 'dataTransfer', { value: { types: ['text/plain'] } });
+            box.dispatchEvent(text);
+            expect(text.defaultPrevented).toBe(false);
         });
     });
 });

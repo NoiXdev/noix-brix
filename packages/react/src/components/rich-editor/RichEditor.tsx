@@ -1,4 +1,7 @@
 import {
+    claimDrop,
+    claimedDrop,
+    dragHasFiles,
     formatLabel,
     isMergeFieldToken,
     type MergeField,
@@ -19,6 +22,7 @@ import {
 } from '@tiptap/core';
 import {
     type ComponentProps,
+    type DragEvent as ReactDragEvent,
     Fragment,
     type JSX,
     type ReactNode,
@@ -255,7 +259,8 @@ export type RichEditorProps<F extends RichEditorFormat = 'html'> = Omit<
     /**
      * Uploads pasted and dropped files, and those `insertFiles` is given: a picture (`image/*`)
      * becomes an image, any other file a link named by the file, and an answer that is a node
-     * (`{ type, attrs }`) that node. Read once.
+     * (`{ type, attrs }`) that node. A file dropped beside the text goes where a paste would;
+     * without `upload` a dropped file is cancelled and nothing happens. Read once.
      */
     upload?: RichEditorUpload;
     /**
@@ -507,6 +512,13 @@ function selectionInCode(editor: Editor): boolean {
  * adds the editable area; a consumer who minds wraps this in a client-only boundary. Server
  * rendering is not otherwise supported.
  *
+ * **A DROPPED FILE NEVER REACHES THE BROWSER**, which would open it in place of the page. With
+ * `upload`, a file dropped on the text goes where it was dropped, and one dropped elsewhere on the
+ * box goes where a paste would. Without `upload`, before its run time has arrived or while the editor
+ * is not editable, the drop is cancelled and nothing happens; dropped text and HTML are untouched.
+ * An editor that takes the files claims the drag, so a `DropArea` round it leaves them alone; one
+ * that does not leaves them to the area.
+ *
  * **FOUR PRESETS, EACH OPT-IN AND READ ONCE.** `mentions` opens a list under the caret while
  * its trigger is typed and inserts an atom (`<span data-type="mention" data-id data-label>`),
  * drawn in the info tone; `tables` adds a "Table" menu to the toolbar and the table's content
@@ -622,6 +634,9 @@ export function RichEditor({
     linkIcon,
     ref,
     className,
+    onDragEnter,
+    onDragOver,
+    onDrop,
     ...rest
 }: RichEditorProps<'html'> | RichEditorProps<'json'>): JSX.Element {
     const labels = useFamilyLabels(RICH_EDITOR_LABELS);
@@ -1263,9 +1278,40 @@ export function RichEditor({
         editorRef.current?.commands.focus();
     }
 
+    /**
+     * Files dragged over the box or dropped on it, after the library's own listener on the text.
+     * The drag is cancelled too, or a browser would not ask the box about the drop and open the
+     * file. The drop effect is left alone: an element round the box may take what this editor
+     * does not.
+     */
+    function takeFiles(event: ReactDragEvent<HTMLDivElement>): void {
+        const drag = event.nativeEvent;
+        if (!dragHasFiles(drag) || claimedDrop(drag) !== null) return;
+        const controller = uploads.get();
+        const takes = controller != null && running(editorRef.current)?.isEditable === true;
+        if (takes) claimDrop(drag, '');
+        if (drag.defaultPrevented) return;
+        event.preventDefault();
+        if (takes && drag.type === 'drop') {
+            controller.insertFiles([...(drag.dataTransfer?.files ?? [])]);
+        }
+    }
+
     return (
         <div
             {...rest}
+            onDragEnter={(event) => {
+                onDragEnter?.(event);
+                takeFiles(event);
+            }}
+            onDragOver={(event) => {
+                onDragOver?.(event);
+                takeFiles(event);
+            }}
+            onDrop={(event) => {
+                onDrop?.(event);
+                takeFiles(event);
+            }}
             data-slot="rich-editor"
             aria-invalid={invalid ? 'true' : undefined}
             className={cn(
