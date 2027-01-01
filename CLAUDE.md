@@ -3311,6 +3311,9 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   taken only while there is one. Enter opens, once however long it is held; Shift+F10 and the ContextMenu
   key open the tile's menu. A key with Alt, and a key in a control the caller drew into a tile, are left
   alone.
+  A `DataTable` with `selectOnPress` takes the same choosing keys on its rows, as rows, windowed rows, a
+  tree and cards alike, over the table's own moving keys: Space, Shift with a move, Ctrl or Cmd with A,
+  and Escape on a row or its box, after an open panel and a tooltip. Every row is then a stop.
   The calendar view's wall layout (`layout="wall"`) has no keyboard at all: it draws nothing that
   takes focus, so none of these patterns reaches it.
   A slider clamps too, and `AvailabilityGrid`'s two (`role="slider"`, a tab stop each) are the

@@ -10,6 +10,7 @@ import {
     type CSSProperties,
 } from 'react';
 import type {
+    RefObject,
     ComponentProps,
     DragEvent as ReactDragEvent,
     ElementType,
@@ -22,6 +23,7 @@ import type {
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { hasContent, nodeOr } from '../../lib/slotContent';
+import { useEscapeGuard } from '../../lib/useEscapeGuard';
 import { useControllableState } from '../../lib/useControllableState';
 import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
@@ -93,6 +95,11 @@ import {
     withPageSelected,
     withRangeSelected,
     withRowSelected,
+    extendTiles,
+    rowSelectKey,
+    rowSelectPress,
+    toggleTile,
+    type TileRange,
     type BreakpointName,
     type VirtualWindow,
     type DataTableColumn,
@@ -248,7 +255,7 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     // table (the row that last held focus, else the first drawn row), `ArrowDown` and
     // `ArrowUp` between body rows (stopping at the ends), `Home` and `End`, and `Enter` to
     // call `onRowActivate`; `Space` does nothing, and a key held with Alt, Control, Meta or
-    // Shift is ignored. A key pressed inside a control in the row belongs to that control.
+    // Shift is ignored, unless the rows choose (`selectOnPress`). A key pressed inside a control in the row belongs to that control.
     // Group headings, panels and progress rows are not stops.
     // A function is asked per row, and only the rows it answers `true` for open. A row it
     // refuses has no pointer cursor and takes no press and no Enter; in a flat table it is
@@ -315,6 +322,15 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     currentKey?: DataTableCurrentKey;
     /** Asked for with the new keys, after a row's box or the header box is pressed. */
     onSelectedKeysChange?: (keys: (string | number)[]) => void;
+    /**
+     * Rows are chosen as files are in a file manager, with `selectedKeys`: Ctrl or Cmd and a press
+     * on a row's cells chooses it or lets it go, Shift and a press takes the range from the last
+     * one. On a focused row Space does the first, Shift with an arrow, `Home` or `End` the second,
+     * Ctrl or Cmd with A chooses every drawn row and Escape lets the selection go. Every row is
+     * then reached by the keyboard, one that does not open too. The boxes keep the same range. Off,
+     * only the boxes choose.
+     */
+    selectOnPress?: boolean;
     // Whether a row may be picked. Unset, every row may. A refused row draws a disabled box.
     selectable?: (row: T) => boolean;
     /**
@@ -701,6 +717,37 @@ const CARD_LIST = '[data-slot="data-table-cards"]';
 const ROWS_BOX = `[data-slot="table-container"], ${CARD_LIST}`;
 function rowsBox(row: Element): Element | null {
     return row.closest(CARD_LIST) ?? row.parentElement;
+}
+
+// Whether the focus is on a body row of this table or on one of its boxes, with no tooltip open over
+// it: the places an Escape may let the selection go from.
+function rowHoldsFocus(root: HTMLElement | null): boolean {
+    const active = document.activeElement;
+    if (root === null || active === null) {
+        return false;
+    }
+    const place = active.closest('[data-body-row], [data-selection-cell]');
+    return (
+        place !== null &&
+        (active === place || place.hasAttribute('data-selection-cell')) &&
+        place.closest(ROWS_BOX)?.parentElement === root &&
+        document.querySelector('[data-slot="tooltip"]') === null
+    );
+}
+
+// Escape on a row or its box lets the selection go, before a dialog round the table hears it. Drawn
+// only while the rows choose, so any other table adds no listener to the window.
+function SelectionEscape({
+    root,
+    active,
+    onEscape,
+}: {
+    root: RefObject<HTMLElement | null>;
+    active: boolean;
+    onEscape: () => void;
+}): null {
+    useEscapeGuard(root, active, onEscape, () => !rowHoldsFocus(root.current));
+    return null;
 }
 
 // The number of stops drawn before `row` in its `tbody`: after `row` leaves, the stop at that
@@ -1239,6 +1286,16 @@ type BodyEntry<T> =
  * and the table does not contradict what it was given. The arithmetic is `selection.ts`,
  * published, so a table built by hand picks by the same rules.
  *
+ * ROWS THAT CHOOSE (`selectOnPress`, with `selectedKeys`). The rows then choose as a `TileGrid`'s
+ * tiles do, in the table, with `virtual`, in a tree and on the cards: Ctrl or Cmd and a press on
+ * the plain cells chooses the row or lets it go (on the row's link it stays the browser's new
+ * tab), Shift and a press takes the range from the last row chosen, and selects no text. Every row
+ * is a stop, one `rowActivatable` refuses too. On a focused row Space chooses, Shift with a key that
+ * moves takes the range along, Ctrl or Cmd with A chooses every drawn row, and Escape, on a row or
+ * its box, lets the whole selection go; without a selection, with a panel open or under a tooltip
+ * that Escape is not the selection's. The boxes share the range. A row `selectable` refuses is
+ * passed over. A plain press and Enter open the row as ever.
+ *
  * EVERY COLUMN HIDDEN. `visibleKeys` is the caller's, so it can name nothing that exists (a
  * stored preference outliving a column). The column menu never offers that state, but the
  * prop can still be there, and rows with no cells would collapse the table to nothing with no
@@ -1282,7 +1339,7 @@ type BodyEntry<T> =
  * `ArrowDown` and `ArrowUp` move to the next and the previous row and stay at the ends, `Home` and
  * `End` go to the first and the last, and `Enter` calls `onRowActivate`; `Space` does nothing, a
  * key held with Alt, Control, Meta or Shift is ignored, and so is an `Enter` that is an
- * auto-repeat. If the row that holds focus, an element in it, or a menu opened from it leaves the
+ * auto-repeat (`selectOnPress` gives `Space` and Shift a meaning, below). If the row that holds focus, an element in it, or a menu opened from it leaves the
  * drawn rows, focus moves to the row now at that position, else the last, and that row holds the
  * stop; a table that did not hold focus never takes it. A row that moves to another group, and
  * focus inside an expanded panel whose row leaves, are not followed: focus falls to the document.
@@ -1472,6 +1529,7 @@ export function DataTable<T>({
     empty,
     rowActivatable = false,
     onRowActivate,
+    selectOnPress = false,
     expandedKeys = [],
     onExpandedKeysChange,
     flush = false,
@@ -1613,9 +1671,11 @@ export function DataTable<T>({
 
     // Whether a row opens: `rowActivatable` for the whole table, or its answer for this row.
     const activates = (row: T): boolean => isRowActivatable(rowActivatable, row);
-    // Whether a keyboard reaches a row: every row of a tree, and an activatable row of a flat
-    // table.
-    const isStop = (row: T): boolean => isTree || activates(row);
+    // Whether the rows themselves choose, and not only their boxes.
+    const choosesRows = selectOnPress && hasSelection;
+    // Whether a keyboard reaches a row: every row of a tree and of a table whose rows choose, and
+    // an activatable row of a flat table.
+    const isStop = (row: T): boolean => isTree || choosesRows || activates(row);
     // Whether a row is the current row (`currentKey`): the caller's key, compared with `rowKey`.
     const isCurrent = (row: T): boolean =>
         currentKey !== undefined && currentKey !== null && rowKey(row) === currentKey;
@@ -2156,7 +2216,13 @@ export function DataTable<T>({
     function selectRow(row: T, on: boolean): void {
         const key = rowKey(row);
         const selected = selectedKeys ?? [];
-        if (windowed && shiftPress.current) {
+        if (choosesRows) {
+            if (shiftPress.current) {
+                extendTo(stopKey ?? key, key);
+            } else {
+                toggleRowChoice(row);
+            }
+        } else if (windowed && shiftPress.current) {
             onSelectedKeysChange?.(
                 withRangeSelected(selected, pageKeys, rangeAnchor.current, key, on),
             );
@@ -2169,6 +2235,31 @@ export function DataTable<T>({
         shiftPress.current = false;
     }
 
+    // ROWS THAT CHOOSE (`selectOnPress`). The memory of the last choice, which the next range starts
+    // from: the rows' and the boxes' are one.
+    const range = useRef<TileRange | null>(null);
+    function toggleRowChoice(row: T): void {
+        if (!isSelectable(row)) {
+            return;
+        }
+        const next = toggleTile(selectedKeys ?? [], rowKey(row));
+        range.current = next.range;
+        onSelectedKeysChange?.(next.selected);
+    }
+    /** The range from the last choice, else from `from`, to `to`: every drawn row between them. */
+    function extendTo(from: SelectionKey, to: SelectionKey): void {
+        const allowed = new Set(pageKeys);
+        const next = extendTiles(selectedKeys ?? [], stopKeys, range.current, from, to, (key) =>
+            allowed.has(key),
+        );
+        range.current = next.range;
+        onSelectedKeysChange?.(next.selected);
+    }
+    function letSelectionGo(): void {
+        range.current = null;
+        onSelectedKeysChange?.([]);
+    }
+
     // Clear selection leaves with the selection, so focus goes to the next stop first.
     function clearSelection(): void {
         focusFirstStop(rootEl.current);
@@ -2177,6 +2268,7 @@ export function DataTable<T>({
 
     function selectPage(on: boolean): void {
         rangeAnchor.current = null;
+        range.current = null;
         onSelectedKeysChange?.(withPageSelected(selectedKeys ?? [], pageKeys, on));
     }
 
@@ -2406,10 +2498,12 @@ export function DataTable<T>({
         const drawn = showsRows ? rows : [];
         return {
             drawn: drawn.map(rowKey),
-            stops: drawn.filter((row) => isRowActivatable(rowActivatable, row)).map(rowKey),
+            stops: drawn
+                .filter((row) => choosesRows || isRowActivatable(rowActivatable, row))
+                .map(rowKey),
             index: new Map<string, number>(drawn.map((row, i) => [String(rowKey(row)), i])),
         };
-    }, [windowed, showsRows, rows, rowKey, rowActivatable]);
+    }, [windowed, showsRows, rows, rowKey, rowActivatable, choosesRows]);
     const drawnRows: T[] = windowed
         ? []
         : showsRows
@@ -3090,15 +3184,34 @@ export function DataTable<T>({
         }
     }, [pendingFocus]);
 
-    function onWindowedRowKeyDown(event: KeyboardEvent<HTMLElement>, row: T): void {
-        const element = event.currentTarget;
+    /** How many rows PageUp and PageDown move by. */
+    function windowedPage(): number {
         const now = sizes.current;
-        const page = pageRows(
+        return pageRows(
             now.viewport,
             now.stickyHeight,
             now.rowHeight || VIRTUAL_ESTIMATED_ROW_HEIGHT,
         );
-        const action = rowKeyAction(event, stopKeys.indexOf(rowKey(row)), stopKeys.length, page);
+    }
+    /** Moves the focus to the stop with this key, from a row of the same table. */
+    function focusStop(from: HTMLElement, key: string | number): void {
+        if (windowed) {
+            revealRow(key);
+            return;
+        }
+        bodyRowsOf(rowsBox(from) ?? from)
+            .find((el) => el.getAttribute('data-row-key') === String(key))
+            ?.focus();
+    }
+
+    function onWindowedRowKeyDown(event: KeyboardEvent<HTMLElement>, row: T): void {
+        const element = event.currentTarget;
+        const action = rowKeyAction(
+            event,
+            stopKeys.indexOf(rowKey(row)),
+            stopKeys.length,
+            windowedPage(),
+        );
         if (action === null || (action.type === 'activate' && !activates(row))) {
             return;
         }
@@ -3123,6 +3236,28 @@ export function DataTable<T>({
     const rangeAnchor = useRef<SelectionKey | null>(null);
     const shiftPress = useRef(false);
 
+    // The listeners of a box's cell: whether Shift was held, and no text selected by it. None where
+    // the boxes know no range.
+    const boxCellListeners =
+        windowed || choosesRows
+            ? {
+                  // A press on a card's label presses its box a second time, perhaps with no Shift
+                  // of its own, so the click only ever adds to what the pointer going down said.
+                  onClickCapture: (event: MouseEvent<HTMLElement>) => {
+                      shiftPress.current ||= event.shiftKey;
+                  },
+                  onKeyDownCapture: () => {
+                      shiftPress.current = false;
+                  },
+                  onMouseDown: (event: MouseEvent<HTMLElement>) => {
+                      shiftPress.current = event.shiftKey;
+                      if (event.shiftKey) {
+                          event.preventDefault();
+                      }
+                  },
+              }
+            : {};
+
     function isSelectAllKey(event: KeyboardEvent<HTMLElement>): boolean {
         return (
             (event.key === 'a' || event.key === 'A') &&
@@ -3136,6 +3271,7 @@ export function DataTable<T>({
     function selectEveryRow(event: KeyboardEvent<HTMLElement>): void {
         event.preventDefault();
         rangeAnchor.current = null;
+        range.current = null;
         const selected = selectedKeys ?? [];
         const next = withPageSelected(selected, pageKeys, true);
         if (next.length !== selected.length) {
@@ -3223,7 +3359,7 @@ export function DataTable<T>({
         // Ctrl+A or Cmd+A on a windowed row, or on its box, picks every row; in a field it is
         // the field's.
         if (
-            windowed &&
+            (windowed || choosesRows) &&
             isSelectAllKey(event) &&
             event.target instanceof Element &&
             (event.target === element || event.target.closest('[data-selection-cell]') !== null)
@@ -3258,6 +3394,36 @@ export function DataTable<T>({
                 holdKeyContextmenu(element.ownerDocument);
             }
             return;
+        }
+        if (choosesRows) {
+            const at = stopKeys.indexOf(rowKey(row));
+            const chose = rowSelectKey(
+                event,
+                at,
+                stopKeys.length,
+                windowed ? windowedPage() : undefined,
+            );
+            if (chose !== null) {
+                event.preventDefault();
+                if (chose.type === 'range') {
+                    const to = stopKeys[chose.index]!;
+                    extendTo(rowKey(row), to);
+                    if (chose.index !== at) {
+                        focusStop(element, to);
+                    }
+                } else if (!event.repeat) {
+                    toggleRowChoice(row);
+                }
+                return;
+            }
+            // The next range starts where the focus then is.
+            if (
+                event.target === element &&
+                !event.shiftKey &&
+                /^(Arrow|Home|End|Page)/.test(event.key)
+            ) {
+                range.current = null;
+            }
         }
         if (windowed) {
             onWindowedRowKeyDown(event, row);
@@ -3329,10 +3495,34 @@ export function DataTable<T>({
         );
     }
 
+    // Shift with a press would select the text between two rows, and would move the focus before the
+    // range knows where it starts.
+    function onRowMouseDown(event: MouseEvent<HTMLElement>): void {
+        if (
+            choosesRows &&
+            event.shiftKey &&
+            rowSelectPress(event.nativeEvent, event.currentTarget) !== null
+        ) {
+            event.preventDefault();
+        }
+    }
+
     // A click on a row's data cells opens the record. Genuine controls (links, the kebab
     // button + its menu items, form fields) and the trailing actions cell keep their own
     // click, so only a click on the plain cells activates the row.
     function onRowClick(event: MouseEvent<HTMLElement>, row: T): void {
+        const choice = choosesRows ? rowSelectPress(event.nativeEvent, event.currentTarget) : null;
+        if (choice !== null) {
+            // The row's link opens no window for a press that chose.
+            event.preventDefault();
+            if (choice === 'range') {
+                extendTo(stopKey ?? rowKey(row), rowKey(row));
+            } else {
+                toggleRowChoice(row);
+            }
+            event.currentTarget.focus({ preventScroll: true });
+            return;
+        }
         if (!activates(row) || !isRowActivationTarget(event.nativeEvent, event.currentTarget)) {
             return;
         }
@@ -3544,6 +3734,7 @@ export function DataTable<T>({
                         data-slot="data-table-card-select"
                         data-selection-cell=""
                         className={CARD_SELECT}
+                        {...boxCellListeners}
                     >
                         <Checkbox
                             data-testid={`data-table-select-${rowKey(row)}`}
@@ -3716,6 +3907,7 @@ export function DataTable<T>({
                     menuOpen && CARD_MENU_OPEN_WASH,
                     isCurrent(row) && (flush ? CARD_CURRENT_FLUSH : CARD_CURRENT),
                 )}
+                onMouseDown={choosesRows ? onRowMouseDown : undefined}
                 onClick={(event) => onCardClick(event, row)}
                 onContextMenu={(event) => onCardContextMenu(event, row)}
                 onKeyDown={(event) => onRowKeyDown(event, row)}
@@ -4411,6 +4603,11 @@ export function DataTable<T>({
                                                                     isFaded(row) && ROW_DRAGGED,
                                                                     isMarked(row) && ROW_DROP_MARK,
                                                                 )}
+                                                                onMouseDown={
+                                                                    choosesRows
+                                                                        ? onRowMouseDown
+                                                                        : undefined
+                                                                }
                                                                 onClick={(event) =>
                                                                     onRowClick(event, row)
                                                                 }
@@ -4450,25 +4647,7 @@ export function DataTable<T>({
                                                                             pinnedBody(row, 0),
                                                                         )}
                                                                         data-selection-cell=""
-                                                                        onClickCapture={
-                                                                            windowed
-                                                                                ? (event) => {
-                                                                                      shiftPress.current =
-                                                                                          event.shiftKey;
-                                                                                  }
-                                                                                : undefined
-                                                                        }
-                                                                        onMouseDown={
-                                                                            windowed
-                                                                                ? (event) => {
-                                                                                      if (
-                                                                                          event.shiftKey
-                                                                                      ) {
-                                                                                          event.preventDefault();
-                                                                                      }
-                                                                                  }
-                                                                                : undefined
-                                                                        }
+                                                                        {...boxCellListeners}
                                                                     >
                                                                         <Checkbox
                                                                             data-testid={`data-table-select-${rowKey(row)}`}
@@ -5008,10 +5187,21 @@ export function DataTable<T>({
                     {labels.tableBackToTop}
                 </button>
             ) : null}
-            {statusDrawn ? (
-                <span role="status" data-slot="data-table-status" className={TABLE_STATUS}>
-                    {statusText}
-                </span>
+            {choosesRows || statusDrawn ? (
+                <>
+                    {choosesRows ? (
+                        <SelectionEscape
+                            root={rootEl}
+                            active={chosen.size > 0 && !(hasExpansion && expandedKeys.length > 0)}
+                            onEscape={letSelectionGo}
+                        />
+                    ) : null}
+                    {statusDrawn ? (
+                        <span role="status" data-slot="data-table-status" className={TABLE_STATUS}>
+                            {statusText}
+                        </span>
+                    ) : null}
+                </>
             ) : null}
         </div>
     );

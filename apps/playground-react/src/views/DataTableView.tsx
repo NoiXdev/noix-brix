@@ -942,7 +942,9 @@ export function DataTableView() {
                       now, the badge's default tone's figure. A box leads each row: collected jobs
                       cannot be picked, and the header box takes every pickable job that is drawn, so jobs under a folded stage stay as they are. The
                       count in the toolbar is the length of the list, so it includes W-1099, a job
-                      on another page that the table keeps chosen."
+                      on another page that the table keeps chosen. The rows choose too (`selectOnPress`): Ctrl or
+                      Cmd and a press on a row, Shift and a press for a range, and from the keyboard
+                      Space, Shift with the arrows and Escape."
                     >
                         <div data-testid={MAIN} className="max-w-3xl">
                             <Card className="gap-0 py-3">
@@ -957,6 +959,7 @@ export function DataTableView() {
                                     onCollapsedGroupsChange={setCollapsedGroups}
                                     selectedKeys={selectedKeys}
                                     onSelectedKeysChange={setSelectedKeys}
+                                    selectOnPress
                                     flush
                                     selectable={canPick}
                                     columns={columns}
@@ -1767,6 +1770,7 @@ export function DataTableView() {
                                         onSortChange={setCardSort}
                                         selectedKeys={cardChosen}
                                         onSelectedKeysChange={setCardChosen}
+                                        selectOnPress
                                         expandedKeys={cardExpanded}
                                         onExpandedKeysChange={setCardExpanded}
                                         onNavigate={route}
@@ -1794,6 +1798,7 @@ export function DataTableView() {
                                         onSortChange={setCardSort}
                                         selectedKeys={cardChosen}
                                         onSelectedKeysChange={setCardChosen}
+                                        selectOnPress
                                         expandedKeys={cardExpanded}
                                         onExpandedKeysChange={setCardExpanded}
                                         onNavigate={route}
@@ -1933,6 +1938,7 @@ export function DataTableView() {
                                     onVisibleKeysChange={setLongKeys}
                                     selectedKeys={longChosen}
                                     onSelectedKeysChange={setLongChosen}
+                                    selectOnPress
                                     stickySurface="page"
                                     sort={noSort}
                                     columns={manyColumns}

@@ -4314,6 +4314,20 @@
             "description": "The id of the panel a row opens, built from a scope that is unique to the table and the row's key, so rows keyed `1` and `'1'`, and rows of two tables on one page, get ids of their own. The scope is the framework's own id for the table instance; Vue counts those per application, so two separately mounted Vue applications on one page give equal scopes unless each sets `app.config.idPrefix`."
           },
           {
+            "name": "rowSelectKey",
+            "kind": "function",
+            "signature": "(event: Parameters<typeof rowKeyAction>[0], index: number, count: number, page?: number) => RowSelectKey | null",
+            "value": null,
+            "description": "What a key pressed on a focused body row chooses, or `null`: Space chooses the row or lets it go, and Shift with a key that moves (`rowKeyAction`) takes the range along. Ctrl, Cmd and Alt are the browser's. An auto-repeated Space asks for it again: the caller acts on the first only."
+          },
+          {
+            "name": "rowSelectPress",
+            "kind": "function",
+            "signature": "(event: MouseEvent, row: Element, link?: string) => \"toggle\" | \"range\" | null",
+            "value": null,
+            "description": "What a press on a body row chooses, where the table chooses rows as a grid of tiles does (`selectOnPress`): `'toggle'` for Ctrl or Cmd, `'range'` for Shift, `null` for a press that chooses nothing and keeps its own meaning."
+          },
+          {
             "name": "rowStopKey",
             "kind": "function",
             "signature": "<K>(stops: readonly K[], last: K | null, current?: K | null) => K | null",
@@ -4463,6 +4477,7 @@
           "RowActivatable",
           "RowDraggable",
           "RowKeyAction",
+          "RowSelectKey",
           "SelectionKey",
           "SortCycle",
           "TableSort",

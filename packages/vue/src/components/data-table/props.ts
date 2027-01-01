@@ -53,7 +53,7 @@ export interface DataTableProps<T> {
     // table (the row that last held focus, else the first drawn row), `ArrowDown` and
     // `ArrowUp` between body rows (stopping at the ends), `Home` and `End`, and `Enter` to
     // emit `rowActivate`; `Space` does nothing, and a key held with Alt, Control, Meta or
-    // Shift is ignored. A key pressed inside a control in the row belongs to that control.
+    // Shift is ignored, unless the rows choose (`selectOnPress`). A key pressed inside a control in the row belongs to that control.
     // Group headings, panels and progress rows are not stops.
     // A function is asked per row, and only the rows it answers `true` for open. A row it
     // refuses has no pointer cursor and takes no press and no Enter; in a flat table it is
@@ -98,6 +98,15 @@ export interface DataTableProps<T> {
     // difference: binding it at all is what draws the box column, so it has no default and
     // an absent prop stays `undefined`.
     selectedKeys?: (string | number)[];
+    /**
+     * Rows are chosen as files are in a file manager, with `selectedKeys`: Ctrl or Cmd and a press
+     * on a row's cells chooses it or lets it go, Shift and a press takes the range from the last
+     * one. On a focused row Space does the first, Shift with an arrow, `Home` or `End` the second,
+     * Ctrl or Cmd with A chooses every drawn row and Escape lets the selection go. Every row is
+     * then reached by the keyboard, one that does not open too. The boxes keep the same range. Off,
+     * only the boxes choose.
+     */
+    selectOnPress?: boolean;
     /**
      * The key of the current row: the row whose record is open beside the list, compared with
      * `rowKey`. Set by the caller, never by the table; `null` or unset marks none. The row takes

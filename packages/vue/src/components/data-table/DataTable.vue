@@ -33,6 +33,7 @@ import {
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
+import { takeListEscape } from '../../lib/escapeHold';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useListened } from '../../lib/listened';
 import { useLanguageOrRuntime } from '../../lib/pageLanguage';
@@ -103,6 +104,11 @@ import {
     withPageSelected,
     withRangeSelected,
     withRowSelected,
+    extendTiles,
+    rowSelectKey,
+    rowSelectPress,
+    toggleTile,
+    type TileRange,
     claimDrop,
     claimedDrop,
     defaultDragItems,
@@ -229,7 +235,8 @@ defineOptions({ inheritAttrs: false });
  * `ArrowDown` and `ArrowUp` move to the next and the previous body row and stay at the ends,
  * `Home` and `End` go to the first and the last, and `Enter` emits `rowActivate` with that row.
  * `Space` does nothing; a key held with Alt, Control, Meta or Shift is ignored, and so is an
- * `Enter` that is an auto-repeat. The row acts only when the key was pressed on the row itself
+ * `Enter` that is an auto-repeat (`selectOnPress` gives `Space` and Shift a meaning, below). The row
+ * acts only when the key was pressed on the row itself
  * (`rowKeyAction`): a key inside a link, a button, the selection box, a field or the actions cell
  * belongs to that control. Group headings, expanded panels and progress rows are not stops. The
  * row draws the inset focus ring. Without `rowActivatable`, and outside a tree (below), no row
@@ -281,6 +288,16 @@ defineOptions({ inheritAttrs: false });
  * A refused row whose key is in the list draws its box checked and disabled, because the list
  * says it is chosen and the table does not contradict what it was given. The arithmetic is
  * `selection.ts`, published, so a table built by hand picks by the same rules.
+ *
+ * ROWS THAT CHOOSE (`selectOnPress`, with `selectedKeys`). The rows then choose as a `TileGrid`'s
+ * tiles do, in the table, with `virtual`, in a tree and on the cards: Ctrl or Cmd and a press on
+ * the plain cells chooses the row or lets it go (on the row's link it stays the browser's new
+ * tab), Shift and a press takes the range from the last row chosen, and selects no text. Every row
+ * is a stop, one `rowActivatable` refuses too. On a focused row Space chooses, Shift with a key that
+ * moves takes the range along, Ctrl or Cmd with A chooses every drawn row, and Escape, on a row or
+ * its box, lets the whole selection go; without a selection, with a panel open or under a tooltip
+ * that Escape is not the selection's. The boxes share the range. A row `selectable` refuses is
+ * passed over. A plain press and Enter open the row as ever.
  *
  * EVERY COLUMN HIDDEN. `visibleKeys` is the caller's, so it can name nothing that exists (a
  * stored preference outliving a column). The column menu never offers that state, but the
@@ -606,6 +623,7 @@ const props = withDefaults(
         // No default: `undefined` is the switch that leaves the box column out.
         selectedKeys: undefined,
         selectable: undefined,
+        selectOnPress: false,
         // No default: `undefined` is the switch that has the table hold the visible columns.
         visibleKeys: undefined,
         columnMenu: true,
@@ -940,9 +958,12 @@ const isFlatTree = computed(() => props.parentKey !== undefined && props.treeFla
 function activates(row: T): boolean {
     return isRowActivatable(props.rowActivatable, row);
 }
-// Whether a keyboard reaches a row: every row of a tree, and an activatable row of a flat table.
+// Whether the rows themselves choose, and not only their boxes.
+const choosesRows = computed(() => props.selectOnPress && hasSelection.value);
+// Whether a keyboard reaches a row: every row of a tree and of a table whose rows choose, and an
+// activatable row of a flat table.
 function isStop(row: T): boolean {
-    return isTree.value || activates(row);
+    return isTree.value || choosesRows.value || activates(row);
 }
 // Whether a row is the current row (`currentKey`): the caller's key, compared with `rowKey`.
 function isCurrent(row: T): boolean {
@@ -1242,6 +1263,13 @@ const attrs = useAttrs();
 // key. The two halves are the same rule, which is that one Escape does one thing.
 function onEscape(event: KeyboardEvent): void {
     if (!hasExpansion.value || props.expandedKeys.length === 0) {
+        // On a row or its box it lets the selection go, before a dialog round the table hears it.
+        if (choosesRows.value && chosen.value.size > 0 && rowHoldsFocus()) {
+            if (takeListEscape(event)) {
+                range = null;
+                emit('update:selectedKeys', []);
+            }
+        }
         return;
     }
     emit('update:expandedKeys', []);
@@ -1373,7 +1401,13 @@ function selectRow(row: T, on: boolean): void {
     const key = props.rowKey(row);
     const selected = props.selectedKeys ?? [];
     // A windowed table's Shift-press sets the range from the anchor; a plain press moves the anchor.
-    if (windowed.value && shiftPress) {
+    if (choosesRows.value) {
+        if (shiftPress) {
+            extendTo(stopKey.value ?? key, key);
+        } else {
+            toggleRowChoice(row);
+        }
+    } else if (windowed.value && shiftPress) {
         emit(
             'update:selectedKeys',
             withRangeSelected(selected, pageKeys.value, rangeAnchor, key, on),
@@ -1387,8 +1421,52 @@ function selectRow(row: T, on: boolean): void {
     shiftPress = false;
 }
 
+// ROWS THAT CHOOSE (`selectOnPress`). The memory of the last choice, which the next range starts
+// from: the rows' and the boxes' are one.
+let range: TileRange | null = null;
+function toggleRowChoice(row: T): void {
+    if (!isSelectable(row)) {
+        return;
+    }
+    const next = toggleTile(props.selectedKeys ?? [], props.rowKey(row));
+    range = next.range;
+    emit('update:selectedKeys', next.selected);
+}
+/** The range from the last choice, else from `from`, to `to`: every drawn row between them. */
+function extendTo(from: SelectionKey, to: SelectionKey): void {
+    const allowed = new Set(pageKeys.value);
+    const next = extendTiles(props.selectedKeys ?? [], stopKeys.value, range, from, to, (key) =>
+        allowed.has(key),
+    );
+    range = next.range;
+    emit('update:selectedKeys', next.selected);
+}
+// Whether the focus is on a body row of this table or on one of its boxes, with no tooltip open over
+// it: the places an Escape may let the selection go from.
+function rowHoldsFocus(): boolean {
+    const active = document.activeElement;
+    const place = active?.closest('[data-body-row], [data-selection-cell]') ?? null;
+    return (
+        place !== null &&
+        (active === place || place.hasAttribute('data-selection-cell')) &&
+        place.closest(ROWS_BOX)?.parentElement === rootEl.value &&
+        document.querySelector('[data-slot="tooltip"]') === null
+    );
+}
+/** Moves the focus to the stop with this key, from a row of the same table. */
+function focusStop(from: HTMLElement, key: string | number): void {
+    if (windowed.value) {
+        revealRow(key);
+        return;
+    }
+    bodyRowsOf(rowsBox(from) ?? from)
+        .find((el) => el.getAttribute('data-row-key') === String(key))
+        ?.focus();
+}
+
 function selectPage(on: boolean): void {
     rangeAnchor = null;
+    range = null;
     emit('update:selectedKeys', withPageSelected(props.selectedKeys ?? [], pageKeys.value, on));
 }
 
@@ -1796,10 +1874,38 @@ onBeforeUnmount(() => {
     stopWatchingPresses = null;
 });
 
+// Shift with a press would select the text between two rows, and would move the focus before the
+// range knows where it starts.
+function onRowMousedown(event: MouseEvent): void {
+    if (
+        choosesRows.value &&
+        event.shiftKey &&
+        event.currentTarget instanceof Element &&
+        rowSelectPress(event, event.currentTarget) !== null
+    ) {
+        event.preventDefault();
+    }
+}
+
 // A click on a row's data cells opens the record. Genuine controls (links, the kebab
 // button + its menu items, form fields) and the trailing actions cell keep their own
 // click, so only a click on the plain cells activates the row.
 function onRowClick(event: MouseEvent, row: T): void {
+    const element = event.currentTarget;
+    if (choosesRows.value && element instanceof HTMLElement) {
+        const choice = rowSelectPress(event, element);
+        if (choice !== null) {
+            // The row's link opens no window for a press that chose.
+            event.preventDefault();
+            if (choice === 'range') {
+                extendTo(stopKey.value ?? props.rowKey(row), props.rowKey(row));
+            } else {
+                toggleRowChoice(row);
+            }
+            element.focus({ preventScroll: true });
+            return;
+        }
+    }
     if (!activates(row) || !isRowActivationTarget(event)) {
         return;
     }
@@ -2064,7 +2170,7 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
     }
     // Ctrl+A or Cmd+A on a windowed row itself, or on a box in it, picks every row.
     if (
-        windowed.value &&
+        (windowed.value || choosesRows.value) &&
         isSelectAllKey(event) &&
         (event.target === element ||
             (event.target instanceof Element &&
@@ -2099,6 +2205,33 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
             holdKeyContextmenu(element.ownerDocument);
         }
         return;
+    }
+    if (choosesRows.value) {
+        const keys = stopKeys.value;
+        const at = keys.indexOf(props.rowKey(row));
+        const page = windowed.value ? threshold() : undefined;
+        const chose = rowSelectKey(event, at, keys.length, page);
+        if (chose !== null) {
+            event.preventDefault();
+            if (chose.type === 'range') {
+                const to = keys[chose.index]!;
+                extendTo(props.rowKey(row), to);
+                if (chose.index !== at) {
+                    focusStop(element, to);
+                }
+            } else if (!event.repeat) {
+                toggleRowChoice(row);
+            }
+            return;
+        }
+        // The next range starts where the focus then is.
+        if (
+            event.target === element &&
+            !event.shiftKey &&
+            /^(Arrow|Home|End|Page)/.test(event.key)
+        ) {
+            range = null;
+        }
     }
     if (windowed.value) {
         onWindowedRowKeydown(event, row, element);
@@ -3132,6 +3265,7 @@ function isSelectAllKey(event: KeyboardEvent): boolean {
 function selectEveryRow(event: KeyboardEvent): void {
     event.preventDefault();
     rangeAnchor = null;
+    range = null;
     const selected = props.selectedKeys ?? [];
     const next = withPageSelected(selected, pageKeys.value, true);
     if (next.length !== selected.length) {
@@ -3139,16 +3273,23 @@ function selectEveryRow(event: KeyboardEvent): void {
     }
 }
 
-// The listeners a windowed table's selection cells take; none without `virtual`.
+// The listeners of a box's cell: whether Shift was held, and no text selected by it. None where the
+// boxes know no range.
 function selectionCellListeners(): Record<string, unknown> {
-    if (!windowed.value) {
+    if (!windowed.value && !choosesRows.value) {
         return {};
     }
     return {
+        // A press on a card's label presses its box a second time, perhaps with no Shift of its
+        // own, so the click only ever adds to what the pointer going down said.
         onClickCapture: (event: MouseEvent) => {
-            shiftPress = event.shiftKey;
+            shiftPress ||= event.shiftKey;
+        },
+        onKeydownCapture: () => {
+            shiftPress = false;
         },
         onMousedown: (event: MouseEvent) => {
+            shiftPress = event.shiftKey;
             if (event.shiftKey) {
                 event.preventDefault();
             }
@@ -3454,6 +3595,7 @@ function cardHead(row: T, items: RowMenuAction[]): VNode {
                     'data-slot': 'data-table-card-select',
                     'data-selection-cell': '',
                     class: CARD_SELECT,
+                    ...selectionCellListeners(),
                 },
                 [
                     h(Checkbox, {
@@ -3675,6 +3817,7 @@ function cardItem(row: T, items: RowMenuAction[]): VNode {
                 menuOpen(row) && CARD_MENU_OPEN_WASH,
                 isCurrent(row) && (props.flush ? CARD_CURRENT_FLUSH : CARD_CURRENT),
             ),
+            onMousedown: choosesRows.value ? onRowMousedown : undefined,
             onClick: (event: MouseEvent) => onCardClick(event, row),
             onContextmenu: (event: MouseEvent) => onCardContextmenu(event, row),
             onKeydown: (event: KeyboardEvent) => onRowKeydown(event, row),
@@ -4242,6 +4385,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                             isMarked(row) && ROW_DROP_MARK,
                                         )
                                     "
+                                    @mousedown="onRowMousedown"
                                     @click="onRowClick($event, row)"
                                     @contextmenu="onRowContextmenu($event, row)"
                                     @keydown="onRowKeydown($event, row)"

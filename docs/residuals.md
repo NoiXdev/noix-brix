@@ -305,7 +305,7 @@ link, and its pseudo-element covers the card. The record of what is drawn is
   says to write the words on the `CardTitle` tag's line. **Repair:** that, or the family trims the
   slot's trailing whitespace, which is the owner's call.
 
-### Row selection leaves nine things open
+### Row selection leaves eight things open
 
 `packages/vue/src/components/data-table/DataTable.vue` draws the box column when `selectedKeys` is
 bound; the record is `docs/design/README.md` under `row-selection.html`. Left open on purpose:
@@ -313,8 +313,10 @@ bound; the record is `docs/design/README.md` under `row-selection.html`. Left op
 - **A group header has no box.** A folded or open group is not picked as a whole; only its rows
   are, and a row under a folded group is not a page key. **Repair:** a header box with its own
   rule for a group whose rows are partly picked, which is a design pass first.
-- **There is no range pick.** Shift and a second press do nothing special. **Repair:** an anchor
-  key in the table and a rule for what a range spans under sort and under folded groups.
+- **A range is off unless it is asked for.** Without `selectOnPress` only a windowed table's boxes
+  know Shift, and no row chooses by itself; with it, a range spans the drawn rows in their order,
+  across groups, and passes over those under a folded one. A screen reader hears the choice from the
+  row's box only: a flat table's `row` may carry no `aria-selected`. Nothing here was heard with one.
 - **The chosen wash is a ground no `pairs` entry measures.** `--muted-foreground` on `bg-muted/50`
   over a card reads 4.53 / 6.36 / 5.37 / 6.70 / 5.33 / 7.07 (kingfisher, graphite, noix; light then
   dark), checked by hand and in the browser on 2026-12-06, and it is permanent, not transient.

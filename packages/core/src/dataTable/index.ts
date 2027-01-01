@@ -5,6 +5,7 @@ export * from './pins';
 export * from './rowActivation';
 export * from './rowDrag';
 export * from './rowKeys';
+export * from './rowSelect';
 export * from './selection';
 export * from './sort';
 export * from './tree';

@@ -683,7 +683,9 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                       now, the badge's default tone's figure. A box leads each row: collected jobs
                       cannot be picked, and the header box takes every pickable job that is drawn, so jobs under a folded stage stay as they are. The
                       count in the toolbar is the length of the list, so it includes W-1099, a job
-                      on another page that the table keeps chosen."
+                      on another page that the table keeps chosen. The rows choose too (`selectOnPress`): Ctrl or
+                      Cmd and a press on a row, Shift and a press for a range, and from the keyboard
+                      Space, Shift with the arrows and Escape."
             >
                 <div :data-testid="MAIN" class="max-w-3xl">
                     <Card class="gap-0 py-3">
@@ -693,6 +695,7 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                             v-model:expanded-keys="expandedKeys"
                             v-model:collapsed-groups="collapsedGroups"
                             v-model:selected-keys="selectedKeys"
+                            select-on-press
                             flush
                             :selectable="canPick"
                             :columns="columns"
@@ -1492,6 +1495,7 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                             v-model:sort="cardSort"
                             v-model:selected-keys="cardChosen"
                             v-model:expanded-keys="cardExpanded"
+                            select-on-press
                             aria-label="Jobs on the bench"
                             cards-below="(min-width: 0px)"
                             card-status-column="stage"
@@ -1641,6 +1645,7 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                         <DataTable
                             v-model:visible-keys="longKeys"
                             v-model:selected-keys="longChosen"
+                            select-on-press
                             aria-label="Parts in the store"
                             sticky-surface="page"
                             :sort="noSort"
