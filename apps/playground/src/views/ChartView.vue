@@ -211,7 +211,9 @@ onBeforeUnmount(() => clearInterval(timer));
                       "Incomplete" in its readout, its key and its description; the line
                       is drawn as it is, and breaks where August has no plan figure. January&apos;s parts
                       went below zero. The readout reads a whole month, by pointer or by the arrow
-                      keys once the chart has focus, and Escape hides it.'
+                      keys once the chart has focus, and Escape hides it. In the narrow tile below not every
+                      month has room for its name: the running one keeps it, and the rest are left
+                      out from there.'
             >
                 <Card class="overflow-visible">
                     <CardHeader>
@@ -232,6 +234,22 @@ onBeforeUnmount(() => clearInterval(timer));
                         />
                     </CardContent>
                 </Card>
+                <div
+                    data-demo="chart-narrow"
+                    class="mt-4 h-[120px] w-[220px] rounded-lg border p-2"
+                >
+                    <ComboChart
+                        fill
+                        :min-height="64"
+                        :legend="false"
+                        label="Revenue by month, in a narrow tile"
+                        :labels="months"
+                        :bars="monthBars.slice(0, 1)"
+                        :incomplete="[11]"
+                        :format-value="euros"
+                        ground="--background"
+                    />
+                </div>
             </DemoBlock>
 
             <DemoBlock

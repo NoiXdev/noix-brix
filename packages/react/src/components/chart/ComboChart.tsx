@@ -53,6 +53,8 @@ import {
     incompleteCorners,
     incompleteSet,
     incompleteSwatch,
+    keepCurrentLabel,
+    type LabelledScale,
 } from './comboParts';
 import { casingPlugin, washOf, type CasingOptions } from './lineChartPlugins';
 import { useChartInstance } from './useChartInstance';
@@ -176,6 +178,9 @@ const PLUGINS = [casingPlugin as unknown as Plugin<'bar'>];
  * note, the status line, the description and a key after the legend's buttons. Its lines are drawn
  * as they are. A line is always cased in the ground and has a point at every value, ringed in the
  * ground; a `null` breaks it and is never bridged.
+ *
+ * Where the category labels do not all fit, the last incomplete category keeps its own, or else the
+ * last category, and the others are left out at even distances from it.
  *
  * `label` names the plot, which is one tab stop, `role="img"`, described by `summary` or, left
  * out, by every category with every series in order, bars first, joined by semicolons:
@@ -384,6 +389,13 @@ export function ComboChart({
                 x: {
                     grid: { display: false },
                     ticks: { color: colours?.tick, maxRotation: 0, autoSkip: true },
+                    // The first hook after chart.js has left out the labels that do not fit.
+                    beforeFit: (scale) =>
+                        keepCurrentLabel(
+                            scale as unknown as LabelledScale,
+                            labels.length,
+                            incomplete,
+                        ),
                 },
                 y: {
                     ...(yDomain ? { min: yDomain[0], max: yDomain[1] } : { beginAtZero: true }),
@@ -399,7 +411,7 @@ export function ComboChart({
                 },
             },
         }),
-        [formatValue, colours, yDomain],
+        [formatValue, colours, yDomain, labels.length, incomplete],
     );
 
     // The live chart, kept as state so the readout can ask it during render.

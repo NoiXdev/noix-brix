@@ -60,6 +60,8 @@ import {
     incompleteCorners,
     incompleteSet,
     incompleteSwatch,
+    keepCurrentLabel,
+    type LabelledScale,
 } from './comboParts';
 import { casingPlugin, washOf, type CasingOptions } from './lineChartPlugins';
 import type { ComboChartProps } from './props';
@@ -74,6 +76,9 @@ import type { ComboChartProps } from './props';
  * note, the status line, the description and a key after the legend's buttons. Its lines are drawn
  * as they are. A line is always cased in the ground and has a point at every value, ringed in the
  * ground; a `null` breaks it and is never bridged.
+ *
+ * Where the category labels do not all fit, the last incomplete category keeps its own, or else the
+ * last category, and the others are left out at even distances from it.
  *
  * `label` names the plot, which is one tab stop, `role="img"`, described by `summary` or, left
  * out, by every category with every series in order, bars first, joined by semicolons:
@@ -300,6 +305,13 @@ const chartOptions = computed<ChartOptions<'bar'>>(() => ({
         x: {
             grid: { display: false },
             ticks: { color: colours.value.tick, maxRotation: 0, autoSkip: true },
+            // The first hook after chart.js has left out the labels that do not fit.
+            beforeFit: (scale) =>
+                keepCurrentLabel(
+                    scale as unknown as LabelledScale,
+                    props.labels.length,
+                    incomplete.value,
+                ),
         },
         y: {
             ...(props.yDomain

@@ -113,6 +113,8 @@ const monthLines = [
     },
 ];
 const DECEMBER = [11];
+/** The first bar series alone, for the narrow tile. */
+const REVENUE_ONLY = monthBars.slice(0, 1);
 /** The box the filling chart sits in, switched between four heights. */
 const FILL_HEIGHTS = [
     { value: '130', label: '130px' },
@@ -226,7 +228,9 @@ export function ChartView() {
                       "Incomplete" in its readout, its key and its description; the line
                       is drawn as it is, and breaks where August has no plan figure. January&apos;s parts
                       went below zero. The readout reads a whole month, by pointer or by the arrow
-                      keys once the chart has focus, and Escape hides it.'
+                      keys once the chart has focus, and Escape hides it. In the narrow tile below not every
+                      month has room for its name: the running one keeps it, and the rest are left
+                      out from there.'
                     >
                         <Card className="overflow-visible">
                             <CardHeader>
@@ -248,6 +252,22 @@ export function ChartView() {
                                 />
                             </CardContent>
                         </Card>
+                        <div
+                            data-demo="chart-narrow"
+                            className="mt-4 h-[120px] w-[220px] rounded-lg border p-2"
+                        >
+                            <ComboChart
+                                fill
+                                minHeight={64}
+                                legend={false}
+                                label="Revenue by month, in a narrow tile"
+                                labels={months}
+                                bars={REVENUE_ONLY}
+                                incomplete={DECEMBER}
+                                formatValue={euros}
+                                ground="--background"
+                            />
+                        </div>
                     </DemoBlock>
 
                     <DemoBlock

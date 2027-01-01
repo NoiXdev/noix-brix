@@ -69,3 +69,44 @@ export function incompleteSwatch(role: string, ground: string): Record<string, s
         border: `${INCOMPLETE_EDGE}px solid var(${role})`,
     };
 }
+
+/** The category axis, as far as its labels are placed again. */
+export interface LabelledScale {
+    ticks: { value: number; label?: string | string[] }[];
+    getLabelForValue(value: number): string;
+}
+
+/**
+ * The categories whose labels are drawn when not all of them fit, counted from one that keeps its
+ * label: the last incomplete category, or else the last one, which in a running series is the
+ * current one. chart.js counts from the first. The distances are those it chose for the room
+ * there is, so the labels fit as its own did.
+ */
+export function labelledCategories(
+    drawn: readonly number[],
+    count: number,
+    incomplete: ReadonlySet<number>,
+): number[] {
+    const first = drawn[0];
+    if (first === undefined || drawn.length >= count) return [...drawn];
+    const kept = incomplete.size > 0 ? Math.max(...incomplete) : count - 1;
+    const steps = drawn.map((index) => index - first);
+    return [
+        ...steps.map((step) => kept - step).reverse(),
+        ...steps.slice(1).map((step) => kept + step),
+    ].filter((index) => index >= 0 && index < count);
+}
+
+/** Places the axis' labels again once chart.js has left out those that do not fit. */
+export function keepCurrentLabel(
+    scale: LabelledScale,
+    count: number,
+    incomplete: ReadonlySet<number>,
+): void {
+    const drawn = scale.ticks.map((tick) => tick.value);
+    if (drawn.length >= count) return;
+    scale.ticks = labelledCategories(drawn, count, incomplete).map((value) => ({
+        value,
+        label: scale.getLabelForValue(value),
+    }));
+}

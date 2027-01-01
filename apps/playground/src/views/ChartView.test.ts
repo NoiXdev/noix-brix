@@ -79,9 +79,9 @@ describe('the chart page', () => {
         expect(text).toContain('No data in this window');
         expect(text).toContain('Revenue by month');
         // One canvas per chart drawn: the bar charts' six (four on cards, one on the page ground,
-        // one by the form field), the two combo charts (one on a card, one filling its box), seven
+        // one by the form field), the three combo charts (on a card, in a narrow tile, filling a box), seven
         // line charts and two scatter charts; the empty line chart draws none.
-        expect(page.findAll('canvas')).toHaveLength(17);
+        expect(page.findAll('canvas')).toHaveLength(18);
     });
 
     it('names every bar chart', async () => {
@@ -131,7 +131,7 @@ describe('the chart page', () => {
         await flushPromises();
 
         expect(page.findComponent(FamilyPage).props('openStates') ?? []).toEqual([]);
-        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('17 canvases');
+        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('18 canvases');
     });
     it('draws the range band scenes, one with the back bay hidden', async () => {
         const page = mount(ChartView, { attachTo: document.body });

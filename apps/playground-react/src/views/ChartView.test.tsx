@@ -100,9 +100,9 @@ describe('the chart page', () => {
         expect(text).toContain('No data in this window');
         expect(text).toContain('Revenue by month');
         // One canvas per chart drawn: the bar charts' six (four on cards, one on the page ground,
-        // one by the form field), the two combo charts (one on a card, one filling its box), seven
+        // one by the form field), the three combo charts (on a card, in a narrow tile, filling a box), seven
         // line charts and two scatter charts; the empty line chart draws none.
-        expect(container.querySelectorAll('canvas')).toHaveLength(17);
+        expect(container.querySelectorAll('canvas')).toHaveLength(18);
     });
 
     it('renders its blocks in the Vue page order', () => {
@@ -178,7 +178,7 @@ describe('the chart page', () => {
         expect(declared.current ?? []).toEqual([]);
         await waitFor(() =>
             expect(document.querySelector('[data-slot="contrast-canvas"]')?.textContent).toContain(
-                '17 canvases',
+                '18 canvases',
             ),
         );
     });
