@@ -1458,6 +1458,7 @@
     grid-template-rows: 3rem minmax(0, 1fr);
 }
 [data-brix-control-size='touch'] [data-slot='dashboard-grid-strip'] {
+    height: 3rem;
     border-radius: 0.75rem;
 }
 [data-brix-control-size='touch'] [data-slot='dashboard-grid-move'],

@@ -885,7 +885,7 @@ function expectDashboardGrid(root: HTMLElement): void {
         new Set(['grid-template-rows']),
     );
     expect(declared(one(root, '[data-slot="dashboard-grid-strip"]'))).toEqual(
-        new Set(['border-radius']),
+        new Set(['height', 'border-radius']),
     );
     const box = new Set(['min-width', 'min-height', 'border-radius']);
     expect(declared(one(root, '[data-slot="dashboard-grid-move"]'))).toEqual(box);

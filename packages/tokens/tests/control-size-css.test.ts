@@ -148,7 +148,7 @@ describe('control size CSS', () => {
             },
             {
                 selectors: [`${T}[data-slot='dashboard-grid-strip']`],
-                declarations: ['border-radius: 0.75rem'],
+                declarations: ['height: 3rem', 'border-radius: 0.75rem'],
             },
             {
                 selectors: [
