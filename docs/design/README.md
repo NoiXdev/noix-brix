@@ -5440,8 +5440,12 @@ example and page.
 - **A link in a code block** takes the block's `--code-foreground` (`[&_pre_a]:text-inherit`),
   underlined: `--primary` on `--code-surface` reads 1.92 / 1.74 / 2.96 in the three light modes.
   The ink rests on the enforced pair of the snippet's text, `--code-foreground` on
-  `--code-surface`, 14.11 at worst (graphite). The editor has no such defect: its code block
-  takes no marks and draws no code surface.
+  `--code-surface`, 14.11 at worst (graphite). The editor's code block takes no marks, so no link
+  is written in one.
+- **The code block is the editor's too** (issue #362, 2027-01-01): its rules are in
+  `RICH_CONTENT_RULES`, so text reads the same while it is written. The editor adds
+  `whitespace-pre!`, because its library's stylesheet wraps a `pre`, and a long line scrolls in
+  both.
 
 Every ink it draws is an entry already, on the page and on a card: the body, headings, table cells
 and a caption `--foreground` (on `--background`, on `--card`); a link `--primary` (the two plain

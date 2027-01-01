@@ -650,7 +650,7 @@
       "on": "--code-surface",
       "over": "--code-surface",
       "min": 4.5,
-      "site": "copy/CodeSnippet.vue — the snippet's text, in full strength on the code surface; 14.11 at worst, graphite; also prose/ — a code block's text, and a link in it; also json-viewer/JsonViewer.vue — the toolbar's typed text and its controls under the pointer"
+      "site": "copy/CodeSnippet.vue — the snippet's text, in full strength on the code surface; 14.11 at worst, graphite; also prose/ and rich-editor/ — a code block's text, and a link in it; also json-viewer/JsonViewer.vue — the toolbar's typed text and its controls under the pointer"
     },
     {
       "text": "--primary-on-wash",

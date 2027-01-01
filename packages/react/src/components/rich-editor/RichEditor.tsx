@@ -364,6 +364,8 @@ const CONTENT_CLASS = [
     // The area itself. No outline of its own: the box below rings for the whole family.
     'min-h-14 px-3 py-2 text-base outline-none md:text-sm',
     RICH_CONTENT_RULES,
+    // The library's own stylesheet wraps a code block, outside every layer; stored text does not.
+    '[&_pre]:whitespace-pre!',
 ].join(' ');
 
 /**

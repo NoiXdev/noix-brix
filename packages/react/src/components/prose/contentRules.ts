@@ -10,7 +10,7 @@
  * rather than decorative: without them a typed list has no bullets and a pasted heading reads as
  * a paragraph. The figures are the approved design's: headings at the step above body text, both
  * lists indented by one step with the marker in the muted ink, links in `--primary`, inline code
- * on a `--muted` chip, a quote behind a `--border` rule.
+ * on a `--muted` chip, a quote behind a `--border` rule, a code block on `--code-surface`.
  *
  * What is content and what is the editor's own: these strings describe the elements a
  * stored value holds. What the editor draws only while it edits, and its table, stay in the
@@ -25,7 +25,7 @@
 
 /**
  * The elements every editor writes: headings 1 to 3, paragraphs, both lists, links, inline code,
- * a quote and a rule, with the first and last block set against the container's padding. Strike
+ * a quote, a rule and a code block, with the first and last block set against the container's padding. Strike
  * and the three emphasis marks keep the browser's own drawing.
  */
 export const RICH_CONTENT_RULES = [
@@ -42,6 +42,11 @@ export const RICH_CONTENT_RULES = [
     '[&_code]:bg-muted [&_code]:text-foreground [&_code]:rounded-sm [&_code]:px-1.5 [&_code]:py-px [&_code]:font-mono [&_code]:text-[0.9em]',
     '[&_blockquote]:border-border [&_blockquote]:text-muted-foreground [&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:pl-3',
     '[&_hr]:border-border [&_hr]:my-4 [&_hr]:border-t',
+    '[&_pre]:bg-(--code-surface) [&_pre]:text-(--code-foreground) [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-[10px] [&_pre]:px-3.5 [&_pre]:py-3 [&_pre]:text-[12.5px]',
+    '[&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-inherit [&_pre_code]:text-[length:inherit]',
+    // A link in a code block keeps its underline and takes the block's `--code-foreground`, which
+    // reads on `--code-surface` (a gated pair); `--primary` does not, in light mode.
+    '[&_pre_a]:text-inherit',
 ].join(' ');
 
 /** The mention atom, in the info tone: `--info-on-wash` on a 10% `--info` wash. */
