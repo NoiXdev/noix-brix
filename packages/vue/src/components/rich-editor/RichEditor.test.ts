@@ -133,6 +133,10 @@ const TOOLS = [
 const tool = (wrapper: VueWrapper, name: string) =>
     wrapper.get<HTMLButtonElement>(`[data-testid="rich-editor-${name}"]`);
 
+/** Why no link goes here, as the button describes itself. */
+const linkReason = (wrapper: VueWrapper) =>
+    tool(wrapper, 'link').element.querySelector('[data-slot="button-reason"]')?.textContent;
+
 /** The link dialog is portaled to the body, so it is read off the document. */
 const linkField = () => document.querySelector<HTMLInputElement>('[role="dialog"] input');
 const linkButton = (name: 'confirm' | 'cancel') =>
@@ -178,13 +182,13 @@ describe('RichEditor', () => {
             expect(wrapper.html()).toContain('Rear wheel truing');
         });
 
-        it('names the toolbar as a group, so a reader is told what the six buttons are', async () => {
+        it('names the toolbar, so a reader is told what the six buttons are', async () => {
             const wrapper = await mountEditor();
             const toolbar = wrapper.get('[data-testid="rich-editor-toolbar"]');
 
-            // Read with `role` and the name together: a group without a name announces nothing,
+            // Read with `role` and the name together: a toolbar without a name says nothing of what it holds,
             // and a name on a bare `div` is ignored by most readers.
-            expect(toolbar.attributes('role')).toBe('group');
+            expect(toolbar.attributes('role')).toBe('toolbar');
             expect(toolbar.attributes('aria-label')).toBe('Formatting');
         });
 
@@ -640,7 +644,7 @@ describe('RichEditor', () => {
 
             editor.commands.setTextSelection({ from: 2, to: 6 });
             await wrapper.vm.$nextTick();
-            expect(tool(wrapper, 'link').element.disabled).toBe(true);
+            expect(tool(wrapper, 'link').attributes('aria-disabled')).toBe('true');
 
             await tool(wrapper, 'link').trigger('click');
             await flushPromises();
@@ -649,7 +653,7 @@ describe('RichEditor', () => {
 
             editor.commands.setTextSelection({ from: 12, to: 16 });
             await wrapper.vm.$nextTick();
-            expect(tool(wrapper, 'link').element.disabled).toBe(false);
+            expect(tool(wrapper, 'link').attributes('aria-disabled')).toBeUndefined();
         });
 
         /**
@@ -678,8 +682,8 @@ describe('RichEditor', () => {
 
             editor.commands.setTextSelection({ from: 2, to: 16 });
             await wrapper.vm.$nextTick();
-            expect(tool(wrapper, 'link').element.disabled).toBe(false);
-            expect(tool(wrapper, 'link').attributes('title')).toBeUndefined();
+            expect(tool(wrapper, 'link').attributes('aria-disabled')).toBeUndefined();
+            expect(linkReason(wrapper)).toBeUndefined();
 
             await askForLink(wrapper, { url: 'https://example.test', press: 'confirm' });
 
@@ -698,16 +702,16 @@ describe('RichEditor', () => {
 
             editor.commands.setTextSelection({ from: 2, to: 6 });
             await wrapper.vm.$nextTick();
-            expect(tool(wrapper, 'link').element.disabled).toBe(true);
-            expect(tool(wrapper, 'link').attributes('title')).toBe('Links cannot be added here.');
+            expect(tool(wrapper, 'link').attributes('aria-disabled')).toBe('true');
+            expect(linkReason(wrapper)).toBe('Links cannot be added here.');
             expect(tool(wrapper, 'link').attributes('aria-label')).toBe(
                 DEFAULT_UI_LABELS.editorLink,
             );
 
             editor.commands.setTextSelection({ from: 12, to: 16 });
             await wrapper.vm.$nextTick();
-            expect(tool(wrapper, 'link').element.disabled).toBe(false);
-            expect(tool(wrapper, 'link').attributes('title')).toBeUndefined();
+            expect(tool(wrapper, 'link').attributes('aria-disabled')).toBeUndefined();
+            expect(linkReason(wrapper)).toBeUndefined();
         });
 
         it('describes nothing while the editor is not built yet', () => {
@@ -718,7 +722,7 @@ describe('RichEditor', () => {
             mounted.push(wrapper);
 
             expect(tool(wrapper, 'link').element.disabled).toBe(true);
-            expect(tool(wrapper, 'link').attributes('title')).toBeUndefined();
+            expect(linkReason(wrapper)).toBeUndefined();
         });
 
         it('takes the words for it from a catalogue the application provides', async () => {
@@ -741,9 +745,7 @@ describe('RichEditor', () => {
             });
             await wrapper.vm.$nextTick();
 
-            expect(wrapper.get('[data-testid="rich-editor-link"]').attributes('title')).toBe(
-                'No links in code',
-            );
+            expect(linkReason(wrapper)).toBe('No links in code');
         });
 
         it('disables the link button inside inline code', async () => {
@@ -752,7 +754,7 @@ describe('RichEditor', () => {
             editorOf(wrapper).commands.setTextSelection({ from: 6, to: 9 });
             await wrapper.vm.$nextTick();
 
-            expect(tool(wrapper, 'link').element.disabled).toBe(true);
+            expect(tool(wrapper, 'link').attributes('aria-disabled')).toBe('true');
         });
     });
 

@@ -32,6 +32,8 @@ export interface ToolbarTool {
     testId: string;
     /** The accessible name, from the label contract. */
     label: (labels: RichEditorLabels) => string;
+    /** The library's own shortcut for the command, as core's `shortcutKeys` reads it. */
+    shortcut?: string;
     /** The default glyph. */
     icon: ComponentType<SVGProps<SVGSVGElement>>;
     /** The prop whose node replaces the glyph; only today's six have one. */
@@ -61,6 +63,7 @@ function heading(
     return {
         testId: `heading-${level}`,
         label: (labels) => formatLabel(labels.editorHeading, { level }),
+        shortcut: `Mod-Alt-${level}`,
         icon,
         toggle: true,
         isActive: (editor) => editor.isActive('heading', { level }),
@@ -73,6 +76,7 @@ export const TOOLBAR_TOOLS: Partial<Record<RichEditorFeature, ToolbarTool>> = {
     bold: {
         testId: 'bold',
         label: (labels) => labels.editorBold,
+        shortcut: 'Mod-b',
         icon: BoldIcon,
         iconProp: 'boldIcon',
         toggle: true,
@@ -82,6 +86,7 @@ export const TOOLBAR_TOOLS: Partial<Record<RichEditorFeature, ToolbarTool>> = {
     italic: {
         testId: 'italic',
         label: (labels) => labels.editorItalic,
+        shortcut: 'Mod-i',
         icon: ItalicIcon,
         iconProp: 'italicIcon',
         toggle: true,
@@ -91,6 +96,7 @@ export const TOOLBAR_TOOLS: Partial<Record<RichEditorFeature, ToolbarTool>> = {
     underline: {
         testId: 'underline',
         label: (labels) => labels.editorUnderline,
+        shortcut: 'Mod-u',
         icon: UnderlineIcon,
         iconProp: 'underlineIcon',
         toggle: true,
@@ -100,6 +106,7 @@ export const TOOLBAR_TOOLS: Partial<Record<RichEditorFeature, ToolbarTool>> = {
     strike: {
         testId: 'strike',
         label: (labels) => labels.editorStrike,
+        shortcut: 'Mod-Shift-s',
         icon: StrikethroughIcon,
         toggle: true,
         isActive: (editor) => editor.isActive('strike'),
@@ -108,6 +115,7 @@ export const TOOLBAR_TOOLS: Partial<Record<RichEditorFeature, ToolbarTool>> = {
     code: {
         testId: 'code',
         label: (labels) => labels.editorCode,
+        shortcut: 'Mod-e',
         icon: CodeIcon,
         toggle: true,
         isActive: (editor) => editor.isActive('code'),
@@ -122,6 +130,7 @@ export const TOOLBAR_TOOLS: Partial<Record<RichEditorFeature, ToolbarTool>> = {
     bulletList: {
         testId: 'bullet-list',
         label: (labels) => labels.editorBulletList,
+        shortcut: 'Mod-Shift-8',
         icon: ListIcon,
         iconProp: 'bulletListIcon',
         toggle: true,
@@ -131,6 +140,7 @@ export const TOOLBAR_TOOLS: Partial<Record<RichEditorFeature, ToolbarTool>> = {
     orderedList: {
         testId: 'ordered-list',
         label: (labels) => labels.editorOrderedList,
+        shortcut: 'Mod-Shift-7',
         icon: ListOrderedIcon,
         iconProp: 'orderedListIcon',
         toggle: true,
@@ -140,6 +150,7 @@ export const TOOLBAR_TOOLS: Partial<Record<RichEditorFeature, ToolbarTool>> = {
     blockquote: {
         testId: 'blockquote',
         label: (labels) => labels.editorBlockquote,
+        shortcut: 'Mod-Shift-b',
         icon: TextQuoteIcon,
         toggle: true,
         isActive: (editor) => editor.isActive('blockquote'),
@@ -148,6 +159,7 @@ export const TOOLBAR_TOOLS: Partial<Record<RichEditorFeature, ToolbarTool>> = {
     codeBlock: {
         testId: 'code-block',
         label: (labels) => labels.editorCodeBlock,
+        shortcut: 'Mod-Alt-c',
         icon: SquareCodeIcon,
         toggle: true,
         isActive: (editor) => editor.isActive('codeBlock'),

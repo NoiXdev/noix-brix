@@ -1,9 +1,9 @@
 import type { Editor } from '@tiptap/core';
 import { useRef } from 'react';
-import { Button } from '../button';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
 import { menuItemLayoutClass } from '../menu/menuClasses';
 import type { RichEditorMenuAction } from './action';
+import { RichEditorTool } from './RichEditorTool';
 
 /**
  * A consumer's toolbar menu, private to the family, as the Vue family's `RichEditorActionMenu` is:
@@ -33,7 +33,6 @@ export function RichEditorActionMenu({
     /** The toolbar button's look, the family's. */
     toolClass: string;
 }) {
-    const trigger = useRef<HTMLButtonElement>(null);
     // Where a row's `run` put the focus, when it put it outside the menu; read as the menu closes.
     const movedTo = useRef<HTMLElement | null>(null);
 
@@ -76,28 +75,23 @@ export function RichEditorActionMenu({
         const stayed =
             active === null ||
             active === document.body ||
-            active === trigger.current ||
+            active.closest('[role="toolbar"]') !== null ||
             active.closest('[data-slot="menu-content"]') !== null;
         if (stayed) editor.commands.focus();
     }
 
     return (
         <MenuRoot>
-            <MenuTrigger asChild>
-                <Button
-                    ref={trigger}
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={toolClass}
-                    data-testid="rich-editor-action"
-                    data-action={action.key}
-                    aria-label={action.label}
-                    disabled={disabled || editor == null}
-                >
-                    {action.icon}
-                </Button>
-            </MenuTrigger>
+            <RichEditorTool
+                trigger={MenuTrigger}
+                className={toolClass}
+                data-testid="rich-editor-action"
+                data-action={action.key}
+                label={action.label}
+                disabled={disabled || editor == null}
+            >
+                {action.icon}
+            </RichEditorTool>
             {/* Named by its trigger, as the table menu is: a label of its own would say it twice. */}
             <MenuContent align="end" onCloseAutoFocus={returnFocus}>
                 {action.items.map((item) => (

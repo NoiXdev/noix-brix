@@ -8,6 +8,7 @@ declare const process: { env: { NODE_ENV?: string } };
 import {
     claimDrop,
     claimedDrop,
+    connectToolbar,
     dragHasFiles,
     formatLabel,
     isMergeFieldToken,
@@ -31,7 +32,6 @@ import {
 } from '@tiptap/vue-3';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
-import { Button } from '../button';
 import {
     RICH_CONTENT_RULES,
     RICH_IMAGE_RULES,
@@ -46,6 +46,7 @@ import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
 import RichEditorNodeViews from './RichEditorNodeViews.vue';
 import { createMentionBridge, showsRows } from './presets';
 import type { UploadController } from './richEditorUpload';
+import RichEditorTool from './RichEditorTool.vue';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
 import {
     type RichEditorEmitted,
@@ -86,6 +87,13 @@ type PresetRuntime = typeof import('./presetRuntime');
  * does not draw. `extensions` adds the consumer's own after the kit, and `toolbarActions` the
  * consumer's own buttons after the built-in ones. A toolbar that holds more than today's six wraps
  * inside the box rather than being cut by it, and a toolbar with nothing in it is not drawn at all.
+ *
+ * **THE TOOLBAR IS ONE TAB STOP** (`role="toolbar"`): ArrowLeft and ArrowRight move between its
+ * tools in the reading direction and wrap, Home and End go to the first and the last, and Tab comes
+ * back to the tool it left. The menus and `toolbarActions` take part. A disabled tool is passed
+ * over, except the link button where no link goes, which stays reachable and says why. Each tool
+ * shows its name in a tooltip on hover and on keyboard focus, with the editor's own shortcut where
+ * it has one (`⌘ B`, or `Ctrl B` off Apple), which `aria-keyshortcuts` says as well.
  *
  * **WHAT THE HTML CAN CARRY**, so that a server's allowlist can be written from it. Every mode
  * writes `p` and `br`, which are always in the schema, and drops every `style`, `id` and `on*`
@@ -1180,6 +1188,16 @@ function rootAttrs(): Record<string, unknown> {
 }
 
 defineExpose({ editor, insertText, insertFiles, insertMergeField });
+
+// One tab stop for all the tools, whoever draws them, for as long as the toolbar is there.
+const toolbar = ref<HTMLElement | null>(null);
+watch(
+    toolbar,
+    (el, _was, onCleanup) => {
+        if (el !== null) onCleanup(connectToolbar(el));
+    },
+    { flush: 'post' },
+);
 </script>
 
 <template>
@@ -1207,7 +1225,8 @@ defineExpose({ editor, insertText, insertFiles, insertMergeField });
              indicator and is held to 3:1. A toolbar with nothing to hold is not drawn. -->
         <div
             v-if="groups.length > 0 || actions.length > 0 || tablesOn || fieldsMenuOn"
-            role="group"
+            ref="toolbar"
+            role="toolbar"
             :aria-label="labels.editorToolbar"
             data-testid="rich-editor-toolbar"
             :class="
@@ -1223,27 +1242,25 @@ defineExpose({ editor, insertText, insertFiles, insertMergeField });
                     <!-- The link opens a dialog rather than toggling a mark, so it says so and
                          carries no pressed state; `data-active` there means the caret is inside a
                          link. Removing formatting reads no state and carries neither. -->
-                    <Button
+                    <RichEditorTool
                         v-if="tool.run === undefined"
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
                         :class="TOOL_CLASS"
                         :data-testid="`rich-editor-${tool.testId}`"
                         aria-haspopup="dialog"
                         :data-active="active.tools[tool.testId]"
-                        :disabled="held || !active.canLink"
-                        :aria-label="tool.label(labels)"
-                        :title="active.linkUnavailable ? labels.editorLinkUnavailable : undefined"
+                        :disabled="held || (!active.canLink && !active.linkUnavailable)"
+                        :label="tool.label(labels)"
+                        :disabled-reason="
+                            active.linkUnavailable && !held
+                                ? labels.editorLinkUnavailable
+                                : undefined
+                        "
                         @click="press(tool)"
                     >
                         <slot :name="tool.slot"><component :is="tool.icon" /></slot>
-                    </Button>
-                    <Button
+                    </RichEditorTool>
+                    <RichEditorTool
                         v-else
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
                         :class="TOOL_CLASS"
                         :data-testid="`rich-editor-${tool.testId}`"
                         :data-active="
@@ -1251,14 +1268,15 @@ defineExpose({ editor, insertText, insertFiles, insertMergeField });
                         "
                         :aria-pressed="tool.toggle ? active.tools[tool.testId] : undefined"
                         :disabled="held || undefined"
-                        :aria-label="tool.label(labels)"
+                        :shortcut="editor === undefined ? undefined : tool.shortcut"
+                        :label="tool.label(labels)"
                         @click="press(tool)"
                     >
                         <slot v-if="tool.slot !== undefined" :name="tool.slot"
                             ><component :is="tool.icon"
                         /></slot>
                         <component :is="tool.icon" v-else />
-                    </Button>
+                    </RichEditorTool>
                 </template>
             </template>
             <template v-if="tablesOn && runtime">
@@ -1301,36 +1319,30 @@ defineExpose({ editor, insertText, insertFiles, insertMergeField });
                     :tool-class="TOOL_CLASS"
                 />
                 <!-- An action with `items` before its menu has arrived: the same look, disabled. -->
-                <Button
+                <RichEditorTool
                     v-else-if="isMenuAction(action)"
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
                     :class="TOOL_CLASS"
                     data-testid="rich-editor-action"
                     :data-action="action.key"
                     aria-haspopup="menu"
                     disabled
-                    :aria-label="action.label"
+                    :label="action.label"
                 >
                     <component :is="action.icon" />
-                </Button>
-                <Button
+                </RichEditorTool>
+                <RichEditorTool
                     v-else
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
                     :class="TOOL_CLASS"
                     data-testid="rich-editor-action"
                     :data-action="action.key"
                     :data-active="active.actions[action.key]?.[0]"
                     :aria-pressed="active.actions[action.key]?.[0]"
                     :disabled="held || (active.actions[action.key]?.[1] ?? false)"
-                    :aria-label="action.label"
+                    :label="action.label"
                     @click="pressAction(action)"
                 >
                     <component :is="action.icon" />
-                </Button>
+                </RichEditorTool>
             </template>
         </div>
         <EditorContent data-testid="rich-editor-content" :editor="editor" />

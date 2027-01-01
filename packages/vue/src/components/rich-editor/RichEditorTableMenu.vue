@@ -4,7 +4,6 @@ import type { Editor } from '@tiptap/vue-3';
 import { computed, ref } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
-import { Button } from '../button';
 import { TableIcon } from '../icon';
 import {
     MenuCheckboxItem,
@@ -21,6 +20,7 @@ import {
     menuLabelClass,
 } from '../menu';
 import { TABLE_GRID, TABLE_DEFAULT, headerRowOn, tableCan, tableChain } from './tableMenu';
+import RichEditorTool from './RichEditorTool.vue';
 
 /**
  * The rich editor's table menu, private to the family: one toolbar button that opens the shipped
@@ -94,19 +94,15 @@ const isOn = (columns: number, rows: number) =>
 
 <template>
     <MenuRoot>
-        <MenuTrigger as-child>
-            <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                :class="props.toolClass"
-                data-testid="rich-editor-table"
-                :aria-label="labels.editorTable"
-                :disabled="props.editor === undefined"
-            >
-                <TableIcon />
-            </Button>
-        </MenuTrigger>
+        <RichEditorTool
+            :trigger="MenuTrigger"
+            :class="props.toolClass"
+            data-testid="rich-editor-table"
+            :label="labels.editorTable"
+            :disabled="props.editor === undefined"
+        >
+            <TableIcon />
+        </RichEditorTool>
         <!-- Named by its trigger, as the React twin's is: a label of its own would say it twice. -->
         <MenuContent
             align="start"

@@ -9310,6 +9310,45 @@
         "types": []
       },
       {
+        "id": "shortcut-keys",
+        "title": "Shortcut keys",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "ariaShortcut",
+            "kind": "function",
+            "signature": "(shortcut: string, platform?: string) => string",
+            "value": null,
+            "description": "The same shortcut in the words `aria-keyshortcuts` takes: `Meta+Shift+7` on an Apple platform, `Control+Shift+7` anywhere else."
+          },
+          {
+            "name": "shortcutKeys",
+            "kind": "function",
+            "signature": "(shortcut: string, platform?: string) => string[]",
+            "value": null,
+            "description": "The keys of a shortcut as a keyboard draws them, for a `Keycap`. `shortcut` is written as editors write it, modifiers first: `Mod-b`, `Mod-Shift-7`, `Mod-Alt-1`, where `Mod` is Cmd on an Apple platform and Ctrl anywhere else. So `Mod-Shift-7` is `['⇧', '⌘', '7']` or `['Ctrl', 'Shift', '7']`. `platform` is read from `navigator.userAgentData?.platform`, then `navigator.platform`, when it is not given; with no `navigator` (a server) the answer is the Ctrl form."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "toolbar-focus",
+        "title": "Toolbar focus",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "connectToolbar",
+            "kind": "function",
+            "signature": "(root: HTMLElement) => () => void",
+            "value": null,
+            "description": "Makes the buttons inside `root` one tab stop, as the ARIA toolbar pattern asks. Returns the function that takes it off again. The element says `role=\"toolbar\"` itself."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "search-fold",
         "title": "Search fold",
         "family": null,

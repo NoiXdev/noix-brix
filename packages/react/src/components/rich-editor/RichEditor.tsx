@@ -2,6 +2,7 @@ import {
     claimDrop,
     claimedDrop,
     dragHasFiles,
+    connectToolbar,
     formatLabel,
     isMergeFieldToken,
     type MergeField,
@@ -39,7 +40,6 @@ import {
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
-import { Button } from '../button';
 import {
     RICH_CONTENT_RULES,
     RICH_IMAGE_RULES,
@@ -58,6 +58,7 @@ import {
     type RichEditorUpload,
 } from './presets';
 import type { UploadController } from './richEditorUpload';
+import { RichEditorTool } from './RichEditorTool';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
 import { useEditorInstance, type KeyView } from './useEditorInstance';
 import type { RichEditorEmitted, RichEditorFormat, RichEditorJson, RichEditorValue } from './value';
@@ -487,6 +488,13 @@ function selectionInCode(editor: Editor): boolean {
  * does not draw. `extensions` adds the consumer's own after the kit, and `toolbarActions` the
  * consumer's own buttons after the built-in ones. A toolbar that holds more than today's six wraps
  * inside the box rather than being cut by it, and a toolbar with nothing in it is not drawn at all.
+ *
+ * **THE TOOLBAR IS ONE TAB STOP** (`role="toolbar"`): ArrowLeft and ArrowRight move between its
+ * tools in the reading direction and wrap, Home and End go to the first and the last, and Tab comes
+ * back to the tool it left. The menus and `toolbarActions` take part. A disabled tool is passed
+ * over, except the link button where no link goes, which stays reachable and says why. Each tool
+ * shows its name in a tooltip on hover and on keyboard focus, with the editor's own shortcut where
+ * it has one (`⌘ B`, or `Ctrl B` off Apple), which `aria-keyshortcuts` says as well.
  *
  * **WHAT THE HTML CAN CARRY**, so that a server's allowlist can be written from it. Every mode
  * writes `p` and `br`, which are always in the schema, and drops every `style`, `id` and `on*`
@@ -1221,6 +1229,10 @@ export function RichEditor({
         if (current !== null) action.run(current);
     }
 
+    // One tab stop for all the tools, whoever draws them, for as long as the toolbar is there.
+    const [toolbar, toolbarRef] = useState<HTMLDivElement | null>(null);
+    useEffect(() => (toolbar === null ? undefined : connectToolbar(toolbar)), [toolbar]);
+
     const glyphs = {
         boldIcon,
         italicIcon,
@@ -1332,7 +1344,8 @@ export function RichEditor({
                 an indicator and is held to 3:1. A toolbar with nothing to hold is not drawn. */}
             {groups.length > 0 || actions.length > 0 || tablesOn || fieldsMenuOn ? (
                 <div
-                    role="group"
+                    ref={toolbarRef}
+                    role="toolbar"
                     aria-label={labels.editorToolbar}
                     data-testid="rich-editor-toolbar"
                     className={cn(
@@ -1358,32 +1371,28 @@ export function RichEditor({
                                 // caret is inside a link. Removing formatting reads no state and
                                 // carries neither.
                                 return tool.run === undefined ? (
-                                    <Button
+                                    <RichEditorTool
                                         key={tool.testId}
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-sm"
                                         className={TOOL_CLASS}
                                         data-testid={`rich-editor-${tool.testId}`}
                                         aria-haspopup="dialog"
                                         data-active={active.tools[tool.testId]}
-                                        disabled={held || !active.canLink}
-                                        aria-label={tool.label(labels)}
-                                        title={
-                                            active.linkUnavailable
+                                        disabled={
+                                            held || (!active.canLink && !active.linkUnavailable)
+                                        }
+                                        label={tool.label(labels)}
+                                        disabledReason={
+                                            active.linkUnavailable && !held
                                                 ? labels.editorLinkUnavailable
                                                 : undefined
                                         }
                                         onClick={() => press(tool)}
                                     >
                                         {glyph}
-                                    </Button>
+                                    </RichEditorTool>
                                 ) : (
-                                    <Button
+                                    <RichEditorTool
                                         key={tool.testId}
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-sm"
                                         className={TOOL_CLASS}
                                         data-testid={`rich-editor-${tool.testId}`}
                                         data-active={
@@ -1395,11 +1404,12 @@ export function RichEditor({
                                             tool.toggle ? active.tools[tool.testId] : undefined
                                         }
                                         disabled={held || undefined}
-                                        aria-label={tool.label(labels)}
+                                        shortcut={editor === null ? undefined : tool.shortcut}
+                                        label={tool.label(labels)}
                                         onClick={() => press(tool)}
                                     >
                                         {glyph}
-                                    </Button>
+                                    </RichEditorTool>
                                 );
                             })}
                         </Fragment>
@@ -1438,20 +1448,17 @@ export function RichEditor({
                         if (isMenuAction(action)) {
                             return ActionMenu === undefined ? (
                                 // Before its menu has arrived: the same look, disabled.
-                                <Button
+                                <RichEditorTool
                                     key={action.key}
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon-sm"
                                     className={TOOL_CLASS}
                                     data-testid="rich-editor-action"
                                     data-action={action.key}
                                     aria-haspopup="menu"
                                     disabled
-                                    aria-label={action.label}
+                                    label={action.label}
                                 >
                                     {action.icon}
-                                </Button>
+                                </RichEditorTool>
                             ) : (
                                 <ActionMenu
                                     key={action.key}
@@ -1463,22 +1470,19 @@ export function RichEditor({
                             );
                         }
                         return (
-                            <Button
+                            <RichEditorTool
                                 key={action.key}
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
                                 className={TOOL_CLASS}
                                 data-testid="rich-editor-action"
                                 data-action={action.key}
                                 data-active={pressed}
                                 aria-pressed={pressed}
                                 disabled={held || disabled}
-                                aria-label={action.label}
+                                label={action.label}
                                 onClick={() => pressAction(action)}
                             >
                                 {action.icon}
-                            </Button>
+                            </RichEditorTool>
                         );
                     })}
                 </div>

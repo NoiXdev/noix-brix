@@ -547,7 +547,9 @@ const openStates: OpenState[] = [
                       behind one separator, with the toolbar's look: a glyph and a label. The braces
                       insert a `{customer_name}` token at the caret through the handle's
                       `insertText`; the hash marks a part number as inline code through `run`, and
-                      its `isActive` makes it a toggle that shows when the caret is in one."
+                      its `isActive` makes it a toggle that shows when the caret is in one. The
+                      toolbar is one tab stop: the arrows, Home and End move along it, and each
+                      button shows its name and its shortcut on hover and on focus."
             >
                 <RichEditor
                     ref="workshopEditor"

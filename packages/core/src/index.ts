@@ -196,6 +196,8 @@ export * from './fields/rowDrafts';
 export * from './fields/rowErrors';
 export * from './shell/rowMenu';
 export * from './dom/saveTextFile';
+export * from './dom/shortcutKeys';
+export * from './dom/toolbarFocus';
 export * from './fields/searchFold';
 export * from './shell/safeHref';
 export * from './shell/sectionSpy';

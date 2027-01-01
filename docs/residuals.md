@@ -5440,6 +5440,19 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
 - **The rich editor's content rules and `Prose`** (Tasks 19 and 20 of the stage plan) are not part
   of this work: another stream holds the rich editor.
 
+## RichEditor: the toolbar as one tab stop
+
+- **A disabled tool shows no name.** A natively disabled button takes no pointer, so its tooltip never
+  opens: every tool while the editor is read-only, and an action whose `isDisabled` says so. **Repair:**
+  a reason for an action (`disabledReason`), which the button already draws.
+- **The link button where no link goes is `aria-disabled`, no longer `disabled`**, and its reason is a
+  description rather than a `title`. A consumer's test that read either has to follow.
+- **Before its editor runs, a server's markup has a tab stop per button.** The one stop is set in the
+  browser, and the buttons are disabled until then.
+- **The shortcuts are the library's own**, held by a case that presses each one. An extension of the
+  consumer's that takes one of them over is not known to the tooltip.
+- **Not heard with a screen reader**: `aria-keyshortcuts`, which readers support unevenly.
+
 ## RichEditor: what mentions, tables and uploads leave open
 
 - **The size grid has no two-dimensional arrows.** Its 36 cells are menu items, and the menu

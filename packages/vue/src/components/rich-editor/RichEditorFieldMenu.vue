@@ -4,7 +4,6 @@ import type { Editor } from '@tiptap/vue-3';
 import { computed } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
-import { Button } from '../button';
 import { BracesIcon, ChevronDownIcon } from '../icon';
 import {
     MenuContent,
@@ -19,6 +18,7 @@ import {
 } from '../menu';
 import { menuItemLayoutClass } from '../menu/menuClasses';
 import { groupMergeFields } from './fieldMenu';
+import RichEditorTool from './RichEditorTool.vue';
 
 /**
  * The rich editor's "Field" menu, private to the family: one toolbar button, a braces glyph and the
@@ -72,21 +72,18 @@ function returnFocus(event: Event): void {
 
 <template>
     <MenuRoot>
-        <MenuTrigger as-child>
-            <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                :class="props.toolClass"
-                data-testid="rich-editor-fields"
-                :aria-label="labels.editorMergeField"
-                :disabled="props.editor === undefined || props.inCode || groups.length === 0"
-            >
-                <BracesIcon />
-                <span>{{ labels.editorMergeFieldButton }}</span>
-                <ChevronDownIcon class="-ms-px size-3" />
-            </Button>
-        </MenuTrigger>
+        <RichEditorTool
+            :trigger="MenuTrigger"
+            size="sm"
+            :class="props.toolClass"
+            data-testid="rich-editor-fields"
+            :label="labels.editorMergeField"
+            :disabled="props.editor === undefined || props.inCode || groups.length === 0"
+        >
+            <BracesIcon />
+            <span>{{ labels.editorMergeFieldButton }}</span>
+            <ChevronDownIcon class="-ms-px size-3" />
+        </RichEditorTool>
         <!-- Named by its trigger, as the table menu is: a label of its own would say it twice. -->
         <MenuContent
             align="start"

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { Editor } from '@tiptap/vue-3';
-import { computed, ref } from 'vue';
-import { Button } from '../button';
+import { computed } from 'vue';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
 import { menuItemLayoutClass } from '../menu/menuClasses';
 import type { RichEditorMenuAction } from './action';
+import RichEditorTool from './RichEditorTool.vue';
 
 /**
  * A consumer's toolbar menu, private to the family: an action with `items` draws this rather than
@@ -31,7 +31,6 @@ const props = defineProps<{
     toolClass: string;
 }>();
 
-const trigger = ref<{ $el: HTMLElement } | null>(null);
 /** Where a row's `run` put the focus, when it put it outside the menu; read as the menu closes. */
 let movedTo: HTMLElement | null = null;
 
@@ -84,11 +83,10 @@ function returnFocus(event: Event): void {
     const editor = props.editor;
     if (editor === undefined || editor.isDestroyed) return;
     const active = document.activeElement;
-    const button = trigger.value?.$el;
     const stayed =
         active === null ||
         active === document.body ||
-        active === button ||
+        active.closest('[role="toolbar"]') !== null ||
         active.closest('[data-slot="menu-content"]') !== null;
     if (stayed) editor.commands.focus();
 }
@@ -96,21 +94,16 @@ function returnFocus(event: Event): void {
 
 <template>
     <MenuRoot>
-        <MenuTrigger as-child>
-            <Button
-                ref="trigger"
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                :class="props.toolClass"
-                data-testid="rich-editor-action"
-                :data-action="props.action.key"
-                :aria-label="props.action.label"
-                :disabled="props.disabled || props.editor === undefined"
-            >
-                <component :is="props.action.icon" />
-            </Button>
-        </MenuTrigger>
+        <RichEditorTool
+            :trigger="MenuTrigger"
+            :class="props.toolClass"
+            data-testid="rich-editor-action"
+            :data-action="props.action.key"
+            :label="props.action.label"
+            :disabled="props.disabled || props.editor === undefined"
+        >
+            <component :is="props.action.icon" />
+        </RichEditorTool>
         <!-- Named by its trigger, as the table menu is: a label of its own would say it twice. -->
         <MenuContent align="end" @close-auto-focus="returnFocus">
             <MenuItem

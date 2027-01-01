@@ -3507,6 +3507,8 @@ arrows with Ctrl, Meta or Shift beside Alt, and all of them without `reorder`, a
 
 **A toast with an action takes one key** (`ToastHost`, in both packages). F8 (`actionKey`, `null` for none) goes from anywhere to the newest such toast's button, out of an open dialog too, and back to the control it came from. It is taken only while such a toast is up, without a modifier and where no control took it first, and a held key moves once. A toast that goes while it holds the focus gives it back.
 
+**A toolbar is one tab stop and wraps.** The rich editor's (`role="toolbar"`, in both packages) is the first, by core's `connectToolbar`: ArrowLeft and ArrowRight in the reading direction, Home and End, the stop where it was left. ArrowUp and ArrowDown, and any key with a modifier, are the button's. A natively disabled tool is passed over and one with a reason stays reachable; where the focused tool is disabled, the next one takes the focus. `connectToolbar` writes the `tabindex`, so a tool sets none of its own. Each tool's tooltip repeats its name, so the tool leaves the tooltip's id out of its `aria-describedby`, as `TimerChip`'s controls do.
+
 **A native drag adds no key.** A data table row or a tile dragged onto a folder row, a crumb or a tree row,
 and files dropped on a `DropArea`, are pointer gestures (ADR 0039); their keyboard way is a row or
 selection action of the caller's ("Move to…", `moveTo`) and the caller's upload buttons

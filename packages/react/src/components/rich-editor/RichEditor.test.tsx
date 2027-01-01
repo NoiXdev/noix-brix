@@ -159,6 +159,10 @@ function tool(container: HTMLElement, name: string): HTMLButtonElement {
     return button;
 }
 
+/** Why no link goes here, as the button describes itself. */
+const linkReason = (container: HTMLElement) =>
+    tool(container, 'link').querySelector('[data-slot="button-reason"]')?.textContent;
+
 function toolbar(container: HTMLElement): HTMLElement {
     return container.querySelector<HTMLElement>('[data-testid="rich-editor-toolbar"]')!;
 }
@@ -215,10 +219,10 @@ describe('RichEditor', () => {
             expect(editableArea(container).classList.contains('ProseMirror')).toBe(true);
         });
 
-        it('names the toolbar as a group, so a reader is told what the six buttons are', () => {
+        it('names the toolbar, so a reader is told what the six buttons are', () => {
             const { container } = mountEditor();
 
-            expect(toolbar(container).getAttribute('role')).toBe('group');
+            expect(toolbar(container).getAttribute('role')).toBe('toolbar');
             expect(toolbar(container).getAttribute('aria-label')).toBe('Formatting');
         });
 
@@ -857,7 +861,7 @@ describe('RichEditor', () => {
             act(() => {
                 editor.commands.setTextSelection({ from: 2, to: 6 });
             });
-            expect(tool(container, 'link').disabled).toBe(true);
+            expect(tool(container, 'link').getAttribute('aria-disabled')).toBe('true');
 
             act(() => tool(container, 'link').click());
             await settle();
@@ -866,7 +870,7 @@ describe('RichEditor', () => {
             act(() => {
                 editor.commands.setTextSelection({ from: 12, to: 16 });
             });
-            expect(tool(container, 'link').disabled).toBe(false);
+            expect(tool(container, 'link').hasAttribute('aria-disabled')).toBe(false);
         });
 
         /**
@@ -896,8 +900,8 @@ describe('RichEditor', () => {
             act(() => {
                 editor.commands.setTextSelection({ from: 2, to: 16 });
             });
-            expect(tool(container, 'link').disabled).toBe(false);
-            expect(tool(container, 'link').hasAttribute('title')).toBe(false);
+            expect(tool(container, 'link').hasAttribute('aria-disabled')).toBe(false);
+            expect(linkReason(container)).toBeUndefined();
 
             await askForLink(container, { url: 'https://example.test', press: 'confirm' });
 
@@ -917,10 +921,8 @@ describe('RichEditor', () => {
             act(() => {
                 editor.commands.setTextSelection({ from: 2, to: 6 });
             });
-            expect(tool(container, 'link').disabled).toBe(true);
-            expect(tool(container, 'link').getAttribute('title')).toBe(
-                'Links cannot be added here.',
-            );
+            expect(tool(container, 'link').getAttribute('aria-disabled')).toBe('true');
+            expect(linkReason(container)).toBe('Links cannot be added here.');
             expect(tool(container, 'link').getAttribute('aria-label')).toBe(
                 DEFAULT_UI_LABELS.editorLink,
             );
@@ -928,8 +930,8 @@ describe('RichEditor', () => {
             act(() => {
                 editor.commands.setTextSelection({ from: 12, to: 16 });
             });
-            expect(tool(container, 'link').disabled).toBe(false);
-            expect(tool(container, 'link').hasAttribute('title')).toBe(false);
+            expect(tool(container, 'link').hasAttribute('aria-disabled')).toBe(false);
+            expect(linkReason(container)).toBeUndefined();
         });
 
         it('takes the words for it from a catalogue the application provides', () => {
@@ -944,7 +946,7 @@ describe('RichEditor', () => {
                 editorOf(handle).commands.setTextSelection({ from: 2, to: 6 });
             });
 
-            expect(tool(container, 'link').getAttribute('title')).toBe('No links in code');
+            expect(linkReason(container)).toBe('No links in code');
         });
 
         it('disables the link button inside inline code', () => {
@@ -956,7 +958,7 @@ describe('RichEditor', () => {
                 editorOf(handle).commands.setTextSelection({ from: 6, to: 9 });
             });
 
-            expect(tool(container, 'link').disabled).toBe(true);
+            expect(tool(container, 'link').getAttribute('aria-disabled')).toBe('true');
         });
     });
 

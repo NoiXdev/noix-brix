@@ -3,7 +3,6 @@ import type { Editor } from '@tiptap/core';
 import { useState } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
-import { Button } from '../button';
 import { TableIcon } from '../icon';
 import {
     MenuCheckboxItem,
@@ -20,6 +19,7 @@ import {
     menuLabelClass,
 } from '../menu';
 import { TABLE_DEFAULT, TABLE_GRID, headerRowOn, tableCan, tableChain } from './tableMenu';
+import { RichEditorTool } from './RichEditorTool';
 
 /**
  * The rich editor's table menu, private to the family: one toolbar button that opens the shipped
@@ -85,19 +85,15 @@ export function RichEditorTableMenu({
 
     return (
         <MenuRoot>
-            <MenuTrigger asChild>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={toolClass}
-                    data-testid="rich-editor-table"
-                    aria-label={labels.editorTable}
-                    disabled={editor == null}
-                >
-                    <TableIcon />
-                </Button>
-            </MenuTrigger>
+            <RichEditorTool
+                trigger={MenuTrigger}
+                className={toolClass}
+                data-testid="rich-editor-table"
+                label={labels.editorTable}
+                disabled={editor == null}
+            >
+                <TableIcon />
+            </RichEditorTool>
             <MenuContent
                 align="start"
                 data-testid="rich-editor-table-menu"

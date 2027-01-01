@@ -1,3 +1,5 @@
+import { shortcutKeys } from './shortcutKeys';
+
 /**
  * Writing to the clipboard, naming the keys that do it by hand, and selecting text for them.
  * Framework-free, so the Vue and React copy families hold one copy of the rules.
@@ -27,12 +29,7 @@ export async function writeToClipboard(text: string): Promise<boolean> {
  * `navigator.platform`, when it is not given; with no `navigator` the answer is the Ctrl form.
  */
 export function copyShortcutKeys(platform?: string): string[] {
-    let name = platform;
-    if (name === undefined && typeof navigator !== 'undefined') {
-        const data = (navigator as { userAgentData?: { platform?: string } }).userAgentData;
-        name = data?.platform ?? navigator.platform;
-    }
-    return /mac|iphone|ipad|ipod/i.test(name ?? '') ? ['⌘', 'C'] : ['Ctrl', 'C'];
+    return shortcutKeys('Mod-c', platform);
 }
 
 /**
