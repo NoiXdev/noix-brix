@@ -51,7 +51,7 @@ export const PROSE_ADDITIONS = [
     "[&_[data-level='2']]:mt-5 [&_[data-level='2']]:mb-2 [&_[data-level='2']]:text-lg",
     "[&_[data-level='3']]:mt-4 [&_[data-level='3']]:mb-1 [&_[data-level='3']]:text-base",
     "[&_:is([data-level='4'],[data-level='5'],[data-level='6'])]:mt-3.5 [&_:is([data-level='4'],[data-level='5'],[data-level='6'])]:mb-1 [&_:is([data-level='4'],[data-level='5'],[data-level='6'])]:text-sm",
-    '[&_pre]:bg-code-surface [&_pre]:text-code-foreground [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-[10px] [&_pre]:px-3.5 [&_pre]:py-3 [&_pre]:text-[12.5px]',
+    '[&_pre]:bg-(--code-surface) [&_pre]:text-(--code-foreground) [&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-[10px] [&_pre]:px-3.5 [&_pre]:py-3 [&_pre]:text-[12.5px]',
     '[&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-inherit [&_pre_code]:text-[length:inherit]',
     // A link in a code block keeps its underline and takes the block's `--code-foreground`, which
     // reads on `--code-surface` (a gated pair); `--primary` does not, in light mode.

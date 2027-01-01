@@ -6120,10 +6120,9 @@ never read as saying anything about the scripts.
   over the subtree (two without the HTML door) and reads `scrollWidth` of every block, and text
   changes are observed. Fine for stored text, poor for content streamed into the container; a
   pass coalesced to one frame would close it.
-- **Contract sites** (parked, for the ground stream): only the two `--primary` link pairs name
-  `prose/`; the body and heading inks, `--foreground` on `--muted`, the quote and marker ink, the
-  code block's text pair (which a link in a code block now takes too) and the mention's wash pairs
-  do not. The design record lists them.
+- **Contract sites** (parked, for the ground stream): the two `--primary` link pairs name
+  `prose/`; the body and heading inks, `--foreground` on `--muted`, the quote and marker ink
+  and the mention's wash pairs do not; the code block's text pair does since issue #360. The design record lists them.
 - **The parity limit**: the editor's use of the three shared rules is another directory's
   constant and is not compared in the `rich-editor` family; the strings are compared in `prose`,
   where `Prose` draws them, and the editor's pins hold its use. Its table rules are its own and

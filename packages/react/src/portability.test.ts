@@ -273,6 +273,23 @@ describe('portability', () => {
         expect(seen).toBeGreaterThan(0);
     });
 
+    // A role without a `--color-…` alias in the wiring has no short utility: `bg-code-surface`
+    // compiles to nothing, and only `bg-(--code-surface)` draws it (issue #360).
+    it('writes a role the wiring gives no alias in the long form', () => {
+        const wiring = readFileSync(resolve(__dirname, '../../tokens/src/wiring.css'), 'utf8');
+        const unwired = [...roles].filter((role) => !wiring.includes(`--color-${role.slice(2)}:`));
+        expect(unwired).toContain('--code-surface');
+        expect(unwired).not.toContain('--primary');
+        const short = new RegExp(
+            `(?:bg|text|border|ring|from|via|to|outline|decoration|divide|caret|fill|stroke)-(?:${unwired.map((role) => role.slice(2)).join('|')})(?![\\w-])`,
+            'g',
+        );
+        expect('[&_pre]:bg-code-surface bg-(--code-surface)'.match(short)).toEqual([
+            'bg-code-surface',
+        ]);
+        for (const file of componentFiles) expect(read(file).match(short), file).toBeNull();
+    });
+
     it('knows the optional roles and the fallback each takes', () => {
         expect(unknownRoles('class="bg-info/10 text-info-on-wash text-info-foreground"')).toEqual(
             [],
