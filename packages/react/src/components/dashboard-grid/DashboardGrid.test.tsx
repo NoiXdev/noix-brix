@@ -111,6 +111,8 @@ describe('DashboardGrid', () => {
             '[data-slot="dashboard-grid-content"]',
         )!;
         expect(content.hasAttribute('inert')).toBe(true);
+        // It clips 4px outside its cells, the room a focus ring and its gap take.
+        expect(content.className).toBe('-m-1 min-h-0 min-w-0 overflow-hidden p-1');
         const move = itemOf(container, 'D').querySelector('[data-slot="dashboard-grid-move"]')!;
         expect(move.getAttribute('aria-label')).toBe(
             'Move Average turnaround, column 10 of 12, row 1',

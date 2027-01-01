@@ -43,8 +43,12 @@ export const DASHBOARD_GRID_MOVE =
 /** The caller's controls at the strip's end. */
 export const DASHBOARD_GRID_CHROME = 'ms-auto flex shrink-0 items-center gap-0.5';
 
-/** The widget's content: clipped to its cells, so a taller content never spills over them. */
-export const DASHBOARD_GRID_CONTENT = 'h-full min-h-0 min-w-0 overflow-hidden';
+/**
+ * The widget's content: clipped to its cells and 4px round them, so a taller content never spills
+ * over the next widget while an edge or a focus ring drawn outside a widget that fills its cells
+ * stays whole. It stretches rather than taking `h-full`, which would leave the 4px out.
+ */
+export const DASHBOARD_GRID_CONTENT = '-m-1 min-h-0 min-w-0 overflow-hidden p-1';
 
 /** The resize handle in the content's bottom-end corner, with the recipe's outset focus ring. */
 export const DASHBOARD_GRID_RESIZE =
