@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — a one-row widget in the dashboard's edit mode</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code,.opt code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.sec>header p+p{margin-top:var(--s2)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes and option cards ------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr));gap:24px 28px}
+.opts.one{grid-template-columns:1fr}
+.opt{min-width:0;display:grid;gap:10px;align-content:start}
+.opt>h3{font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.opt>h3 .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted-foreground);font-weight:600}
+.opt>p{font-size:13px;color:var(--muted-foreground)}
+.opt>p b{color:var(--foreground)}
+.opt .cost{font-size:12.5px;color:var(--foreground)}
+.opt .cost::before{content:"What it costs: ";font-weight:700}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:4px 0 2px}
+.measure{font-size:11px;color:var(--muted-foreground);margin-top:2px;font-variant-numeric:tabular-nums}
+/* review annotations, not part of the design */
+.rvn{position:absolute;z-index:20;display:grid;place-items:center;width:15px;height:15px;border-radius:99px;background:var(--foreground);color:var(--background);font:700 9.5px/1 system-ui,sans-serif;pointer-events:none}
+
+/* ---- the dashboard's edit mode, restated -------------------------------------- */
+.g{position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;grid-auto-rows:80px;max-width:760px}
+.g .gd{position:absolute;inset:0;display:grid;grid-template-columns:subgrid;grid-column:1/-1;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;pointer-events:none}
+.g .gd i{border-radius:8px;background:color-mix(in srgb,var(--muted) 40%,transparent)}
+.w{position:relative;min-width:0;height:80px;display:grid}
+.w.up{grid-template-rows:32px minmax(0,1fr);gap:4px}
+.tile{box-sizing:border-box;min-width:0;height:100%;overflow:hidden;display:grid;align-content:start;gap:4px;padding:14px 16px;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.clip{overflow:hidden;margin:-4px;padding:4px;min-height:0}
+.clip .tile{height:auto;min-height:100%}
+.tile .l{font-size:12px;line-height:16px;font-weight:600;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.strip{box-sizing:border-box;height:32px;display:flex;align-items:center;gap:2px;min-width:0;padding:2px;border-radius:8px;background:var(--popover);color:var(--muted-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 1px 2px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.strip .b{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:5px}
+.strip .b svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.strip .n{min-width:0;flex:1;font-size:12px;line-height:16px;font-weight:600;color:var(--popover-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strip .sp{flex:1}
+.over .strip{position:absolute;inset:0 0 auto 0}
+.cnr .strip{position:absolute;inset-block-start:4px;inset-inline-end:4px}
+.rs{position:absolute;inset-inline-end:2px;bottom:2px;width:20px;height:20px;display:grid;place-items:center;color:var(--muted-foreground)}
+.rs svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.named{place-content:center;text-align:center;height:44px;padding:0 24px}
+.named .l{color:var(--card-foreground)}
+</style>
+</head>
+<body class="mark">
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="true">Outlined</button><button type="button" data-mark="off" aria-pressed="false">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+<h1>A one-row widget in the dashboard’s edit mode</h1>
+<p class="lede"><b>Proposed on 2027-01-01.</b> Issue #342, <code>DashboardGrid</code> with <code>editing</code>. New parts are outlined by the review bar.</p>
+<p class="lede">A number tile is one row of 80px: 14px of room, a 16px label, a 32px number and 14px of room.</p>
+<section class="sec" id="s1"><header><p class="n">#342 · edit mode</p><h2>Where does the edit strip go on a short widget?</h2><p>The same three tiles, 4, 3 and 5 of 12 columns wide.</p></header>
+<div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">now</span>Today</h3><p>The strip takes 32px and its gap 4px out of the widget, so 44px are left: the label shows and the number is cut in half.</p><div class="g"><div class="gd"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="w up" style="grid-column:span 4"><div class="strip"><span class="b"><svg viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span><span class="sp"></span><span class="b"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div><div class="clip"><div class="tile "><span class="l">On the bench</span><span class="v">12</span></div></div><span class="rs"><svg viewBox="0 0 12 12"><path d="M11 4 4 11M11 8 8 11"/></svg></span></div><div class="w up" style="grid-column:span 3"><div class="strip"><span class="b"><svg viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span><span class="sp"></span><span class="b"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div><div class="clip"><div class="tile "><span class="l">Parts below reorder level</span><span class="v">3</span></div></div><span class="rs"><svg viewBox="0 0 12 12"><path d="M11 4 4 11M11 8 8 11"/></svg></span></div><div class="w up" style="grid-column:span 5"><div class="strip"><span class="b"><svg viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span><span class="sp"></span><span class="b"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div><div class="clip"><div class="tile "><span class="l">Ready for pick-up</span><span class="v">5</span></div></div><span class="rs"><svg viewBox="0 0 12 12"><path d="M11 4 4 11M11 8 8 11"/></svg></span></div></div></div><div class="opt"><h3><span class="id">A</span>The strip over the widget, with its name<span class="prop rec">recommended</span></h3><p>The widget keeps its full height and the strip lies over its first 32px, which is where a tile and most cards print their heading. The strip prints the widget’s <code>label</code> in its place, so nothing is lost and the number shows whole. The caller asks for it with a new prop, <code>strip="over"</code>; the strip above stays the default.</p><p class="cost">the top 32px of a widget without a heading, a picture say, are covered while editing.</p><div class="g"><div class="gd"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="w over" style="grid-column:span 4"><div class="tile "><span class="l">On the bench</span><span class="v">12</span></div><div class="strip" data-new><span class="b"><svg viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span><span class="n">On the bench</span><span class="b"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div><span class="rs"><svg viewBox="0 0 12 12"><path d="M11 4 4 11M11 8 8 11"/></svg></span></div><div class="w over" style="grid-column:span 3"><div class="tile "><span class="l">Parts below reorder level</span><span class="v">3</span></div><div class="strip" data-new><span class="b"><svg viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span><span class="n">Parts below reorder level</span><span class="b"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div><span class="rs"><svg viewBox="0 0 12 12"><path d="M11 4 4 11M11 8 8 11"/></svg></span></div><div class="w over" style="grid-column:span 5"><div class="tile "><span class="l">Ready for pick-up</span><span class="v">5</span></div><div class="strip" data-new><span class="b"><svg viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span><span class="n">Ready for pick-up</span><span class="b"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div><span class="rs"><svg viewBox="0 0 12 12"><path d="M11 4 4 11M11 8 8 11"/></svg></span></div></div></div><div class="opt"><h3><span class="id">B</span>A small bar in the corner</h3><p>The widget keeps its full height and the bar is only as wide as its buttons. The label stays readable where there is room.</p><p class="cost">a longer label runs under the bar, and the grip moves from the start to the end.</p><div class="g"><div class="gd"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="w cnr" style="grid-column:span 4"><div class="tile "><span class="l">On the bench</span><span class="v">12</span></div><div class="strip" data-new><span class="b"><svg viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div><span class="rs"><svg viewBox="0 0 12 12"><path d="M11 4 4 11M11 8 8 11"/></svg></span></div><div class="w cnr" style="grid-column:span 3"><div class="tile "><span class="l">Parts below reorder level</span><span class="v">3</span></div><div class="strip" data-new><span class="b"><svg viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div><span class="rs"><svg viewBox="0 0 12 12"><path d="M11 4 4 11M11 8 8 11"/></svg></span></div><div class="w cnr" style="grid-column:span 5"><div class="tile "><span class="l">Ready for pick-up</span><span class="v">5</span></div><div class="strip" data-new><span class="b"><svg viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div><span class="rs"><svg viewBox="0 0 12 12"><path d="M11 4 4 11M11 8 8 11"/></svg></span></div></div></div><div class="opt"><h3><span class="id">C</span>The name instead of the content</h3><p>A widget with less than 72px left shows its name alone while editing. No new prop is needed.</p><p class="cost">the number is gone while editing, and the widget changes its look twice.</p><div class="g"><div class="gd"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="w up" style="grid-column:span 4"><div class="strip"><span class="b"><svg viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span><span class="sp"></span><span class="b"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div><div class="tile named" data-new><span class="l">On the bench</span></div><span class="rs"><svg viewBox="0 0 12 12"><path d="M11 4 4 11M11 8 8 11"/></svg></span></div><div class="w up" style="grid-column:span 3"><div class="strip"><span class="b"><svg viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span><span class="sp"></span><span class="b"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div><div class="tile named" data-new><span class="l">Parts below reorder level</span></div><span class="rs"><svg viewBox="0 0 12 12"><path d="M11 4 4 11M11 8 8 11"/></svg></span></div><div class="w up" style="grid-column:span 5"><div class="strip"><span class="b"><svg viewBox="0 0 24 24"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span><span class="sp"></span><span class="b"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span><span class="b"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></span></div><div class="tile named" data-new><span class="l">Ready for pick-up</span></div><span class="rs"><svg viewBox="0 0 12 12"><path d="M11 4 4 11M11 8 8 11"/></svg></span></div></div></div></div></div>
+</section>
+</main>
+<script>
+(function(){
+ var root=document.documentElement,THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']],theme=new URLSearchParams(location.search).get('theme')||'kingfisher';
+ document.querySelectorAll('[data-pane="light"]').forEach(function(p){var d=p.cloneNode(true);d.dataset.pane='dark';d.classList.add('dark');d.querySelector('.pl').textContent='Dark';p.after(d)});
+ document.querySelector('[data-bar="theme"]').innerHTML=THEMES.map(function(t){return '<button type="button" data-bar-v="'+t[0]+'">'+t[1]+'</button>'}).join('');
+ document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.barV){theme=b.dataset.barV;apply()}if(b.dataset.mark){document.body.classList.toggle('mark',b.dataset.mark=='on');document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})}});
+ function apply(){root.setAttribute('data-brix-theme',theme);document.querySelectorAll('[data-pane]').forEach(function(d){d.setAttribute('data-brix-theme',theme)});document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(theme===x.dataset.barV))});document.getElementById('bar-state').textContent='every pane in light and dark';document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px'}
+ addEventListener('resize',apply);apply();
+})();
+</script>
+</body></html>
