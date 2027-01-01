@@ -8959,3 +8959,41 @@ they leave. Figures are the gate's own maths, in house order where six are given
   part. By hand it reads 5.51 6.14 5.60 6.46 5.54 6.65 in house order (the approved page).
 - **A dialog of the caller's shares layer 50 with an enlarged panel**, so of the two the later in the
   document lies on top. In Vue it is declared after the stack.
+- **A panel width changed on a running page is read at the stack's next change** or the window's next
+  size, as the control size is. `--brix-panel-stack-panel-width` takes any length but a percentage;
+  `--brix-panel-stack-bar-min` and `-more` are still read as pixels.
+- **`--brix-panel-stack-enlarged-height` set on the stack itself does nothing**, because the dialog is
+  drawn beside it. It is set on the page or on the portal target.
+- **What a caller draws on a bar is not measured for contrast**, and its secondary ink does not
+  switch on a highlighted "+N" row by itself.
+
+## Elements in a question, and a file field's refusals
+
+- **An element `warning` of `ConfirmDialog` is drawn up to three times** (the band, the hidden
+  description, the live region), so an id, a ref or a control in it exists more than once.
+- **`FileUpload` clears its number and total refusals whenever it holds fewer stored files**, without
+  judging the refused file again: one that still would not fit is refused again at the next pick. A
+  removal and an arrival in one update clear nothing.
+
+## IP field and web address field
+
+- **A refused text empties the value**, by the approved pages, where `MoneyField` and
+  `DurationField` keep the last one. A caller who wants the last good value keeps it on its own.
+- **Both fields draw their refusal themselves**, as the cron field does. A `FormField` handed the
+  same sentence as its `error` shows it twice.
+- **The web address field counts subdomains only under `within` or `registrable`.** Without either,
+  `shop.co.uk` cannot be told from a subdomain: that takes the public list of endings, which brix does
+  not ship.
+- **A subdomain with letters beyond ASCII is named in its technical form** in the line under the
+  field, as the stored value is; the text above it keeps the letters as typed until another value
+  arrives, and a value that arrives as `xn--…` is shown so, because a browser has no way back.
+- **A web address written as a literal in a Vue template can fail a consumer's type check**
+  (`model-value="https://example.com"` beside `v-bind`, with "Cannot find name"): `vue-tsc` takes the
+  `//` for a comment in the code it generates. A constant or a `v-model` is not touched by it.
+- **A pasted text is not cleaned while it is pasted.** It is read whole on leaving, so that a letter
+  dropped from its middle never joins two numbers.
+- **`ipScope` knows the blocks a person meets** (private, this device, link-local, multicast,
+  documentation and the reserved ones), not the whole registry of special addresses.
+- **The size and the scheme button are as high as the box at the touch size and keep their own
+  width**, which for a size of one digit is under 48px.
+- **The French, Dutch, Polish and Romanian wording** was not read by a native speaker.

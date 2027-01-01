@@ -180,6 +180,7 @@ describe('familyFacts, over the real tree', () => {
             'update-notice',
             'user-menu',
             'waterfall-chart',
+            'web-address-field',
             'workflow-builder',
         ]);
     });

@@ -68,6 +68,8 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `issues-283-304-small-additions.html`                                | seven small additions (#283, #285, #289, #296, #301, #302, #304): approved 2026-12-31                   | —    |
 | `issue-306-panel-stack.html`                                         | panels at the foot of the page that leave it usable, and their bars (#306): approved 2026-12-31         | —    |
 | `issue-342-short-widget-strip.html`                                  | the dashboard's edit strip laid over a low widget, with its name, 2027-01-01                            | —    |
+| `ip-field.html`                                                      | a field for IP addresses, networks and ranges, approved 2027-01-01                                      | —    |
+| `web-address-field.html`                                             | a field for domains and web addresses, approved 2027-01-01                                              | —    |
 | `palette-decisions.html`                                             | the open palette decisions, laid out for one sitting: approved 2026-12-25                               | —    |
 | `table-density-steps.html`                                           | the four ordered table density steps, approved on 2026-12-13 and shipped                                | —    |
 | `appearance-picker-density-grid.html`                                | the panel's table density as two rows, approved on 2026-12-13 and shipped                               | —    |
@@ -13488,3 +13490,32 @@ Variant A: `DashboardGrid` takes `strip="over"`, the strip above stays the defau
   after the widget already.
 - **At the touch size the strip stays 32px** with 44px controls reaching past it, where the strip above
   a widget is 48px: a taller one would cover the number the variant is there to show.
+
+## The IP field (`ip-field.html`, 2027-01-01)
+
+Approved: the size in the text and as a list at the end of the box (1-B), an address made its network
+and said so (2-A), one line under the value (3-B), a range in one box (4-A). Built as `IpField`.
+
+- **The list of sizes is a menu of radio rows**, not a listbox, so that it takes the menu's look, its
+  keys and its portal. It opens on the size in use. A count in it has no unit beside it.
+- **Counts are worded without plural forms** ("Usable: 254", "Addresses: 128"), as every label is.
+- **The button is off while the text names no address**, and shows `/` alone.
+- **An IPv6 list goes in steps of eight down to `/64`** and of four below it, and always holds the
+  limits and the size typed.
+- **A pasted text is left whole** until the field is left; only what is typed is cleaned at once.
+- **The kind "Reserved" arrived** beside the six the page names, for the blocks set aside.
+
+## The web address field (`web-address-field.html`, 2027-01-01)
+
+Approved: the scheme in front of the text, with a choice where both are taken (1-B), a scheme that
+is not taken changed and said (2-A), the domain of a whole address taken and said (3-A), one line
+about the subdomain where the domain is known (4-A), and `suffix` beside it. Built as
+`WebAddressField`.
+
+- **The scheme button carries an up-and-down glyph** rather than the page's chevron, because a press
+  changes it and opens nothing.
+- **The line words its count without plural forms** and does not set the subdomain in bold.
+- **A value whose scheme or domain the fixed part would misstate is shown as it is**: `http://` in
+  front of a stored `http` address where only `https` is taken, and the whole domain where it does
+  not lie under the fixed end.
+- **A wildcard is no level**: `*.example.com` has no subdomain.

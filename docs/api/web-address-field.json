@@ -1,0 +1,383 @@
+{
+  "schema": 1,
+  "family": "web-address-field",
+  "title": "Web address field",
+  "group": "Controls",
+  "summary": "A text field for a domain or a whole web address.",
+  "playground": {
+    "vue": "/web-address-field",
+    "react": "/web-address-field"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "WebAddressField",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A text field for a domain or a whole web address. The value is one clean text: the host in lower case and in its technical form (`xn--…` for letters beyond ASCII, which a line names), with its scheme for a `url`, and the empty string while the field is empty or its text cannot be read. The reading is core's `readWebAddress`, for a form or a server to use as well. No server is asked, so a domain that reads well may not exist.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The value as one clean text (`shop.example.com`, `https://shop.example.com/parts`), `''` while it is empty or the text cannot be read. Leave it out and the field keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "kind",
+            "type": "'domain' | 'url'",
+            "required": false,
+            "default": "'url'",
+            "description": "Takes a `domain` alone or a whole web address (`url`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "schemes",
+            "type": "readonly WebScheme[]",
+            "required": false,
+            "default": "() => ['https']",
+            "description": "The schemes of a `url` that are taken, the preferred one first. With both, the scheme in front of the text is a button that changes it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "otherScheme",
+            "type": "'change' | 'refuse'",
+            "required": false,
+            "default": "'change'",
+            "description": "An address with a scheme that is not taken: `change` gives it the first of `schemes` and says so, `refuse` asks for it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "wholeAddress",
+            "type": "'take' | 'refuse'",
+            "required": false,
+            "default": "'take'",
+            "description": "A whole address where a domain is asked for: `take` keeps its domain and says so, `refuse` asks for the domain.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "within",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The domain the value must be or lie under, such as `example.com`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "suffix",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `within` and a `domain`: only the part in front of it is typed, and it stands fixed.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "registrable",
+            "type": "(host: string) => string | null | undefined",
+            "required": false,
+            "default": "undefined",
+            "description": "Finds the registered domain of a host (`example.co.uk` of `shop.example.co.uk`), for a caller who has the public list of endings. The levels are counted under it where there is no `within`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxLevels",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The most levels in front of the domain, `0` for none. Needs `within` or `registrable`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "wildcard",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes `*.example.com`, where a `domain` is asked for.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "allowIp",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes an IP address as the host, an IPv6 one in brackets.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "allowShort",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes a host of one part, such as `localhost`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "path",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Takes a path, a query and a fragment in a `url`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "port",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Takes a port in a `url`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "subdomainLine",
+            "type": "boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Says the subdomain and its number of levels under the field. On where the field knows the domain, by `within` or `registrable`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Shown while the field is empty. Defaults to an example of what is typed.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys the field out.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": "Called with the clean text when a new value is read, and with `''` when there is none.",
+            "source": "brix"
+          },
+          {
+            "name": "refusal-change",
+            "payload": "message: string | null",
+            "description": "Called with a refusal's message, and with `null` when it is gone.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["WebAddressFieldProps"],
+    "example": "<script setup lang=\"ts\">\nimport { FormField, WebAddressField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst page = ref('https://example.com');\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Page of the workshop\">\n        <WebAddressField v-bind=\"attrs\" v-model=\"page\" />\n    </FormField>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "WebAddressField",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A text field for a domain or a whole web address. The value is one clean text: the host in lower case and in its technical form (`xn--…` for letters beyond ASCII, which a line names), with its scheme for a `url`, and the empty string while the field is empty or its text cannot be read. The reading is core's `readWebAddress`, for a form or a server to use as well. No server is asked, so a domain that reads well may not exist.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The value as one clean text (`shop.example.com`, `https://shop.example.com/parts`), `''` while it is empty or the text cannot be read. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The value the field starts with while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the clean text when a new value is read, and with `''` when there is none.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRefusalChange",
+            "type": "(message: string | null) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with a refusal's message, and with `null` when it is gone.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "kind",
+            "type": "'domain' | 'url'",
+            "required": false,
+            "default": "'url'",
+            "description": "Takes a `domain` alone or a whole web address (`url`).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "schemes",
+            "type": "readonly WebScheme[]",
+            "required": false,
+            "default": "['https']",
+            "description": "The schemes of a `url` that are taken, the preferred one first. With both, the scheme in front of the text is a button that changes it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "otherScheme",
+            "type": "'change' | 'refuse'",
+            "required": false,
+            "default": "'change'",
+            "description": "An address with a scheme that is not taken: `change` gives it the first of `schemes` and says so, `refuse` asks for it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "wholeAddress",
+            "type": "'take' | 'refuse'",
+            "required": false,
+            "default": "'take'",
+            "description": "A whole address where a domain is asked for: `take` keeps its domain and says so, `refuse` asks for the domain.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "within",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The domain the value must be or lie under, such as `example.com`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "suffix",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `within` and a `domain`: only the part in front of it is typed, and it stands fixed.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "registrable",
+            "type": "(host: string) => string | null | undefined",
+            "required": false,
+            "default": null,
+            "description": "Finds the registered domain of a host (`example.co.uk` of `shop.example.co.uk`), for a caller who has the public list of endings. The levels are counted under it where there is no `within`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxLevels",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The most levels in front of the domain, `0` for none. Needs `within` or `registrable`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "wildcard",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes `*.example.com`, where a `domain` is asked for.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "allowIp",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes an IP address as the host, an IPv6 one in brackets.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "allowShort",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes a host of one part, such as `localhost`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "path",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Takes a path, a query and a fragment in a `url`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "port",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Takes a port in a `url`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "subdomainLine",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Says the subdomain and its number of levels under the field. On where the field knows the domain, by `within` or `registrable`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["WebAddressFieldProps"],
+    "example": "import { FormField, WebAddressField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [page, setPage] = useState('https://example.com');\n    return (\n        <FormField label=\"Page of the workshop\">\n            {(field) => <WebAddressField {...field.attrs} value={page} onValueChange={setPage} />}\n        </FormField>\n    );\n}\n"
+  }
+}

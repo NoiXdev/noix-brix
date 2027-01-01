@@ -264,12 +264,12 @@
       "icon": { "deps": [], "files": 92, "fixed": 0, "lines": 3151, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 4,
+    "files": 5,
     "fixed": 0,
-    "lines": 1709,
+    "lines": 1892,
     "roles": 13,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "containers": {
     "composes": {},
@@ -500,12 +500,12 @@
       "icon": { "deps": [], "files": 92, "fixed": 0, "lines": 3151, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 4,
+    "files": 5,
     "fixed": 0,
-    "lines": 2680,
+    "lines": 2805,
     "roles": 32,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "filter-bar": {
     "composes": {
@@ -626,6 +626,18 @@
     "fixed": 0,
     "lines": 341,
     "roles": 13,
+    "source": "brix",
+    "tests": 1
+  },
+  "ip-field": {
+    "composes": {
+      "icon": { "deps": [], "files": 92, "fixed": 0, "lines": 3151, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 4,
+    "fixed": 0,
+    "lines": 694,
+    "roles": 27,
     "source": "brix",
     "tests": 1
   },
@@ -862,7 +874,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 1479,
+    "lines": 1617,
     "roles": 13,
     "source": "brix",
     "tests": 2
@@ -1036,12 +1048,12 @@
       "icon": { "deps": [], "files": 92, "fixed": 0, "lines": 3151, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 9,
+    "files": 10,
     "fixed": 0,
-    "lines": 4517,
+    "lines": 4580,
     "roles": 22,
     "source": "brix",
-    "tests": 3
+    "tests": 4
   },
   "result-window": {
     "composes": {
@@ -1170,12 +1182,12 @@
   "segmented-choice": {
     "composes": {},
     "deps": [],
-    "files": 4,
+    "files": 5,
     "fixed": 0,
-    "lines": 639,
+    "lines": 710,
     "roles": 11,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "select": {
     "composes": {
@@ -1540,6 +1552,18 @@
     "fixed": 0,
     "lines": 830,
     "roles": 18,
+    "source": "brix",
+    "tests": 1
+  },
+  "web-address-field": {
+    "composes": {
+      "icon": { "deps": [], "files": 92, "fixed": 0, "lines": 3151, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 4,
+    "fixed": 0,
+    "lines": 614,
+    "roles": 25,
     "source": "brix",
     "tests": 1
   },

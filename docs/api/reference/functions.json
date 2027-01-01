@@ -2318,7 +2318,7 @@
           {
             "name": "levelOptions",
             "kind": "function",
-            "signature": "(levels: readonly CommentLevel[], ceiling?: number | null) => SegmentedOption[]",
+            "signature": "(levels: readonly CommentLevel[], ceiling?: number | null) => (SegmentedOption & { label: string; })[]",
             "value": null,
             "description": "The options a level switch draws, in the consumer's declaration order."
           },
@@ -6130,6 +6130,13 @@
             "description": "The labels the image upload family reads, with their English defaults."
           },
           {
+            "name": "IP_FIELD_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the IP field family reads, with their English defaults."
+          },
+          {
             "name": "JSON_VIEWER_LABELS",
             "kind": "constant",
             "signature": null,
@@ -6606,6 +6613,13 @@
             "description": "The labels the waterfall chart family reads, with their English defaults."
           },
           {
+            "name": "WEB_ADDRESS_FIELD_LABELS",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The labels the web address field family reads, with their English defaults."
+          },
+          {
             "name": "WORKFLOW_BUILDER_LABELS",
             "kind": "constant",
             "signature": null,
@@ -6658,6 +6672,7 @@
           "IconPickerLabels",
           "ImageCropDialogUiLabels",
           "ImageUploadUiLabels",
+          "IpFieldLabels",
           "JsonViewerLabels",
           "LocationFieldLabels",
           "LocationMapLabels",
@@ -6725,6 +6740,7 @@
           "UpdateNoticeLabels",
           "UserMenuLabels",
           "WaterfallChartLabels",
+          "WebAddressFieldLabels",
           "WorkflowBuilderLabels"
         ]
       },
@@ -12180,6 +12196,222 @@
           }
         ],
         "types": ["TimeZoneOption", "TimeZoneRegion"]
+      },
+      {
+        "id": "net",
+        "title": "IP and web addresses",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "cleanIpText",
+            "kind": "function",
+            "signature": "(text: string) => string",
+            "value": null,
+            "description": "Takes out of a text what no address, network or range can hold, and makes a comma a dot, because a number pad may have no dot. For what is typed: a pasted text is better left whole, where a dropped letter would join the digits beside it."
+          },
+          {
+            "name": "formatIpAddress",
+            "kind": "function",
+            "signature": "({ version, value }: IpAddress) => string",
+            "value": null,
+            "description": "Writes an address in its one clean form: an IPv6 one in lower case with its longest run of zeros as `::` (RFC 5952), and one that carries an IPv4 address with that address at its end."
+          },
+          {
+            "name": "formatIpCount",
+            "kind": "function",
+            "signature": "(count: bigint, locale?: string) => string",
+            "value": null,
+            "description": "A count of addresses for a person: grouped as the language groups it, and past a thousand million million, where nobody reads the digits, rounded to `≈ 1.8 × 10¹⁹`."
+          },
+          {
+            "name": "IP_BITS",
+            "kind": "constant",
+            "signature": "Readonly<Record<IpVersion, number>>",
+            "value": null,
+            "description": "How many bits an address of a version has."
+          },
+          {
+            "name": "ipContains",
+            "kind": "function",
+            "signature": "(outer: IpBlock, inner: IpBlock) => boolean",
+            "value": null,
+            "description": "Whether every address of `inner` lies in `outer`. Two versions never do."
+          },
+          {
+            "name": "ipCount",
+            "kind": "function",
+            "signature": "({ first, last }: IpBlock) => bigint",
+            "value": null,
+            "description": "How many addresses a block holds."
+          },
+          {
+            "name": "ipExamples",
+            "kind": "function",
+            "signature": "(options?: Pick<ReadIpOptions, \"kinds\" | \"versions\">) => string[]",
+            "value": null,
+            "description": "What `readIp` takes under these options, as texts a person can copy: one per kind."
+          },
+          {
+            "name": "ipMask",
+            "kind": "function",
+            "signature": "(version: IpVersion, prefix: number) => bigint",
+            "value": null,
+            "description": "The mask of a prefix length, as a number."
+          },
+          {
+            "name": "ipNetmask",
+            "kind": "function",
+            "signature": "(prefix: number) => string",
+            "value": null,
+            "description": "An IPv4 prefix length as a subnet mask: `24` is `255.255.255.0`."
+          },
+          {
+            "name": "ipNetwork",
+            "kind": "function",
+            "signature": "({ version, value }: IpAddress, prefix: number) => IpEntry",
+            "value": null,
+            "description": "The network an address lies in, given the length of its prefix."
+          },
+          {
+            "name": "ipOverlaps",
+            "kind": "function",
+            "signature": "(a: IpBlock, b: IpBlock) => boolean",
+            "value": null,
+            "description": "Whether two blocks share an address."
+          },
+          {
+            "name": "ipPrefixOfMask",
+            "kind": "function",
+            "signature": "(mask: string) => number | null",
+            "value": null,
+            "description": "The prefix length of an IPv4 subnet mask, or `null` for a text that is none (one with gaps)."
+          },
+          {
+            "name": "ipPreview",
+            "kind": "function",
+            "signature": "(text: string, labels: IpFieldLabels, locale: string) => IpPreview | null",
+            "value": null,
+            "description": "Words a value an IP field holds, in the words of `labels`; `null` for a text that is none."
+          },
+          {
+            "name": "ipRangeAsNetwork",
+            "kind": "function",
+            "signature": "(block: IpBlock) => IpEntry | null",
+            "value": null,
+            "description": "The one network a range is, or `null` where it takes more than one to make it up."
+          },
+          {
+            "name": "ipRangeToNetworks",
+            "kind": "function",
+            "signature": "({ version, first, last }: IpBlock) => IpEntry[]",
+            "value": null,
+            "description": "The fewest networks that make up a block, in order. A range that is one network gives one."
+          },
+          {
+            "name": "ipRefusalMessage",
+            "kind": "function",
+            "signature": "(refusal: { reason: IpRefusalReason; values: Record<string, string>; }, labels: IpFieldLabels) => string",
+            "value": null,
+            "description": "The sentence for what `readIp` refused, in the words of `labels`."
+          },
+          {
+            "name": "ipScope",
+            "kind": "function",
+            "signature": "(block: IpBlock) => IpScope | null",
+            "value": null,
+            "description": "What a block is for, or `null` where it holds addresses of more than one kind."
+          },
+          {
+            "name": "ipScopeLabel",
+            "kind": "function",
+            "signature": "(scope: IpScope, labels: IpFieldLabels) => string",
+            "value": null,
+            "description": "The word for what a block of addresses is for."
+          },
+          {
+            "name": "ipSizeChoices",
+            "kind": "function",
+            "signature": "(text: string, options?: Pick<ReadIpOptions, \"versions\" | \"within\" | \"minPrefix\" | \"maxPrefix\">) => { prefix: number | null; choices: IpSizeChoice[]; } | null",
+            "value": null,
+            "description": "The sizes the network of a typed address can take, the smallest network first, and the size the text names now. `null` for a text that is no single address or network, which has no size to choose. Without limits an IPv4 list goes from `/32` to `/8` and an IPv6 one from `/128` to `/32` in the steps networks are handed out in; the size named now is always one of them."
+          },
+          {
+            "name": "ipUsable",
+            "kind": "function",
+            "signature": "(entry: IpEntry) => IpBlock",
+            "value": null,
+            "description": "The addresses of a block a device can take. An IPv4 network gives up its first (its own name) and its last (the broadcast), except a `/31` and a `/32`; everything else is usable whole."
+          },
+          {
+            "name": "parseIpAddress",
+            "kind": "function",
+            "signature": "(text: string) => IpAddress | null",
+            "value": null,
+            "description": "Reads one address of either version, or `null`. Nothing around it is taken."
+          },
+          {
+            "name": "parseIpEntry",
+            "kind": "function",
+            "signature": "(text: string) => IpEntry | null",
+            "value": null,
+            "description": "Reads an address, a network or a range of either version with no limit, or `null`."
+          },
+          {
+            "name": "readIp",
+            "kind": "function",
+            "signature": "(text: string, options?: ReadIpOptions) => IpReading",
+            "value": null,
+            "description": "Reads an address, a network or a range of either version. A network takes a prefix length or a subnet mask, after a slash or a space; a range is written with a hyphen, and an IPv4 one may name only the last number of its end (`192.0.2.10-50`). A comma is read as a dot, because a number pad may have no dot. What it takes comes back with its one clean spelling; what it refuses, with the reason and the values its message names. A zone (`fe80::1%en0`) is refused: it names a network card of one device."
+          },
+          {
+            "name": "readWebAddress",
+            "kind": "function",
+            "signature": "(text: string, options?: ReadWebAddressOptions) => WebAddressReading",
+            "value": null,
+            "description": "Reads a domain, or a whole web address. The host comes back in lower case, without a dot at its end and in its technical form (`xn--…` for letters beyond ASCII); an address without a path loses its last slash, and a port that is the scheme's own goes. A name or a password in the address is refused, so that no secret is stored with it. What it refuses comes back with the reason and the values its message names."
+          },
+          {
+            "name": "webAddressFieldText",
+            "kind": "function",
+            "signature": "(shown: string, options?: Pick<ReadWebAddressOptions, \"kind\" | \"within\" | \"suffix\">) => string",
+            "value": null,
+            "description": "The text a field shows for a value, where its scheme or its fixed domain stands beside the text: the value without them. A value the fixed part would misstate, such as a domain outside `within`, is shown whole."
+          },
+          {
+            "name": "webAddressRefusalMessage",
+            "kind": "function",
+            "signature": "(refusal: { reason: WebAddressRefusalReason; values: Record<string, string>; }, labels: WebAddressFieldLabels) => string",
+            "value": null,
+            "description": "The sentence for what `readWebAddress` refused, in the words of `labels`."
+          },
+          {
+            "name": "webSchemeOf",
+            "kind": "function",
+            "signature": "(text: string) => WebScheme | null",
+            "value": null,
+            "description": "The scheme a web address begins with, or `null`."
+          }
+        ],
+        "types": [
+          "IpAddress",
+          "IpBlock",
+          "IpDetail",
+          "IpEntry",
+          "IpKind",
+          "IpPreview",
+          "IpReading",
+          "IpRefusalReason",
+          "IpScope",
+          "IpSizeChoice",
+          "IpVersion",
+          "ReadIpOptions",
+          "ReadWebAddressOptions",
+          "WebAddress",
+          "WebAddressReading",
+          "WebAddressRefusalReason",
+          "WebScheme"
+        ]
       }
     ]
   }

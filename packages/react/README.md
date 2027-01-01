@@ -1076,6 +1076,20 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   and never rounds; on blur it writes the locale's form with the currency's mark on its side. A
   negative needs `allowNegative`; `min` and `max` are minor units. A refusal stays as typed and is
   reported through `onRefusalChange`. Core's `parseMoney` and `formatMoney` read and write the same.
+- `IpField`: a text field for an IP address, a network or a range. `kinds` says which of the three it
+  takes and `versions` which protocol versions. `value` is one clean text (`192.0.2.0/24`), `''`
+  while there is none, with `defaultValue` and `onValueChange`; it is read on blur and on Enter. A
+  mask is read as its prefix, and an address inside a network becomes the network unless `hostPart`
+  says `refuse` or `keep`. The size at the end opens a list (`prefixMenu`), `preview` puts a line
+  or a table under the value, and `within`, `exclude`, `minPrefix` and `maxPrefix` limit it. A
+  refusal is drawn under the field and reported through `onRefusalChange`. Core's `readIp`,
+  `ipContains`, `ipOverlaps` and `ipRangeToNetworks` do the same work outside the field.
+- `WebAddressField`: a text field for a domain (`kind="domain"`) or a whole web address. `value` is
+  one clean text, `''` while there is none. `schemes` (`https` alone by default) stands in front of
+  the text, as a button where both are taken. `within` is a domain of yours that the value must lie
+  under, `maxLevels` limits the levels in front of it and `suffix` has only the front part typed;
+  `registrable` takes your own lookup of registered domains. `wildcard`, `allowIp`, `allowShort`,
+  `path` and `port` widen or narrow it. Core's `readWebAddress` does the same work outside the field.
 - `Combobox`: a text field that searches a list and picks one entry from it. `value` is the chosen
   id or `null`, with `defaultValue` and `onValueChange`; `onSearch` reports what was typed after a
   quarter of a second, and `options` is whatever you answer with. The arrow keys, Home, End,

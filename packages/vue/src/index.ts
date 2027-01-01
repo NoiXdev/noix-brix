@@ -294,6 +294,7 @@ export type { LocationFieldMapSlotProps } from './components/location-field';
 export { CronField, type CronFieldProps } from './components/cron-field';
 export { MoneyField, type MoneyFieldProps } from './components/money-field';
 export { IpField, type IpFieldProps } from './components/ip-field';
+export { WebAddressField, type WebAddressFieldProps } from './components/web-address-field';
 export { PopoverPanel, type PopoverPanelProps } from './components/popover-panel';
 export { Rating, type RatingProps } from './components/rating';
 export { RelativeTime, type RelativeTimeProps } from './components/relative-time';

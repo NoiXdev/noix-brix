@@ -7,8 +7,8 @@ const allEntries = () => catalogue.flatMap((group) => group.entries);
 
 describe('the catalogue', () => {
     test('holds every family in the catalogue', () => {
-        expect(familyCount).toBe(137);
-        expect(shippedCount).toBe(137);
+        expect(familyCount).toBe(139);
+        expect(shippedCount).toBe(139);
     });
 
     test('has a page for each of the twenty-one data families', () => {
@@ -71,6 +71,6 @@ describe('the catalogue', () => {
             'Foundations',
             'Patterns',
         ]);
-        expect(allEntries()).toHaveLength(143);
+        expect(allEntries()).toHaveLength(145);
     });
 });

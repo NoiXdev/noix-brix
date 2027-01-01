@@ -865,6 +865,12 @@ and against `--primary`), OK's `--primary` shape and a key's focus ring against 
 a popover. Figures are the gate's own, pair path for the pair and indicator path for the
 indicators, in all three themes and both dark preludes.
 
+**No entry arrived with the IP field and the web address field** (`IpField`, `WebAddressField`).
+Their boxes, placeholders, adornments and buttons stand on the field ground's entries, their lines
+and refusals on the plain inks over the page, a card and a popover, the IP field's table on the 40%
+`--muted` wash, and its list of sizes is a menu. Each of those entries names them as a site. Not
+measured, as for the cron field's button: the two buttons' inset `--ring` on the dark field ground.
+
 **No pair of its own arrived with the location field.** Its boxes' short names, degree sign and
 placeholder in the map dialog are the hundred-and-sixth entry, the recurrence field's
 `--muted-foreground` on the field box's ground over `--popover`, whose site names the field. The
@@ -2622,8 +2628,8 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Twenty-four kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **sixty-eight declarations**, out of
-the **one hundred and fifty-two** lines that grep prints. Four more are declarations but not of a
+site keep `ring-2 ring-inset`, with no offset and no gap — **seventy declarations**, out of
+the **one hundred and fifty-six** lines that grep prints. Four more are declarations but not of a
 focus ring: the board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`,
 `BOARD_COLUMN_OVER`), an edge, the calendar view's tentative dot
 (`calendar-view/calendarClasses.ts`, `CALENDAR_DOT_TENTATIVE`), a 1.5px ring that draws the dot
@@ -2631,8 +2637,8 @@ hollow, a muted conversation's outlined count (`chat/chatClasses.ts`,
 `CONVERSATION_LIST_COUNT_MUTED`), the message list's thread count's 1px `--border` ring, and the
 workflow canvas's "+" on a connector (`workflow-builder/workflowBuilderClasses.ts`,
 `WORKFLOW_PLUS`), a 1px `--muted-foreground` edge round a 20px circle; none of them is this
-exception. The other eighty are not declarations:
-seventy-eight assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+exception. The other eighty-two are not declarations:
+eighty assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
 an inline snapshot, `Combobox`, the inline snapshot that pins its markup without `creatable`, `DiffView` and `ResultWindow`, three in `JsonViewer`'s, the third the inline snapshot that pins its markup with the toolbar off, two in `TimePicker`'s, an assertion and
 an inline snapshot, three in its field suite's, `TimePicker.field.test.ts`, inline snapshot lines of
@@ -2820,7 +2826,10 @@ ring and its gap clip at the column's edge. Its ground is `--sidebar` at rest an
 `--sidebar-accent` under the pointer and while the menu is open, the two grounds the navigation
 row's ring is measured on in invariant 3.
 
-**The twelfth kind is one declaration in one family**: the cron field's builder button
+**The twelfth kind is three declarations in three families**: the IP field's size button
+(`IP_FIELD_SIZE`, `ip-field/ipFieldClasses.ts`) and the web address field's scheme button
+(`WEB_ADDRESS_SCHEME_BUTTON`, `web-address-field/webAddressClasses.ts`), flush on the end and on the
+start of their boxes, and the cron field's builder button
 (`CRON_FIELD_BUILDER_BUTTON`, `cron-field/cronFieldClasses.ts`), which sits flush on the end of the
 field box for the reason the time picker's clock button gives: the box draws its own outset ring
 the moment the input or the button holds focus, so the button's outset ring would land on those
@@ -2941,12 +2950,12 @@ worst, noix light).
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **one hundred and fifty** lines: **sixty-eight**
+`grep -rn ring-inset packages/react/src` prints **one hundred and fifty-four** lines: **seventy**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
 kind's six, the third kind's twenty-one, one each of the fourth to the eighth, the ninth's
-two, the tenth's seven, the eleventh's one, the twelfth's one, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one, the nineteenth's one, the twentieth's one, the twenty-first's one, the twenty-second's one, the twenty-third's one and the twenty-fourth's one), the board tray's over-limit edge, the calendar view's tentative dot, a muted conversation's outlined count and the workflow canvas's "+", which are not focus rings, **three**
+two, the tenth's seven, the eleventh's one, the twelfth's three, the thirteenth's three, the fourteenth's one, the fifteenth's two, the sixteenth's three, the seventeenth's one, the eighteenth's one, the nineteenth's one, the twentieth's one, the twenty-first's one, the twenty-second's one, the twenty-third's one and the twenty-fourth's one), the board tray's over-limit edge, the calendar view's tentative dot, a muted conversation's outlined count and the workflow canvas's "+", which are not focus rings, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **seventy-five** lines in the suites, four of them in
+docblock in `AutoFillDialog.tsx`) and **seventy-seven** lines in the suites, four of them in
 `Combobox.test.tsx` (the fourth the inline snapshot of its markup without `creatable`), five in
 `DataTable.test.tsx`, four in `DataTable.tree.test.tsx`, one each in `DataTable.menu.test.tsx` and `RowActions.test.tsx`, two
 in `ColumnMenuOrder.test.tsx`, two in `CalendarView.test.tsx`, one in `ResultWindow.test.tsx`, three in

@@ -211,6 +211,18 @@ export const routes = [
         component: () => import('./views/MoneyFieldView.vue'),
     },
     {
+        path: '/ip-field',
+        name: 'ip-field',
+        meta: { nav: 'IP field' },
+        component: () => import('./views/IpFieldView.vue'),
+    },
+    {
+        path: '/web-address-field',
+        name: 'web-address-field',
+        meta: { nav: 'Web address field' },
+        component: () => import('./views/WebAddressFieldView.vue'),
+    },
+    {
         path: '/settings',
         name: 'settings',
         meta: { nav: 'Settings' },

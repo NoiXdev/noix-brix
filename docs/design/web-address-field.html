@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — a field for domains and web addresses</title>
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+
+main{max-width:1320px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:92ch}
+.lede+.lede{margin-top:var(--s3)}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.dec code,.kb code,.ns code,table.ch code,.lede code,.st code,.opt code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.sec>header p{max-width:100ch}
+.sec>header p+p{margin-top:var(--s2)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:10px;max-width:100ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:100ch;font-size:13px}
+.ns{margin-top:var(--s3);font-size:13px;color:var(--muted-foreground);max-width:100ch}
+.ns b{color:var(--foreground)}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s3);font-variant-numeric:tabular-nums}
+table.ch th,table.ch td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.fig{white-space:nowrap}
+@media(max-width:900px){table.ch{display:block;overflow-x:auto}}
+.prop{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);vertical-align:middle}
+.prop.rec{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+main :is(.toc a,.lk):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+body.mark [data-new]{outline:1.5px dashed color-mix(in oklab,var(--warning) 80%,transparent);outline-offset:2px}
+
+/* ---- panes and option cards ------------------------------------------------- */
+.pane{margin-top:var(--s4);padding:18px 20px 22px;border-radius:14px;background:var(--background);color:var(--foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 12%,transparent)}
+.pane>.pl{margin-bottom:12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,600px),1fr));gap:24px 28px}
+.opts.one{grid-template-columns:1fr}
+.opt{min-width:0;display:grid;gap:10px;align-content:start}
+.opt>h3{font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.opt>h3 .id{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted-foreground);font-weight:600}
+.opt>p{font-size:13px;color:var(--muted-foreground)}
+.opt>p b{color:var(--foreground)}
+.opt .cost{font-size:12.5px;color:var(--foreground)}
+.opt .cost::before{content:"What it costs: ";font-weight:700}
+.st{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:4px 0 2px}
+.measure{font-size:11px;color:var(--muted-foreground);margin-top:2px;font-variant-numeric:tabular-nums}
+/* review annotations, not part of the design */
+.rvn{position:absolute;z-index:20;display:grid;place-items:center;width:15px;height:15px;border-radius:99px;background:var(--foreground);color:var(--background);font:700 9.5px/1 system-ui,sans-serif;pointer-events:none}
+
+/* ---- the field ---------------------------------------------------------------- */
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:24px 28px}
+.f{display:grid;gap:6px;min-width:0;max-width:460px;align-content:start}
+.f>label,.f>.lb{font-size:14px;font-weight:500;line-height:1}
+.box{box-sizing:border-box;display:flex;align-items:center;gap:6px;height:32px;min-width:0;padding:0 10px;border:1px solid var(--muted-foreground);border-radius:8px;font-size:14px}
+.dark .box{background:color-mix(in srgb,var(--input) 30%,transparent)}
+.box:focus-within{border-color:var(--ring);box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.box.bad{border-color:var(--destructive)}
+.box.bad:not(:focus-within){box-shadow:0 0 0 3px color-mix(in srgb,var(--destructive) 20%,transparent)}
+.box input{min-width:0;flex:1;height:100%;border:0;background:none;outline:none;color:inherit;font:14px ui-monospace,SFMono-Regular,Menlo,monospace}
+.box input::placeholder{color:var(--muted-foreground);opacity:1}
+.ver{flex:none;font-size:12px;color:var(--muted-foreground)}
+.pre{flex:none;align-self:stretch;margin-inline-end:-10px;display:flex;align-items:center;gap:4px;padding:0 8px;border:0;border-inline-start:1px solid var(--border);border-radius:0 7px 7px 0;background:none;color:var(--foreground);font:13px ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer}
+.pre:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--ring)}
+.pre svg{width:12px;height:12px;fill:none;stroke:var(--muted-foreground);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wrap{position:relative}
+.menu{position:absolute;z-index:30;inset-inline-end:0;top:36px;width:min(320px,100%);max-height:236px;overflow:auto;padding:4px;border-radius:10px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 8px 24px rgb(0 0 0/.14)}
+.menu button{display:grid;grid-template-columns:42px 1fr auto;gap:8px;width:100%;padding:6px 8px;border:0;border-radius:6px;background:none;color:inherit;text-align:start;font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer}
+.menu button span:last-child{color:var(--muted-foreground);font-family:system-ui,sans-serif}
+.menu button:hover,.menu button:focus-visible,.menu button[aria-selected=true]{outline:none;background:var(--muted)}
+.menu button:is(:hover,:focus-visible,[aria-selected=true]) span:last-child{color:var(--foreground)}
+.menu button:focus-visible{box-shadow:inset 0 0 0 2px var(--ring)}
+.note{font-size:12px;line-height:16px;color:var(--muted-foreground);overflow-wrap:anywhere}
+.note b{font-weight:600;color:var(--foreground)}
+.err{font-size:14px;line-height:20px;color:var(--destructive);overflow-wrap:anywhere}
+.det{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:2px 0 0;padding:10px 12px;border-radius:8px;background:color-mix(in srgb,var(--muted) 40%,transparent);font-size:12px;line-height:16px}
+.det dt{color:var(--muted-foreground)}
+.det dd{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+.two{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.two .box{flex:1 1 150px}
+.try{display:flex;flex-wrap:wrap;gap:6px}
+.try button{padding:3px 8px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:var(--foreground);font:12px ui-monospace,SFMono-Regular,Menlo,monospace;cursor:pointer}
+.try button:focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.phone{width:340px;max-width:100%}
+.sch{flex:none;align-self:stretch;margin-inline-start:-10px;display:flex;align-items:center;gap:4px;padding:0 8px 0 10px;border:0;border-inline-end:1px solid var(--border);border-radius:7px 0 0 7px;background:none;color:var(--muted-foreground);font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+button.sch{color:var(--foreground);cursor:pointer}
+button.sch:focus-visible{outline:none;box-shadow:inset 0 0 0 2px var(--ring)}
+.sch svg{width:12px;height:12px;fill:none;stroke:var(--muted-foreground);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<div class="bar" id="bar" role="toolbar" aria-label="Review switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>New parts</span><div class="opts"><button type="button" data-mark="on" aria-pressed="false">Outlined</button><button type="button" data-mark="off" aria-pressed="true">Plain</button></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+<h1>A field for domains and web addresses</h1>
+<p class="lede"><b><b>Approved on 2027-01-01: B, A, A and A.</b></b> A new family, <code>WebAddressField</code>, in both packages. Every field on this page works: type, paste, or press an example. It reads the text when you leave the field or press Enter.</p>
+<p class="lede">The caller says what it takes: <code>kind</code> (<code>domain</code> or <code>url</code>) and <code>schemes</code> (<code>https</code> alone by default). The value is one clean text, <code>shop.example.com</code> or <code>https://shop.example.com/parts</code>.</p>
+<nav class="toc"><a class="lk" href="#s1">1 https</a><a class="lk" href="#s2">2 http</a><a class="lk" href="#s3">3 Only a domain</a><a class="lk" href="#s4">4 Subdomains</a><a class="lk" href="#s5">Limits</a><a class="lk" href="#s6">Rules</a></nav>
+<section class="sec" id="s1"><header><p class="n">Decision 1</p><h2>Where does https:// stand?</h2><p></p></header><div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">A</span>In the text</h3><p>The whole address in one line, as the browser shows it. Without a scheme, <code>https://</code> is added on leaving.</p><div class="f" data-field data-kind="url" data-schemes="https" data-examples="shop.example.com|https://example.com" data-start="https://shop.example.com/parts" data-label="Website of the workshop"></div></div><div class="opt"><h3><span class="id">B</span>In front of the text<span class="prop rec">recommended</span></h3><p>It is fixed where only one is allowed, and a pasted address loses its own.</p><div class="f" data-field data-kind="url" data-schemes="https" data-front="1" data-examples="https://example.com/a?b=1|http://example.com" data-start="https://shop.example.com/parts" data-label="Website of the workshop"></div></div><div class="opt"><h3><span class="id">B</span>… with a choice where both are allowed</h3><p><code>schemes={["https", "http"]}</code>. Press the scheme to change it.</p><div class="f" data-field data-kind="url" data-schemes="https http" data-front="1" data-port="1" data-examples="https://printer.example.com" data-start="http://printer.example.com:8080" data-label="Address of the label printer"></div></div></div></div></section><section class="sec" id="s2"><header><p class="n">Decision 2</p><h2>Someone types http:// where only https is allowed</h2><p></p></header><div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">A</span>Change it and say so<span class="prop rec">recommended</span></h3><p>The value becomes the https address, and the line says what was typed.</p><div class="f" data-field data-kind="url" data-schemes="https" data-front="1" data-start="http://example.com" data-label="Website of the workshop"></div></div><div class="opt"><h3><span class="id">B</span>Refuse it</h3><p>The person has to correct it.</p><div class="f" data-field data-kind="url" data-schemes="https" data-http="refuse" data-start="http://example.com" data-label="Website of the workshop"></div></div></div></div></section><section class="sec" id="s3"><header><p class="n">Decision 3</p><h2>Someone pastes a whole address where only a domain is asked for</h2><p></p></header><div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">A</span>Take the domain and say so<span class="prop rec">recommended</span></h3><p>The rest is dropped.</p><div class="f" data-field data-kind="domain" data-examples="https://www.example.com/|example.com" data-start="https://www.shop.example.com/parts?id=4" data-label="Domain of the shop"></div></div><div class="opt"><h3><span class="id">B</span>Refuse it</h3><p>The message names the domain to type.</p><div class="f" data-field data-kind="domain" data-full="refuse" data-start="https://www.shop.example.com/parts?id=4" data-label="Domain of the shop"></div></div></div></div></section><section class="sec" id="s4"><header><p class="n">Decision 4</p><h2>Does the field show how the domain is built?</h2><p>Here the caller gives its own domain with <code>within="example.com"</code>, so the field knows where the subdomain starts.</p></header><div class="pane" data-pane="light"><p class="pl">Light</p><div class="opts"><div class="opt"><h3><span class="id">A</span>One line<span class="prop rec">recommended</span></h3><p>The subdomain and its number of levels.</p><div class="f" data-field data-kind="domain" data-within="example.com" data-parts="1" data-examples="shop.example.com|a.b.c.d.example.com" data-start="kiel.north.shop.example.com" data-label="Address of the branch"></div></div><div class="opt"><h3><span class="id">B</span>Nothing</h3><p>Only errors and corrections.</p><div class="f" data-field data-kind="domain" data-within="example.com" data-start="kiel.north.shop.example.com" data-label="Address of the branch"></div></div><div class="opt"><h3><span class="id">C</span>Only the front part is typed</h3><p>The caller’s domain stands fixed at the end: <code>suffix</code>.</p><div class="f" data-field data-kind="domain" data-within="example.com" data-back="1" data-parts="1" data-examples="kiel.shop|https://kiel.shop.example.com" data-start="shop" data-label="Address of the branch"></div></div></div><p class="ns"><b>C ships in any case</b>, because “choose your subdomain” is a form of its own. The decision is whether the line is there by default.</p></div></section><section class="sec" id="s5"><header><p class="n">Limits</p><h2>What the caller can restrict</h2><p>Only more states to look at, no decisions.</p></header><div class="pane" data-pane="light"><p class="pl">Light</p><div class="grid2"><div><p class="st">At most two levels: <code>maxLevels</code></p><div class="f" data-field data-kind="domain" data-within="example.com" data-levels="2" data-examples="a.b.c.example.com|b.c.example.com" data-start="a.b.c.example.com" data-label="Address of the branch"></div></div><div><p class="st">No subdomain: <code>maxLevels={0}</code></p><div class="f" data-field data-kind="domain" data-within="example.com" data-levels="0" data-examples="www.example.com|example.com" data-start="www.example.com" data-label="Domain of the shop"></div></div><div><p class="st">Wildcards: <code>wildcard</code></p><div class="f" data-field data-kind="domain" data-wildcard="1" data-examples="*.shop.example.com|shop.*.example.com" data-start="*.shop.example.com" data-label="Domain of the certificate"></div></div><div><p class="st">No path, no port: <code>path={false}</code></p><div class="f" data-field data-kind="url" data-schemes="https" data-front="1" data-nopath="1" data-examples="api.example.com|api.example.com/v1" data-start="https://api.example.com:8443/v1" data-label="Address of the server"></div></div><div><p class="st">Umlauts</p><div class="f" data-field data-kind="domain" data-start="fahrräder.example" data-label="Domain of the shop"></div></div><div><p class="st">Mistakes</p><div class="f" data-field data-kind="domain" data-examples="-shop.example.com|shop..example.com|example|192.0.2.1|user:pw@example.com" data-start="shop_north.example.com" data-label="Domain of the shop"></div></div></div></div></section><section class="sec" id="s6"><header><p class="n">Rules</p><h2>What the field does with the text</h2></header><ul class="kb">
+<li><b>On leaving or Enter:</b> the domain becomes lower case, a dot at the end and an empty path go, spaces around it go.</li>
+<li><b>A domain</b> needs at least two parts, each up to 63 characters of letters, digits and hyphens, not starting or ending with a hyphen, 253 in all. <code>localhost</code> and IP addresses are refused unless the caller allows them.</li>
+<li><b>Umlauts</b> are taken. The value holds the technical form (<code>xn--…</code>), which the line names.</li>
+<li><b>A name or password in the address is refused</b>, so no secret is stored with it.</li>
+<li><b>Levels are counted under <code>within</code></b>. Without it the field cannot know that <code>shop.co.uk</code> is a domain and not a subdomain: that takes a large public list, which would have to be kept up to date. A caller who has one passes it in as a function.</li>
+<li><b>Not checked:</b> whether the domain exists or answers. The field asks no server.</li>
+<li><b>The checks live in core</b> as plain functions. No new library.</li>
+</ul></section>
+</main>
+<script>
+(function(){
+ var CHEV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+ function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+ function host(h,c){var star=false;h=h.toLowerCase().replace(/\.$/,'');
+  if(h.startsWith('*.')){if(!c.wildcard)return{err:'A wildcard is not allowed here.'};star=true;h=h.slice(2)}
+  if(h.includes('*'))return{err:'The * can only stand for the whole first part, such as *.example.com.'};
+  if(/^[\d.]+$/.test(h)||h.startsWith('['))return{err:'Type a domain such as shop.example.com, not an IP address.'};
+  if(h.includes('..')||h.startsWith('.'))return{err:'There is a part missing between two dots.'};
+  var a=h;if(/[^\x00-\x7f]/.test(h)){try{a=new URL('https://'+h).hostname}catch(e){return{err:'Type a domain such as shop.example.com.'}}}
+  var P=a.split('.');for(var p of P){if(!/^[a-z0-9-]+$/.test(p)){var bad=/[^a-z0-9-]/.exec(p);return{err:bad?(bad[0]==' '?'A domain has no spaces.':'“'+esc(bad[0])+'” cannot be part of a domain.'):'Type a domain such as shop.example.com.'}}if(p.length>63)return{err:'Each part has at most 63 characters.'};if(/^-|-$/.test(p))return{err:'“'+p+'” cannot start or end with a hyphen.'}}
+  if(P.length<2)return{err:'The ending is missing, such as '+esc(a)+'.com.'};if(a.length>253)return{err:'A domain has at most 253 characters.'};
+  return{h:(star?'*.':'')+a,shown:h,idn:a!=h}}
+ function read(t,c){t=t.trim();if(!t)return{};var typed=t,o={fix:[]},m=/^([a-z][a-z0-9+.-]*):\/\/(.*)$/i.exec(t),s=m?m[1].toLowerCase():'',r=m?m[2]:t;
+  if(s&&s!='http'&&s!='https')return{err:'Only '+(c.schemes||'https').split(' ').join(' and ')+' addresses are allowed here.'};
+  var q=/^([^\/?#]*)(.*)$/.exec(r),au=q[1],rest=q[2];if(au.includes('@'))return{err:'Leave out the name and password before the @.'};
+  var pm=/^(.*?)(?::(\d*))?$/.exec(au),port=pm[2]||'',hn=pm[1];
+  if(c.back&&hn&&!hn.toLowerCase().endsWith('.'+c.within))hn+='.'+c.within;
+  var h=host(hn,c);if(h.err)return h;o.h=h.h;o.idn=h.idn;o.shown=h.shown;
+  if(port&&+port>65535)return{err:'The port goes up to 65535.'};
+  if(c.kind=='domain'){if(s||port||rest){if(c.full=='refuse')return{err:'Only the domain is asked for. Type '+h.h+'.'};if(!(c.back&&!s&&!rest))o.fix.push('Only the domain was taken (typed '+esc(typed)+').')}o.text=h.h}
+  else{var S=c.schemes.split(' ');if(s&&!S.includes(s)){if(c.http=='refuse')return{err:'Only https is allowed. Type https://'+h.h+rest+'.'};o.fix.push('Changed to https (typed '+esc(typed)+').');s=S[0]}s=s||c._s||S[0];if(c.nopath&&(port||rest.replace(/^\/$/,'')))return{err:'Leave out everything after the domain: '+esc((port?':'+port:'')+rest)};if(rest=='/')rest='';if(port==(s=='https'?'443':'80'))port='';o.s=s;o.text=s+'://'+h.h+(port?':'+port:'')+rest}
+  if(c.within){var b=h.h.replace(/^\*\./,'');if(b!=c.within&&!b.endsWith('.'+c.within))return{err:'The domain must end with '+c.within+'.'};o.sub=b==c.within?'':b.slice(0,-c.within.length-1);o.n=o.sub?o.sub.split('.').length:0;if(c.levels!=null&&o.n>+c.levels)return{err:+c.levels?'At most '+c.levels+' levels before '+c.within+', here '+o.n+'.':'No subdomain is allowed. Type '+c.within+'.'}}
+  return o}
+ function draw(f){var c=Object.assign({},f.dataset),t=f._t;c._s=f._s;var o=read(t,c);if(o.s)f._s=o.s;var show=o.idn&&c.kind=='domain'?o.shown:o.text||t,id=f._id,S=(c.schemes||'').split(' ');
+  if(c.front)show=show.replace(/^https?:\/\//i,'');if(c.back&&o.text)show=o.sub;
+  var h='<label for="'+id+'">'+c.label+'</label><div class="wrap"><div class="box'+(o.err?' bad':'')+'">';
+  if(c.front)h+=S.length>1?'<button type="button" class="sch" data-new data-sch aria-label="Scheme, '+(f._s||S[0])+'">'+(f._s||S[0])+'://'+CHEV+'</button>':'<span class="sch" data-new>'+S[0]+'://</span>';
+  h+='<input id="'+id+'" spellcheck="false" autocapitalize="none" autocomplete="off" aria-invalid="'+!!o.err+'" aria-describedby="'+id+'n" value="'+esc(show)+'" placeholder="'+(c.back?'shop':c.kind=='url'&&!c.front?'https://example.com':'example.com')+'">'+(c.back?'<span class="ver" data-new>.'+c.within+'</span>':'')+'</div></div><div id="'+id+'n" role="status">';
+  if(o.err)h+='<p class="err">'+o.err+'</p>';else if(o.text){o.fix.forEach(function(x){h+='<p class="note"><b>'+x+'</b></p>'});if(o.idn)h+='<p class="note">Stored as '+o.h+'</p>';if(c.parts)h+='<p class="note" data-new>'+(o.n?'Subdomain <b>'+o.sub+'</b> · '+o.n+(o.n==1?' level':' levels')+' under '+c.within:'No subdomain')+'</p>'}
+  h+='</div>';if(c.examples)h+='<div class="try" role="group" aria-label="Examples">'+c.examples.split('|').map(function(x){return'<button type="button" data-ex="'+x+'">'+x+'</button>'}).join('')+'</div>';f.innerHTML=h}
+ var root=document.documentElement,THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']],theme=new URLSearchParams(location.search).get('theme')||'kingfisher';
+ document.querySelectorAll('[data-pane="light"]').forEach(function(p){var d=p.cloneNode(true);d.dataset.pane='dark';d.classList.add('dark');d.querySelector('.pl').textContent='Dark';p.after(d)});
+ document.querySelectorAll('[data-field]').forEach(function(f,i){f._id='wa'+i;f._t=f.dataset.start;draw(f)});
+ document.querySelector('[data-bar="theme"]').innerHTML=THEMES.map(function(t){return '<button type="button" data-bar-v="'+t[0]+'">'+t[1]+'</button>'}).join('');
+ document.addEventListener('input',function(e){var f=e.target.closest('[data-field]');if(f)f._d=true});
+ function commit(f){f._t=f.querySelector('input').value;f._d=false;draw(f)}
+ document.addEventListener('focusout',function(e){var f=e.target.closest('[data-field]');if(f&&f._d)setTimeout(function(){if(f._d)commit(f)},150)});
+ document.addEventListener('keydown',function(e){var f=e.target.closest('[data-field]');if(f&&e.key=='Enter'&&e.target.tagName=='INPUT'){commit(f);f.querySelector('input').focus()}});
+ document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var f=b.closest('[data-field]');
+  if(b.dataset.ex){f._t=b.dataset.ex;f._d=false;f._s=undefined;draw(f)}
+  if(b.dataset.sch!=null){f._t=f.querySelector('input').value;f._s=f._s=='http'?'https':'http';f._d=false;draw(f);f.querySelector('[data-sch]').focus()}
+  if(b.dataset.barV){theme=b.dataset.barV;apply()}if(b.dataset.mark){document.body.classList.toggle('mark',b.dataset.mark=='on');document.querySelectorAll('[data-mark]').forEach(function(x){x.setAttribute('aria-pressed',String(x==b))})}});
+ function apply(){root.setAttribute('data-brix-theme',theme);document.querySelectorAll('[data-pane]').forEach(function(d){d.setAttribute('data-brix-theme',theme)});document.querySelectorAll('[data-bar-v]').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.barV==theme))})}
+ apply();
+})();
+</script>
+</body></html>

@@ -34,6 +34,8 @@ import DurationField from './components/duration-field/DurationField.vue';
 import CronField from './components/cron-field/CronField.vue';
 import RecurrenceField from './components/recurrence-field/RecurrenceField.vue';
 import MoneyField from './components/money-field/MoneyField.vue';
+import IpField from './components/ip-field/IpField.vue';
+import WebAddressField from './components/web-address-field/WebAddressField.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
 import Slider from './components/slider/Slider.vue';
@@ -1143,6 +1145,28 @@ const ROWS: Row[] = [
                 ...on('blur'),
             }),
         prepare: (root) => void typeInto(root, '12,50'),
+        target: (root) => $(root, 'input'),
+        event: 'blur',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'ip-field',
+        part: 'the input',
+        mount: () => h(IpField, { 'onUpdate:modelValue': note('model'), ...on('blur') }),
+        prepare: (root) => void typeInto(root, '192.0.2.1'),
+        target: (root) => $(root, 'input'),
+        event: 'blur',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'web-address-field',
+        part: 'the input',
+        mount: () => h(WebAddressField, { 'onUpdate:modelValue': note('model'), ...on('blur') }),
+        prepare: (root) => void typeInto(root, 'example.com'),
         target: (root) => $(root, 'input'),
         event: 'blur',
         effect: emittedAny,
@@ -3849,6 +3873,8 @@ describe('the families', () => {
             'duration-field: the input, blur',
             'cron-field: the input, input',
             'money-field: the input, blur',
+            'ip-field: the input, blur',
+            'web-address-field: the input, blur',
             'pin-field: the single input, input',
             'switch: the track, click',
             "switch: the field's switch, click",

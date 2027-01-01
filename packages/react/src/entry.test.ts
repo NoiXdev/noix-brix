@@ -248,6 +248,7 @@ describe('the root barrel', () => {
             'UpdateNotice',
             'UserMenu',
             'WaterfallChart',
+            'WebAddressField',
             'badgeVariants',
             'buttonVariants',
             'cardTitleVariants',

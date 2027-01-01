@@ -82,6 +82,7 @@ import {
     IconPicker,
     IdleTimer,
     Input,
+    IpField,
     JsonViewer,
     KeyValueRows,
     Keycap,
@@ -224,6 +225,7 @@ import {
     UpdateNotice,
     UserMenu,
     WaterfallChart,
+    WebAddressField,
 } from '../src/index';
 import { CalendarView } from '../src/components/calendar-view/index';
 import {
@@ -1231,6 +1233,12 @@ function noop(): void {}
     <Input v-bind="need(Input)" @focus="noop" />
     <Input v-bind="need(Input)" name="x" />
     <Input v-bind="need(Input)" autocomplete="off" />
+    <IpField v-bind="need(IpField)" id="x" />
+    <IpField v-bind="need(IpField)" title="x" />
+    <IpField v-bind="need(IpField)" @click="noop" />
+    <IpField v-bind="need(IpField)" @focus="noop" />
+    <IpField v-bind="need(IpField)" name="x" />
+    <IpField v-bind="need(IpField)" autocomplete="off" />
     <JsonViewer v-bind="need(JsonViewer)" id="x" />
     <JsonViewer v-bind="need(JsonViewer)" title="x" />
     <JsonViewer v-bind="need(JsonViewer)" @click="noop" />
@@ -1826,6 +1834,12 @@ function noop(): void {}
     <WaterfallChart v-bind="need(WaterfallChart)" title="x" />
     <WaterfallChart v-bind="need(WaterfallChart)" @click="noop" />
     <WaterfallChart v-bind="need(WaterfallChart)" @focus="noop" />
+    <WebAddressField v-bind="need(WebAddressField)" id="x" />
+    <WebAddressField v-bind="need(WebAddressField)" title="x" />
+    <WebAddressField v-bind="need(WebAddressField)" @click="noop" />
+    <WebAddressField v-bind="need(WebAddressField)" @focus="noop" />
+    <WebAddressField v-bind="need(WebAddressField)" name="x" />
+    <WebAddressField v-bind="need(WebAddressField)" autocomplete="off" />
     <WorkflowBuilder v-bind="need(WorkflowBuilder)" id="x" />
     <WorkflowBuilder v-bind="need(WorkflowBuilder)" title="x" />
     <WorkflowBuilder v-bind="need(WorkflowBuilder)" @click="noop" />
