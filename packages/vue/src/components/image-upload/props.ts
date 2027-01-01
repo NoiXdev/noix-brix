@@ -106,6 +106,11 @@ export interface ImageUploadProps {
      */
     variants?: CropVariant[];
     /**
+     * The share of the picture the crop box opens on, handed to the dialog as given: `1` for the
+     * whole picture, 0.85 when not given.
+     */
+    initialCoverage?: number;
+    /**
      * Offers the crop dialog's "Use as is" on a fresh pick: `select` then carries the picked file
      * itself as `cropped` and as `original`, not re-encoded. Not offered with a readable
      * `aspectRatio`, with `variants`, or when the stored picture is cropped again.

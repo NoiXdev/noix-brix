@@ -493,6 +493,12 @@ describe('ImageUpload', () => {
         });
     });
 
+    it('hands the share the crop box opens on to the dialog', async () => {
+        mountStubbed({ initialCoverage: 1 });
+        await pick(makeFile());
+        expect(dialog().initialCoverage).toBe(1);
+    });
+
     describe('round', () => {
         it('renders the empty dropzone circular', () => {
             const { container } = mountStubbed({ hasFile: false, round: true });

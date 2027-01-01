@@ -199,6 +199,7 @@ const props = withDefaults(
         rotatable: true,
         flippable: true,
         zoomable: true,
+        initialCoverage: undefined,
         allowOriginal: false,
     },
 );
@@ -376,7 +377,9 @@ function mountCropper(image: HTMLImageElement): void {
     }
     selection.movable = true;
     selection.resizable = true;
-    selection.initialCoverage = 0.85;
+    // The share of the picture the box opens on: the caller's from above 0 to 1, else 85%.
+    const share = props.initialCoverage;
+    selection.initialCoverage = share !== undefined && share > 0 && share <= 1 ? share : 0.85;
 }
 
 // ---------------------------------------------------------------------------------------------

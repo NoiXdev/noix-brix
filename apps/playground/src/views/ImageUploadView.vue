@@ -282,7 +282,7 @@ const openStates: OpenState[] = [
                 note="A company logo is often small and already right. With `allow-original` the
                       dialog of a fresh pick offers Use as is, and `select` then carries the picked
                       file itself as `cropped`: the same name, type and bytes. The line says which
-                      of the two came back."
+                      of the two came back. With `initial-coverage` at 1 the crop box opens on the whole picture, so Apply cuts nothing off."
             >
                 <div class="max-w-xl">
                     <ImageUpload
@@ -292,6 +292,7 @@ const openStates: OpenState[] = [
                         :recrop-url="store.logo?.recrop ?? null"
                         output-type="image/png"
                         allow-original
+                        :initial-coverage="1"
                         label="Workshop logo"
                         @select="keepLogo"
                         @recrop="recropped('logo', $event)"

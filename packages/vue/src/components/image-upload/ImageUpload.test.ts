@@ -76,6 +76,7 @@ const ImageCropDialogStub = {
         'outputType',
         'round',
         'variants',
+        'initialCoverage',
         'allowOriginal',
     ],
     emits: ['apply', 'apply-original', 'cancel'],
@@ -423,6 +424,12 @@ describe('ImageUpload', () => {
             expect(byId('crop-apply')).not.toBeNull();
             expect(byId('crop-original')).toBeNull();
         });
+    });
+
+    it('hands the share the crop box opens on to the dialog', async () => {
+        const wrapper = mountStubbed({ initialCoverage: 1 });
+        await pick(wrapper, makeFile());
+        expect(findDialog(wrapper).props('initialCoverage')).toBe(1);
     });
 
     describe('round', () => {

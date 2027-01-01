@@ -120,6 +120,15 @@
             "source": "brix"
           },
           {
+            "name": "initialCoverage",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The share of the picture the box opens on, above 0 and up to 1, which is the whole picture: for a logo that reaches the edges of its file. With a locked ratio it is the largest box of that ratio inside that share. Another value gives 0.85. Read when the cropper is built (a new picture, Reset), and not used with `variants`, whose boxes are their own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "allowOriginal",
             "type": "boolean",
             "required": false,
@@ -384,6 +393,15 @@
             "required": false,
             "default": "true",
             "description": "Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture. The gestures follow the value the cropper was built with (a new picture, Reset).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "initialCoverage",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The share of the picture the box opens on, above 0 and up to 1, which is the whole picture: for a logo that reaches the edges of its file. With a locked ratio it is the largest box of that ratio inside that share. Another value gives 0.85. Read when the cropper is built (a new picture, Reset), and not used with `variants`, whose boxes are their own.",
             "kind": "prop",
             "source": "brix"
           },

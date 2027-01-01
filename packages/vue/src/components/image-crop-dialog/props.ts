@@ -76,6 +76,13 @@ export interface ImageCropDialogProps {
      */
     zoomable?: boolean;
     /**
+     * The share of the picture the box opens on, above 0 and up to 1, which is the whole picture:
+     * for a logo that reaches the edges of its file. With a locked ratio it is the largest box of
+     * that ratio inside that share. Another value gives 0.85. Read when the cropper is built (a new
+     * picture, Reset), and not used with `variants`, whose boxes are their own.
+     */
+    initialCoverage?: number;
+    /**
      * Offers "Use as is" in the footer, which finishes with the whole picture uncropped. Drawn
      * only with a free ratio and no variants.
      */

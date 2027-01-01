@@ -147,6 +147,15 @@
             "source": "brix"
           },
           {
+            "name": "initialCoverage",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The share of the picture the crop box opens on, handed to the dialog as given: `1` for the whole picture, 0.85 when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "allowOriginal",
             "type": "boolean",
             "required": false,
@@ -325,6 +334,15 @@
             "required": false,
             "default": null,
             "description": "Named crop shapes cut from the one photograph, handed to the dialog as given. `onSelect` and `onRecrop` then carry the dialog's `crops` beside `cropped`, which is the first variant's file.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "initialCoverage",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The share of the picture the crop box opens on, handed to the dialog as given: `1` for the whole picture, 0.85 when not given.",
             "kind": "prop",
             "source": "brix"
           },

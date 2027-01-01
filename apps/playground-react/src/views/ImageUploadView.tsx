@@ -283,7 +283,7 @@ export function ImageUploadView() {
                         note="A company logo is often small and already right. With `allowOriginal` the
                           dialog of a fresh pick offers Use as is, and `onSelect` then carries the
                           picked file itself as `cropped`: the same name, type and bytes. The line says
-                          which of the two came back."
+                          which of the two came back. With `initialCoverage` at 1 the crop box opens on the whole picture, so Apply cuts nothing off."
                     >
                         <div className="max-w-xl">
                             <ImageUpload
@@ -292,6 +292,7 @@ export function ImageUploadView() {
                                 convertPdf={undefined}
                                 outputType="image/png"
                                 allowOriginal
+                                initialCoverage={1}
                                 label="Workshop logo"
                                 onSelect={keepLogo}
                             />

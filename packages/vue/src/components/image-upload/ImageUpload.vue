@@ -347,6 +347,7 @@ onBeforeUnmount(revokeCreatedUrl);
             :labels="cropDialogLabels"
             :output-type="outputType"
             :variants="variants"
+            :initial-coverage="initialCoverage"
             :allow-original="allowOriginal && !isRecrop"
             @apply="handleApply"
             @apply-original="handleOriginal"

@@ -159,6 +159,13 @@ export type ImageCropDialogProps = Omit<
      */
     zoomable?: boolean;
     /**
+     * The share of the picture the box opens on, above 0 and up to 1, which is the whole picture:
+     * for a logo that reaches the edges of its file. With a locked ratio it is the largest box of
+     * that ratio inside that share. Another value gives 0.85. Read when the cropper is built (a new
+     * picture, Reset), and not used with `variants`, whose boxes are their own.
+     */
+    initialCoverage?: number;
+    /**
      * Offers "Use as is" in the footer, which finishes with the whole picture uncropped. Drawn
      * only with a free ratio and no variants.
      */
@@ -239,6 +246,11 @@ const INITIAL: CropState = {
     isExporting: false,
 };
 
+/** The share of the picture the box opens on: the caller's from above 0 to 1, else 85%. */
+function coverageOf(share: number | undefined): number {
+    return share !== undefined && share > 0 && share <= 1 ? share : 0.85;
+}
+
 /** The props the cropper reads after the render that passed them: kept current by an effect. */
 interface SessionProps {
     /** The single-crop ratio as read by `parseAspectRatio`: a number, or undefined for free. */
@@ -249,6 +261,7 @@ interface SessionProps {
     output?: 'file' | 'rect';
     onApplyRect?: (rect: CropPixelRect, rects?: CropPixelVariant[]) => void;
     zoomable?: boolean;
+    initialCoverage?: number;
     onApplyOriginal?: () => void;
     onCancel?: () => void;
 }
@@ -509,7 +522,7 @@ function createCropSession() {
         }
         selection.movable = true;
         selection.resizable = true;
-        selection.initialCoverage = 0.85;
+        selection.initialCoverage = coverageOf(props.initialCoverage);
     }
 
     /**
@@ -1558,6 +1571,7 @@ export function ImageCropDialog({
     rotatable = true,
     flippable = true,
     zoomable = true,
+    initialCoverage,
     allowOriginal = false,
     onApplyOriginal,
     onCancel,
@@ -1592,6 +1606,7 @@ export function ImageCropDialog({
             output,
             onApplyRect,
             zoomable,
+            initialCoverage,
             onApplyOriginal,
             onCancel,
         });

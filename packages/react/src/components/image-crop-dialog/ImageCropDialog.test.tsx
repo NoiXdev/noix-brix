@@ -600,6 +600,18 @@ describe('ImageCropDialog', () => {
         expect(mockSelection.initialCoverage).toBe(0.85);
     });
 
+    it.each([
+        [1, 1],
+        [0.5, 0.5],
+        [0, 0.85],
+        [1.2, 0.85],
+        [NaN, 0.85],
+    ])('opens the box on %s of the picture as %s', async (initialCoverage, used) => {
+        await open({ initialCoverage });
+
+        expect(mockSelection.initialCoverage).toBe(used);
+    });
+
     // The Vue family sizes the library's canvas with a scoped rule. A React family has no scoped
     // stylesheet, and a class or a rule in the package stylesheet would either add tokens the Vue
     // family does not have or ship to every consumer, so the canvas is sized inline, once per

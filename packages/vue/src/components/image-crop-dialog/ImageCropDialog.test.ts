@@ -528,6 +528,18 @@ describe('ImageCropDialog', () => {
         expect(mockSelection.initialCoverage).toBe(0.85);
     });
 
+    it.each([
+        [1, 1],
+        [0.5, 0.5],
+        [0, 0.85],
+        [1.2, 0.85],
+        [NaN, 0.85],
+    ])('opens the box on %s of the picture as %s', async (initialCoverage, used) => {
+        await open({ initialCoverage });
+
+        expect(mockSelection.initialCoverage).toBe(used);
+    });
+
     // Review focus 3. The stage is a fixed dark ground, so an image with alpha whose content
     // is dark would be judged against nothing and vanish. What shows through is the
     // cropper's own canvas, which draws a checkerboard behind the image when `background` is
