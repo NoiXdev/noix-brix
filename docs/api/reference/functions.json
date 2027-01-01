@@ -3045,7 +3045,7 @@
             "kind": "function",
             "signature": "(locale: string, timeZone?: string) => CalendarText",
             "value": null,
-            "description": "The words of `locale` for days and times. Days are written in UTC (they are calendar days), and times in `timeZone`, the runtime's own when none is given or `Intl` refuses it. The grid is Gregorian, so every date is written in the Gregorian calendar whatever the language's own calendar is (a Persian or a Buddhist year would name a different month over the same days), and in the language's own digits, in headings and day numbers alike. Build it once per language and zone: it holds thirteen formatters."
+            "description": "The words of `locale` for days and times. Days are written in UTC (they are calendar days), and times in `timeZone`, the runtime's own when none is given or `Intl` refuses it. The grid is Gregorian, so every date is written in the Gregorian calendar whatever the language's own calendar is (a Persian or a Buddhist year would name a different month over the same days), and in the language's own digits, in headings and day numbers alike. Build it once per language and zone: it holds fourteen formatters."
           },
           {
             "name": "calendarWeek",
@@ -8156,6 +8156,36 @@
           "AvailabilitySummary",
           "AvailabilityTapBox"
         ]
+      },
+      {
+        "id": "availability-scroll",
+        "title": "Availability scroll",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "availabilityScrollMinute",
+            "kind": "function",
+            "signature": "(axis: AvailabilityAxis, target: AvailabilityScrollTarget, room: number) => number | null",
+            "value": null,
+            "description": "The minute of `axis` an availability grid's hours open at, with `room` minutes in view: the start of the target's day, or, where its instant and the hour after it would then be out of view, the full hour before the instant. `null` when the axis does not show the day."
+          },
+          {
+            "name": "availabilityScrollTarget",
+            "kind": "function",
+            "signature": "(given: string | number | undefined, now: number, timeZone?: string) => AvailabilityScrollTarget | null",
+            "value": null,
+            "description": "Reads `initialScroll`: `'now'` is `now`, 'YYYY-MM-DD' a day, and anything else an instant, an ISO string with an offset or epoch ms. `null` for a value that does not read."
+          },
+          {
+            "name": "scrollToInlineStart",
+            "kind": "function",
+            "signature": "(scroller: HTMLElement, target: Element, share: number, inset: number) => void",
+            "value": null,
+            "description": "Scrolls `scroller`, and nothing around it, until the point `share` of the way along `target` (0 to 1, in the reading direction) stands `inset` px after the scroller's start edge. It takes no focus."
+          }
+        ],
+        "types": ["AvailabilityScrollTarget"]
       },
       {
         "id": "money",

@@ -644,7 +644,8 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   what is stored. A picked file calls `onSelect({ cropped, original, crops })`, a re-crop of the
   stored picture `onRecrop({ cropped, crops })`, and the remove button `onRemove`; `crops` is
   there only with `variants`. `allowOriginal` offers Use as is on a fresh pick, which answers with
-  the picked file itself as both `cropped` and `original`. `convertPdf` turns a PDF into an image first, and its failure
+  the picked file itself as both `cropped` and `original`. `initialCoverage` says how much of the
+  picture the crop box opens on, 0.85 by default and 1 for all of it. `convertPdf` turns a PDF into an image first, and its failure
   calls `onError(message)`. `round` draws the dropzone and the thumbnail circular without
   touching the crop, and `labels` replaces the wording of the whole chain.
 - `Chart`: `BarChart` and `StackedBarChart`, from `@noix-dev/brix-react/chart` (see "Families
@@ -793,7 +794,9 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   read-only. Two `role="slider"` handles move the whole range and its end, a pointer drags them,
   the band or either edge, and a press on a row places the range, all snapped to `snap` minutes;
   `onDraftChange` is called once per key, button or drag. A `suggestion` is drawn dashed with "Use
-  this time" (`onSuggestionUse`). `days`, `hours`, `timeZone`, `locale`, `now`, `disabled` and
+  this time" (`onSuggestionUse`). `initialScroll` (`'now'`, a day or an instant) says where the grid
+  opens, and where it opens again on other days; a row with `pressable: false` takes no press on its
+  empty time and is not said to be free. `days`, `hours`, `timeZone`, `locale`, `now`, `disabled` and
   `invalid` adjust it; below `compactBelow` (or with `layout="compact"`) one bar per row and four
   buttons stand in for the timeline. `row` and `empty` replace the name lines and the empty state.
   It imports no date library and is in the barrel.
@@ -809,7 +812,8 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   and a block's `locked` hold it still, and `block` replaces a block's content. Over several
   days the times are instants instead (ISO strings with an offset, or epoch ms; `TimelineBlock<T>`
   and `TimelineRow<T>` take the form, `string` by default), drawn on the availability grid's axis:
-  a day the clocks change on keeps its real length, and a time in the hour that comes twice carries
+  a run shorter than the box fills it, an hour is 40px at least or `hourWidth`, and a day too narrow
+  for its whole name shows the short one; a day the clocks change on keeps its real length, and a time in the hour that comes twice carries
   the zone's short name. `timeZone` (the runtime's when unset; give it when the rows are drawn on a
   server) and `locale` read them, an optional `axis` sets the run, and a change is written back as
   an instant in the form given. It is in the barrel.

@@ -38,12 +38,12 @@
       "icon": { "deps": [], "files": 92, "fixed": 0, "lines": 3419, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 10,
+    "files": 11,
     "fixed": 0,
-    "lines": 7362,
+    "lines": 7648,
     "roles": 89,
     "source": "brix",
-    "tests": 5
+    "tests": 6
   },
   "badge": {
     "composes": {},
@@ -322,7 +322,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 7,
     "fixed": 0,
-    "lines": 2775,
+    "lines": 2781,
     "roles": 18,
     "source": "brix",
     "tests": 3
@@ -598,7 +598,7 @@
     "deps": ["@noix-dev/brix-core", "cropperjs"],
     "files": 8,
     "fixed": 4,
-    "lines": 5347,
+    "lines": 5369,
     "roles": 32,
     "source": "brix",
     "tests": 3
@@ -608,7 +608,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 1566,
+    "lines": 1579,
     "roles": 1,
     "source": "brix",
     "tests": 1
@@ -1430,7 +1430,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 7,
     "fixed": 0,
-    "lines": 3672,
+    "lines": 3737,
     "roles": 30,
     "source": "brix",
     "tests": 2

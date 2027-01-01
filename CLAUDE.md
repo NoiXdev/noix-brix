@@ -2570,14 +2570,15 @@ the scroller would sit outside its own clip. Three residuals came with it and ar
 `docs/design/README.md`. A family that puts a focusable control inside anything scrollable owes
 the same 4px.
 
-**Six families pay it, and `grep -rnE -- "[^-a-z]-my?-1( |\"|')" packages/vue/src` is the whole
-list** of them — six declarations and the twenty-one lines in the suites that pin them,
-assertions and snapshot lines (twenty-nine lines in all). The grep prints one more declaration
+**Seven families pay it, and `grep -rnE -- "[^-a-z]-my?-1( |\"|')" packages/vue/src` is the whole
+list** of them — seven declarations and the twenty-two lines in the suites that pin them,
+assertions and snapshot lines (thirty-one lines in all). The grep prints one more declaration
 and its assertion, which pay nothing: the description list's copy button (`DESCRIPTION_COPY`,
 `description-list/descriptionClasses.ts`) takes `-my-1` to keep its 24px out of the line height.
 (A bare `-m` also reaches the `-mx-1` a menu and a select separator use to cancel a panel's
 padding, which is a different thing entirely.)
-A windowed tile grid's box (`TILE_GRID_BOX`, `tile-grid/tileGridClasses.ts`, `-m-1 p-1`; none),
+A dashboard grid's widget content (`DASHBOARD_GRID_CONTENT`, `dashboard-grid/dashboardGridClasses.ts`,
+`-m-1 overflow-hidden p-1`; one), a windowed tile grid's box (`TILE_GRID_BOX`, `tile-grid/tileGridClasses.ts`, `-m-1 p-1`; none),
 `Tabs`'s list (three suite lines), `Table`'s container (`overflow-x-auto`, with checkboxes and
 row-actions kebabs in its cells; eight, seven of them the data table's tree snapshots),
 `Dialog`'s scrolling body (`p-1 -m-1`, because a vertical scroller clips the inline axis too and
@@ -2591,7 +2592,7 @@ dialog's body lost **4px on both sides** — the whole ring, gap included. After
 1.1px of room, and exactly 0 in the dialog, whose body pays precisely what a full-width field
 asks for and no more. Their residuals are in the same record.
 
-**A seventh family pays it with padding alone, and more than 4px of it**, so the grep above does not
+**An eighth family pays it with padding alone, and more than 4px of it**, so the grep above does not
 reach it: the availability grid's scroller (`AVAILABILITY_SCROLL`,
 `availability-grid/availabilityGridClasses.ts`) sits inside the calendar's box, which clips, so a
 negative margin would only move the cut to the box's edge. It takes `py-1` and grows by it, and its
@@ -3170,7 +3171,8 @@ fourth is a tree drawn in place, whose second axis moves **up and down its level
   `AvailabilityGrid`'s day columns (`scale="days"`) clamp on both axes, in both packages: one tab
   stop with a roving `tabindex`, whose ArrowLeft and ArrowRight move a day in the reading direction
   and whose ArrowUp and ArrowDown move a row, whose Home and End go to the row's first and last
-  day, and which leaves an arrow, Home or End with Alt, Ctrl or Meta to the browser. Enter or Space
+  day, and which leaves an arrow, Home or End with Alt, Ctrl or Meta to the browser. The stop starts
+  in the first row that is not `pressable: false`; such a row stays in the arrows' path. Enter or Space
   on a day calls `onSlotPress` once however long it is held (`event.repeat` is ignored), and a day
   with no free working time is `aria-disabled` and takes neither.
   `TimelineRows` clamps as well, in both packages: one tab stop of blocks whose ArrowLeft and

@@ -5313,6 +5313,8 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   with `allowOriginal` offers the whole picture.
 - **The shown hint was not seen in a browser.** Where the muted line falls in a narrow dialog's
   wrapping footer was read from the classes only.
+- **`initialCoverage` is not read with `variants`**, whose crops place themselves, and a value that is
+  not over 0 and at most 1 is 0.85 (issue #341).
 
 ## MoneyField: what the fix wave left open
 
@@ -8210,6 +8212,11 @@ boxes.
     keeps the first block ringed until it lifts.
   - **"+n" opens in a disabled grid.** Its panel's rows are `aria-disabled` and press nothing, as
     the entries do; the list stays readable.
+- **`initialScroll` is read again when other days are shown, never when it changes alone**, so a
+  caller who wants to jump within the days shown has no way to (issue #344). Seen in Chromium in
+  both packages, and right to left in React; the stacked phone layout was not looked at.
+- **A proposed meeting still says whether a `pressable: false` row is free during it**: the words are
+  the draft's, not the press's (issue #345).
 
 ## Tabs: where the active tab is placed, and where it is not
 
@@ -8391,6 +8398,8 @@ resize are pinned by the code and not by a paint.
   window, else the first block); a row or a block in the other form is a time that does not read,
   so such a row opens over the whole run (or the whole day) and the block is not drawn. In
   development the rows warn of it once (`console.warn`); a production build says nothing.
+- **The short day name is the language's own short form** ("Sat 23 Oct"), shown below 184px of room by
+  a container query, and is cut with an ellipsis where even that does not fit (issue #343).
 
 ## Timeline rows' press and hit area: what no browser has seen (issue 225)
 
