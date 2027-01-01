@@ -1226,6 +1226,8 @@ export interface CalendarText {
     weekday(day: string): string;
     /** The full date of a day: "Wednesday 9 December". */
     dayName(day: string): string;
+    /** A day's name cut short, for a narrow head: "Wed 9 Dec". */
+    dayNameShort?(day: string): string;
     /** The full date of a day with its year: "Wednesday, 9 December 2026". */
     fullDate(day: string): string;
     /** A day and month: "9 December". */
@@ -1257,7 +1259,7 @@ export interface CalendarText {
  * Gregorian, so every date is written in the Gregorian calendar whatever the language's own
  * calendar is (a Persian or a Buddhist year would name a different month over the same days),
  * and in the language's own digits, in headings and day numbers alike. Build it once per language
- * and zone: it holds thirteen formatters.
+ * and zone: it holds fourteen formatters.
  */
 export function calendarText(locale: string, timeZone?: string): CalendarText {
     const zone = readZone(timeZone);
@@ -1267,6 +1269,7 @@ export function calendarText(locale: string, timeZone?: string): CalendarText {
     const range = day({ day: 'numeric', month: 'long', year: 'numeric' });
     const weekday = day({ weekday: 'short' });
     const full = day({ weekday: 'long', day: 'numeric', month: 'long' });
+    const fullShort = day({ weekday: 'short', day: 'numeric', month: 'short' });
     const fullYear = day({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const short = day({ day: 'numeric', month: 'long' });
     const weekdayLong = day({ weekday: 'long' });
@@ -1300,6 +1303,7 @@ export function calendarText(locale: string, timeZone?: string): CalendarText {
         },
         weekday: (d) => weekday.format(dayToUtc(readDay(d))),
         dayName: (d) => full.format(dayToUtc(readDay(d))),
+        dayNameShort: (d) => fullShort.format(dayToUtc(readDay(d))),
         weekdayName: (d) => weekdayLong.format(dayToUtc(readDay(d))),
         shortDay: (d) => shortMonth.format(dayToUtc(readDay(d))),
         fullDate: (d) => fullYear.format(dayToUtc(readDay(d))),

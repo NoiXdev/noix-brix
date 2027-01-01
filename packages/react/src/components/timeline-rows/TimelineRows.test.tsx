@@ -1116,20 +1116,38 @@ describe('TimelineRows over several days', () => {
     const texts = (slot: string) => all(slot).map((part) => part.textContent);
     const style = (element: Element | null) => element?.getAttribute('style') ?? '';
 
+    it.each([
+        [80, 1280],
+        [10, 384],
+        [NaN, 640],
+    ])('gives an hour at least hourWidth, %s', (hourWidth, width) => {
+        days(NIGHT_ROWS, NIGHT_BLOCKS, { axis: NIGHT_AXIS, hourWidth });
+        expect(one('timeline-rows-axis')!.getAttribute('style')).toContain(`min-width: ${width}px`);
+    });
+
     it("draws a night across midnight in the grid's box, with each day's name and rule", () => {
         days(NIGHT_ROWS, NIGHT_BLOCKS, { axis: NIGHT_AXIS });
         expect(root().getAttribute('data-days')).toBe('several');
         expect(one('timeline-rows-zone')!.textContent).toBe('Times in Central European Time');
         const head = one('timeline-rows-head')!;
         expect(head.getAttribute('data-days')).toBe('several');
-        expect(texts('timeline-rows-day')).toEqual(['Friday 22 October', 'Saturday 23 October']);
+        const names = all('timeline-rows-day');
+        expect(names.map((name) => [...name.children].map((form) => form.textContent))).toEqual([
+            ['Friday 22 October', expect.stringMatching(/^Fri,? 22 Oct$/)],
+            ['Saturday 23 October', expect.stringMatching(/^Sat,? 23 Oct$/)],
+        ]);
+        // Each name is as wide as its day, six hours and ten, and cut there.
+        expect(names.map((name) => (name as HTMLElement).style.width)).toEqual(['37.5%', '62.5%']);
+        expect(names[0]!.classList.contains('truncate')).toBe(true);
         const hours = all('timeline-rows-hour');
         expect(hours).toHaveLength(16);
         expect(hours[6]!.textContent).toBe('00:00');
         expect(hours[6]!.classList).toContain('top-[18px]');
         const axis = style(one('timeline-rows-axis'));
         // Sixteen hours at 40px, an hour line every 60 of the 960 minutes.
-        expect(axis).toContain('width: 640px');
+        expect(axis).toContain('min-width: 640px');
+        // The cell grows, so a run shorter than the box fills it.
+        expect(one('timeline-rows-axis')!.parentElement!.classList.contains('grow')).toBe(true);
         expect(axis).toContain('--brix-availability-hour: calc(100% * 60 / 960)');
         expect(axis).toContain('height: 48px');
         const rules = all('timeline-rows-day-rule');

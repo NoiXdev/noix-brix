@@ -28,6 +28,8 @@ import {
     backRows,
     forwardJobs,
     forwardRows,
+    lateJobs,
+    lateRows,
     nightAxis,
     nightJobs,
     nightRows,
@@ -156,6 +158,35 @@ function keepNight(change: TimelineRowsChange): void {
                     >
                         {{ nightLine || 'Move a job to see the instants it is written back as.' }}
                     </p>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A short night"
+                note="Three hours over midnight fill the box: 40px an hour is the least, or
+                      `hour-width`, which gives the phone's rows 120px an hour. A day too short for
+                      its whole name shows the short one, cut at its own end."
+            >
+                <div class="grid gap-6">
+                    <TimelineRows
+                        :rows="lateRows"
+                        :blocks="lateJobs"
+                        :time-zone="NIGHT_ZONE"
+                        locale="en-GB"
+                        readonly
+                        data-testid="timeline-rows-late"
+                    />
+                    <div class="w-[360px] max-w-full" data-testid="timeline-rows-late-phone">
+                        <TimelineRows
+                            :rows="lateRows"
+                            :blocks="lateJobs"
+                            :hour-width="120"
+                            :time-zone="NIGHT_ZONE"
+                            locale="en-GB"
+                            layout="compact"
+                            readonly
+                        />
+                    </div>
                 </div>
             </DemoBlock>
 

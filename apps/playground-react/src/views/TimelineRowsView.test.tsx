@@ -92,7 +92,7 @@ describe('the timeline rows page', () => {
         expect(night.getAttribute('data-days')).toBe('several');
         expect(
             [...night.querySelectorAll('[data-slot="timeline-rows-day"]')].map(
-                (day) => day.textContent,
+                (day) => day.firstElementChild!.textContent,
             ),
         ).toEqual(['Friday 22 October', 'Saturday 23 October']);
         expect(night.querySelectorAll('[data-block="endurance"]')).toHaveLength(1);

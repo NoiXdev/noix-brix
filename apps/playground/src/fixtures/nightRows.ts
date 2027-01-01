@@ -77,6 +77,34 @@ export const nightJobs: TimelineBlock[] = [
     },
 ];
 
+/** The late desk, 22:00 to 01:00: three hours over midnight, which fill the box. */
+export const lateRows: TimelineRow[] = [
+    {
+        id: 'late-desk',
+        label: 'Late desk',
+        window: { start: '2027-10-22T22:00:00+02:00', end: '2027-10-23T01:00:00+02:00' },
+    },
+];
+
+export const lateJobs: TimelineBlock[] = [
+    {
+        id: 'handover',
+        rowId: 'late-desk',
+        start: '2027-10-22T22:00:00+02:00',
+        end: '2027-10-22T23:00:00+02:00',
+        title: 'Handover of the day bench',
+        tone: 'info',
+    },
+    {
+        id: 'lock-up',
+        rowId: 'late-desk',
+        start: '2027-10-22T23:30:00+02:00',
+        end: '2027-10-23T00:30:00+02:00',
+        title: 'Lock-up round',
+        tone: 'warning',
+    },
+];
+
 /** Saturday 30 October 20:00 to Sunday 06:00, the night the clocks go back: eleven real hours. */
 export const backRows: TimelineRow[] = [
     {

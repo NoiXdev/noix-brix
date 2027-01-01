@@ -1405,6 +1405,7 @@ describe("the wall's day words", () => {
         const text = calendarText('en-GB', 'Europe/Berlin');
         expect(text.weekdayName?.('2026-12-10')).toBe('Thursday');
         expect(text.shortDay?.('2026-12-10')).toBe('10 Dec');
+        expect(text.dayNameShort?.('2026-12-10')).toMatch(/^Thu,? 10 Dec$/);
         expect(calendarText('de').weekdayName?.('2026-12-10')).toBe('Donnerstag');
     });
 });

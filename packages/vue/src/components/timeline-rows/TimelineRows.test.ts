@@ -1176,6 +1176,17 @@ describe('TimelineRows over several days', () => {
     const texts = (wrapper: VueWrapper, slot: string) =>
         wrapper.findAll(`[data-slot="${slot}"]`).map((part) => part.text());
 
+    it.each([
+        [80, 1280],
+        [10, 384],
+        [NaN, 640],
+    ])('gives an hour at least hourWidth, %s', (hourWidth, width) => {
+        const wrapper = days(NIGHT_ROWS, NIGHT_BLOCKS, { axis: NIGHT_AXIS, hourWidth });
+        expect(wrapper.find('[data-slot="timeline-rows-axis"]').attributes('style')).toContain(
+            `min-width: ${width}px`,
+        );
+    });
+
     it("draws a night across midnight in the grid's box, with each day's name and rule", () => {
         const wrapper = days(NIGHT_ROWS, NIGHT_BLOCKS, { axis: NIGHT_AXIS });
         expect(wrapper.attributes('data-days')).toBe('several');
@@ -1184,17 +1195,26 @@ describe('TimelineRows over several days', () => {
         );
         const head = wrapper.find('[data-slot="timeline-rows-head"]');
         expect(head.attributes('data-days')).toBe('several');
-        expect(texts(wrapper, 'timeline-rows-day')).toEqual([
-            'Friday 22 October',
-            'Saturday 23 October',
+        const names = wrapper.findAll('[data-slot="timeline-rows-day"]');
+        expect(names.map((name) => name.findAll('span').map((form) => form.text()))).toEqual([
+            ['Friday 22 October', expect.stringMatching(/^Fri,? 22 Oct$/)],
+            ['Saturday 23 October', expect.stringMatching(/^Sat,? 23 Oct$/)],
         ]);
+        // Each name is as wide as its day, six hours and ten, and cut there.
+        expect(names.map((name) => (name.element as HTMLElement).style.width)).toEqual([
+            '37.5%',
+            '62.5%',
+        ]);
+        expect(names[0]!.classes()).toContain('truncate');
         const hours = wrapper.findAll('[data-slot="timeline-rows-hour"]');
         expect(hours).toHaveLength(16);
         expect(hours[6]!.text()).toBe('00:00');
         expect(hours[6]!.classes()).toContain('top-[18px]');
         const axis = wrapper.find('[data-slot="timeline-rows-axis"]');
         // Sixteen hours at 40px, an hour line every 60 of the 960 minutes.
-        expect(axis.attributes('style')).toContain('width: 640px');
+        expect(axis.attributes('style')).toContain('min-width: 640px');
+        // The cell grows, so a run shorter than the box fills it.
+        expect(axis.element.parentElement!.classList.contains('grow')).toBe(true);
         expect(axis.attributes('style')).toContain(
             '--brix-availability-hour: calc(100% * 60 / 960)',
         );

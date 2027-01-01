@@ -182,9 +182,20 @@ export const TIMELINE_ROWS_HANDLE_BAR = 'h-4 w-[3px] rounded-[2px] bg-current';
 /** Over several days, a lane's top room and the room under the last lane, in px: the first is 48px. */
 export const TIMELINE_ROWS_DAYS_PAD = 6;
 
-/** Over several days, an hour's width in px: 40 with several days, 56 with one, as in the grid. */
+/**
+ * Over several days, the least px an hour takes: 40 with several days, 56 with one, as in the grid,
+ * unless the caller sets `hourWidth`, which is held to at least 24. A box wider than that is filled.
+ */
 export const TIMELINE_ROWS_HOUR_DAYS = 40;
 export const TIMELINE_ROWS_HOUR_DAY = 56;
+export const TIMELINE_ROWS_HOUR_MIN = 24;
+
+/** The least px an hour takes: the caller's `hourWidth`, or `unset` when none is given. */
+export function timelineHourWidth(hourWidth: number | undefined, unset: number): number {
+    return hourWidth === undefined || !Number.isFinite(hourWidth)
+        ? unset
+        : Math.max(TIMELINE_ROWS_HOUR_MIN, hourWidth);
+}
 
 /** The grid's zone line, above the box: "Times in {zone}". */
 export const TIMELINE_ROWS_ZONE = 'mb-3 text-xs text-muted-foreground';
@@ -209,8 +220,11 @@ export const TIMELINE_ROWS_HEAD_NAME =
 export const TIMELINE_ROWS_NAME =
     'sticky start-0 z-10 grid w-40 shrink-0 content-center border-e border-border bg-card px-3';
 
-/** The grid's cell, which keeps 18px at each end, and the head's timeline inside it. */
-export const TIMELINE_ROWS_CELL = 'relative isolate shrink-0 px-[18px]';
+/**
+ * The grid's cell, which keeps 18px at each end, and the head's timeline inside it. It grows, so a
+ * short run fills the box, and never shrinks, so a long one scrolls.
+ */
+export const TIMELINE_ROWS_CELL = 'relative isolate shrink-0 grow px-[18px]';
 export const TIMELINE_ROWS_HEAD_TIMELINE = 'relative h-full';
 
 /** The grid's timeline: an hour line every hour (`--brix-availability-hour` is one hour's share). */
@@ -221,9 +235,15 @@ export const TIMELINE_ROWS_TIMELINE =
 export const TIMELINE_ROWS_DAY_RULE =
     'pointer-events-none absolute inset-y-0 -ms-px w-0.5 bg-border';
 
-/** The grid's day name, on a line of its own at the top of the head, and the hours under it. */
+/**
+ * The grid's day name, on a line of its own at the top of the head, and the hours under it. It is as
+ * wide as its day and cut there, so it never runs into the next one: the whole name where 184px of
+ * text fit, which is the longest one in the shipped languages, and its short form below that.
+ */
 export const TIMELINE_ROWS_DAY_LABEL =
-    'pointer-events-none absolute top-0 px-1.5 pt-[3px] text-[11.5px] leading-[14px] font-bold whitespace-nowrap text-foreground';
+    '@container/timeline-day pointer-events-none absolute top-0 truncate px-1.5 pt-[3px] text-[11.5px] leading-[14px] font-bold text-foreground';
+export const TIMELINE_ROWS_DAY_LONG = 'hidden @min-[184px]/timeline-day:inline';
+export const TIMELINE_ROWS_DAY_SHORT = '@min-[184px]/timeline-day:hidden';
 export const TIMELINE_ROWS_HOUR_LABEL_UNDER_DAY = 'top-[18px]';
 
 /**

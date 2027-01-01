@@ -89,6 +89,8 @@ import {
     TIMELINE_ROWS_COPY,
     TIMELINE_ROWS_COPY_BLOCK,
     TIMELINE_ROWS_DAY_LABEL,
+    TIMELINE_ROWS_DAY_LONG,
+    TIMELINE_ROWS_DAY_SHORT,
     TIMELINE_ROWS_DAY_RULE,
     TIMELINE_ROWS_DAYS_CONTENT,
     TIMELINE_ROWS_DAYS_HEAD,
@@ -110,6 +112,7 @@ import {
     TIMELINE_ROWS_HOUR_COMPACT,
     TIMELINE_ROWS_HOUR_DAY,
     TIMELINE_ROWS_HOUR_DAYS,
+    timelineHourWidth,
     TIMELINE_ROWS_HOUR_LABEL,
     TIMELINE_ROWS_HOUR_LABEL_UNDER_DAY,
     TIMELINE_ROWS_HOUR_LINE,
@@ -192,7 +195,8 @@ import type { TimelineRowsProps } from './props';
  * `timeZone`, as `AvailabilityGrid` takes them (an ISO string with no offset is read in the
  * runtime's zone, as `Date` reads it, and `timeZone` is best given on a server), and the rows are drawn in the grid's box: its
  * scroller, its sticky 160px name column, its head (44px, and 56px with a day's name on a line of
- * its own over the hours), 40px an hour with several days and 56px with one, its hour lines, its 2px
+ * its own over the hours), at least 40px an hour with several days and 56px with one (`hourWidth`),
+ * filling a wider box, its hour lines, its 2px
  * day rule at each midnight and its "Times in {zone}" line above the box. The axis is the grid's
  * run of hours (core's `availabilityRunAxis`), so a night the clocks go back is an hour longer and
  * its hour from 02:00 is drawn twice, each label and each time in it with the zone's short name,
@@ -239,6 +243,7 @@ const props = withDefaults(
         openOn: 'double',
         layout: 'auto',
         compactBelow: 'sm',
+        hourWidth: undefined,
         onChange: undefined,
     },
 );
@@ -413,16 +418,20 @@ const dayMarks = computed(() =>
         ? run.value.days.map((day, index) => ({
               key: day,
               share: share(run.value!.starts[index]!),
+              width: share(
+                  (run.value!.starts[index + 1] ?? run.value!.total) - run.value!.starts[index]!,
+              ),
               label: text.value.dayName(day),
+              short: text.value.dayNameShort?.(day) ?? text.value.dayName(day),
           }))
         : [],
 );
 /** The grid's day rule at each midnight on the run. */
 const dayRules = computed(() => (run.value ? run.value.starts.slice(1).map(share) : []));
-/** The timeline's width over the run: 40px an hour with several days, 56px with one. */
+/** The timeline's least width over the run: `hourWidth`, else 40px an hour with several days, 56px with one. */
 const timelineWidth = computed(() =>
     run.value
-        ? `${(run.value.total / 60) * (several.value ? TIMELINE_ROWS_HOUR_DAYS : TIMELINE_ROWS_HOUR_DAY)}px`
+        ? `${(run.value.total / 60) * timelineHourWidth(props.hourWidth, several.value ? TIMELINE_ROWS_HOUR_DAYS : TIMELINE_ROWS_HOUR_DAY)}px`
         : undefined,
 );
 /** Over several days a row's timeline sits in the grid's cell; today's form takes none. */
@@ -444,7 +453,7 @@ const contentStyle = computed((): Record<string, string> | undefined => {
     }
     const hours = (axis.value.end - axis.value.start) / 60;
     const least: Record<string, string> = {
-        '--brix-timeline-axis-min': `${hours * TIMELINE_ROWS_HOUR_COMPACT}px`,
+        '--brix-timeline-axis-min': `${hours * timelineHourWidth(props.hourWidth, TIMELINE_ROWS_HOUR_COMPACT)}px`,
     };
     return least;
 });
@@ -1160,15 +1169,18 @@ const rootClass = computed(() => cn(TIMELINE_ROWS_ROOT, props.class));
                         <div :class="TIMELINE_ROWS_CELL">
                             <div
                                 :class="TIMELINE_ROWS_HEAD_TIMELINE"
-                                :style="{ width: timelineWidth }"
+                                :style="{ minWidth: timelineWidth }"
                             >
                                 <span
                                     v-for="mark in dayMarks"
                                     :key="mark.key"
                                     data-slot="timeline-rows-day"
                                     :class="TIMELINE_ROWS_DAY_LABEL"
-                                    :style="{ insetInlineStart: mark.share }"
-                                    >{{ mark.label }}</span
+                                    :style="{ insetInlineStart: mark.share, width: mark.width }"
+                                    ><span :class="TIMELINE_ROWS_DAY_LONG">{{ mark.label }}</span
+                                    ><span :class="TIMELINE_ROWS_DAY_SHORT">{{
+                                        mark.short
+                                    }}</span></span
                                 >
                                 <span
                                     v-for="mark in hourMarks"
@@ -1272,7 +1284,7 @@ const rootClass = computed(() => cn(TIMELINE_ROWS_ROOT, props.class));
                                 "
                                 :style="{
                                     height: `${entry.height}px`,
-                                    width: timelineWidth,
+                                    minWidth: timelineWidth,
                                     '--brix-availability-hour': hourShare,
                                 }"
                             >

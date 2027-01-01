@@ -96,6 +96,14 @@ describe('TimelineRows, a label above its row', () => {
         // 09:00 to 17:00 is eight hours.
         expect(content.getAttribute('style')).toContain('--brix-timeline-axis-min: 320px');
         expect(content.className).toBe('min-w-[max(100%,var(--brix-timeline-axis-min,0px))]');
+
+        cleanup();
+        const wider = draw({ layout: 'compact', hourWidth: 60 });
+        expect(
+            wider
+                .querySelector('[data-slot="timeline-rows-head"]')!
+                .parentElement!.getAttribute('style'),
+        ).toContain('--brix-timeline-axis-min: 480px');
     });
 
     it('leaves the axis its height under the label, which flex-1 would replace', () => {

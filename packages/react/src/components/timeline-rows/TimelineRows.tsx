@@ -86,6 +86,8 @@ import {
     TIMELINE_ROWS_COPY,
     TIMELINE_ROWS_COPY_BLOCK,
     TIMELINE_ROWS_DAY_LABEL,
+    TIMELINE_ROWS_DAY_LONG,
+    TIMELINE_ROWS_DAY_SHORT,
     TIMELINE_ROWS_DAY_RULE,
     TIMELINE_ROWS_DAYS_CONTENT,
     TIMELINE_ROWS_DAYS_HEAD,
@@ -107,6 +109,7 @@ import {
     TIMELINE_ROWS_HOUR_COMPACT,
     TIMELINE_ROWS_HOUR_DAY,
     TIMELINE_ROWS_HOUR_DAYS,
+    timelineHourWidth,
     TIMELINE_ROWS_HOUR_LABEL,
     TIMELINE_ROWS_HOUR_LABEL_UNDER_DAY,
     TIMELINE_ROWS_HOUR_LINE,
@@ -177,6 +180,12 @@ export type TimelineRowsProps<T extends TimelineTime = string> = Omit<
     layout?: 'auto' | 'full' | 'compact';
     /** Where `auto` turns compact: a breakpoint name, or a media query stating the wide side. */
     compactBelow?: BreakpointName | string;
+    /**
+     * The least px an hour takes, at least 24: over several days (instants), and for one day below
+     * `compactBelow`. A wider box is filled, and a longer run scrolls. Unset, 40 with several days
+     * and 56 with one, and 40 for one day of `'HH:MM'` times.
+     */
+    hourWidth?: number;
     /**
      * A block was moved or resized: its id, its row, its new start and end, how, the block and
      * where it was. `false` puts it back; a string puts it back and is said as the reason; a
@@ -294,7 +303,8 @@ function runtimeZone(): string | undefined {
  * `timeZone`, as `AvailabilityGrid` takes them (an ISO string with no offset is read in the
  * runtime's zone, as `Date` reads it, and `timeZone` is best given on a server), and the rows are drawn in the grid's box: its
  * scroller, its sticky 160px name column, its head (44px, and 56px with a day's name on a line of
- * its own over the hours), 40px an hour with several days and 56px with one, its hour lines, its 2px
+ * its own over the hours), at least 40px an hour with several days and 56px with one (`hourWidth`),
+ * filling a wider box, its hour lines, its 2px
  * day rule at each midnight and its "Times in {zone}" line above the box. The axis is the grid's
  * run of hours (core's `availabilityRunAxis`), so a night the clocks go back is an hour longer and
  * its hour from 02:00 is drawn twice, each label and each time in it with the zone's short name,
@@ -336,6 +346,7 @@ export function TimelineRows<T extends TimelineTime = string>({
     openOn = 'double',
     layout: layoutProp = 'auto',
     compactBelow = 'sm',
+    hourWidth,
     onChange,
     selected: selectedProp,
     defaultSelected = null,
@@ -501,14 +512,16 @@ export function TimelineRows<T extends TimelineTime = string>({
             ? run.days.map((day, index) => ({
                   key: day,
                   share: share(run.starts[index]!),
+                  width: share((run.starts[index + 1] ?? run.total) - run.starts[index]!),
                   label: text.dayName(day),
+                  short: text.dayNameShort?.(day) ?? text.dayName(day),
               }))
             : [];
     /** The grid's day rule at each midnight on the run. */
     const dayRules = run ? run.starts.slice(1).map(share) : [];
-    /** The timeline's width over the run: 40px an hour with several days, 56px with one. */
+    /** The timeline's least width over the run: `hourWidth`, else 40px an hour with several days, 56px with one. */
     const timelineWidth = run
-        ? `${(run.total / 60) * (several ? TIMELINE_ROWS_HOUR_DAYS : TIMELINE_ROWS_HOUR_DAY)}px`
+        ? `${(run.total / 60) * timelineHourWidth(hourWidth, several ? TIMELINE_ROWS_HOUR_DAYS : TIMELINE_ROWS_HOUR_DAY)}px`
         : undefined;
     /** Over several days a row's timeline sits in the grid's cell; today's form takes none. */
     const wrapCell = (node: ReactNode) =>
@@ -522,7 +535,7 @@ export function TimelineRows<T extends TimelineTime = string>({
               ? ({ '--brix-timeline-box': `${boxWidth}px` } as CSSProperties)
               : undefined
           : ({
-                '--brix-timeline-axis-min': `${((axis.end - axis.start) / 60) * TIMELINE_ROWS_HOUR_COMPACT}px`,
+                '--brix-timeline-axis-min': `${((axis.end - axis.start) / 60) * timelineHourWidth(hourWidth, TIMELINE_ROWS_HOUR_COMPACT)}px`,
             } as CSSProperties);
     // The runtime's zone is the reader's, which a server cannot know: named only once mounted.
     const zoneName = run
@@ -1240,16 +1253,24 @@ export function TimelineRows<T extends TimelineTime = string>({
                                 <div className={TIMELINE_ROWS_CELL}>
                                     <div
                                         className={TIMELINE_ROWS_HEAD_TIMELINE}
-                                        style={{ width: timelineWidth }}
+                                        style={{ minWidth: timelineWidth }}
                                     >
                                         {dayMarks.map((mark) => (
                                             <span
                                                 key={mark.key}
                                                 data-slot="timeline-rows-day"
                                                 className={TIMELINE_ROWS_DAY_LABEL}
-                                                style={{ insetInlineStart: mark.share }}
+                                                style={{
+                                                    insetInlineStart: mark.share,
+                                                    width: mark.width,
+                                                }}
                                             >
-                                                {mark.label}
+                                                <span className={TIMELINE_ROWS_DAY_LONG}>
+                                                    {mark.label}
+                                                </span>
+                                                <span className={TIMELINE_ROWS_DAY_SHORT}>
+                                                    {mark.short}
+                                                </span>
                                             </span>
                                         ))}
                                         {hourMarks.map((mark) => (
@@ -1383,7 +1404,7 @@ export function TimelineRows<T extends TimelineTime = string>({
                                             style={
                                                 {
                                                     height: `${entry.height}px`,
-                                                    width: timelineWidth,
+                                                    minWidth: timelineWidth,
                                                     '--brix-availability-hour': hourShare,
                                                 } as CSSProperties
                                             }

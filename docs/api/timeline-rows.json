@@ -111,6 +111,15 @@
             "source": "brix"
           },
           {
+            "name": "hourWidth",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The least px an hour takes, at least 24: over several days (instants), and for one day below `compactBelow`. A wider box is filled, and a longer run scrolls. Unset, 40 with several days and 56 with one, and 40 for one day of `'HH:MM'` times.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "onChange",
             "type": "(change: TimelineRowsChange<TimelineBlock<T>>) => TimelineRowsAnswer",
             "required": false,
@@ -264,6 +273,15 @@
             "required": false,
             "default": "'sm'",
             "description": "Where `auto` turns compact: a breakpoint name, or a media query stating the wide side.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hourWidth",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The least px an hour takes, at least 24: over several days (instants), and for one day below `compactBelow`. A wider box is filled, and a longer run scrolls. Unset, 40 with several days and 56 with one, and 40 for one day of `'HH:MM'` times.",
             "kind": "prop",
             "source": "brix"
           },

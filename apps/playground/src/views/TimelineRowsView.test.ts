@@ -106,10 +106,9 @@ describe('the timeline rows page', () => {
         await flushPromises();
         const night = page.find('[data-testid="timeline-rows-night"]');
         expect(night.attributes('data-days')).toBe('several');
-        expect(night.findAll('[data-slot="timeline-rows-day"]').map((day) => day.text())).toEqual([
-            'Friday 22 October',
-            'Saturday 23 October',
-        ]);
+        expect(
+            night.findAll('[data-slot="timeline-rows-day"]').map((day) => day.get('span').text()),
+        ).toEqual(['Friday 22 October', 'Saturday 23 October']);
         expect(night.findAll('[data-block="endurance"]')).toHaveLength(1);
         expect(night.find('[data-block="endurance"]').text()).toContain('20:00–06:00');
     });

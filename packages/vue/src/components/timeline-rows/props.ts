@@ -40,6 +40,12 @@ export interface TimelineRowsProps<T extends TimelineTime = string> {
     /** Where `auto` turns compact: a breakpoint name, or a media query stating the wide side. */
     compactBelow?: BreakpointName | string;
     /**
+     * The least px an hour takes, at least 24: over several days (instants), and for one day below
+     * `compactBelow`. A wider box is filled, and a longer run scrolls. Unset, 40 with several days
+     * and 56 with one, and 40 for one day of `'HH:MM'` times.
+     */
+    hourWidth?: number;
+    /**
      * A block was moved or resized (written `@change`): its id, its row, its new start and
      * end, how, the block and where it was. `false` puts it back; a string puts it back and
      * is said as the reason; a promise is waited for.
