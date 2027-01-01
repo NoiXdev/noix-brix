@@ -78,6 +78,7 @@ const MAX_SIGNATURE = 160;
  */
 const MODULES = [
     { id: 'labels', title: 'Labels', paths: ['labels'], dirs: ['labels'] },
+    { id: 'net', title: 'IP and web addresses', paths: [], dirs: ['net'] },
     { id: 'language', title: 'Language', paths: ['language'] },
     { id: 'toasts', title: 'Toasts', paths: ['toasts'] },
     { id: 'update-check', title: 'Update check', paths: ['lib/updateCheck'] },

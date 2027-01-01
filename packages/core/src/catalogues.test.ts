@@ -21,6 +21,9 @@ const romanian: Record<string, string> = ro;
  * explained.
  */
 const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
+    ipFieldDetailBroadcast:
+        'The broadcast address is called Broadcast in German network tools too.',
+    ipFieldScopeMulticast: 'Multicast is the German word for it too.',
     editorLink: 'Link is the German word for it too, as this catalogue’s other link labels use it',
     ganttChartQuarter: 'A quarter is written Q and its number before the year in German too.',
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
@@ -124,6 +127,7 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
  * above: a reason each, because this is where an untranslated key would hide.
  */
 const SAME_IN_POLISH_AND_ENGLISH: Record<string, string> = {
+    ipFieldScopeMulticast: 'Multicast is the Polish term too.',
     editorLink: 'Link is the Polish word for it too, as this catalogue’s other link labels use it',
     timelineRowsWindow: "A row's window is two times and an en dash, in every language.",
     timelineRowsWindowDays:
@@ -226,6 +230,7 @@ const SAME_IN_POLISH_AND_GERMAN: Record<string, string> = {
  * no-break space before a colon, so a template of placeholders round a colon is not on it.
  */
 const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
+    ipFieldScopeDocumentation: '"Documentation" is the same word in French and English.',
     sankeyOtherNode:
         'A sankey node folded into Other is only its two placeholders and brackets in both languages.',
     scatterChartPointHead: 'The table head "Point" is the same word in French and English.',
@@ -315,6 +320,9 @@ const SAME_IN_FRENCH_AND_ENGLISH: Record<string, string> = {
  * above: a reason each, because this is where an untranslated key would hide.
  */
 const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
+    ipFieldDetailBroadcast: 'The broadcast address is called Broadcast in Dutch network tools too.',
+    ipFieldScopeLinkLocal: 'Link-local is the Dutch term too.',
+    ipFieldScopeMulticast: 'Multicast is the Dutch term too.',
     editorLink: 'Link is the Dutch word for it too, as this catalogue’s other link labels use it',
     sankeyNodeIn: 'A sink is its name and its flow "in", the same word in Dutch.',
     ganttChartWeek: 'A week is "week" and its number in Dutch too.',
@@ -423,6 +431,9 @@ const SAME_IN_DUTCH_AND_ENGLISH: Record<string, string> = {
  * above: a reason each, because this is where an untranslated key would hide.
  */
 const SAME_IN_ROMANIAN_AND_ENGLISH: Record<string, string> = {
+    ipFieldScopePublic: '"Public" is the same word in Romanian and English.',
+    ipFieldScopeLinkLocal: 'Link-local is the Romanian term too.',
+    ipFieldScopeMulticast: 'Multicast is the Romanian term too.',
     editorLink:
         'Link is the Romanian word for it too, as this catalogue’s other link labels use it',
     availabilityGridDayContinued:

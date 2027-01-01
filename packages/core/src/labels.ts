@@ -42,6 +42,8 @@ import { JSON_VIEWER_LABELS } from './labels/json-viewer';
 import { LOG_VIEWER_LABELS } from './labels/log-viewer';
 import { cleanUiLabels } from './labels/merge';
 import { MONEY_FIELD_LABELS } from './labels/money-field';
+import { IP_FIELD_LABELS } from './labels/ip-field';
+import { WEB_ADDRESS_FIELD_LABELS } from './labels/web-address-field';
 import { MORPH_SELECT_LABELS } from './labels/morph-select';
 import { MESSAGE_LIST_LABELS } from './labels/message-list';
 import { MESSAGE_READER_LABELS } from './labels/message-reader';
@@ -1771,6 +1773,136 @@ export interface UiLabels {
     moneyFieldAtLeast: string;
     /** Text a `MoneyField` cannot read as an amount; `{example}` is 12.50 in the field's own form. */
     moneyFieldUnreadable: string;
+    /** Text an `IpField` cannot read; `{examples}` are spellings of what it takes. */
+    ipFieldUnreadable: string;
+    /** An address, a network or a range where the field does not take that kind. */
+    ipFieldKind: string;
+    /** An IPv4 number written with a leading zero, which programs read differently. */
+    ipFieldLeadingZero: string;
+    /** An IPv4 number over 255; `{part}` is the number. */
+    ipFieldPart: string;
+    /** An IPv6 address with a zone (`fe80::1%en0`). */
+    ipFieldZone: string;
+    /** A mask that is none, such as one with gaps; `{mask}` is what was typed. */
+    ipFieldMask: string;
+    /** A prefix length the version does not have; `{max}` is its longest. */
+    ipFieldPrefix: string;
+    /** An address where a network is asked for; `{example}` is the address with a size. */
+    ipFieldNeedsPrefix: string;
+    /** An address inside a network, refused with `hostPart` `refuse`; `{network}` is the network. */
+    ipFieldHostPart: string;
+    /** The other version where one alone is taken; `{version}` is 4 or 6. */
+    ipFieldVersion: string;
+    /** A range from one version to the other. */
+    ipFieldMixed: string;
+    /** A range whose end is before its start. */
+    ipFieldReversed: string;
+    /** An entry outside `within`; `{networks}` are the networks given. */
+    ipFieldWithin: string;
+    /** An entry that touches one of `exclude`; `{entry}` is that one. */
+    ipFieldExcluded: string;
+    /** A network over the size `minPrefix` allows; `{prefix}` is the limit. */
+    ipFieldTooLarge: string;
+    /** A network under the size `maxPrefix` allows; `{prefix}` is the limit. */
+    ipFieldTooSmall: string;
+    /** Said where an address became its network; `{typed}` is the text as typed. */
+    ipFieldMasked: string;
+    /** How many addresses of a network a device can take. */
+    ipFieldUsable: string;
+    /** How many addresses a range holds. */
+    ipFieldCount: string;
+    /** Said of a range that is exactly one network. */
+    ipFieldSame: string;
+    /** The name of the list of network sizes at the end of the field. */
+    ipFieldSize: string;
+    /** The details’ row for one address. */
+    ipFieldDetailAddress: string;
+    /** The details’ row for the network. */
+    ipFieldDetailNetwork: string;
+    /** The details’ row for the subnet mask. */
+    ipFieldDetailMask: string;
+    /** The details’ row for the broadcast address. */
+    ipFieldDetailBroadcast: string;
+    /** The details’ row for the first address. */
+    ipFieldDetailFirst: string;
+    /** The details’ row for the last address. */
+    ipFieldDetailLast: string;
+    /** The details’ row for how many addresses a device can take. */
+    ipFieldDetailUsable: string;
+    /** The details’ row for how many addresses a range holds. */
+    ipFieldDetailCount: string;
+    /** The details’ row for the one network a range is. */
+    ipFieldDetailSame: string;
+    /** The details’ row for what the addresses are for. */
+    ipFieldDetailScope: string;
+    /** Addresses reachable from the internet. */
+    ipFieldScopePublic: string;
+    /** Addresses for a network of one’s own. */
+    ipFieldScopePrivate: string;
+    /** Addresses that name the device itself. */
+    ipFieldScopeLoopback: string;
+    /** Addresses valid on one cable or radio network only. */
+    ipFieldScopeLinkLocal: string;
+    /** Addresses for many receivers at once. */
+    ipFieldScopeMulticast: string;
+    /** Addresses reserved for examples. */
+    ipFieldScopeDocumentation: string;
+    /** Addresses set aside for other uses. */
+    ipFieldScopeReserved: string;
+    /** Text a `WebAddressField` cannot read; `{example}` is a domain it takes. */
+    webAddressUnreadable: string;
+    /** A scheme that is no web address (`ftp://`); `{schemes}` are those taken. */
+    webAddressScheme: string;
+    /** A web scheme that is not taken, refused; `{address}` is the address with the one that is. */
+    webAddressOtherScheme: string;
+    /** An address that carries a name or a password. */
+    webAddressCredentials: string;
+    /** A whole address where a domain is asked for, refused; `{domain}` is its domain. */
+    webAddressDomainOnly: string;
+    /** A port over the highest one, `{max}`. */
+    webAddressPort: string;
+    /** A port or a path where neither is taken; `{rest}` is what stands after the domain. */
+    webAddressRest: string;
+    /** An IP address where a domain is asked for. */
+    webAddressIp: string;
+    /** A domain of one part; `{example}` is it with an ending. */
+    webAddressShort: string;
+    /** A `*` where none is taken. */
+    webAddressWildcard: string;
+    /** A `*` anywhere but as the whole first part. */
+    webAddressWildcardPlace: string;
+    /** A dot with nothing in front of it. */
+    webAddressEmptyPart: string;
+    /** A domain with a space in it. */
+    webAddressSpace: string;
+    /** A character no domain has; `{character}` is the first one. */
+    webAddressCharacter: string;
+    /** A part that starts or ends with a hyphen. */
+    webAddressHyphen: string;
+    /** A part longer than a domain allows. */
+    webAddressPartLength: string;
+    /** A domain longer than one can be. */
+    webAddressLength: string;
+    /** A domain outside `within`, which is `{domain}`. */
+    webAddressWithin: string;
+    /** More levels than `maxLevels`; `{count}` is how many there are. */
+    webAddressLevels: string;
+    /** A subdomain where `maxLevels` is 0. */
+    webAddressNoSubdomain: string;
+    /** The fixed domain itself, typed where its front part is asked for. */
+    webAddressFront: string;
+    /** Said where an address got the scheme that is taken; `{typed}` is the text as typed. */
+    webAddressSchemeChanged: string;
+    /** Said where a whole address was cut to its domain; `{typed}` is the text as typed. */
+    webAddressDomainTaken: string;
+    /** The technical form of a domain with letters beyond ASCII. */
+    webAddressStored: string;
+    /** The line under the field: the subdomain and its number of levels. */
+    webAddressSubdomain: string;
+    /** The line under the field where nothing stands in front of the domain. */
+    webAddressPlain: string;
+    /** The name of the button in front of the field that changes the scheme. */
+    webAddressSchemeName: string;
     /** The name of a table in `Prose` that scrolls inline and has no caption of its own. */
     proseTable: string;
     /** The name of a code block in `Prose` that scrolls inline. */
@@ -3382,6 +3514,8 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     ...FORM_FIELD_LABELS,
     ...DURATION_FIELD_LABELS,
     ...MONEY_FIELD_LABELS,
+    ...IP_FIELD_LABELS,
+    ...WEB_ADDRESS_FIELD_LABELS,
     ...TIME_PICKER_LABELS,
     ...COLOUR_PICKER_LABELS,
     ...APPEARANCE_PICKER_LABELS,
