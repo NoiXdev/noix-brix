@@ -323,6 +323,23 @@ describe('referenceApi, over core', () => {
         );
     });
 
+    it('names the group of a module in a topic folder after the module', () => {
+        const copy = fixtureCopy();
+        const src = join(copy, 'packages/core/src');
+        mkdirSync(join(src, 'calendar'));
+        writeFileSync(
+            join(src, 'calendar/openingHours.ts'),
+            '/** When the workshop opens. */\nexport const OPENS = 9;\n',
+        );
+        const barrel = join(src, 'index.ts');
+        writeFileSync(
+            barrel,
+            `${readFileSync(barrel, 'utf8')}export * from './calendar/openingHours';\n`,
+        );
+        const group = referenceApi(copy, componentApi(copy)).core.groups.at(-1);
+        assert.deepEqual([group.id, group.title], ['opening-hours', 'Opening hours']);
+    });
+
     it('refuses a core barrel line onto a directory no group takes', () => {
         const copy = fixtureCopy();
         const src = join(copy, 'packages/core/src');

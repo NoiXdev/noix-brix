@@ -7,7 +7,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
-    "./appearance": "./src/appearance.ts",
+    "./appearance": "./src/appearance/appearance.ts",
     "./catalogues/*.json": "./src/catalogues/*.json",
     "./package.json": "./package.json"
   },

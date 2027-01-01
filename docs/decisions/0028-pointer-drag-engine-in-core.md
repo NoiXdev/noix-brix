@@ -35,7 +35,7 @@ What ruled the other two out:
 
 ## Decision
 
-**`createPointerDrag(options)` in `packages/core/src/pointerDrag.ts`, exported from core's
+**`createPointerDrag(options)` in `packages/core/src/moving/pointerDrag.ts`, exported from core's
 barrel.** It is framework-free, imports nothing, touches no DOM when its module loads or when the
 engine is created (a server can import and create it), and draws nothing. It reports state; the
 families draw the ghost, the copy, the drop line and the slot from it.

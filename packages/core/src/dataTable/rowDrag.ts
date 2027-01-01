@@ -1,4 +1,4 @@
-import type { DraggedItem } from '../dragItems';
+import type { DraggedItem } from '../moving/dragItems';
 
 /** Whether rows can be dragged: one answer for the table, or one per row. */
 export type RowDraggable<T> = boolean | ((row: T) => boolean);

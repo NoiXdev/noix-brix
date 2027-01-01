@@ -47,7 +47,7 @@ describe('package exports', () => {
     });
 
     it('offers the appearance entry and the catalogues beside the barrel', () => {
-        expect(manifest.exports['./appearance']).toBe('./src/appearance.ts');
+        expect(manifest.exports['./appearance']).toBe('./src/appearance/appearance.ts');
         expect(manifest.exports['./catalogues/*.json']).toBe('./src/catalogues/*.json');
     });
 
@@ -71,7 +71,7 @@ describe('package exports', () => {
     });
 
     it('offers the content width helpers from the barrel and the appearance entry', async () => {
-        for (const entry of [await import('./index'), await import('./appearance')]) {
+        for (const entry of [await import('./index'), await import('./appearance/appearance')]) {
             expect(typeof entry.applyContentWidth).toBe('function');
             expect(typeof entry.initContentWidth).toBe('function');
             expect(typeof entry.readContentWidth).toBe('function');
@@ -1179,7 +1179,7 @@ describe('package exports', () => {
 
     it('offers the control size axis from the barrel and the appearance entry', async () => {
         const barrel = await import('./index');
-        const entry = await import('./appearance');
+        const entry = await import('./appearance/appearance');
         for (const name of [
             'asControlSize',
             'readControlSize',

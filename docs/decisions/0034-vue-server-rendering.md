@@ -82,7 +82,7 @@ would be shared by every request the process serves.
   browser whose runtimes default to different languages write different words, which hydration
   reports (read from the code, not measured).
 - **`toast()` and its siblings do nothing where there is no document**
-  (`packages/core/src/toast.ts`), with one development warning per process. `toast.task` returns an inert handle and
+  (`packages/core/src/shell/toast.ts`), with one development warning per process. `toast.task` returns an inert handle and
   `toast.promise` still returns the work's own promise. The alternative, a queue per application,
   was a larger change for a call that has nothing to draw on a server; a toast is raised on the
   client.

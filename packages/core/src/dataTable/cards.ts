@@ -1,4 +1,4 @@
-import { BREAKPOINTS, type BreakpointName } from '../breakpoints';
+import { BREAKPOINTS, type BreakpointName } from '../appearance/breakpoints';
 import type { DataTableColumn, TableSort } from './types';
 
 const NAMES = Object.keys(BREAKPOINTS) as BreakpointName[];

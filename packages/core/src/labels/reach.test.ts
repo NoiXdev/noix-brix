@@ -78,7 +78,7 @@ describe('the reach of the whole table of defaults', () => {
 
     it('is imported, with the merge over it, by no shipped module but labels.ts and index.ts', () => {
         const files = shipped(src);
-        expect(files).toContain('cron.ts');
+        expect(files).toContain('calendar/cron.ts');
 
         const offenders = files
             .filter((file) => file !== 'labels.ts' && file !== 'index.ts')
@@ -94,7 +94,7 @@ describe('the reach of the whole table of defaults', () => {
     it('is reached at runtime by no shipped module but labels.ts and index.ts', () => {
         const files = shipped(src);
         expect(files).toContain('labels/common.ts');
-        expect(files).toContain('uploadLimit.ts');
+        expect(files).toContain('fields/uploadLimit.ts');
 
         const offenders = files
             .filter((file) => file !== 'labels.ts' && file !== 'index.ts')

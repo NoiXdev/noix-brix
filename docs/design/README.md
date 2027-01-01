@@ -3157,7 +3157,7 @@ it did (`PinField.base.test.*`, `PinField.field.test.*`, `PinField.test.*`,
 `PinField.confirm.test.*` and `PinField.form.test.*` pass unedited in both packages), with one
 change of behaviour, under decision 5. Core holds the
 rule both packages judge a character by (`filterPinFieldText`, `pinFieldCharacterPattern`,
-`packages/core/src/pinCode.ts`). As built:
+`packages/core/src/fields/pinCode.ts`). As built:
 
 1. **The alphabet is ASCII**: `A`-`Z`, `a`-`z`, `0`-`9`. A non-ASCII letter, a digit of another
    script, a space, a dash and every other character are refused, as a non-digit is refused for
@@ -5701,7 +5701,7 @@ jsdom only.
 
 Approved from a mockup of the field box, its plain-language line and next runs, an invalid case
 and a "Set the schedule" dialog. The parser, the checks, the description, the next runs and the
-presets are core's (`packages/core/src/cron.ts`), with no library; both component packages draw
+presets are core's (`packages/core/src/calendar/cron.ts`), with no library; both component packages draw
 the same markup from restated class strings.
 
 **The arrangement.** The field box is the duration field's (`CRON_FIELD_BOX`, without
@@ -9541,7 +9541,7 @@ with `ConversationList`, `ChatStream` and `ChatMessage` in the barrel of both pa
 renders `RichEditor`, whose tiptap packages are optional peers (decision 1, ADR 0014's amendment of
 2026-12-19); a composer on a plain text area could have stayed in the barrel, and was not chosen
 because the page draws mentions as atoms in the box. Core gains the family's rules
-(`packages/core/src/chat.ts`): the grouping pass (`chatGroups`, `groupWithin` five minutes by
+(`packages/core/src/messages/chat.ts`): the grouping pass (`chatGroups`, `groupWithin` five minutes by
 default, never across a divider), the day and row time formatters, the state, count, preview,
 name, typing and reaction words, the follow threshold (`chatAtBottom`, 24px), the list change
 classifier and the refocus after a removal, the burst announcer (`createChatAnnouncer`, one second),

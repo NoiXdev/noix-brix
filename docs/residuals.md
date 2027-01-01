@@ -355,7 +355,7 @@ component: the table scrolls inside its own container.
 Both packages draw every `to` link through one door (ADR 0029): `createLinkDoor` and
 `provideLinkDoor` in Vue (`packages/vue/src/linkDoor.ts`), `LinkDoorProvider` in React
 (`packages/react/src/linkDoor.tsx`), planned by core's `planLink`
-(`packages/core/src/linkDoor.ts`). What it does not close:
+(`packages/core/src/shell/linkDoor.ts`). What it does not close:
 
 - **Seen in jsdom only.** Every door case runs against a stand-in link component and a stand-in
   `navigate`; no real router's link component (vue-router's, a framework's) has been mounted
@@ -408,7 +408,7 @@ source only, and **probed** that it was run outside the repository.
 - **A pause keeps the remainder; it used to restart the full term.** Before, the pointer or focus
   on a success cleared its timer, and leaving it armed a new one of the host's whole `duration`,
   in both packages. Now the clock is core's `startToastClock`
-  (`packages/core/src/toastClock.ts:83`), which holds and goes on with what was left (pinned,
+  (`packages/core/src/shell/toastClock.ts:83`), which holds and goes on with what was left (pinned,
   `toastClock.test.ts:77`, and in both host suites). A consumer who relied on the restart, for
   instance a reader who points at a toast to keep it six more seconds, now gets only what was
   left after the pointer leaves, and a toast hovered on and off no longer lives longer for it. A
@@ -430,7 +430,7 @@ source only, and **probed** that it was run outside the repository.
   none planned; a caller that wants an instant close calls `toast.dismiss`.
 - **The queue can hold more than `TOAST_MAX`.** A push trims the queue to the limit, dropping
   the oldest entries that are not running tasks and never the one pushed
-  (`packages/core/src/toast.ts:82-103`). So three running tasks and a new plain toast are four
+  (`packages/core/src/shell/toast.ts:82-103`). So three running tasks and a new plain toast are four
   entries, and while the tasks run every further plain toast replaces the previous plain one
   (pinned, `toast.test.ts:262`). A task that settles stays where it is, so once the tasks have
   settled the queue stays above the limit until the next push, which then trims it back in one
@@ -535,7 +535,7 @@ source only, and **probed** that it was run outside the repository.
   an unmounted page, which throws nothing. **Repair:** a suite beside each Vue page, and the timer
   added to the page's own set.
 - **The unhandled-rejection check in core's suite is not proven to fire.** The cases listen for
-  `unhandledRejection` on `process` (`packages/core/src/toast.test.ts:376` and `:386`), and the
+  `unhandledRejection` on `process` (`packages/core/src/shell/toast.test.ts:376` and `:386`), and the
   test runner traps such rejections itself; the listener was never shown to catch one. What
   fails on the defects those cases name is their toast assertions. **Repair:** prove the listener
   against a deliberate leak, or drop it and say the toast assertions are the check.
@@ -1004,7 +1004,7 @@ The label catalogues (`packages/core/src/catalogues/`, ADR 0035 and its amendmen
 - **The Romanian catalogue is model-written and no native speaker has read it.** **Repair:** a
   native speaker's read of `ro.json`, in the components where each value is drawn.
 - **The duration field's shown unit is not one it reads.** `parseDuration`
-  (`packages/core/src/duration.ts`) reads `h` for hours and `m` or `min` for minutes, and nothing
+  (`packages/core/src/calendar/duration.ts`) reads `h` for hours and `m` or `min` for minutes, and nothing
   else, while the German, the Polish and the Dutch catalogue show hours as "Std.", "godz." and "u"
   (`durationFieldUnitShort`, `durationFieldReading`, `durationFieldAtMost`, `durationFieldAtLeast`).
   A person who types the unit the field shows ("1,5 u", "1,5 Std.") gets the unreadable message.
@@ -2182,7 +2182,7 @@ means in the subsections above.
   `Select` closes (the layer stack of `@radix-ui/react-dismissable-layer` is the first place to
   look), then a case in `Dialog.test.tsx`'s nested block.
 - **The focus return a menu hands a dialog is held for one task.**
-  `holdFocusReturn` (`packages/core/src/focusReturn.ts:44-54`) drops a hold nobody took on a
+  `holdFocusReturn` (`packages/core/src/dom/focusReturn.ts:44-54`) drops a hold nobody took on a
   `setTimeout(0)`. What happens to a row whose handler opens its dialog later:
   - after an `await` that settles in a microtask, the dialog opens in the same task and takes the
     hold, so the fallback works;

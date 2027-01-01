@@ -23,7 +23,7 @@ const forbidden = ['import.meta', '__APP_BUILD__', 'vite:'];
 /** `file contains token` lines that are prose in a comment, not a use. Each is exact. */
 const PROSE_MENTIONS = new Set([
     'vue/src/components/dialog/Dialog.vue contains import.meta',
-    'core/src/appearance.ts contains import.meta',
+    'core/src/appearance/appearance.ts contains import.meta',
 ]);
 
 /** Every forbidden token `text` contains, named with `file`. */

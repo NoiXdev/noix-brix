@@ -214,14 +214,14 @@ export const CLAIMS = [
     },
     {
         name: 'initThemeName: the roles an unshipped theme name unbinds',
-        file: 'packages/core/src/appearance.ts',
+        file: 'packages/core/src/appearance/appearance.ts',
         pattern: /all (\d+) roles at once/g,
         figure: 'roles',
         times: 1,
     },
     {
         name: 'the appearance suite: the failure the fallback case closes',
-        file: 'packages/core/src/appearance.test.ts',
+        file: 'packages/core/src/appearance/appearance.test.ts',
         pattern: /all (\d+) roles are unbound at once/g,
         figure: 'roles',
         times: 1,

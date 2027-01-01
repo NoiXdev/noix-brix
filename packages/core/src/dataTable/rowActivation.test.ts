@@ -6,7 +6,7 @@ import {
     opensRowMenu,
     rowMenuPoint,
 } from './rowActivation';
-import { registerMenuTarget } from '../rowMenu';
+import { registerMenuTarget } from '../shell/rowMenu';
 
 function clickOn(html: string, selector: string): Event {
     const row = document.createElement('tr');

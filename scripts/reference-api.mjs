@@ -100,6 +100,22 @@ export const CORE = {
     barrel: 'packages/core/src/index.ts',
     manifest: 'packages/core/package.json',
     tsconfig: 'packages/core/tsconfig.json',
+    // The folders below `src/` that only sort core's modules by topic: a module in one is a group of
+    // its own, named after the module, as one in `src/` itself is.
+    topics: [
+        'appearance',
+        'calendar',
+        'charts',
+        'code',
+        'dom',
+        'fields',
+        'maps',
+        'messages',
+        'moving',
+        'shell',
+        'trees',
+        'workflow',
+    ],
 };
 
 /** The frameworks and core, in the order the file prints them. */
@@ -360,7 +376,8 @@ export const sentence = (name) => {
 
 /**
  * The `./module` specifiers core's barrel re-exports whole, in its order. A specifier one
- * directory down (`./labels/merge`) is read only where a `MODULES` entry takes that directory.
+ * directory down is read only where a `MODULES` entry takes that directory (`./labels/merge`) or
+ * it is one of core's topics (`./calendar/cron`).
  */
 function coreModules(barrel) {
     const source = ts.createSourceFile(barrel, read(barrel), ts.ScriptTarget.Latest, true);
@@ -381,11 +398,14 @@ function coreModules(barrel) {
     });
 }
 
-/** Whether core's barrel may re-export a module: `./name`, or `./dir/name` in a grouped dir. */
+/** Whether core's barrel may re-export a module: `./name`, or `./dir/name` in a dir it knows. */
 function barrelSpecifier(text) {
     if (/^\.\/[A-Za-z0-9]+$/.test(text)) return true;
     const nested = /^\.\/([A-Za-z0-9]+)\/[A-Za-z0-9-]+$/.exec(text);
-    return nested !== null && MODULES.some((m) => (m.dirs ?? []).includes(nested[1]));
+    if (nested === null) return false;
+    return (
+        CORE.topics.includes(nested[1]) || MODULES.some((m) => (m.dirs ?? []).includes(nested[1]))
+    );
 }
 
 /** Core's program, compiled with its own tsconfig from its barrel. */
@@ -430,11 +450,12 @@ function coreReference(root, runtime) {
         if (!moduleSymbol) throw new Error(`${files[index]}: not in the program`);
         // A module one directory down joins its directory's group, which keeps its first place.
         const grouped = name.includes('/') ? moduleAt(name) : undefined;
-        const id = grouped ? grouped.id : kebab(name);
+        const own = name.slice(name.lastIndexOf('/') + 1);
+        const id = grouped ? grouped.id : kebab(own);
         if (!groups.has(id)) {
             groups.set(id, {
                 id,
-                title: grouped ? grouped.title : sentence(name),
+                title: grouped ? grouped.title : sentence(own),
                 family: null,
                 importPath: manifest.name,
                 entries: [],

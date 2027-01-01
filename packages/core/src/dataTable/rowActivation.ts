@@ -1,4 +1,4 @@
-import { keepsBrowserMenu } from '../rowMenu';
+import { keepsBrowserMenu } from '../shell/rowMenu';
 
 /** Whether rows open: one answer for the table, or one per row. */
 export type RowActivatable<T> = boolean | ((row: T) => boolean);

@@ -2176,7 +2176,7 @@ alike. Enforced by `portability.test.ts`.
 
 Both density axes are user preferences written to the document root, and `normal` writes
 **no attribute at all** — never `data-brix-table-density="normal"`. `applyTableDensity` and
-`applyPageDensity` in `packages/core/src/appearance.ts` delete the attribute for that value. The content
+`applyPageDensity` in `packages/core/src/appearance/appearance.ts` delete the attribute for that value. The content
 width keeps the same rule on its own axis: `full`, its default, writes no
 `data-brix-content-width` attribute, and only `boxed` is ever written.
 
@@ -2192,7 +2192,7 @@ pinned, and it is worth knowing exactly what to: `tokens/tests/density-css.test.
 **table** rule to `[data-brix-table-density='comfortable'|'compact'|'dense']` — the pattern is
 what keeps the value `normal`, and the bare presence form, out of the file — and every **page**
 rule to `[data-brix-page-density='compact'] [data-brix-page-shape]` or its `dense` twin.
-`core/src/appearance.test.ts` asserts that `normal` leaves no attribute behind. Keep both sides
+`core/src/appearance/appearance.test.ts` asserts that `normal` leaves no attribute behind. Keep both sides
 that way rather than "simplifying" either.
 
 The control size (`data-brix-control-size`, ADR 0027) is a third axis on the same rule, and it
@@ -3733,12 +3733,12 @@ code:
 - **Focus return and the confirm guard are shared helpers, not per-family code.** A menu row
   holds the menu's trigger with core's `holdFocusReturn` as it is chosen, and `DialogSurface`
   takes it as it opens and returns the focus there when its opener has left the document
-  (`packages/core/src/focusReturn.ts`; the hold lives for one task). A confirming button calls
+  (`packages/core/src/dom/focusReturn.ts`; the hold lives for one task). A confirming button calls
   `take()` on a guard from `lib/confirmGuard.ts`, which drops a further press for 500 ms or
   until the dialog closes or reopens; the module exists once per package, like the session
   monitor below, and a new confirming dialog uses it rather than a flag of its own.
-  What a part does to the page round its markup when it moves a panel is core's as well (`packages/core/src/panelStackSession.ts`, `movedContent.ts`; ADR 0046): a panel's content is one element, moved with `Element.moveBefore` or `append`, never drawn twice. A component draws a layout and calls `beforeDraw` and `afterDraw` round it.
-  Where a dialog starts the focus is core's too (`packages/core/src/dialogFocus.ts`): `initialFocus`
+  What a part does to the page round its markup when it moves a panel is core's as well (`packages/core/src/shell/panelStackSession.ts`, `movedContent.ts`; ADR 0046): a panel's content is one element, moved with `Element.moveBefore` or `append`, never drawn twice. A component draws a layout and calls `beforeDraw` and `afterDraw` round it.
+  Where a dialog starts the focus is core's too (`packages/core/src/dom/dialogFocus.ts`): `initialFocus`
   names a place or an element of the caller's (`DialogFocusElement`, a template ref or a getter in
   Vue, a ref object or a getter in React; each package's `dialogFocusMode` turns it into core's
   getter), read as the dialog opens, and one that is missing, outside the panel or refuses the focus
@@ -3841,11 +3841,16 @@ code:
   return type `SessionState` is React's alone too, and as a type it is in no runtime list, so
   only the code that imports it holds it. The monitor
   therefore exists twice, once per package (`docs/residuals.md`).
+- **A module of core lives in the folder of its topic**, with its suite beside it: `appearance`, `calendar`
+  (dates, times and schedules), `charts`, `code`, `dataTable`, `dom` (focus, portals, the clipboard), `fields`,
+  `labels`, `maps`, `messages`, `moving` (pointer and keyboard reordering), `net`, `shell` (navigation, panels,
+  toasts), `trees` and `workflow`. Only `index.ts`, `labels.ts` and the suites over the whole package sit in
+  `src/` itself. The folders are no doors: a consumer imports from the barrel, or `./appearance`.
 - **A framework-free helper both packages need lives in core.** `splitMatches`
-  (`packages/core/src/searchFold.ts`), which splits a text into marked and unmarked runs as
+  (`packages/core/src/fields/searchFold.ts`), which splits a text into marked and unmarked runs as
   `foldSearch` compares them, is one. `panelFocusables` and
   `movePanelFocus` (arrow-key movement over the controls of a popover panel) are in
-  `packages/core/src/panelFocus.ts`, with the suite beside them, and both component packages
+  `packages/core/src/dom/panelFocus.ts`, with the suite beside them, and both component packages
   import them from `@noix-dev/brix-core`, so a fix reaches both. They are in core's barrel and so
   part of its public API. The panel keyboard they serve is the Vue family's, not a rule of the
   shell: `FilterCheckMenu` closes on Tab, `TimePicker` without `footer` keeps Tab and Shift+Tab,
@@ -3854,11 +3859,11 @@ code:
   panel's controls with ArrowDown and ArrowUp, wrapping, and leaves Tab to the shell's loop, as
   `AvailabilityGrid`'s day list does over its rows (a row's Escape is left to the panel, which
   returns to "+n"), and the other popover families loop focus inside the panel, each as its
-  Vue twin does. `panelTabTarget` and `tabStops` (`packages/core/src/panelTabLoop.ts`)
+  Vue twin does. `panelTabTarget` and `tabStops` (`packages/core/src/dom/panelTabLoop.ts`)
   are the Tab loop a panel with a region of controls beside its rows draws (`UserMenu` with
   `content`), because neither menu engine gives one. The toast's clock is the same kind of helper: `toastClockLength` and `startToastClock`
-  are in `packages/core/src/toastClock.ts`, and both `ToastHost`s draw their countdown from it.
-  The floors of a filling chart are one too: `chartFillFloor` (`packages/core/src/chartFill.ts`) turns `minHeight` into the inline `min-height` of the chart and of the plot beside its legend. The copy field's copy by hand is another: `selectsWholeText` (`packages/core/src/copySelection.ts`)
+  are in `packages/core/src/shell/toastClock.ts`, and both `ToastHost`s draw their countdown from it.
+  The floors of a filling chart are one too: `chartFillFloor` (`packages/core/src/charts/chartFill.ts`) turns `minHeight` into the inline `min-height` of the chart and of the plot beside its legend. The copy field's copy by hand is another: `selectsWholeText` (`packages/core/src/dom/copySelection.ts`)
   says whether a selection takes the whole shown value, and both `CopyField`s ask it.
   The data table's five pure modules (`types`, `columns`, `rowActivation`, `selection`, `sort`)
   are such helpers too, in `packages/core/src/dataTable/`, with their suites beside them; both
