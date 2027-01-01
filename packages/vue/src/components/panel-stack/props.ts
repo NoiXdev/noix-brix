@@ -7,7 +7,7 @@ import type { HTMLAttributes } from 'vue';
 export interface PanelStackPanel {
     /** Names the panel; it stays the same for as long as the panel is there. */
     id: string;
-    /** The title in the header, on the bar and in every button's name. */
+    /** The title in the header, in every button's name and, unless the caller draws it, on the bar. */
     title: string;
 }
 

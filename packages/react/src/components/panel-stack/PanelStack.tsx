@@ -36,6 +36,7 @@ import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../menu';
 import {
     PANEL_STACK,
     PANEL_STACK_BAR,
+    PANEL_STACK_BAR_DRAWN,
     PANEL_STACK_BAR_NAME,
     PANEL_STACK_CONTROL,
     PANEL_STACK_DIALOG,
@@ -49,7 +50,7 @@ import { DialogSlot, StackPanel } from './StackPanel';
 export interface PanelStackPanel {
     /** Names the panel; it stays the same for as long as the panel is there. */
     id: string;
-    /** The title in the header, on the bar and in every button's name. */
+    /** The title in the header, in every button's name and, unless the caller draws it, on the bar. */
     title: string;
 }
 
@@ -64,6 +65,13 @@ export type PanelStackProps<T extends PanelStackPanel = PanelStackPanel> = Omit<
     panels: readonly T[];
     /** Draws a panel's content, below the stack's own header. */
     renderPanel: (panel: T) => ReactNode;
+    /**
+     * Draws what a bar shows in place of the title, and the panel's row in the "+N" menu: a line and
+     * a second one at 11px fit, each with its own `truncate` where it may be long. It is drawn inside
+     * a button, which it names, so it holds no control of its own; the close button's name keeps the
+     * title. Where it draws nothing the title stands.
+     */
+    renderBar?: (panel: T) => ReactNode;
     /**
      * A panel's cross was pressed. The stack does nothing else: take the panel out of `panels`, or
      * ask first and take it out then.
@@ -120,10 +128,10 @@ class Commit extends Component<{
  * opened again counts as the newest. Keep the stack on the page while it is empty: a panel that is
  * there when the stack first appears takes no focus.
  *
- * WHAT FITS. The stack measures its own box. As many panels stand as fit, 380px each; for a
- * further one, the panel open longest folds to a bar and stays one until someone opens it. Bars
- * take what the panels leave, and the oldest go into the "+N" menu. Until the first measurement,
- * and wherever nothing can be measured, the newest panel stands.
+ * WHAT FITS. The stack measures its own box. As many panels stand as fit, 380px each unless the page
+ * sets another width; for a further one, the panel open longest folds to a bar and stays one until
+ * someone opens it. Bars take what the panels leave, and the oldest go into the "+N" menu. Until the
+ * first measurement, and wherever nothing can be measured, the newest panel stands.
  *
  * CLOSING asks nothing. `onClose` reports the id, and a caller with a draft asks its own question
  * first; the focus goes on to the next panel whichever way the panel leaves.
@@ -154,15 +162,28 @@ class Commit extends Component<{
  *
  * ON THE PAGE. It stands on layer 40, under every dialog and menu. `--brix-panel-stack-start` and
  * `--brix-panel-stack-bottom`, lengths set on the page, keep room at its start and under it for
- * what else is there. `--brix-panel-stack-height` says how much of the page's foot the stack takes,
- * on the document root, or on a portal target that is a frame of its own, such as a transformed
- * box. Use it twice where the page scrolls, as `scroll-padding-block-end` and as room at the end,
- * so that a control reached with Tab is never left behind a panel. One stack to a page: a second
- * one says its height over the first. It is not printed. A server draws no panel's content.
+ * what else is there.
+ *
+ * ITS SIZE. `--brix-panel-stack-panel-width` and `--brix-panel-stack-panel-height` are a panel's,
+ * 380px and 480px where they are not set, and `--brix-panel-stack-enlarged-height` is the enlarged
+ * one's, 560px. Each is a length in any unit, not a percentage, and none gets a panel past the
+ * window. Set them on the page, or on the portal target: the enlarged panel is drawn beside the
+ * stack, so a length set on the stack itself does not reach it. A width changed later counts from the
+ * stack's next change or the window's next size.
+ *
+ * WHAT IT COVERS. `--brix-panel-stack-height` says how much of the page's foot the stack takes, on
+ * the document root, or on a portal target that is a frame of its own, such as a transformed box.
+ * Use it twice where the page scrolls, as `scroll-padding-block-end` and as room at the end, so that
+ * a control reached with Tab is never left behind a panel. `--brix-panel-stack-bars-height` says the
+ * same of the bars and the "+N" button alone, and is `0px` while there are none: a page that takes
+ * it for the room at the end stops above the bars and runs on under an open panel. One stack to a
+ * page: a second one says its height over the first. It is not printed. A server draws no panel's
+ * content.
  */
 export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
     panels,
     renderPanel,
+    renderBar,
     onClose,
     minimised: minimisedProp,
     defaultMinimised,
@@ -257,6 +278,12 @@ export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
 
     const byId = new Map(panels.map((panel) => [panel.id, panel]));
     const titleOf = (id: string): string => byId.get(id)?.title ?? '';
+    const barOf = (id: string): ReactNode => {
+        const panel = byId.get(id);
+        const drawn = panel && renderBar?.(panel);
+        // What React draws as nothing would leave the button without a name.
+        return drawn == null || typeof drawn === 'boolean' || drawn === '' ? titleOf(id) : drawn;
+    };
 
     // Reports what folded for want of room, once each, and forgets the panels that are gone.
     const known = useRef({ ids, folded: [] as string[] });
@@ -379,7 +406,7 @@ export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
                                         reopen(id);
                                     }}
                                 >
-                                    <span className={PANEL_STACK_MENU_TITLE}>{titleOf(id)}</span>
+                                    <span className={PANEL_STACK_MENU_TITLE}>{barOf(id)}</span>
                                 </MenuItem>
                             ))}
                         </MenuContent>
@@ -396,10 +423,10 @@ export function PanelStack<T extends PanelStackPanel = PanelStackPanel>({
                             type="button"
                             data-slot="panel-stack-bar-name"
                             aria-expanded={false}
-                            className={PANEL_STACK_BAR_NAME}
+                            className={cn(PANEL_STACK_BAR_NAME, renderBar && PANEL_STACK_BAR_DRAWN)}
                             onClick={() => reopen(id)}
                         >
-                            {titleOf(id)}
+                            {barOf(id)}
                         </button>
                         <Button
                             variant="ghost"

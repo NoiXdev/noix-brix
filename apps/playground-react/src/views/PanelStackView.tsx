@@ -122,11 +122,11 @@ export function PanelStackView() {
             states={
                 <DemoBlock
                     title="Bars and the menu"
-                    note="Drawn into a frame of its own, which the stack measures instead of the window. All six start as bars; open one, or take one from the menu, and enlarge it."
+                    note="Drawn into a frame of its own, which the stack measures instead of the window. All six start as bars; open one, or take one from the menu, and enlarge it. The page draws a second line on each bar, and makes the panels 320 by 400."
                 >
                     <div
                         ref={setFrame}
-                        className="border-border relative h-[600px] transform-gpu overflow-hidden rounded-lg border"
+                        className="border-border relative h-[600px] transform-gpu overflow-hidden [--brix-panel-stack-panel-height:400px] [--brix-panel-stack-panel-width:320px] rounded-lg border"
                     >
                         {frame === null ? null : (
                             <PanelStack
@@ -140,6 +140,14 @@ export function PanelStackView() {
                                     <p className="p-3.5 text-sm">
                                         {note.title}: the bike is ready.
                                     </p>
+                                )}
+                                renderBar={(note) => (
+                                    <>
+                                        <span className="block truncate">{note.title}</span>
+                                        <span className="block truncate text-[11px]">
+                                            {jobs.find((job) => job.id === note.id)?.work}
+                                        </span>
+                                    </>
                                 )}
                             />
                         )}

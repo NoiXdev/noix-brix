@@ -383,4 +383,60 @@ describe('measure', () => {
         expect(session.measure()).toBeNull();
         session.release();
     });
+
+    it('reads the width a caller sets for a panel, and keeps the usual one otherwise', () => {
+        size(1000, 480);
+        const width = () => session.measure()!.metrics.panel;
+        expect(width()).toBe(380);
+        root.style.setProperty('--brix-panel-stack-panel-width', '480px');
+        expect(width()).toBe(480);
+        // A share of something is no length the stack can count with.
+        root.style.setProperty('--brix-panel-stack-panel-width', '50%');
+        expect(width()).toBe(380);
+        // jsdom resolves no variable: what a browser answers for `30rem`.
+        const real = window.getComputedStyle.bind(window);
+        const asked: string[] = [];
+        const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+            if (element !== park) return real(element);
+            asked.push(park.style.width);
+            return { width: park.style.width.includes('panel-width') ? '480px' : '' } as never;
+        });
+        root.style.setProperty('--brix-panel-stack-panel-width', '30rem');
+        expect(width()).toBe(480);
+        expect(asked).toContain('var(--brix-panel-stack-panel-width, 380px)');
+        expect(park.style.width).toBe('');
+        spy.mockRestore();
+    });
+
+    it('says how high the bars alone are, and takes it back', () => {
+        const bars = (element = document.documentElement) =>
+            element.style.getPropertyValue('--brix-panel-stack-bars-height');
+        const high = (slot: string, height: number): void => {
+            const found = root.querySelector(`[data-slot="panel-stack-${slot}"]`)!;
+            Object.defineProperty(found, 'offsetHeight', { configurable: true, value: height });
+        };
+        root.style.bottom = '12px';
+        size(1000, 480);
+        draw(lay({ order: ['a'] }));
+        session.measure();
+        expect([told(), bars()]).toEqual(['508px', '0px']);
+        draw(lay({ order: ['a', 'b'], minimised: ['a'] }));
+        high('bar', 40);
+        session.measure();
+        expect([told(), bars()]).toEqual(['508px', '68px']);
+        // Every bar may be in the menu.
+        draw(lay({ order: ['a', 'b'], minimised: ['a'], room: 400 }));
+        expect(root.querySelector('[data-slot="panel-stack-bar"]')).toBeNull();
+        high('more', 42);
+        session.measure();
+        expect(bars()).toBe('70px');
+        const frame = document.createElement('div');
+        frame.style.transform = 'translateZ(0)';
+        document.body.append(frame);
+        frame.append(root);
+        session.measure();
+        expect([bars(), bars(frame)]).toEqual(['', '70px']);
+        session.release();
+        expect([told(frame), bars(frame)]).toEqual(['', '']);
+    });
 });

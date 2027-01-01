@@ -19,11 +19,15 @@ const FOCUS =
 /** A control that takes the quiet ground under the pointer. */
 const HOVER = 'hover:bg-muted hover:text-foreground dark:hover:bg-muted/50';
 
-/** A panel in the row: 380 by 480, never higher or wider than the window leaves. */
+/**
+ * A panel in the row: 380 by 480 unless the page sets other lengths, never higher or wider than the
+ * window leaves. One that is as wide as that leaves the "+N" button and the gap beside it.
+ */
 export const PANEL_STACK_PANEL = cn(
     SURFACE,
     FOCUS,
-    'flex h-[480px] max-h-[calc(100dvh-2rem-var(--brix-panel-stack-bottom,0px)-env(safe-area-inset-bottom))] w-[380px] max-w-full flex-none flex-col',
+    'flex h-[var(--brix-panel-stack-panel-height,480px)] max-h-[calc(100dvh-2rem-var(--brix-panel-stack-bottom,0px)-env(safe-area-inset-bottom))] w-[var(--brix-panel-stack-panel-width,380px)] max-w-full flex-none flex-col',
+    '[[data-slot=panel-stack-more]~&]:max-w-[calc(100%-var(--brix-panel-stack-more,56px)-0.75rem)]',
 );
 
 /** Where a panel's content stands while it is in the row. */
@@ -58,6 +62,9 @@ export const PANEL_STACK_BAR_NAME = cn(
     'h-[30px] min-w-0 flex-1 cursor-pointer truncate rounded-md px-2 text-start text-[13px] font-semibold',
 );
 
+/** A bar's name that the caller draws: a 13px line and an 11px one fill its height exactly. */
+export const PANEL_STACK_BAR_DRAWN = 'leading-tight';
+
 /** The button of the menu that holds the bars without room. */
 export const PANEL_STACK_MORE = cn(
     SURFACE,
@@ -71,6 +78,9 @@ export const PANEL_STACK_MORE = cn(
 export const PANEL_STACK_MENU = 'min-w-64';
 export const PANEL_STACK_MENU_TITLE = 'max-w-80 truncate';
 
-/** The dialog of an enlarged panel: 560px high in its shipped form, the whole screen on a phone. */
+/**
+ * The dialog of an enlarged panel: 560px high unless the page sets another length, never more than
+ * 90% of the window; the whole screen on a phone.
+ */
 export const PANEL_STACK_DIALOG =
-    'flex flex-col max-sm:pb-[env(safe-area-inset-bottom)] sm:h-[min(560px,90vh)]';
+    'flex flex-col max-sm:pb-[env(safe-area-inset-bottom)] sm:h-[min(var(--brix-panel-stack-enlarged-height,560px),90vh)]';

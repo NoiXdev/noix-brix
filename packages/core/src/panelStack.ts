@@ -9,7 +9,7 @@
 
 /** The widths a stack is laid out by, in pixels. */
 export interface PanelStackMetrics {
-    /** A panel's width. A single panel in less room is as wide as the room. */
+    /** A panel's width. A single panel in less room takes what the "+N" button leaves of it. */
     panel: number;
     /** The narrowest a bar gets before the oldest one goes into the "+N" menu. */
     barMin: number;

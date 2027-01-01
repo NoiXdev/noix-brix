@@ -45,6 +45,7 @@ const frame = ref<HTMLElement | null>(null);
 const shown = ref<PanelStackPanel[]>(
     jobs.slice(0, 6).map((job) => ({ id: job.id, title: `Note to ${job.name}` })),
 );
+const workOf = (id: string): string => jobs.find((job) => job.id === id)?.work ?? '';
 const bars = ref<string[]>(shown.value.map((note) => note.id));
 const idle = (): void => {};
 </script>
@@ -113,11 +114,12 @@ const idle = (): void => {};
             <DemoBlock
                 title="Bars and the menu"
                 note="Drawn into a frame of its own, which the stack measures instead of the window. All six
-                      start as bars; open one, or take one from the menu, and enlarge it."
+                      start as bars; open one, or take one from the menu, and enlarge it. The page draws a
+                      second line on each bar, and makes the panels 320 by 400."
             >
                 <div
                     ref="frame"
-                    class="border-border relative h-[600px] transform-gpu overflow-hidden rounded-lg border"
+                    class="border-border relative h-[600px] transform-gpu overflow-hidden [--brix-panel-stack-panel-height:400px] [--brix-panel-stack-panel-width:320px] rounded-lg border"
                 >
                     <PanelStack
                         v-if="frame !== null"
@@ -128,6 +130,10 @@ const idle = (): void => {};
                     >
                         <template #panel="{ panel }">
                             <p class="p-3.5 text-sm">{{ panel.title }}: the bike is ready.</p>
+                        </template>
+                        <template #bar="{ panel }">
+                            <span class="block truncate">{{ panel.title }}</span>
+                            <span class="block truncate text-[11px]">{{ workOf(panel.id) }}</span>
                         </template>
                     </PanelStack>
                 </div>

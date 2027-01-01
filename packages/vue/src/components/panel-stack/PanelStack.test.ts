@@ -13,6 +13,7 @@ import {
 } from '../../index';
 import { provideUiLabels } from '../../labels';
 import { providePortalTarget } from '../../portalTarget';
+import { PANEL_STACK_BAR_NAME } from './panelStackClasses';
 import StackPanel from './StackPanel.vue';
 
 /** jsdom lays nothing out: the stack's own width, and the observers to tell about a new one. */
@@ -426,6 +427,80 @@ describe('the "+N" menu of a PanelStack', () => {
         await press('More panels: 2');
         await escape();
         await vi.waitFor(() => expect(document.activeElement).toBe(button('More panels: 2')));
+    });
+});
+
+describe('the size of a panel of a PanelStack', () => {
+    it('counts what fits with the width the caller sets', async () => {
+        width = 1200;
+        await show(app(NOTES));
+        expect(standing()).toEqual(['ida', 'otto', 'lene']);
+        mounted.pop()!.unmount();
+        const style = '--brix-panel-stack-panel-width: 480px';
+        await show(stack({ panels: NOTES, style }));
+        expect(standing()).toEqual(['otto', 'lene']);
+    });
+});
+
+describe('the bar slot of a PanelStack', () => {
+    type Draft = PanelStackPanel & { elsewhere?: boolean };
+    const drafts: Draft[] = [{ ...IDA, elsewhere: true }, { ...OTTO, elsewhere: true }, LENE];
+    const drawBar = ({ panel: draft }: { panel: Draft }) =>
+        draft.elsewhere ? [draft.title, h('span', ' open elsewhere')] : [];
+    const withBar = (props: object) =>
+        defineComponent(
+            () => () => h(PanelStack, props as never, { ...content, bar: drawBar } as never),
+        );
+
+    it('draws the bar, which is named by it, and leaves the title elsewhere', async () => {
+        await show(withBar({ panels: drafts, minimised: ['ida', 'lene'] }));
+        const bar = shut(IDA)!;
+        expect(bar.textContent!.trim()).toBe('Note to Ida open elsewhere');
+        expect(bar.hasAttribute('aria-label')).toBe(false);
+        expect(bar.parentElement!.querySelectorAll('button')).toHaveLength(2);
+        button('Close Note to Ida');
+        expect(panel(OTTO)).toBeTruthy();
+        // Where it draws nothing the title stands, so that no bar is without a name.
+        expect(shut(LENE)!.textContent!.trim()).toBe('Note to Lene');
+        bar.click();
+        await settle();
+        expect(standing()).toEqual(['otto', 'ida']);
+    });
+
+    it('draws the rows of the "+N" menu too', async () => {
+        width = 500;
+        await show(withBar({ panels: drafts, minimised: ['ida', 'otto'] }));
+        await press('More panels: 2');
+        expect(all('[role="menuitem"]').map((row) => row.textContent!.trim())).toEqual([
+            'Note to Ida open elsewhere',
+            'Note to Otto open elsewhere',
+        ]);
+    });
+
+    it('changes nothing where it is not given', async () => {
+        await show(stack({ panels: [IDA], minimised: ['ida'] }));
+        expect(shut(IDA)!.innerHTML).toBe('Note to Ida');
+        expect(shut(IDA)!.className).toBe(PANEL_STACK_BAR_NAME);
+    });
+});
+
+describe('the height of the bars of a PanelStack', () => {
+    it('is said on the page while there are bars, and taken back with the stack', async () => {
+        const bars = () =>
+            document.documentElement.style.getPropertyValue('--brix-panel-stack-bars-height');
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+            this: HTMLElement,
+        ) {
+            return this.dataset.slot === 'panel-stack-bar' ? 40 : 480;
+        });
+        await show(app([IDA, OTTO]));
+        expect(bars()).toBe('0px');
+        await press('Minimise Note to Ida');
+        expect(bars()).toBe('56px');
+        await press('Note to Ida');
+        expect(bars()).toBe('0px');
+        mounted.pop()!.unmount();
+        expect(bars()).toBe('');
     });
 });
 

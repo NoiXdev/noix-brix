@@ -59,11 +59,14 @@ export interface PanelStackSession {
     successor(id: string): HTMLElement | null;
     /**
      * Reads the width and the metrics the stack is laid out by, or `null` where it is not laid out.
+     * A panel's width is the caller's `--brix-panel-stack-panel-width`, in any unit of length.
      * It also says how high the stack is, room round it included, in `--brix-panel-stack-height` on
-     * the page's root, or on the element round it where that one is a frame of its own for a fixed box.
+     * the page's root, or on the element round it where that one is a frame of its own for a fixed
+     * box, and beside it, in `--brix-panel-stack-bars-height`, how high its bars alone are: `0px`
+     * while there are none, whatever stands open.
      */
     measure(): { room: number; metrics: PanelStackMetrics } | null;
-    /** The stack leaves the page: takes its height back. */
+    /** The stack leaves the page: takes both heights back. */
     release(): void;
     /**
      * Starts listening on the page for the focus, for compositions and for F6; returns the stop. F6
@@ -81,8 +84,9 @@ const OPEN_LAYERS = '[data-slot="tooltip"], [data-dismissable-layer]:not([data-s
 /** A layer over the page: focus in one is not a place on the page to come back to. */
 const LAYERS = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
 
-/** The length the stack says its height in, and the space it keeps above itself, in pixels. */
+/** The lengths the stack says its height and its bars' in, and the space it keeps above, in pixels. */
 const HEIGHT = '--brix-panel-stack-height';
+const BARS_HEIGHT = '--brix-panel-stack-bars-height';
 const ROOM_ABOVE = 16;
 
 /** How long a menu whose row opened a panel has to hand the focus to its trigger, in ms. */
@@ -112,13 +116,27 @@ function frameOf(root: HTMLElement): HTMLElement | null {
     return frames || /paint|layout|strict|content/.test(style.contain ?? '') ? parent : null;
 }
 
-/** A metric the control size may have set on the stack, in pixels, else the approved one. */
-function readMetrics(root: HTMLElement): PanelStackMetrics {
+/**
+ * The metrics the caller or the control size may have set on the stack, else the approved ones. A
+ * custom property reads as it was written, `30rem` or a sum, so the panel's width is asked of the
+ * hidden `park`, which the browser answers in pixels; where it does not, one in pixels is read.
+ */
+function readMetrics(root: HTMLElement, park: HTMLElement | null): PanelStackMetrics {
     const style = getComputedStyle(root);
     const read = (name: string, usual: number): number =>
         parseFloat(style.getPropertyValue(name)) || usual;
+    const resolved = (name: string, usual: number): number => {
+        const found = [style.getPropertyValue(name)];
+        if (park !== null) {
+            park.style.width = `var(${name}, ${usual}px)`;
+            found.unshift(getComputedStyle(park).width);
+            park.style.width = '';
+        }
+        return parseFloat(found.find((value) => /^\s*[\d.]+px\s*$/.test(value)) ?? '') || usual;
+    };
     return {
         ...PANEL_STACK_METRICS,
+        panel: resolved('--brix-panel-stack-panel-width', PANEL_STACK_METRICS.panel),
         barMin: read('--brix-panel-stack-bar-min', PANEL_STACK_METRICS.barMin),
         more: read('--brix-panel-stack-more', PANEL_STACK_METRICS.more),
     };
@@ -165,7 +183,7 @@ export function createPanelStackSession(): PanelStackSession {
     /** For F6: the panel the focus was in last, and the control outside the stack it was on last. */
     let lastIn: string | null = null;
     let lastOut: HTMLElement | null = null;
-    /** The element that says the stack's height. */
+    /** The element that says the stack's heights. */
     let told: HTMLElement | null = null;
     let composing: string | null = null;
     let held: (() => void) | null = null;
@@ -180,6 +198,10 @@ export function createPanelStackSession(): PanelStackSession {
         part('bar', id)?.querySelector<HTMLElement>('button') ??
         root?.querySelector<HTMLElement>(slotOf('more')) ??
         null;
+    const untell = (): void => {
+        told?.style.removeProperty(HEIGHT);
+        told?.style.removeProperty(BARS_HEIGHT);
+    };
     const active = (): Element | null => root?.ownerDocument.activeElement ?? null;
     const holds = (element: HTMLElement | null | undefined): boolean =>
         element?.contains(active()) === true;
@@ -496,16 +518,22 @@ export function createPanelStackSession(): PanelStackSession {
         measure() {
             if (root === null) return null;
             const holder = frameOf(root) ?? document.documentElement;
-            if (holder !== told) told?.style.removeProperty(HEIGHT);
+            if (holder !== told) untell();
             told = holder;
             const below = parseFloat(getComputedStyle(root).bottom) || 0;
-            const height = root.offsetHeight === 0 ? 0 : root.offsetHeight + below + ROOM_ABOVE;
-            holder.style.setProperty(HEIGHT, `${Math.ceil(height)}px`);
+            const say = (name: string, height: number): void =>
+                holder.style.setProperty(
+                    name,
+                    `${height === 0 ? 0 : Math.ceil(height + below + ROOM_ABOVE)}px`,
+                );
+            say(HEIGHT, root.offsetHeight);
+            const bars = root.querySelectorAll<HTMLElement>(`${slotOf('bar')}, ${slotOf('more')}`);
+            say(BARS_HEIGHT, Math.max(0, ...[...bars].map((bar) => bar.offsetHeight)));
             const room = root.clientWidth;
-            return room > 0 ? { room, metrics: readMetrics(root) } : null;
+            return room > 0 ? { room, metrics: readMetrics(root, park) } : null;
         },
         release() {
-            told?.style.removeProperty(HEIGHT);
+            untell();
             told = null;
         },
         listen() {

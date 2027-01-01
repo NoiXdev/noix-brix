@@ -83,6 +83,11 @@
             "name": "panel",
             "props": "{ panel: T }",
             "description": "A panel's content, below the stack's own header; drawn once per panel."
+          },
+          {
+            "name": "bar",
+            "props": "{ panel: T }",
+            "description": "What a bar shows in place of the title, and the panel's row in the \"+N\" menu: a line and a second one at 11px fit, each with its own `truncate` where it may be long. It is drawn inside a button, which it names, so it holds no control of its own; the close button's name keeps the title. Where it draws nothing the title stands."
           }
         ],
         "exposed": []
@@ -118,6 +123,15 @@
             "required": true,
             "default": null,
             "description": "Draws a panel's content, below the stack's own header.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "renderBar",
+            "type": "(panel: T) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Draws what a bar shows in place of the title, and the panel's row in the \"+N\" menu: a line and a second one at 11px fit, each with its own `truncate` where it may be long. It is drawn inside a button, which it names, so it holds no control of its own; the close button's name keeps the title. Where it draws nothing the title stands.",
             "kind": "render",
             "source": "brix"
           },

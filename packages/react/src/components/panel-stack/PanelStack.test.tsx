@@ -1,12 +1,13 @@
 import { PANEL_STACK_LABELS, type PanelStackSession } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { StrictMode, useState } from 'react';
+import { StrictMode, useState, type CSSProperties } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { PortalTargetProvider } from '../../portalTarget';
 import { ConfirmDialog } from '../confirm-dialog';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../menu';
 import { PanelStack, type PanelStackPanel } from './index';
+import { PANEL_STACK_BAR_NAME } from './panelStackClasses';
 import { StackPanel } from './StackPanel';
 
 /** jsdom lays nothing out: the stack's own width, and the observers to tell about a new one. */
@@ -366,6 +367,106 @@ describe('the "+N" menu of a PanelStack', () => {
         await open();
         fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
         await waitFor(() => expect(document.activeElement).toBe(button('More panels: 2')));
+    });
+});
+
+describe('the size of a panel of a PanelStack', () => {
+    it('counts what fits with the width the caller sets', () => {
+        width = 1200;
+        const { unmount } = render(<App start={NOTES} />);
+        expect(standing()).toEqual(['ida', 'otto', 'lene']);
+        unmount();
+        render(
+            <PanelStack
+                panels={NOTES}
+                renderPanel={() => null}
+                onClose={heard.close}
+                style={{ '--brix-panel-stack-panel-width': '480px' } as CSSProperties}
+            />,
+        );
+        expect(standing()).toEqual(['otto', 'lene']);
+    });
+});
+
+describe('renderBar of a PanelStack', () => {
+    type Draft = PanelStackPanel & { elsewhere?: boolean };
+    const drafts: Draft[] = [
+        { ...IDA, elsewhere: true },
+        { ...OTTO, elsewhere: true },
+        { ...LENE, elsewhere: false },
+    ];
+    const draw = (minimised: string[]) => (
+        <PanelStack
+            panels={drafts}
+            defaultMinimised={minimised}
+            renderPanel={() => null}
+            renderBar={(draft) =>
+                draft.elsewhere && (
+                    <>
+                        {draft.title} <span>open elsewhere</span>
+                    </>
+                )
+            }
+            onClose={heard.close}
+        />
+    );
+
+    it('draws the bar, which is named by it, and leaves the title elsewhere', () => {
+        render(draw(['ida', 'lene']));
+        const bar = button('Note to Ida open elsewhere');
+        expect(bar.getAttribute('aria-expanded')).toBe('false');
+        expect(bar.hasAttribute('aria-label')).toBe(false);
+        expect(bar.parentElement!.querySelectorAll('button')).toHaveLength(2);
+        button('Close Note to Ida');
+        expect(panel(OTTO)).toBeTruthy();
+        // Where it draws nothing the title stands, so that no bar is without a name.
+        expect(shut(LENE)).toBeTruthy();
+        fireEvent.click(bar);
+        expect(standing()).toEqual(['otto', 'ida']);
+    });
+
+    it('draws the rows of the "+N" menu too', async () => {
+        width = 500;
+        render(draw(['ida', 'otto']));
+        fireEvent.pointerDown(button('More panels: 2'), { button: 0, pointerType: 'mouse' });
+        const rows = within(await screen.findByRole('menu')).getAllByRole('menuitem');
+        expect(rows.map((row) => row.textContent)).toEqual([
+            'Note to Ida open elsewhere',
+            'Note to Otto open elsewhere',
+        ]);
+    });
+
+    it('changes nothing where it is not given', () => {
+        render(
+            <PanelStack
+                panels={[IDA]}
+                defaultMinimised={['ida']}
+                renderPanel={() => null}
+                onClose={heard.close}
+            />,
+        );
+        expect(shut(IDA)!.innerHTML).toBe('Note to Ida');
+        expect(shut(IDA)!.className).toBe(PANEL_STACK_BAR_NAME);
+    });
+});
+
+describe('the height of the bars of a PanelStack', () => {
+    it('is said on the page while there are bars, and taken back with the stack', () => {
+        const bars = () =>
+            document.documentElement.style.getPropertyValue('--brix-panel-stack-bars-height');
+        vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+            this: HTMLElement,
+        ) {
+            return this.dataset.slot === 'panel-stack-bar' ? 40 : 480;
+        });
+        const { unmount } = render(<App start={[IDA, OTTO]} />);
+        expect(bars()).toBe('0px');
+        press('Minimise Note to Ida');
+        expect(bars()).toBe('56px');
+        fireEvent.click(shut(IDA)!);
+        expect(bars()).toBe('0px');
+        unmount();
+        expect(bars()).toBe('');
     });
 });
 
