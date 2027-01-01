@@ -1,7 +1,16 @@
 import { CONFIRM_DIALOG_LABELS } from '@noix-dev/brix-core';
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+    Fragment,
+    type ReactNode,
+    useEffect,
+    useId,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from 'react';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import { hasContent } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
@@ -32,10 +41,17 @@ export type ConfirmDialogProps = Omit<
     | 'confirmDiscard'
     | 'onDiscard'
 > & {
-    /** The question, as a question: "Delete the repair job?" */
-    title: string;
-    /** What is acted on, named. Never "this item". */
-    subject?: string;
+    /**
+     * The question, as a question: "Delete the repair job?" A string, or phrasing elements (break
+     * points in a long name); it is read twice where nothing else describes the dialog, so no
+     * `id`, `ref`, control or stateful component.
+     */
+    title: ReactNode;
+    /**
+     * What is acted on, named. Never "this item". A string, or phrasing elements: break points
+     * (`<wbr>`) in a long name.
+     */
+    subject?: ReactNode;
     /** One line on what happens. */
     description?: string;
     /**
@@ -44,8 +60,12 @@ export type ConfirmDialogProps = Omit<
      * control or stateful component. Children that draw nothing count as absent.
      */
     children?: ReactNode;
-    /** A consequence the title cannot carry, set off in its own band. */
-    warning?: string;
+    /**
+     * A consequence the title cannot carry, set off in its own band. A string, or phrasing
+     * elements, which are drawn more than once (in the band, in the hidden description and, after
+     * `pending`, in the live region): no `id`, `ref`, control or stateful component.
+     */
+    warning?: ReactNode;
     /**
      * Neutral advice after the warning: one paragraph for a string, one per string for a list,
      * behind an info glyph. Empty strings and an empty list draw nothing.
@@ -98,6 +118,22 @@ const NOTE =
     'text-muted-foreground grid grid-cols-[14px_minmax(0,1fr)] gap-x-2 gap-y-1 text-xs leading-[1.45]';
 const NOTE_GLYPH = 'row-span-full mt-0.5 size-3.5';
 const NOTE_LINE = 'col-start-2';
+
+/** Whether a node is drawn: a string when it is not empty, any other node when it holds content. */
+const drawn = (node: ReactNode): boolean =>
+    typeof node === 'string' ? node !== '' : hasContent(node);
+
+/** The drawn parts one after another with a space between: one string where each is a string. */
+function spoken(parts: ReactNode[]): ReactNode {
+    const said = parts.filter(drawn);
+    if (said.every((part) => typeof part === 'string')) return said.join(' ');
+    return said.map((part, index) => (
+        <Fragment key={index}>
+            {index > 0 ? ' ' : null}
+            {part}
+        </Fragment>
+    ));
+}
 
 /**
  * The one question asked before something that is hard to take back.
@@ -230,6 +266,13 @@ const NOTE_LINE = 'col-start-2';
  * an empty string or an empty list) count as absent: no empty box is drawn, and the description
  * falls back as without it. `note` keeps its own place below them, the plain-text aside behind its
  * glyph.
+ *
+ * TITLE, SUBJECT AND WARNING WITH ELEMENTS. Each takes phrasing elements as well as a string, for a
+ * name that needs break points (`<wbr>`) or a part in bold, in the same box and ink; one that draws
+ * nothing counts as absent. A string title names the progress line through `aria-label`, an
+ * element through `aria-labelledby` and an id of its own inside the heading. A warning is drawn in
+ * the band, in the hidden description and, after `pending`, in the live region, so the children's
+ * rule (no `id`, `ref`, control or state) is its rule too.
  */
 export function ConfirmDialog({
     open,
@@ -277,15 +320,22 @@ export function ConfirmDialog({
         typeof children !== 'boolean' &&
         children !== '' &&
         !(Array.isArray(children) && children.length === 0);
-    const spokenAfterChildren = [consequence, ...noteLines].filter((part) => !!part).join(' ');
+    const spokenAfterChildren = spoken([consequence, ...noteLines]);
     const spokenDescription = hasChildren ? (
         <>
             {children}
-            {spokenAfterChildren ? ` ${spokenAfterChildren}` : null}
+            {typeof spokenAfterChildren !== 'string' ? (
+                <> {spokenAfterChildren}</>
+            ) : spokenAfterChildren ? (
+                ` ${spokenAfterChildren}`
+            ) : null}
         </>
     ) : (
-        [description, consequence, ...noteLines].filter((part) => !!part).join(' ') || title
+        spoken([description, consequence, ...noteLines]) || title
     );
+    // An element title is named by reference, because the engine keeps the heading's own id.
+    const titleId = useId();
+    const titleIsElement = typeof title !== 'string' && hasContent(title);
 
     const percent =
         progress === undefined || progress === null || Number.isNaN(progress)
@@ -391,7 +441,7 @@ export function ConfirmDialog({
             {...(tone === 'danger' ? { role: 'alertdialog' } : {})}
             open={current}
             onOpenChange={setCurrent}
-            title={title}
+            title={titleIsElement ? <span id={titleId}>{title}</span> : title}
             description={spokenDescription}
             persistent={busy && !cancelWhileBusy}
             hideClose
@@ -429,7 +479,7 @@ export function ConfirmDialog({
                         {hasChildren ? children : description}
                     </p>
                 ) : null}
-                {subject ? (
+                {drawn(subject) ? (
                     <p
                         data-testid="confirm-dialog-subject"
                         className="border-border bg-muted/30 rounded-[10px] border px-2.5 py-2 text-sm font-semibold"
@@ -441,7 +491,7 @@ export function ConfirmDialog({
                     <div data-slot="confirm-dialog-pending" className={PENDING}>
                         <Skeleton lines={2} width="88%" />
                     </div>
-                ) : warning ? (
+                ) : drawn(warning) ? (
                     <p
                         data-testid="confirm-dialog-warning"
                         className="border-destructive bg-destructive/10 text-destructive-on-wash rounded-[10px] border px-2.5 py-1.5 text-xs"
@@ -478,7 +528,8 @@ export function ConfirmDialog({
                         <span
                             data-slot="confirm-progress"
                             role="progressbar"
-                            aria-label={title}
+                            aria-label={typeof title === 'string' ? title : undefined}
+                            aria-labelledby={titleIsElement ? titleId : undefined}
                             aria-valuemin={0}
                             aria-valuemax={100}
                             aria-valuenow={percent ?? undefined}

@@ -43,6 +43,10 @@ export type SegmentedChoiceProps<V extends string = string> = Omit<
  * Keyboard, as a native radio group: the group is one tab stop (the chosen option, or the
  * first enabled one while nothing is chosen), and the arrow keys move to the next or previous
  * enabled option and choose it, wrapping at the ends. Home and End jump to the first and last.
+ *
+ * A LABEL WITH ELEMENTS. An option's `label` takes an element, for a name that needs break points
+ * (`<wbr>`) or a glyph beside its words. Its words name the option; one without any takes
+ * `ariaLabel`.
  */
 export function SegmentedChoice<V extends string = string>({
     value,
@@ -144,6 +148,7 @@ export function SegmentedChoice<V extends string = string>({
                     type="button"
                     role="radio"
                     aria-checked={current === option.value}
+                    aria-label={option.ariaLabel}
                     tabIndex={option.value === tabStop ? 0 : -1}
                     disabled={isOff(option)}
                     data-testid={`${testidPrefix ?? 'segmented'}-${option.value}`}

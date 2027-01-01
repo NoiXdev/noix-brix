@@ -151,8 +151,21 @@ import type { ConfirmDialogProps } from './props';
  * false, a comment) counts as absent: no empty box is drawn, and the description falls back as
  * without it. `note` keeps its own place below it, the plain-text aside behind its glyph.
  *
+ * TITLE, SUBJECT AND WARNING WITH ELEMENTS. The slots of those names take the place of the props,
+ * for a name that needs break points (`<wbr>`) or a part in bold, in the same box and ink. Each
+ * holds phrasing elements only, and one that draws nothing counts as absent. `title` stays asked
+ * for: it names the progress line, and describes the dialog where nothing else does. The warning
+ * slot is drawn in the band, in the hidden description and, after `pending`, in the live region, so
+ * the description slot's rule (no `id`, `ref`, control or state) is its rule too.
+ *
  * @slot default - - The description, with inline markup such as `<strong>`, in place of
  * `description`. Phrasing elements only: no `id`, `ref`, control or stateful component.
+ * @slot title - - The question with elements, in place of the `title` text, which still names the
+ * progress line. Phrasing elements only.
+ * @slot subject - - What is acted on with elements, such as break points in a long name, in place
+ * of the `subject` text. Phrasing elements only.
+ * @slot warning - - The consequence with elements, in place of the `warning` text. Phrasing elements
+ * only: no `id`, `ref`, control or stateful component.
  */
 const props = withDefaults(
     defineProps<ConfirmDialogProps & /* @vue-ignore */ Omit<DialogPassThrough, 'title'>>(),
@@ -199,12 +212,14 @@ function drawsSomething(nodes: VNode[]): boolean {
 }
 
 /**
- * Whether the description slot draws anything. Asked on every render, because `slots` is not
- * reactive and a slot that draws nothing (a `v-if` that is false) counts as absent.
+ * Whether a slot draws anything. Asked on every render, because `slots` is not reactive and a
+ * slot that draws nothing (a `v-if` that is false) counts as absent.
  */
-function hasDescriptionSlot(): boolean {
-    return slots.default !== undefined && drawsSomething(slots.default());
+function hasSlot(name: 'default' | 'title' | 'subject' | 'warning'): boolean {
+    const slot = slots[name];
+    return slot !== undefined && drawsSomething(slot());
 }
+const hasDescriptionSlot = (): boolean => hasSlot('default');
 
 /** Whether the button is held: a lookup is running, and no request is. */
 const held = computed<boolean>(() => !!props.pending && !props.busy);
@@ -236,6 +251,9 @@ watch(
 const spokenAfterSlot = computed<string>(() =>
     [consequence.value, ...noteLines.value].filter((part): part is string => !!part).join(' '),
 );
+
+/** What a warning slot is followed by there. */
+const spokenNote = computed<string>(() => noteLines.value.join(' '));
 
 /** What a screen reader hears on opening: the description, the warning and the note, as drawn. */
 const spokenDescription = computed<string>(
@@ -365,7 +383,13 @@ const dialogBindings = (): Record<string, unknown> =>
         size="md"
         v-bind="dialogBindings()"
     >
-        <template v-if="hasDescriptionSlot()" #description>
+        <template v-if="hasSlot('title')" #title><slot name="title" /></template>
+        <template v-if="!held && hasSlot('warning')" #description>
+            <template v-if="hasDescriptionSlot()"><slot />{{ ' ' }}</template>
+            <template v-else-if="props.description">{{ `${props.description} ` }}</template>
+            <slot name="warning" />{{ spokenNote ? ` ${spokenNote}` : '' }}
+        </template>
+        <template v-else-if="hasDescriptionSlot()" #description>
             <slot />{{ spokenAfterSlot ? ` ${spokenAfterSlot}` : '' }}
         </template>
         <div class="flex flex-col gap-2.5">
@@ -377,25 +401,29 @@ const dialogBindings = (): Record<string, unknown> =>
                 <template v-else>{{ props.description }}</template>
             </p>
             <p
-                v-if="props.subject"
+                v-if="hasSlot('subject') || props.subject"
                 data-testid="confirm-dialog-subject"
                 class="border-border bg-muted/30 rounded-[10px] border px-2.5 py-2 text-sm font-semibold"
             >
-                {{ props.subject }}
+                <slot v-if="hasSlot('subject')" name="subject" />
+                <template v-else>{{ props.subject }}</template>
             </p>
             <div v-if="held" data-slot="confirm-dialog-pending" :class="PENDING">
                 <Skeleton :lines="2" width="88%" />
             </div>
             <p
-                v-else-if="props.warning"
+                v-else-if="hasSlot('warning') || props.warning"
                 data-testid="confirm-dialog-warning"
                 class="border-destructive bg-destructive/10 text-destructive-on-wash rounded-[10px] border px-2.5 py-1.5 text-xs"
             >
-                {{ props.warning }}
+                <slot v-if="hasSlot('warning')" name="warning" />
+                <template v-else>{{ props.warning }}</template>
             </p>
-            <span v-if="wasHeld" role="status" aria-live="polite" class="sr-only">{{
-                held ? '' : props.warning
-            }}</span>
+            <span v-if="wasHeld" role="status" aria-live="polite" class="sr-only"
+                ><slot v-if="!held && hasSlot('warning')" name="warning" /><template v-else>{{
+                    held ? '' : props.warning
+                }}</template></span
+            >
             <div v-if="noteLines.length > 0" data-slot="confirm-dialog-note" :class="NOTE">
                 <InfoIcon :class="NOTE_GLYPH" />
                 <p v-for="(line, index) in noteLines" :key="index" :class="NOTE_LINE">

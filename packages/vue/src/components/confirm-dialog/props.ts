@@ -4,13 +4,19 @@
 export interface ConfirmDialogProps {
     /** Whether the dialog is open. */
     open: boolean;
-    /** The question, as a question: "Delete the repair job?" */
+    /**
+     * The question, as a question: "Delete the repair job?" The `title` slot draws it with
+     * elements; the string still names the progress line.
+     */
     title: string;
-    /** What is acted on, named. Never "this item". */
+    /** What is acted on, named. Never "this item". The `subject` slot wins over it. */
     subject?: string;
     /** One line on what happens. */
     description?: string;
-    /** A consequence the title cannot carry, set off in its own band. */
+    /**
+     * A consequence the title cannot carry, set off in its own band. The `warning` slot wins over
+     * it.
+     */
     warning?: string;
     /**
      * Neutral advice after the warning: one paragraph for a string, one per string for a

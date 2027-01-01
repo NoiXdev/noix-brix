@@ -75,7 +75,13 @@
             "source": "brix"
           }
         ],
-        "slots": [],
+        "slots": [
+          {
+            "name": "label",
+            "props": "{ option: SegmentedOption<V> }",
+            "description": "An option's label, in place of its `label` text."
+          }
+        ],
         "exposed": []
       }
     ],

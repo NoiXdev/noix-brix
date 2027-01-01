@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="V extends string = string">
 import type { ElementPassThrough } from '../../lib/passThrough';
-import { computed, nextTick, ref } from 'vue';
+import { computed, nextTick, ref, type Slot } from 'vue';
 import { cn } from '../../lib/cn';
+import { hasContent } from '../../lib/slotContent';
 import type { SegmentedOption } from './segmentedOption';
 import type { SegmentedChoiceProps } from './props';
 
@@ -20,6 +21,13 @@ import type { SegmentedChoiceProps } from './props';
  * Keyboard, as a native radio group: the group is one tab stop (the chosen option, or the
  * first enabled one while nothing is chosen), and the arrow keys move to the next or previous
  * enabled option and choose it, wrapping at the ends. Home and End jump to the first and last.
+ *
+ * A LABEL WITH ELEMENTS. The `label` slot draws an option in place of its `label`, for a name that
+ * needs break points (`<wbr>`) or a glyph beside its words. The option's `label` is then its
+ * accessible name, so draw the same words. Phrasing elements only, and no control: the option is
+ * a button. A slot that draws nothing for an option leaves it its `label`.
+ *
+ * @slot label { option: SegmentedOption } - An option's label, in place of its `label` text.
  */
 const props = defineProps<SegmentedChoiceProps<V> & /* @vue-ignore */ ElementPassThrough>();
 
@@ -27,6 +35,16 @@ const emit = defineEmits<{
     /** Called with the value of the option a person chose. */
     (e: 'update:modelValue', value: V): void;
 }>();
+
+const slots = defineSlots<{
+    label?: (scope: { option: SegmentedOption<V> }) => unknown;
+}>();
+
+/** The accessible name of an option the slot draws; one drawn from its text is named by it. */
+function nameOf(option: SegmentedOption<V>): string | undefined {
+    const draw = slots.label;
+    return draw && hasContent((() => draw({ option })) as Slot) ? option.label : undefined;
+}
 
 const buttons = ref<HTMLButtonElement[]>([]);
 
@@ -114,6 +132,7 @@ function onKeydown(event: KeyboardEvent, index: number): void {
             type="button"
             role="radio"
             :aria-checked="props.modelValue === option.value"
+            :aria-label="nameOf(option)"
             :tabindex="option.value === tabStop ? 0 : -1"
             :disabled="isOff(option)"
             :data-testid="`${props.testidPrefix ?? 'segmented'}-${option.value}`"
@@ -128,7 +147,7 @@ function onKeydown(event: KeyboardEvent, index: number): void {
             @click="choose(option)"
             @keydown="onKeydown($event, index)"
         >
-            {{ option.label }}
+            <slot name="label" :option="option">{{ option.label }}</slot>
         </button>
     </div>
 </template>

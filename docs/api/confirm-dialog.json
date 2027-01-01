@@ -34,7 +34,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "The question, as a question: \"Delete the repair job?\"",
+            "description": "The question, as a question: \"Delete the repair job?\" The `title` slot draws it with elements; the string still names the progress line.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "What is acted on, named. Never \"this item\".",
+            "description": "What is acted on, named. Never \"this item\". The `subject` slot wins over it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -61,7 +61,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "A consequence the title cannot carry, set off in its own band.",
+            "description": "A consequence the title cannot carry, set off in its own band. The `warning` slot wins over it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -182,9 +182,24 @@
         ],
         "slots": [
           {
+            "name": "title",
+            "props": "",
+            "description": "The question with elements, in place of the `title` text, which still names the progress line. Phrasing elements only."
+          },
+          {
             "name": "default",
             "props": "",
             "description": "The description, with inline markup such as `<strong>`, in place of `description`. Phrasing elements only: no `id`, `ref`, control or stateful component."
+          },
+          {
+            "name": "warning",
+            "props": "",
+            "description": "The consequence with elements, in place of the `warning` text. Phrasing elements only: no `id`, `ref`, control or stateful component."
+          },
+          {
+            "name": "subject",
+            "props": "",
+            "description": "What is acted on with elements, such as break points in a long name, in place of the `subject` text. Phrasing elements only."
           }
         ],
         "exposed": []
@@ -297,20 +312,20 @@
           },
           {
             "name": "title",
-            "type": "string",
+            "type": "ReactNode",
             "required": true,
             "default": null,
-            "description": "The question, as a question: \"Delete the repair job?\"",
-            "kind": "prop",
+            "description": "The question, as a question: \"Delete the repair job?\" A string, or phrasing elements (break points in a long name); it is read twice where nothing else describes the dialog, so no `id`, `ref`, control or stateful component.",
+            "kind": "render",
             "source": "brix"
           },
           {
             "name": "subject",
-            "type": "string",
+            "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "What is acted on, named. Never \"this item\".",
-            "kind": "prop",
+            "description": "What is acted on, named. Never \"this item\". A string, or phrasing elements: break points (`<wbr>`) in a long name.",
+            "kind": "render",
             "source": "brix"
           },
           {
@@ -333,11 +348,11 @@
           },
           {
             "name": "warning",
-            "type": "string",
+            "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "A consequence the title cannot carry, set off in its own band.",
-            "kind": "prop",
+            "description": "A consequence the title cannot carry, set off in its own band. A string, or phrasing elements, which are drawn more than once (in the band, in the hidden description and, after `pending`, in the live region): no `id`, `ref`, control or stateful component.",
+            "kind": "render",
             "source": "brix"
           },
           {

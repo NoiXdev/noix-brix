@@ -154,7 +154,7 @@ export function toneInk(tone: CommentTone): string {
 export function levelOptions(
     levels: readonly CommentLevel[],
     ceiling?: number | null,
-): SegmentedOption[] {
+): (SegmentedOption & { label: string })[] {
     const narrowest = ceiling === null ? narrowestLevel(levels) : undefined;
 
     return levels.map((level) => ({
