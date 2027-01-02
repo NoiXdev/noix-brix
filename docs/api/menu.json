@@ -178,7 +178,7 @@
             "name": "collisionPadding",
             "type": "number | Partial<Record<\"top\" | \"bottom\" | \"right\" | \"left\", number>>",
             "required": false,
-            "default": "0",
+            "default": "8",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -879,7 +879,7 @@
             "name": "collisionPadding",
             "type": "number | Partial<Record<\"top\" | \"bottom\" | \"right\" | \"left\", number>>",
             "required": false,
-            "default": "0",
+            "default": "8",
             "description": "",
             "kind": "prop",
             "source": "reka-ui"
@@ -1371,7 +1371,7 @@
             "name": "collisionPadding",
             "type": "number | Partial<Record<Side, number>>",
             "required": false,
-            "default": null,
+            "default": "8",
             "description": "",
             "kind": "prop",
             "source": "radix-ui"
@@ -1920,7 +1920,7 @@
             "name": "collisionPadding",
             "type": "number | Partial<Record<Side, number>>",
             "required": false,
-            "default": null,
+            "default": "8",
             "description": "",
             "kind": "prop",
             "source": "radix-ui"

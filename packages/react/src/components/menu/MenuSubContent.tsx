@@ -33,7 +33,8 @@ export type MenuSubContentProps = ComponentPropsWithRef<typeof MenuPrimitive.Sub
  *
  * It takes no `side` and no `align`: a sub-panel goes beside its trigger, towards the reading
  * direction, with its top at the trigger's. `sideOffset` is the library's 0, so the panel sits
- * against its trigger rather than across a gap the pointer has to cross.
+ * against its trigger rather than across a gap the pointer has to cross. It keeps eight pixels to
+ * every edge of the window, as the menu's own panel does (`collisionPadding`).
  *
  * It is portalled where the root panel is (`document.body`, the portal target, or beside a menu
  * drawn in place), beside the panel that holds its trigger and never inside it, so it is never
@@ -52,6 +53,7 @@ export type MenuSubContentProps = ComponentPropsWithRef<typeof MenuPrimitive.Sub
 export function MenuSubContent({
     className,
     style,
+    collisionPadding = 8,
     forceMount,
     asChild,
     children,
@@ -73,6 +75,7 @@ export function MenuSubContent({
             {...rest}
             {...portalBoundaryProps(rest, SUB_PANEL_CROSSING)}
             {...named}
+            collisionPadding={collisionPadding}
             forceMount={forceMount}
             asChild={asChild}
             data-slot="menu-sub-content"

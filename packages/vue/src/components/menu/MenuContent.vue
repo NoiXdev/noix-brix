@@ -18,7 +18,8 @@ import type { MenuContentProps } from './props';
  * With no portal target (`portal-target`, or one provided) the panel lands as a child of
  * `document.body`, which is also the only place the playground's contrast walk can see it (a
  * portal aimed at a container inside the application shell is invisible to it). It aligns to the end of its trigger and sits four
- * pixels off it; both are defaults a family can pass over. `class` reaches the panel, and
+ * pixels off it, and keeps eight pixels to every edge of the window (`collision-padding`); all three
+ * are defaults a family can pass over. `class` reaches the panel, and
  * a `min-w-*` replaces the default floor.
  *
  * It is one of the menu family's parts (`MenuRoot`, `MenuTrigger`, `MenuGroup`, `MenuLabel`,
@@ -33,7 +34,7 @@ const props = withDefaults(
     defineProps<
         MenuContentProps & /* @vue-ignore */ Omit<ElementPassThrough, 'role' | 'tabindex' | 'dir'>
     >(),
-    { align: 'end', sideOffset: 4 },
+    { align: 'end', sideOffset: 4, collisionPadding: 8 },
 );
 const emits = defineEmits<DropdownMenuContentEmits>();
 

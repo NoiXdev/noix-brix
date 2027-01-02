@@ -37,8 +37,9 @@ export type MenuContentProps = Omit<
  * `document.body`, which is also the only place the playground's contrast walk can see it; in
  * place (`null`) it is drawn where it is declared, and its events are not stopped there (no
  * portal, no boundary). It aligns to the end of its trigger and sits
- * four pixels off it; both are defaults a family can pass over (`align`, `sideOffset`), and
- * everything else the library's panel offers lands on it (`side`, `loop`, `collisionPadding`,
+ * four pixels off it, and keeps eight pixels to every edge of the window; all three are defaults a
+ * family can pass over (`align`, `sideOffset`, `collisionPadding`), and
+ * everything else the library's panel offers lands on it (`side`, `loop`,
  * `onEscapeKeyDown`, `onCloseAutoFocus` and the rest). `className` reaches the panel, and a
  * `min-w-*` replaces the default floor.
  *
@@ -60,6 +61,7 @@ export function MenuContent({
     style,
     align = 'end',
     sideOffset = 4,
+    collisionPadding = 8,
     forceMount,
     asChild,
     children,
@@ -108,6 +110,7 @@ export function MenuContent({
             asChild={asChild}
             align={align}
             sideOffset={sideOffset}
+            collisionPadding={collisionPadding}
             data-slot="menu-content"
             style={{ ...PANEL_ALIASES, ...style }}
             className={cn(menuPanelClass, className)}

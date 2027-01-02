@@ -19,7 +19,8 @@ import type { MenuSubContentProps } from './props';
  * goes beside its trigger, towards the reading direction, with its top at the trigger's.
  * `sideOffset` is the library's 0, so the panel sits against its trigger rather than across a
  * gap the pointer has to cross; `MenuContent`'s four pixels are for a panel standing off a
- * button, which is a different thing.
+ * button, which is a different thing. It keeps eight pixels to every edge of the window, as the
+ * menu's own panel does (`collision-padding`).
  *
  * THE PORTAL IS LOAD-BEARING AT THE THIRD LEVEL, which is not why `MenuContent` carries one.
  * Without it a sub-panel renders inside the panel that holds its trigger, and the library closes
@@ -37,7 +38,10 @@ import type { MenuSubContentProps } from './props';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<MenuSubContentProps & /* @vue-ignore */ ElementPassThrough>();
+const props = withDefaults(
+    defineProps<MenuSubContentProps & /* @vue-ignore */ ElementPassThrough>(),
+    { collisionPadding: 8 },
+);
 const emits = defineEmits<DropdownMenuSubContentEmits>();
 
 const delegatedProps = reactiveOmit(props, 'class', 'portalTarget');
