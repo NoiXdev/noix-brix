@@ -41,3 +41,35 @@ export function orderedColumns(
     }
     return [...pinned, ...listed];
 }
+
+/** A length of its own, rather than a share of the table or a keyword. */
+const LENGTH = /^(\d|\.\d|(calc|min|max|clamp)\()/;
+const sets = (column: DataTableColumn, utility: RegExp): boolean =>
+    utility.test(`${column.class ?? ''} ${column.headClass ?? ''}`);
+
+/**
+ * The keys of the drawn columns whose `width` a table has to write as their least width too.
+ *
+ * A `truncate` column with no `width` asks for all of the table, and the automatic table layout then
+ * takes every other column down to its content, whatever `width` it was given; a least width holds.
+ * So beside such a column each `width` that is a length is one. A share (`'40%'`) is left alone,
+ * because the layout weighs it itself, and so is a column with a `minWidth` or a `min-w-*` of the
+ * caller's. Pure, so a table built by hand holds its widths by the same rule.
+ */
+export function columnsHoldingWidth(drawn: readonly DataTableColumn[]): ReadonlySet<string> {
+    const takesAll = drawn.some((column) => column.truncate === true && column.width === undefined);
+    return new Set(
+        takesAll
+            ? drawn
+                  .filter(
+                      (column) =>
+                          column.width !== undefined &&
+                          column.minWidth === undefined &&
+                          LENGTH.test(column.width) &&
+                          !column.width.includes('%') &&
+                          !sets(column, /(^|\s)min-w-/),
+                  )
+                  .map((column) => column.key)
+            : [],
+    );
+}

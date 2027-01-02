@@ -2287,6 +2287,19 @@ describe('DataTable stage 3', () => {
             { key: 'title', label: 'Work', align: 'right', class: 'text-left' },
         ];
 
+        // Fails if: a column's width gives way to a truncate column that takes all the room.
+        it('holds a width beside a truncate column with none', () => {
+            const wrapper = mountJobs({
+                columns: [
+                    { key: 'id', label: 'Job', width: '9rem' },
+                    { key: 'title', label: 'Work', truncate: true },
+                ],
+            });
+            const [id, title] = [...wrapper.element.querySelectorAll<HTMLElement>('thead th')];
+            expect([id!.style.width, id!.style.minWidth]).toEqual(['9rem', '9rem']);
+            expect([title!.style.width, title!.style.minWidth]).toEqual(['100%', '']);
+        });
+
         // Fails if: class, headClass or cellClass land on the wrong cells.
         it('puts class on head and cells, headClass on the head only, cellClass on cells only', () => {
             const wrapper = mountJobs({ columns: styled });

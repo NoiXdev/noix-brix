@@ -57,7 +57,7 @@ export interface DataTableColumn {
     /**
      * Cuts the cells' content to one line with an ellipsis. Only while a cell is actually cut it
      * is a tab stop and names its whole text in a tooltip. A truncated column with no `width`
-     * takes the room the other columns leave.
+     * takes the room the other columns leave: their content's, or the `width` they are given.
      */
     truncate?: boolean;
     /**

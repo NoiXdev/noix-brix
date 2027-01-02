@@ -83,6 +83,7 @@ import {
     nextSort,
     opensRowMenu,
     createRowMenuReport,
+    columnsHoldingWidth,
     type MenuTargetOptions,
     orderedColumns,
     registerMenuTarget,
@@ -344,7 +345,8 @@ defineOptions({ inheritAttrs: false });
  * the visible columns in order in the column menu (its `reorder`, a handle on each row); the table
  * draws that order only with `columnOrder="visibleKeys"`, and warns once in development without
  * it. Unbound, the table holds that order itself, beside its visible columns. A column's `width` and
- * `minWidth` are written on its head; `truncate` cuts its cells to one line, and a cut cell is a
+ * `minWidth` are written on its head, and a `width` beside a `truncate` column with none, which takes
+ * all the room, as its least width too (`columnsHoldingWidth`); `truncate` cuts its cells to one line, and a cut cell is a
  * tab stop and names its whole text in a tooltip, only while it is cut. `class`, `headClass` and
  * `cellClass` are the caller's classes on the column's cells, after the table's own.
  *
@@ -3202,8 +3204,14 @@ function frozenColumn(column: DataTableColumn): DataTableColumn {
 
 // A head's column, with the floor merged first, so tailwind-merge lets a caller's own `min-w-*`
 // in `class` or `headClass` replace it.
+const holdingWidth = computed(() => columnsHoldingWidth(visibleColumns.value));
 function headColumn(column: DataTableColumn): DataTableColumn {
-    const shown = frozenColumn(column);
+    const held = frozenColumn(column);
+    // Not while the widths are held: that layout is fixed and keeps every width.
+    const shown =
+        held === column && holdingWidth.value.has(column.key)
+            ? { ...column, minWidth: column.width }
+            : held;
     return wrapping.value.floors.has(column.key)
         ? { ...shown, class: cn(HEAD_WRAP_FLOOR, shown.class) }
         : shown;

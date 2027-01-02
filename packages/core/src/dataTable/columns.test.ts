@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultVisibleKeys, orderedColumns } from './columns';
+import { columnsHoldingWidth, defaultVisibleKeys, orderedColumns } from './columns';
 import type { DataTableColumn } from './types';
 
 describe('defaultVisibleKeys', () => {
@@ -66,5 +66,37 @@ describe('orderedColumns', () => {
             'customer',
             'due',
         ]);
+    });
+});
+
+describe('columnsHoldingWidth', () => {
+    const column = (key: string, more: Partial<DataTableColumn> = {}): DataTableColumn => ({
+        key,
+        label: key,
+        ...more,
+    });
+    const note = column('note', { truncate: true });
+
+    // Fails if: a width is lost beside a column that takes all, or is held where nothing takes it.
+    it('holds lengths beside a truncate column with no width, and nothing without one', () => {
+        const due = column('due', { width: '9rem' });
+        const stage = column('stage', { width: 'calc(4rem + 2px)' });
+        expect([...columnsHoldingWidth([due, note, stage, column('bike')])]).toEqual([
+            'due',
+            'stage',
+        ]);
+        expect(columnsHoldingWidth([due, stage]).size).toBe(0);
+        expect(columnsHoldingWidth([due, { ...note, width: '20rem' }]).size).toBe(0);
+    });
+
+    it("leaves shares, keywords and the caller's own least width alone", () => {
+        const left = [
+            column('a', { width: '40%' }),
+            column('b', { width: 'calc(100% - 4rem)' }),
+            column('c', { width: 'auto' }),
+            column('d', { width: '9rem', minWidth: '4rem' }),
+            column('e', { width: '9rem', headClass: 'min-w-24' }),
+        ];
+        expect(columnsHoldingWidth([note, ...left]).size).toBe(0);
     });
 });
