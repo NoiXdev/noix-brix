@@ -18,9 +18,9 @@ const brand = ({ collapsed }: { collapsed: boolean }) => [
 ];
 
 const HEAD =
-    '-mx-2 -mt-2 mb-2 flex shrink-0 items-center gap-2.5 border-b border-sidebar-border ps-3.5 pe-2 min-h-[var(--brix-frame-bar-height,46px)]';
+    '-mx-2 -mt-2 mb-2 flex shrink-0 items-center gap-2.5 border-b border-sidebar-border ps-3.5 pe-2 min-h-[max(46px,var(--brix-frame-bar-height,46px))]';
 const RAIL_HEAD =
-    '-mt-2 mb-2 flex shrink-0 items-center gap-2.5 border-b border-sidebar-border min-h-[var(--brix-frame-bar-height,46px)] -mx-1.5 justify-center self-stretch ps-0 pe-0';
+    '-mt-2 mb-2 flex shrink-0 items-center gap-2.5 border-b border-sidebar-border min-h-[max(46px,var(--brix-frame-bar-height,46px))] -mx-1.5 justify-center self-stretch ps-0 pe-0';
 
 afterEach(() => {
     document.body.innerHTML = '';

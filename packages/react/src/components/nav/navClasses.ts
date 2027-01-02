@@ -318,11 +318,13 @@ export const navDrawerCloseClass = 'ms-auto';
  * (`docs/design/stage-8-range-and-frame.html`, P8). The frame measures its bar into
  * `--brix-frame-bar-height`, and the head takes that as its minimum height, so the two rules meet
  * whatever the bar holds; outside a frame that writes it, the head is the page's 46px, the bar's
- * height in the wave 3 record. The height includes the rule: the head is a border box, as the bar
- * is measured. The drawer head's `py-3` gives way to the height, as the page draws it.
+ * height in the wave 3 record. It is never lower than that: a bar that is empty or hidden measures
+ * 0px, and a head of its content's height would set the brand against the window's top edge. The
+ * height includes the rule: the head is a border box, as the bar is measured. The drawer head's
+ * `py-3` gives way to the height, as the page draws it.
  */
 export const navColumnHeadClass =
-    '-mx-2 -mt-2 mb-2 flex shrink-0 items-center gap-2.5 border-b border-sidebar-border ps-3.5 pe-2 min-h-[var(--brix-frame-bar-height,46px)]';
+    '-mx-2 -mt-2 mb-2 flex shrink-0 items-center gap-2.5 border-b border-sidebar-border ps-3.5 pe-2 min-h-[max(46px,var(--brix-frame-bar-height,46px))]';
 /**
  * In the rail the head spans the rail's 6px gutter instead of the column's 8px and centres what
  * the brand draws for the rail, the mark alone (P9).

@@ -142,8 +142,8 @@ import type { NavSidebarProps } from './props';
  * THE BRAND AT THE HEAD OF THE COLUMN. With `columnBrand`, outside a drawer, `#brand` is drawn
  * as a head row at the top of the column, above the rows and outside their scroller, in
  * `data-slot="nav-sidebar-head"`: the drawer head's look without its close button, at least as
- * tall as the frame's bar (`--brix-frame-bar-height`, 46px where no frame writes it), so that the
- * head's rule meets the bar's when `FrameSidebar` puts its bar over the content column only. The
+ * tall as the frame's bar (`--brix-frame-bar-height`) and never under 46px, also where no frame
+ * writes it or the bar is empty, so that the head's rule meets the bar's when `FrameSidebar` puts its bar over the content column only. The
  * column is then the wrapper described below. `#brand` is handed `{ collapsed }`: in the rail the
  * head is centred in the rail's width and shows what the slot draws for it, such as the mark
  * alone. In a drawer `columnBrand` changes nothing: the brand is the complete drawer's header.
