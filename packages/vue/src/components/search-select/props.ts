@@ -95,6 +95,13 @@ export interface SearchSelectProps {
     // which reacts to `search` and feeds back a pre-filtered `options` list.
     serverFilter?: boolean;
     /**
+     * How many milliseconds of no typing a search waits for under `serverFilter`, 250 when not
+     * given, as in `SearchField`: raise it where a short term is a slow question. `0` searches in
+     * the next task. A changed value holds from the next key on. Without `serverFilter` it does
+     * nothing, and `searchOnOpen`'s first search never waits.
+     */
+    debounce?: number;
+    /**
      * Says that more options match than are listed: the caller's words, on one line under the
      * scrolling options and above any `actions`, in view without scrolling. Give it while it is
      * true, usually beside a first page under `serverFilter`. Not drawn while `loading` or when no

@@ -8,7 +8,7 @@ import {
     optionSections,
 } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
-import { createReusableTemplate, onClickOutside, useDebounceFn } from '@vueuse/core';
+import { createReusableTemplate, onClickOutside } from '@vueuse/core';
 import { computed, h, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue';
 import type { CSSProperties, FunctionalComponent, VNode, VNodeChild } from 'vue';
 import { cn } from '../../lib/cn';
@@ -169,6 +169,7 @@ const props = withDefaults(
         createLabel: undefined,
         actions: undefined,
         serverFilter: false,
+        debounce: 250,
         moreText: undefined,
     },
 );
@@ -182,9 +183,9 @@ const emit = defineEmits<{
      */
     (e: 'create', term: string): void;
     /**
-     * The text typed, debounced by a quarter of a second. Only emitted when `serverFilter` is set;
-     * with `searchOnOpen` too, opening the list emits `''` at once. A search still waiting when
-     * the list closes is dropped.
+     * The text typed, once no key came for `debounce` milliseconds. Only emitted when
+     * `serverFilter` is set; with `searchOnOpen` too, opening the list emits `''` at once. A
+     * search still waiting when the list closes is dropped.
      */
     (e: 'search', term: string): void;
     /**
@@ -681,7 +682,17 @@ const activeDescendant = computed(() =>
         : undefined,
 );
 
-const emitSearch = useDebounceFn((value: string) => emit('search', value), 250);
+/**
+ * Emits the term once no key came for `debounce` milliseconds, the value read as the wait starts.
+ * A timer of its own rather than the utility library's, which runs a wait of 0 inside the key's
+ * event, where `SearchField` searches in the next task.
+ */
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+function emitSearch(value: string): void {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => emit('search', value), props.debounce);
+}
+onBeforeUnmount(() => clearTimeout(searchTimer));
 
 /**
  * The panel is `fixed` and positioned against the viewport rather than sitting beside the
@@ -774,7 +785,7 @@ function openMenu(seed = ''): void {
     }
     parked = NOTHING_PARKED;
     if (props.serverFilter && seed !== '') {
-        void emitSearch(seed);
+        emitSearch(seed);
     } else if (props.serverFilter && props.searchOnOpen) {
         emit('search', '');
     }
@@ -811,7 +822,7 @@ const NO_RING: FocusOptions & { focusVisible?: boolean } = { focusVisible: false
 function closeMenu(restoreFocus = false, byPointer = false): void {
     // A search still waiting is for a term that is gone: sent after a quick reopen it would
     // overtake `searchOnOpen`'s `''` and fill the list with the old term's answer.
-    emitSearch.cancel();
+    clearTimeout(searchTimer);
     if (open.value) emit('update:open', false);
     open.value = false;
     term.value = '';
@@ -843,7 +854,7 @@ function onInput(event: Event): void {
     activeIndex.value = -1;
     parked = NOTHING_PARKED;
     if (props.serverFilter) {
-        void emitSearch(term.value);
+        emitSearch(term.value);
     }
 }
 
@@ -1235,7 +1246,7 @@ function onTriggerKeydown(event: KeyboardEvent): void {
     term.value += typed;
     activeIndex.value = -1;
     parked = NOTHING_PARKED;
-    if (props.serverFilter) void emitSearch(term.value);
+    if (props.serverFilter) emitSearch(term.value);
     void nextTick(focusSearch);
 }
 

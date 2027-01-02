@@ -1,6 +1,6 @@
 import { provideUiLabels } from '../../labels';
 import { mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { ChevronDownIcon } from '../icon';
 import SearchSelect from './SearchSelect.vue';
@@ -388,6 +388,122 @@ describe('SearchSelect', () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+
+    describe('the wait before a search', () => {
+        beforeEach(() => void vi.useFakeTimers());
+        afterEach(() => void vi.useRealTimers());
+
+        // Fails if: the default moves, or a short term of a slow answer is asked for early.
+        it('is a quarter of a second when `debounce` is not given', async () => {
+            const wrapper = mountInDocument({ serverFilter: true });
+            await openMenu(wrapper);
+            await search(wrapper).setValue('an');
+            vi.advanceTimersByTime(249);
+            expect(wrapper.emitted('search')).toBeUndefined();
+            vi.advanceTimersByTime(1);
+            expect(wrapper.emitted('search')).toEqual([['an']]);
+        });
+
+        // Fails if: the wait is a constant, or runs from the first key rather than the last one.
+        it('is `debounce` milliseconds from the last key', async () => {
+            const wrapper = mountInDocument({ serverFilter: true, debounce: 600 });
+            await openMenu(wrapper);
+            await search(wrapper).setValue('a');
+            vi.advanceTimersByTime(500);
+            await search(wrapper).setValue('an');
+            vi.advanceTimersByTime(599);
+            expect(wrapper.emitted('search')).toBeUndefined();
+            vi.advanceTimersByTime(1);
+            expect(wrapper.emitted('search')).toEqual([['an']]);
+        });
+
+        // Fails if: 0 searches inside the key's own event, or falls back to the default.
+        it('is the next task with 0, as in the SearchField', async () => {
+            const wrapper = mountInDocument({ serverFilter: true, debounce: 0 });
+            await openMenu(wrapper);
+            await search(wrapper).setValue('an');
+            expect(wrapper.emitted('search')).toBeUndefined();
+            vi.advanceTimersByTime(0);
+            expect(wrapper.emitted('search')).toEqual([['an']]);
+        });
+
+        // Fails if: a changed value is read once, or restarts a search already waiting.
+        it('takes a changed value from the next key on', async () => {
+            const wrapper = mountInDocument({ serverFilter: true, debounce: 1000 });
+            await openMenu(wrapper);
+            await search(wrapper).setValue('a');
+            await wrapper.setProps({ debounce: 100 });
+            vi.advanceTimersByTime(100);
+            expect(wrapper.emitted('search')).toBeUndefined();
+            vi.advanceTimersByTime(900);
+            expect(wrapper.emitted('search')).toEqual([['a']]);
+            await search(wrapper).setValue('an');
+            vi.advanceTimersByTime(100);
+            expect(wrapper.emitted('search')).toEqual([['a'], ['an']]);
+        });
+
+        // Fails if: opening waits too, or a longer wait lets the search of an earlier opening
+        // through because the new term is the same text, the empty one included.
+        it.each(['ab', ''])('drops the search for "%s" of an earlier opening', async (term) => {
+            const wrapper = mountInDocument({
+                serverFilter: true,
+                searchOnOpen: true,
+                debounce: 1000,
+            });
+            await openMenu(wrapper);
+            expect(wrapper.emitted('search')).toEqual([['']]);
+            await search(wrapper).setValue('abc');
+            await search(wrapper).setValue(term);
+            await search(wrapper).trigger('keydown', { key: 'Escape' });
+            vi.advanceTimersByTime(100);
+            await openMenu(wrapper);
+            if (term !== '') {
+                vi.advanceTimersByTime(700);
+                await search(wrapper).setValue(term);
+            }
+            vi.advanceTimersByTime(950);
+            expect(wrapper.emitted('search')).toEqual([[''], ['']]);
+            vi.advanceTimersByTime(1000);
+            expect(wrapper.emitted('search')).toEqual(
+                term === '' ? [[''], ['']] : [[''], [''], [term]],
+            );
+        });
+
+        // Fails if: a long wait lets Enter take a row of the old term's list, or ends the wait.
+        it('chooses nothing on Enter while the search waits, and still searches once', async () => {
+            const wrapper = mountInDocument({ serverFilter: true, debounce: 1000 });
+            await openMenu(wrapper);
+            await search(wrapper).trigger('keydown', { key: 'ArrowDown' });
+            await search(wrapper).setValue('an');
+            await search(wrapper).trigger('keydown', { key: 'Enter' });
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            expect(trigger(wrapper).attributes('aria-expanded')).toBe('true');
+            vi.advanceTimersByTime(1000);
+            expect(wrapper.emitted('search')).toEqual([['an']]);
+        });
+
+        // Fails if: a key typed on the closed trigger waits by another clock than the field's.
+        it('holds for a key typed on the closed trigger', async () => {
+            const wrapper = mountInDocument({ serverFilter: true, debounce: 600 });
+            await trigger(wrapper).trigger('keydown', { key: 'a' });
+            vi.advanceTimersByTime(599);
+            expect(wrapper.emitted('search')).toBeUndefined();
+            vi.advanceTimersByTime(1);
+            expect(wrapper.emitted('search')).toEqual([['a']]);
+        });
+
+        // Fails if: the timer outlives the component.
+        it('leaves no timer behind when the select is gone', async () => {
+            const wrapper = mountInDocument({ serverFilter: true, debounce: 600 });
+            await openMenu(wrapper);
+            vi.runOnlyPendingTimers();
+            const resting = vi.getTimerCount();
+            await search(wrapper).setValue('an');
+            expect(vi.getTimerCount()).toBeGreaterThan(resting);
+            wrapper.unmount();
+            expect(vi.getTimerCount()).toBe(resting);
+        });
     });
 
     describe('with the keyboard', () => {

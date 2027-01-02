@@ -80,9 +80,9 @@ export type SearchSelectProps = Omit<
      */
     onCreate?: (term: string) => void;
     /**
-     * The text typed, debounced by a quarter of a second. Only reported when `serverFilter` is set;
-     * with `searchOnOpen` too, opening the list reports `''` at once. A search still waiting when
-     * the list closes is dropped.
+     * The text typed, once no key came for `debounce` milliseconds. Only reported when
+     * `serverFilter` is set; with `searchOnOpen` too, opening the list reports `''` at once. A
+     * search still waiting when the list closes is dropped.
      */
     onSearch?: (term: string) => void;
     /**
@@ -180,6 +180,13 @@ export type SearchSelectProps = Omit<
     // When true the component stops filtering locally and defers to the parent,
     // which reacts to `onSearch` and feeds back a pre-filtered `options` list.
     serverFilter?: boolean;
+    /**
+     * How many milliseconds of no typing a search waits for under `serverFilter`, 250 when not
+     * given, as in `SearchField`: raise it where a short term is a slow question. `0` searches in
+     * the next task. A changed value holds from the next key on. Without `serverFilter` it does
+     * nothing, and `searchOnOpen`'s first search never waits.
+     */
+    debounce?: number;
     /**
      * Says that more options match than are listed: the caller's words, on one line under the
      * scrolling options and above any `actions`, in view without scrolling. Give it while it is
@@ -414,6 +421,7 @@ export function SearchSelect({
     createLabel,
     actions,
     serverFilter = false,
+    debounce = 250,
     moreText,
     className,
     chevronIcon,
@@ -722,12 +730,15 @@ export function SearchSelect({
         );
     }
 
-    // The debounced call reads the latest render, so a search still waiting for a term that is
-    // gone (the list closed, or closed and opened again) is dropped: reported after a quick
-    // reopen it would overtake `searchOnOpen`'s `''` and fill the list with the old term's answer.
-    const emitSearch = useDebouncedCallback((typed: string) => {
-        if (open && typed === term) onSearch?.(typed);
-    }, 250);
+    // Counted up as the list closes, so a search waiting from an earlier opening is dropped even
+    // where the new term is the same text: reported after a reopen it would overtake
+    // `searchOnOpen`'s `''` and fill the list with the old term's answer. A long `debounce` leaves
+    // room for it. While the list stays open every new term starts the wait again.
+    const opening = useRef(0);
+    const reportSearch = useDebouncedCallback((typed: string, from: number) => {
+        if (from === opening.current) onSearch?.(typed);
+    }, debounce);
+    const emitSearch = (typed: string): void => reportSearch(typed, opening.current);
 
     /**
      * The panel is `fixed` and positioned against the viewport rather than sitting beside the
@@ -910,6 +921,7 @@ export function SearchSelect({
      */
     function closeMenu(restoreFocus = false, byPointer = false): void {
         setOpen(false);
+        opening.current += 1;
         // The guard and the field's own handler can both close on one Escape: say it once.
         if (listOpen.current) {
             listOpen.current = false;

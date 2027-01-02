@@ -422,6 +422,135 @@ describe('SearchSelect', () => {
         expect(onSearch).not.toHaveBeenCalled();
     });
 
+    describe('the wait before a search', () => {
+        const wait = (ms: number): void => {
+            act(() => {
+                vi.advanceTimersByTime(ms);
+            });
+        };
+
+        // Fails if: the default moves, or a short term of a slow answer is asked for early.
+        it('is a quarter of a second when `debounce` is not given', () => {
+            vi.useFakeTimers();
+            const { onSearch } = setup({ serverFilter: true });
+            open();
+            type('an');
+            wait(249);
+            expect(onSearch).not.toHaveBeenCalled();
+            wait(1);
+            expect(onSearch.mock.calls).toEqual([['an']]);
+        });
+
+        // Fails if: the wait is a constant, or runs from the first key rather than the last one.
+        it('is `debounce` milliseconds from the last key', () => {
+            vi.useFakeTimers();
+            const { onSearch } = setup({ serverFilter: true, debounce: 600 });
+            open();
+            type('a');
+            wait(500);
+            type('an');
+            wait(599);
+            expect(onSearch).not.toHaveBeenCalled();
+            wait(1);
+            expect(onSearch.mock.calls).toEqual([['an']]);
+        });
+
+        // Fails if: 0 searches inside the key's own event, or falls back to the default.
+        it('is the next task with 0, as in the SearchField', () => {
+            vi.useFakeTimers();
+            const { onSearch } = setup({ serverFilter: true, debounce: 0 });
+            open();
+            type('an');
+            expect(onSearch).not.toHaveBeenCalled();
+            wait(0);
+            expect(onSearch.mock.calls).toEqual([['an']]);
+        });
+
+        // Fails if: a changed value is read once, or restarts a search already waiting.
+        it('takes a changed value from the next key on', () => {
+            vi.useFakeTimers();
+            const onSearch = vi.fn();
+            const at = (debounce: number) => (
+                <SearchSelect
+                    value={null}
+                    options={options}
+                    serverFilter
+                    debounce={debounce}
+                    onSearch={onSearch}
+                />
+            );
+            const { rerender } = render(at(1000));
+            open();
+            type('a');
+            rerender(at(100));
+            wait(100);
+            expect(onSearch).not.toHaveBeenCalled();
+            wait(900);
+            expect(onSearch.mock.calls).toEqual([['a']]);
+            type('an');
+            wait(100);
+            expect(onSearch.mock.calls).toEqual([['a'], ['an']]);
+        });
+
+        // Fails if: opening waits too, or a longer wait lets the search of an earlier opening
+        // through because the new term is the same text, the empty one included.
+        it.each(['ab', ''])('drops the search for "%s" of an earlier opening', (term) => {
+            vi.useFakeTimers();
+            const { onSearch } = setup({ serverFilter: true, searchOnOpen: true, debounce: 1000 });
+            open();
+            expect(onSearch.mock.calls).toEqual([['']]);
+            type('abc');
+            type(term);
+            key('Escape');
+            wait(100);
+            open();
+            if (term !== '') {
+                wait(700);
+                type(term);
+            }
+            wait(950);
+            expect(onSearch.mock.calls).toEqual([[''], ['']]);
+            wait(1000);
+            expect(onSearch.mock.calls).toEqual(term === '' ? [[''], ['']] : [[''], [''], [term]]);
+        });
+
+        // Fails if: a long wait lets Enter take a row of the old term's list, or ends the wait.
+        it('chooses nothing on Enter while the search waits, and still searches once', () => {
+            vi.useFakeTimers();
+            const { onSearch, onValueChange } = setup({ serverFilter: true, debounce: 1000 });
+            open();
+            key('ArrowDown');
+            type('an');
+            key('Enter');
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(hasSearch()).toBe(true);
+            wait(1000);
+            expect(onSearch.mock.calls).toEqual([['an']]);
+        });
+
+        // Fails if: a key typed on the closed trigger waits by another clock than the field's.
+        it('holds for a key typed on the closed trigger', () => {
+            vi.useFakeTimers();
+            const { onSearch } = setup({ serverFilter: true, debounce: 600 });
+            fireEvent.keyDown(trigger(), { key: 'a' });
+            wait(599);
+            expect(onSearch).not.toHaveBeenCalled();
+            wait(1);
+            expect(onSearch.mock.calls).toEqual([['a']]);
+        });
+
+        // Fails if: the timer outlives the component.
+        it('reports nothing after the select is gone', () => {
+            vi.useFakeTimers();
+            const { onSearch, unmount } = setup({ serverFilter: true, debounce: 600 });
+            open();
+            type('an');
+            unmount();
+            wait(1000);
+            expect(onSearch).not.toHaveBeenCalled();
+        });
+    });
+
     it('reports no search when it filters locally', () => {
         vi.useFakeTimers();
         const { onSearch } = setup();

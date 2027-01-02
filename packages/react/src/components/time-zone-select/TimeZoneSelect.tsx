@@ -43,6 +43,7 @@ export type TimeZoneSelectProps = Omit<
     | 'createLabel'
     | 'actions'
     | 'serverFilter'
+    | 'debounce'
     | 'moreText'
     | 'placeholder'
 > & {
