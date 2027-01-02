@@ -916,6 +916,33 @@ describe('ConfirmDialog', () => {
         });
     });
     describe('note', () => {
+        // Fails if: the note is read twice on opening, or its change while open is not said.
+        it('says a note that changes while the dialog is open, only when asked to', async () => {
+            const dialog = (open: boolean, note: string, announceNote = true) => (
+                <ConfirmDialog
+                    open={open}
+                    title="Delete the jobs?"
+                    note={note}
+                    announceNote={announceNote}
+                />
+            );
+            const live = () => panel().querySelector('[role="status"]');
+            const { rerender } = render(dialog(true, 'Twelve jobs.'));
+            await settle();
+            const region = live();
+            expect(region!.textContent).toBe('');
+            rerender(dialog(true, 'Nine jobs.'));
+            expect(live()).toBe(region);
+            expect(region!.textContent).toBe('Nine jobs.');
+            rerender(dialog(false, 'Nine jobs.'));
+            await settle();
+            rerender(dialog(true, 'Nine jobs.'));
+            await settle();
+            expect(live()!.textContent).toBe('');
+            rerender(dialog(true, 'Eight jobs.', false));
+            expect(live()).toBeNull();
+        });
+
         const noteEl = () =>
             document.querySelector('[data-slot="confirm-dialog-note"]') as HTMLElement | null;
         const described = () =>

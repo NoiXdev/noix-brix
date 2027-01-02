@@ -1,7 +1,7 @@
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createCommentVNode, defineComponent, h } from 'vue';
+import { createCommentVNode, defineComponent, h, nextTick } from 'vue';
 // The package barrel, not `./ConfirmDialog.vue`: this has to be the component a consumer mounts.
 import { Button, ConfirmDialog } from '../../index';
 
@@ -709,6 +709,36 @@ describe('ConfirmDialog', () => {
     });
 
     describe('note', () => {
+        // Fails if: the note is read twice on opening, or its change while open is not said.
+        it('says a note that changes while the dialog is open, only when asked to', async () => {
+            const live = () =>
+                document.querySelector(
+                    '[role="dialog"] [role="status"], [role="alertdialog"] [role="status"]',
+                );
+            const wrapper = mount(ConfirmDialog, {
+                props: {
+                    open: true,
+                    title: 'Delete the jobs?',
+                    note: 'Twelve jobs.',
+                    announceNote: true,
+                },
+                attachTo: document.body,
+            });
+            await nextTick();
+            const region = live();
+            expect(region!.textContent).toBe('');
+            await wrapper.setProps({ note: 'Nine jobs.' });
+            expect(live()).toBe(region);
+            expect(region!.textContent).toBe('Nine jobs.');
+            await wrapper.setProps({ open: false });
+            await wrapper.setProps({ open: true });
+            await nextTick();
+            expect(live()!.textContent).toBe('');
+            await wrapper.setProps({ note: 'Eight jobs.', announceNote: false });
+            expect(live()).toBeNull();
+            wrapper.unmount();
+        });
+
         const noteEl = () =>
             document.querySelector('[data-slot="confirm-dialog-note"]') as HTMLElement | null;
         const described = () =>

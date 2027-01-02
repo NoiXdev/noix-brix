@@ -75,6 +75,15 @@
             "source": "brix"
           },
           {
+            "name": "announceNote",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Says the note, politely, each time its words change while the dialog is open. It is silent on opening, where the note is part of the description. Off by default: a fixed note needs none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "confirmLabel",
             "type": "string",
             "required": false,
@@ -361,6 +370,15 @@
             "required": false,
             "default": null,
             "description": "Neutral advice after the warning: one paragraph for a string, one per string for a list, behind an info glyph. Empty strings and an empty list draw nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "announceNote",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Says the note, politely, each time its words change while the dialog is open. It is silent on opening, where the note is part of the description. Off by default: a fixed note needs none.",
             "kind": "prop",
             "source": "brix"
           },

@@ -137,7 +137,9 @@ import type { ConfirmDialogProps } from './props';
  * reader. Neither is a new pairing in the contract. The dialog's screen-reader description is the
  * description, the warning and the note, in the order drawn, else the title, because the focus
  * lands on Cancel and nothing in the body is read unless the reader moves through it; that
- * describes the warning for the first time too. A note is never live.
+ * describes the warning for the first time too. A note is not live,
+ * unless `announceNote` is set: a polite region, there and empty from the opening on, then says the
+ * whole note each time its words change while the dialog is open.
  *
  * DESCRIPTION WITH MARKUP. The default slot takes the place of `description` when it is given, for
  * a sentence that names what it acts on in bold ("<strong>Front desk tablet</strong> is signed out
@@ -228,6 +230,12 @@ const held = computed<boolean>(() => !!props.pending && !props.busy);
 const heldReason = computed<string>(() =>
     props.pendingLabel?.trim() ? props.pendingLabel : labels.value.confirmPending,
 );
+
+/** What the note's live region says: the note from its first change since the dialog opened. */
+const noteSaid = ref('');
+watch([() => props.open, () => noteLines.value.join(' ')], ([open, text], [wasOpen]) => {
+    noteSaid.value = open && wasOpen ? text : '';
+});
 
 /** What is read in the warning's place: the reason while held, never the last answer's warning. */
 const consequence = computed<string | undefined>(() =>
@@ -430,6 +438,9 @@ const dialogBindings = (): Record<string, unknown> =>
                     {{ line }}
                 </p>
             </div>
+            <span v-if="props.announceNote" role="status" aria-live="polite" class="sr-only">{{
+                noteSaid
+            }}</span>
             <p
                 v-if="props.error"
                 role="alert"

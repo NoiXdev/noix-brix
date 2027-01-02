@@ -71,6 +71,11 @@ export type ConfirmDialogProps = Omit<
      * behind an info glyph. Empty strings and an empty list draw nothing.
      */
     note?: string | readonly string[];
+    /**
+     * Says the note, politely, each time its words change while the dialog is open. It is silent on
+     * opening, where the note is part of the description. Off by default: a fixed note needs none.
+     */
+    announceNote?: boolean;
     /** Defaults to the `confirm` label of the contract. */
     confirmLabel?: string;
     /** Defaults to the `cancel` label of the contract. */
@@ -252,7 +257,9 @@ function spoken(parts: ReactNode[]): ReactNode {
  * reader. Neither is a new pairing in the contract. The dialog's screen-reader description is the
  * description, the warning and the note, in the order drawn, else the title, because the focus
  * lands on Cancel and nothing in the body is read unless the reader moves through it; that
- * describes the warning for the first time too. A note is never live.
+ * describes the warning for the first time too. A note is not live,
+ * unless `announceNote` is set: a polite region, there and empty from the opening on, then says the
+ * whole note each time its words change while the dialog is open.
  *
  * DESCRIPTION WITH MARKUP. `children` take the place of `description` when they are given, for a
  * sentence that names what it acts on in bold ("<strong>Front desk tablet</strong> is signed out
@@ -284,6 +291,7 @@ export function ConfirmDialog({
     children,
     warning,
     note,
+    announceNote,
     confirmLabel,
     cancelLabel,
     tone = 'default',
@@ -403,6 +411,17 @@ export function ConfirmDialog({
     const drawLive = current && (wasHeld || held);
     if (drawLive !== wasHeld) setWasHeld(drawLive);
 
+    // What the note's live region says: the note from its first change since the dialog opened.
+    const noteText = noteLines.join(' ');
+    const [noteSaid, setNoteSaid] = useState({ open: false, text: '', said: '' });
+    if (noteSaid.open !== current || noteSaid.text !== noteText) {
+        setNoteSaid({
+            open: current,
+            text: noteText,
+            said: current && noteSaid.open ? noteText : '',
+        });
+    }
+
     // After a refusal the focus returns to the confirm button when it fell out of the dialog. The
     // refusal is pending from the moment `busy` ends while the dialog is open until an `error` is
     // set, or until the dialog closes or turns busy again, so an `error` set a render after `busy`
@@ -513,6 +532,11 @@ export function ConfirmDialog({
                             </p>
                         ))}
                     </div>
+                ) : null}
+                {announceNote ? (
+                    <span role="status" aria-live="polite" className="sr-only">
+                        {noteSaid.said}
+                    </span>
                 ) : null}
                 {error ? (
                     <p

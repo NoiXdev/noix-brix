@@ -23,6 +23,11 @@ export interface ConfirmDialogProps {
      * list, behind an info glyph. Empty strings and an empty list draw nothing.
      */
     note?: string | readonly string[];
+    /**
+     * Says the note, politely, each time its words change while the dialog is open. It is silent on
+     * opening, where the note is part of the description. Off by default: a fixed note needs none.
+     */
+    announceNote?: boolean;
     /** Defaults to the `confirm` label of the contract. */
     confirmLabel?: string;
     /** Defaults to the `cancel` label of the contract. */
