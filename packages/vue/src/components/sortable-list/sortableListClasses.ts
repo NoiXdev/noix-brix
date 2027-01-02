@@ -3,8 +3,11 @@
  * `sortableListClasses.ts`, and `pnpm parity:check` fails on a difference.
  */
 
-/** The list itself: a column of rows. */
-export const SORTABLE_LIST = 'grid';
+/**
+ * The list itself: a column of rows, never wider than the list. The column's own minimum would be
+ * the longest line any row cannot break, so a `truncate` in a row would cut nothing.
+ */
+export const SORTABLE_LIST = 'grid grid-cols-[minmax(0,1fr)]';
 
 /** One row: the handle, the content and the move buttons in a line. */
 export const SORTABLE_ROW =
