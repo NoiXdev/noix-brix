@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RICH_EDITOR_LABELS } from '@noix-dev/brix-core';
+import { RICH_EDITOR_LABELS, takeFileDrag } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import { Button } from '../button';
@@ -103,6 +103,11 @@ const hint = computed(() =>
     editing.value ? labels.value.editorLinkEditHint : labels.value.editorLinkHint,
 );
 
+/** A file dropped on the dialog is for no field of it, and would open in place of the page. */
+function keepFiles(event: DragEvent): void {
+    takeFileDrag(event);
+}
+
 function remove(): void {
     emit('remove');
     emit('update:open', false);
@@ -138,6 +143,7 @@ function onEnter(event: KeyboardEvent): void {
         :description="hint"
         size="sm"
         hide-close
+        v-on="{ dragenter: keepFiles, dragover: keepFiles, drop: keepFiles }"
         @update:open="(value: boolean) => emit('update:open', value)"
         @close-auto-focus="(event: Event) => emit('closeAutoFocus', event)"
     >

@@ -1,3 +1,4 @@
+import { claimedDrop } from '@noix-dev/brix-core';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import ChatComposer from './ChatComposer.vue';
@@ -417,5 +418,18 @@ describe('ChatComposer', () => {
     it('lands a consumer class on the root', async () => {
         const wrapper = await at({ class: 'mt-4' });
         expect(wrapper.get('[data-slot="chat-composer"]').classes()).toContain('mt-4');
+    });
+
+    it('keeps a file dropped beside the editor from the browser, and claims none', async () => {
+        const wrapper = await at();
+        for (const type of ['dragenter', 'dragover', 'drop']) {
+            const event = new Event(type, { bubbles: true, cancelable: true }) as DragEvent;
+            Object.defineProperty(event, 'dataTransfer', {
+                value: { files: [], types: ['Files'] },
+            });
+            wrapper.get('[data-slot="chat-composer-foot"]').element.dispatchEvent(event);
+            expect(event.defaultPrevented, type).toBe(true);
+            expect(claimedDrop(event), type).toBeNull();
+        }
     });
 });

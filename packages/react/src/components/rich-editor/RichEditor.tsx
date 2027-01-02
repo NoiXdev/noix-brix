@@ -1,7 +1,4 @@
 import {
-    claimDrop,
-    claimedDrop,
-    dragHasFiles,
     connectToolbar,
     formatLabel,
     isMergeFieldToken,
@@ -11,6 +8,7 @@ import {
     type RichEditorLabels,
     richEditorKitOptions,
     richEditorToolbar,
+    takeFileDrag,
 } from '@noix-dev/brix-core';
 import {
     type AnyExtension,
@@ -1306,22 +1304,16 @@ export function RichEditor({
     }
 
     /**
-     * Files dragged over the box or dropped on it, after the library's own listener on the text.
-     * The drag is cancelled too, or a browser would not ask the box about the drop and open the
-     * file. The drop effect is left alone: an element round the box may take what this editor
-     * does not.
+     * Files dragged over the box or dropped on it, after the library's own listener on the text
+     * (`takeFileDrag`).
      */
     function takeFiles(event: ReactDragEvent<HTMLDivElement>): void {
-        const drag = event.nativeEvent;
-        if (!dragHasFiles(drag) || claimedDrop(drag) !== null) return;
         const controller = uploads.get();
         const takes = controller != null && running(editorRef.current)?.isEditable === true;
-        if (takes) claimDrop(drag, '');
-        if (drag.defaultPrevented) return;
-        event.preventDefault();
-        if (takes && drag.type === 'drop') {
-            controller.insertFiles([...(drag.dataTransfer?.files ?? [])]);
-        }
+        takeFileDrag(
+            event.nativeEvent,
+            takes ? (files) => controller.insertFiles(files) : undefined,
+        );
     }
 
     return (

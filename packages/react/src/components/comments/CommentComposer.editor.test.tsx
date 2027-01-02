@@ -1,3 +1,4 @@
+import { claimedDrop } from '@noix-dev/brix-core';
 import type { Editor } from '@tiptap/core';
 import { Node } from '@tiptap/core';
 import { act, cleanup, render } from '@testing-library/react';
@@ -232,5 +233,71 @@ describe('CommentComposer, the editor inside', () => {
                 expect(box.sent()).toEqual([{ body, level: undefined }]);
             },
         );
+    });
+
+    /** A drag of one file over an element, or its drop there. */
+    function fileDrag(type: string): DragEvent {
+        const file = new File(['x'], 'hub.jpg', { type: 'image/jpeg' });
+        const event = new Event(type, { bubbles: true, cancelable: true }) as DragEvent;
+        Object.defineProperty(event, 'dataTransfer', {
+            value: { files: [file], types: ['Files'], items: [], getData: () => '' },
+        });
+        return event;
+    }
+
+    describe('a file dropped beside the editor', () => {
+        const answer = async () => ({ src: '/files/hub.jpg' });
+        const SEND = '[data-testid="comment-send"]';
+
+        it('goes where a paste would, with an upload', async () => {
+            const upload = vi.fn(answer);
+            const box = await at({ editorProps: { upload } });
+            const over = fileDrag('dragover');
+            const drop = fileDrag('drop');
+            await box.run(() => box.root.querySelector(SEND)!.dispatchEvent(over));
+            expect(over.defaultPrevented).toBe(true);
+            expect(upload).not.toHaveBeenCalled();
+            await box.run(() => box.root.querySelector(SEND)!.dispatchEvent(drop));
+            expect(drop.defaultPrevented).toBe(true);
+            expect(claimedDrop(drop)).toEqual({ name: '' });
+            expect(upload).toHaveBeenCalledTimes(1);
+            expect(box.editor().getHTML()).toContain('<img src="/files/hub.jpg"');
+        });
+
+        it('is uploaded once when it is dropped on the editor itself', async () => {
+            const upload = vi.fn(answer);
+            const box = await at({ editorProps: { upload } });
+            await box.run(() =>
+                box.root
+                    .querySelector('[data-slot="rich-editor"]')!
+                    .dispatchEvent(fileDrag('drop')),
+            );
+            expect(upload).toHaveBeenCalledTimes(1);
+        });
+
+        it('is only cancelled without an upload, and while disabled', async () => {
+            const upload = vi.fn(answer);
+            for (const props of [{}, { editorProps: { upload }, disabled: true }]) {
+                const box = await at(props);
+                const before = box.editor().getHTML();
+                const drop = fileDrag('drop');
+                await box.run(() =>
+                    box.root.querySelector('[data-slot="comment-footer"]')!.dispatchEvent(drop),
+                );
+                expect(drop.defaultPrevented).toBe(true);
+                expect(claimedDrop(drop)).toBeNull();
+                expect(box.editor().getHTML()).toBe(before);
+            }
+            expect(upload).not.toHaveBeenCalled();
+        });
+
+        it('stays with a listener of the caller that took it', async () => {
+            const upload = vi.fn(answer);
+            const onDrop = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+            const box = await at({ editorProps: { upload }, onDrop } as Props);
+            await box.run(() => box.root.querySelector(SEND)!.dispatchEvent(fileDrag('drop')));
+            expect(onDrop).toHaveBeenCalledTimes(1);
+            expect(upload).not.toHaveBeenCalled();
+        });
     });
 });

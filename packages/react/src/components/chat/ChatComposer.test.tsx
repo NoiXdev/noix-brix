@@ -1,7 +1,7 @@
 import { act, cleanup, render } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from 'vitest';
-import type { ChatMessageItem } from '@noix-dev/brix-core';
+import { type ChatMessageItem, claimedDrop } from '@noix-dev/brix-core';
 import { installDomShims } from '../../test/dom';
 import { ChatComposer } from './ChatComposer';
 
@@ -420,5 +420,18 @@ describe('ChatComposer', () => {
     it('lands a consumer class on the root', async () => {
         const host = await at({ className: 'mt-4' });
         expect(host.get('[data-slot="chat-composer"]')!.className).toContain('mt-4');
+    });
+
+    it('keeps a file dropped beside the editor from the browser, and claims none', async () => {
+        const host = await at();
+        for (const type of ['dragenter', 'dragover', 'drop']) {
+            const event = new Event(type, { bubbles: true, cancelable: true }) as DragEvent;
+            Object.defineProperty(event, 'dataTransfer', {
+                value: { files: [], types: ['Files'] },
+            });
+            host.get('[data-slot="chat-composer-foot"]')!.dispatchEvent(event);
+            expect(event.defaultPrevented, type).toBe(true);
+            expect(claimedDrop(event), type).toBeNull();
+        }
     });
 });

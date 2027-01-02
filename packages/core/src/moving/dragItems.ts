@@ -274,6 +274,24 @@ export function claimedDrop(event: DragEvent): { name: string } | null {
 }
 
 /**
+ * Keeps files dragged over a part, or dropped on it, from the browser, which would open a dropped
+ * file in place of the page. For `dragenter`, `dragover` and `drop` alike: a browser asks an element
+ * about the drop only where the drag over it was cancelled. Given `take`, the part claims the drag
+ * and the dropped files go to it; without one the drag is only cancelled. A drag without files, one
+ * an inner target claimed, and a default somebody already prevented are left alone, and the drop
+ * effect is never written, because an element round the part may take what the part does not.
+ */
+export function takeFileDrag(event: DragEvent, take?: (files: File[]) => void): void {
+    if (!dragHasFiles(event) || claimedDrop(event) !== null) return;
+    if (take !== undefined) claimDrop(event, '');
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    if (take !== undefined && event.type === 'drop') {
+        take(Array.from((event.dataTransfer?.files ?? []) as ArrayLike<File>));
+    }
+}
+
+/**
  * Whether a drag can already be refused while it hovers, before the drop: every item is a file
  * with a type, `accept` names no extension (a hover cannot read names), and no item's type matches
  * a type token. A folder has no type, so a drag holding one is never refused here. `false` with an

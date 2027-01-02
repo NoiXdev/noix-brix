@@ -6,16 +6,14 @@ declare const process: { env: { NODE_ENV?: string } };
 
 <script setup lang="ts" generic="F extends RichEditorFormat = 'html'">
 import {
-    claimDrop,
-    claimedDrop,
     connectToolbar,
-    dragHasFiles,
     formatLabel,
     isMergeFieldToken,
     type MergeField,
     RICH_EDITOR_LABELS,
     richEditorKitOptions,
     richEditorToolbar,
+    takeFileDrag,
 } from '@noix-dev/brix-core';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -1178,18 +1176,12 @@ function insertMergeField(token: string): boolean {
 }
 
 /**
- * Files dragged over the box or dropped on it, after the library's own listener on the text. The
- * drag is cancelled too, or a browser would not ask the box about the drop and open the file. The
- * drop effect is left alone: an element round the box may take what this editor does not.
+ * Files dragged over the box or dropped on it, after the library's own listener on the text
+ * (`takeFileDrag`).
  */
 function onFiles(event: Event): void {
-    const drag = event as DragEvent;
-    if (!dragHasFiles(drag) || claimedDrop(drag) !== null) return;
     const takes = uploads !== undefined && running()?.isEditable === true;
-    if (takes) claimDrop(drag, '');
-    if (drag.defaultPrevented) return;
-    drag.preventDefault();
-    if (takes && drag.type === 'drop') insertFiles([...(drag.dataTransfer?.files ?? [])]);
+    takeFileDrag(event as DragEvent, takes ? insertFiles : undefined);
 }
 
 /** The consumer's attributes, whose listener for an event runs before the box's own. */

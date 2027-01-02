@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { CHAT_LABELS, formatLabel, type ChatAttachment, type ChatKey } from '@noix-dev/brix-core';
+import {
+    CHAT_LABELS,
+    formatLabel,
+    takeFileDrag,
+    type ChatAttachment,
+    type ChatKey,
+} from '@noix-dev/brix-core';
+import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import {
     computed,
     getCurrentInstance,
@@ -306,7 +313,17 @@ function mention(): void {
     editor.value?.insertText('@');
 }
 
-const rootAttrs = (): Record<string, unknown> => ({ ...attrs, class: undefined });
+/**
+ * The consumer's attributes, whose listener for an event runs before the composer's own. A file
+ * dropped on the composer is cancelled (`takeFileDrag`), or the browser would open it in place of
+ * the page; an area round the composer that takes files still gets it.
+ */
+const keepFiles: Listener = (event) => takeFileDrag(event as DragEvent);
+const rootAttrs = (): Record<string, unknown> =>
+    consumerFirst(
+        { ...attrs, class: undefined },
+        { onDragenter: keepFiles, onDragover: keepFiles, onDrop: keepFiles },
+    );
 
 defineExpose({
     /** Focuses the editor's writing area. */

@@ -4742,6 +4742,13 @@
             "description": "The files and folders of a drop. It takes every entry of the transfer before its first `await`, as an engine empties the list once the drop handler returns, then walks each folder through every batch its reader gives. Each path is `/`-separated with the dropped folder's name first; `folders` lists every folder walked. With `folders: false` a dropped folder is not read and goes to `unwalked`; a file or a folder that cannot be read goes to `unreadable` and the walk goes on. `onProgress` hears the running count of files read, after each one; a callback that throws is ignored and the file stays read. An item the engine gives neither an entry nor a file for goes to `unreadable` as `''`. Where the engine gives no entries it reads the transfer's files, each path its name. It never rejects."
           },
           {
+            "name": "takeFileDrag",
+            "kind": "function",
+            "signature": "(event: DragEvent, take?: (files: File[]) => void) => void",
+            "value": null,
+            "description": "Keeps files dragged over a part, or dropped on it, from the browser, which would open a dropped file in place of the page. For `dragenter`, `dragover` and `drop` alike: a browser asks an element about the drop only where the drag over it was cancelled. Given `take`, the part claims the drag and the dropped files go to it; without one the drag is only cancelled. A drag without files, one an inner target claimed, and a default somebody already prevented are left alone, and the drop effect is never written, because an element round the part may take what the part does not."
+          },
+          {
             "name": "trackDragPresence",
             "kind": "function",
             "signature": "(onGone: () => void, options?: { watchdogMs?: number; }) => DragPresence",

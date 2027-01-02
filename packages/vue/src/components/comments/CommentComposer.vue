@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="F extends RichEditorFormat = 'html'">
-import { COMMENTS_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { COMMENTS_LABELS, formatLabel, takeFileDrag } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
-import { computed, getCurrentInstance, ref, shallowRef, watch } from 'vue';
+import { computed, getCurrentInstance, ref, shallowRef, useAttrs, watch } from 'vue';
+import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { cn } from '../../lib/cn';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { emitAnswer } from '../../lib/emitAnswer';
@@ -59,6 +60,10 @@ import type { CommentComposerProps } from './composerProps';
  * (`isBlankDocument`). In both, a node of the caller's own (`editorProps.extensions`) that carries
  * no text, an attachment say, is something to send.
  *
+ * A file dropped anywhere on the composer stays out of the browser, which would open it in place of
+ * the page: with `editorProps.upload` it goes where a paste would, also beside the editor (the
+ * header, the footer, the send button), and without one the drop is only cancelled.
+ *
  * **It owns no submission.** No request, no optimistic row, no error state: `submit` is an
  * instruction and `busy` is the consumer's answer (ADR 0017).
  *
@@ -66,6 +71,8 @@ import type { CommentComposerProps } from './composerProps';
  * @slot hint - - Beside the level choice in the footer, before the send button.
  * @slot actions - `{ handle }` - The caller's own controls in the footer, between the counter and the send button. `handle` is the editor's (`RichEditorExposed`), so an attach button can call `handle.insertFiles(files)`. The composer neither disables nor styles them.
  */
+defineOptions({ inheritAttrs: false });
+
 const props = defineProps<CommentComposerProps<F> & /* @vue-ignore */ ElementPassThrough>();
 
 const emit = defineEmits<{
@@ -215,6 +222,20 @@ const handle: RichEditorExposed = {
     closeSuggestions: () => area.value?.closeSuggestions(),
 };
 
+/** Files dragged or dropped beside the editor, which takes those on its own box itself. */
+function onFiles(event: Event): void {
+    const inner = area.value;
+    const takes = props.editorProps?.upload !== undefined && inner?.editor?.isEditable === true;
+    takeFileDrag(event as DragEvent, takes ? (files) => inner.insertFiles(files) : undefined);
+}
+
+const attrs = useAttrs();
+/** The consumer's attributes, whose listener for an event runs before the composer's own. */
+function rootAttrs(): Record<string, unknown> {
+    const own = onFiles as Listener;
+    return consumerFirst(attrs, { onDragenter: own, onDragover: own, onDrop: own });
+}
+
 /** Whether there is nothing to send, the editor asked about the caller's own nodes. */
 function blank(): boolean {
     const body = props.modelValue as string | RichEditorJson | null;
@@ -252,6 +273,7 @@ function onSend(): void {
 <template>
     <div
         data-slot="comment-composer"
+        v-bind="rootAttrs()"
         :class="
             cn(
                 // The box, once, with the footer inside it. The resting edge is

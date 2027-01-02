@@ -1,4 +1,4 @@
-import { COMMENTS_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { COMMENTS_LABELS, formatLabel, takeFileDrag } from '@noix-dev/brix-core';
 import { type ComponentProps, type JSX, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
@@ -188,6 +188,10 @@ type Body = string | RichEditorJson | null;
  * (`isBlankDocument`). In both, a node of the caller's own (`editorProps.extensions`) that carries
  * no text, an attachment say, is something to send.
  *
+ * A file dropped anywhere on the composer stays out of the browser, which would open it in place of
+ * the page: with `editorProps.upload` it goes where a paste would, also beside the editor (the
+ * header, the footer, the send button), and without one the drop is only cancelled.
+ *
  * **It owns no submission.** No request, no optimistic row, no error state: `onSubmit` is an
  * instruction and `busy` is the consumer's answer (ADR 0017).
  *
@@ -223,6 +227,9 @@ export function CommentComposer({
     hint,
     actions,
     className,
+    onDragEnter,
+    onDragOver,
+    onDrop,
     ...rest
 }: CommentComposerProps<'html'> | CommentComposerProps<'json'>): JSX.Element {
     const labels = useFamilyLabels(COMMENTS_LABELS);
@@ -387,6 +394,13 @@ export function CommentComposer({
         );
     }
 
+    /** Files dragged or dropped beside the editor, which takes those on its own box itself. */
+    function takeFiles(drag: DragEvent): void {
+        const inner = editorRef.current;
+        const takes = editorProps?.upload !== undefined && inner?.editor?.isEditable === true;
+        takeFileDrag(drag, takes ? (files) => inner.insertFiles(files) : undefined);
+    }
+
     // The caller's props for the editor, and the composer's own over them. The editor drops its box
     // and this one keeps it: `cn` is tailwind-merge, so `rounded-none border-0 focus-within:ring-0
     // focus-within:ring-offset-0` removes `rounded-lg`, `border`, `focus-within:ring-2` and
@@ -407,6 +421,18 @@ export function CommentComposer({
     return (
         <div
             {...rest}
+            onDragEnter={(event) => {
+                onDragEnter?.(event);
+                takeFiles(event.nativeEvent);
+            }}
+            onDragOver={(event) => {
+                onDragOver?.(event);
+                takeFiles(event.nativeEvent);
+            }}
+            onDrop={(event) => {
+                onDrop?.(event);
+                takeFiles(event.nativeEvent);
+            }}
             data-slot="comment-composer"
             className={cn(
                 // The box, once, with the footer inside it. The resting edge is

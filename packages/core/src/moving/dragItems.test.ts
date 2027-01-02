@@ -10,6 +10,7 @@ import {
     dragRefusesAll,
     matchesAccept,
     readDragItems,
+    takeFileDrag,
     trackDragPresence,
     writeDragItems,
     type DragItems,
@@ -513,5 +514,48 @@ describe('trackDragPresence', () => {
         vi.advanceTimersByTime(5000);
         expect(gone).not.toHaveBeenCalled();
         expect(vi.getTimerCount()).toBe(0);
+    });
+});
+
+describe('takeFileDrag', () => {
+    const files = () => transfer({ types: ['Files'], files: [new File(['x'], 'hub.jpg')] });
+
+    it('cancels every event of a drag with files, and claims none without a taker', () => {
+        for (const type of ['dragenter', 'dragover', 'drop']) {
+            const event = dragEvent(type, files());
+            takeFileDrag(event);
+            expect(event.defaultPrevented, type).toBe(true);
+            expect(claimedDrop(event), type).toBeNull();
+        }
+    });
+
+    it('claims the drag for a taker and hands it the dropped files once', () => {
+        const take = vi.fn();
+        const over = dragEvent('dragover', files());
+        takeFileDrag(over, take);
+        expect(claimedDrop(over)).toEqual({ name: '' });
+        expect(take).not.toHaveBeenCalled();
+        const drop = dragEvent('drop', files());
+        takeFileDrag(drop, take);
+        takeFileDrag(drop, take);
+        expect(take.mock.calls.map(([list]) => (list as File[]).map((file) => file.name))).toEqual([
+            ['hub.jpg'],
+        ]);
+    });
+
+    it('leaves alone a drag without files, a claimed one and a prevented one', () => {
+        const take = vi.fn();
+        const text = dragEvent('drop', transfer({ types: ['text/plain'] }));
+        takeFileDrag(text, take);
+        expect(text.defaultPrevented).toBe(false);
+        const claimed = dragEvent('drop', files());
+        claimDrop(claimed, 'Job #1042');
+        takeFileDrag(claimed, take);
+        expect(claimed.defaultPrevented).toBe(false);
+        expect(claimedDrop(claimed)).toEqual({ name: 'Job #1042' });
+        const prevented = dragEvent('drop', files());
+        prevented.preventDefault();
+        takeFileDrag(prevented, take);
+        expect(take).not.toHaveBeenCalled();
     });
 });

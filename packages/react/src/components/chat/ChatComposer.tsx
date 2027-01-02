@@ -1,6 +1,7 @@
 import {
     CHAT_LABELS,
     formatLabel,
+    takeFileDrag,
     type ChatAttachment,
     type ChatKey,
     type ChatMessageItem,
@@ -178,6 +179,9 @@ export function ChatComposer({
     actions,
     className,
     ref,
+    onDragEnter,
+    onDragOver,
+    onDrop,
     ...rest
 }: ChatComposerProps) {
     const labels = useFamilyLabels(CHAT_LABELS);
@@ -357,6 +361,18 @@ export function ChatComposer({
     return (
         <div
             {...rest}
+            onDragEnter={(event) => {
+                onDragEnter?.(event);
+                takeFileDrag(event.nativeEvent);
+            }}
+            onDragOver={(event) => {
+                onDragOver?.(event);
+                takeFileDrag(event.nativeEvent);
+            }}
+            onDrop={(event) => {
+                onDrop?.(event);
+                takeFileDrag(event.nativeEvent);
+            }}
             ref={root}
             data-slot="chat-composer"
             className={cn(CHAT_COMPOSER, className)}

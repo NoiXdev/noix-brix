@@ -1,5 +1,5 @@
-import { RICH_EDITOR_LABELS } from '@noix-dev/brix-core';
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { RICH_EDITOR_LABELS, takeFileDrag } from '@noix-dev/brix-core';
+import { type DragEvent, type KeyboardEvent, useRef, useState } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
@@ -117,6 +117,9 @@ export function RichEditorLinkDialog({
         }
     }
 
+    // A file dropped on the dialog is for no field of it, and would open in place of the page.
+    const keepFiles = (event: DragEvent<HTMLElement>): void => takeFileDrag(event.nativeEvent);
+
     const hint = editing ? labels.editorLinkEditHint : labels.editorLinkHint;
 
     return (
@@ -126,6 +129,9 @@ export function RichEditorLinkDialog({
             description={hint}
             size="sm"
             hideClose
+            onDragEnter={keepFiles}
+            onDragOver={keepFiles}
+            onDrop={keepFiles}
             onOpenChange={onOpenChange}
             onCloseAutoFocus={onCloseAutoFocus}
             footer={

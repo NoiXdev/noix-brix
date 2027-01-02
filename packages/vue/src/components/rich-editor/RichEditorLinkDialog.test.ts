@@ -281,4 +281,16 @@ describe('RichEditorLinkDialog', () => {
             expect(field()?.value).toBe('https://');
         });
     });
+
+    it('keeps a file dropped on it, field and buttons alike, from the browser', async () => {
+        await mountDialog();
+        await settle();
+        for (const target of [panel()!, field()!, buttonNamed(DEFAULT_UI_LABELS.editorLinkCancel)!])
+            for (const type of ['dragenter', 'dragover', 'drop']) {
+                const event = new Event(type, { bubbles: true, cancelable: true });
+                Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'] } });
+                target.dispatchEvent(event);
+                expect(event.defaultPrevented, type).toBe(true);
+            }
+    });
 });
