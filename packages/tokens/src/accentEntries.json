@@ -282,7 +282,7 @@
       "over": "--sidebar",
       "mix": 0.1,
       "min": 4.5,
-      "site": "tree-nav/treeNavClasses.ts — a drop-marked row's name: --sidebar-foreground on the drop mark's 10% --primary wash over the --sidebar column (TREE_NAV_ROW_DROP), 16.09 13.88 14.23 12.02 14.35 12.35 in house order, 12.02 at worst (graphite dark)"
+      "site": "tree-nav/treeNavClasses.ts — a drop-marked row's name: --sidebar-foreground on the drop mark's 10% --primary wash over the --sidebar column (TREE_NAV_ROW_DROP), 16.09 13.88 14.23 12.02 14.35 12.35 in house order, 12.02 at worst (graphite dark); nav/NavItem — the same on a row that takes a drop (navRowDropClass)"
     },
     {
       "index": 103,
@@ -291,7 +291,7 @@
       "over": "--sidebar",
       "mix": 0.1,
       "min": 4.5,
-      "site": "tree-nav/treeNavClasses.ts — the current row's name while it is drop-marked: --primary-on-wash on the drop mark's 10% --primary wash over the --sidebar column, 7.59 9.80 7.71 5.50 4.78 6.36 in house order, 4.78 at worst (noix light)"
+      "site": "tree-nav/treeNavClasses.ts — the current row's name while it is drop-marked: --primary-on-wash on the drop mark's 10% --primary wash over the --sidebar column, 7.59 9.80 7.71 5.50 4.78 6.36 in house order, 4.78 at worst (noix light); nav/NavItem — the same on a row that takes a drop (navRowDropClass)"
     },
     {
       "index": 125,
@@ -637,7 +637,7 @@
       "ink": "--primary",
       "against": "--sidebar",
       "min": 3,
-      "site": "tree-nav/treeNavClasses.ts — the drop mark's 2px dashed --primary edge (TREE_NAV_ROW_DROP, drawn inset), read on its outer side against the --sidebar column; 8.95 12.11 9.07 6.46 5.51 7.51 in house order, 5.51 at worst (noix light); the move's drop line and its start dot (TREE_NAV_DROP, bg-primary) between two rows, the 2px inset --primary edge of a row the keyboard carries at rest on the column (TREE_NAV_ROW_LIFTED), and the same edge round the copy a pointer drags (TREE_NAV_COPY, bg-sidebar)"
+      "site": "tree-nav/treeNavClasses.ts — the drop mark's 2px dashed --primary edge (TREE_NAV_ROW_DROP, drawn inset), read on its outer side against the --sidebar column; 8.95 12.11 9.07 6.46 5.51 7.51 in house order, 5.51 at worst (noix light); the move's drop line and its start dot (TREE_NAV_DROP, bg-primary) between two rows, the 2px inset --primary edge of a row the keyboard carries at rest on the column (TREE_NAV_ROW_LIFTED), and the same edge round the copy a pointer drags (TREE_NAV_COPY, bg-sidebar); nav/NavItem — the same on a row that takes a drop (navRowDropClass)"
     },
     {
       "index": 95,
@@ -646,7 +646,7 @@
       "over": "--sidebar",
       "against": "--primary",
       "min": 3,
-      "site": "tree-nav/treeNavClasses.ts — the drop mark's dashed --primary edge read against the 10% --primary wash it encloses over the --sidebar column. The entry names the wash as the ink and the edge as the ground, because a ground is a bare role and a ratio reads the same either way round; 7.59 9.80 7.71 5.50 4.78 6.36 in house order, 4.78 at worst (noix light)"
+      "site": "tree-nav/treeNavClasses.ts — the drop mark's dashed --primary edge read against the 10% --primary wash it encloses over the --sidebar column. The entry names the wash as the ink and the edge as the ground, because a ground is a bare role and a ratio reads the same either way round; 7.59 9.80 7.71 5.50 4.78 6.36 in house order, 4.78 at worst (noix light); nav/NavItem — the same on a row that takes a drop (navRowDropClass)"
     },
     {
       "index": 96,
@@ -656,7 +656,7 @@
       "against": "--sidebar",
       "min": 3,
       "enforced": false,
-      "site": "tree-nav/treeNavClasses.ts — the drop mark's 10% --primary wash alone, read against the --sidebar column; 1.18 1.24 1.18 1.17 1.15 1.18 in house order"
+      "site": "tree-nav/treeNavClasses.ts — the drop mark's 10% --primary wash alone, read against the --sidebar column; 1.18 1.24 1.18 1.17 1.15 1.18 in house order; nav/NavItem — the same on a row that takes a drop (navRowDropClass)"
     },
     {
       "index": 97,
@@ -665,7 +665,7 @@
       "over": "--sidebar",
       "against": "--ring",
       "min": 3,
-      "site": "tree-nav/treeNavClasses.ts — the inset focus-visible ring (navRowClass's ring-inset ring-ring) of a row that is drop-marked, on the mark's 10% --primary wash over the --sidebar column. The entry names the wash as the ink and the ring as the ground, because a ground is a bare role; 7.59 9.80 7.71 5.50 3.38 6.36 in house order, 3.38 in noix light"
+      "site": "tree-nav/treeNavClasses.ts — the inset focus-visible ring (navRowClass's ring-inset ring-ring) of a row that is drop-marked, on the mark's 10% --primary wash over the --sidebar column. The entry names the wash as the ink and the ring as the ground, because a ground is a bare role; 7.59 9.80 7.71 5.50 3.38 6.36 in house order, 3.38 in noix light; nav/NavItem — the same on a row that takes a drop (navRowDropClass)"
     },
     {
       "index": 106,
@@ -847,7 +847,7 @@
       "over": "--sidebar",
       "against": "--muted-foreground",
       "min": 3,
-      "site": "tree-nav/treeNavClasses.ts — the spinner a folder that waits for its children draws in the chevron's place (TREE_NAV_TOGGLE_SPINNER, Spinner's arc in the toggle's --muted-foreground), and the shipped chevron (TREE_NAV_TOGGLE), on a drop-marked folder: the 10% --primary drop wash over the --sidebar column, spelled the wash as the ink and the arc as the ground, because a ground is a bare role and a ratio reads the same either way round; 4.48 5.59 4.47 6.13 4.57 6.44 in house order, 4.47 at worst (graphite light)"
+      "site": "tree-nav/treeNavClasses.ts — the spinner a folder that waits for its children draws in the chevron's place (TREE_NAV_TOGGLE_SPINNER, Spinner's arc in the toggle's --muted-foreground), and the shipped chevron (TREE_NAV_TOGGLE), on a drop-marked folder: the 10% --primary drop wash over the --sidebar column, spelled the wash as the ink and the arc as the ground, because a ground is a bare role and a ratio reads the same either way round; 4.48 5.59 4.47 6.13 4.57 6.44 in house order, 4.47 at worst (graphite light); nav/NavItem — the same on a row that takes a drop (navRowDropClass)"
     },
     {
       "index": 144,
