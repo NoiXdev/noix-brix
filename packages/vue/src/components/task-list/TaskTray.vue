@@ -67,6 +67,7 @@ const props = withDefaults(
     >(),
     {
         label: undefined,
+        headingLevel: undefined,
         grouped: false,
         groupLimit: 5,
         clearDoneAfter: undefined,
@@ -331,6 +332,7 @@ function onKeydown(event: KeyboardEvent): void {
                     v-model:expanded="expanded"
                     :items="props.items"
                     :label="props.label"
+                    :heading-level="props.headingLevel"
                     :grouped="props.grouped"
                     :group-limit="props.groupLimit"
                     v-bind="listListeners()"

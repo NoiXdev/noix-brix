@@ -81,7 +81,7 @@ describe('TaskTray', () => {
 
     it('names the trigger by the summary and the failure count', () => {
         draw({ items: [...RUNNING, invoices] });
-        expect(trigger()!.getAttribute('aria-label')).toBe('3 running, 1 failed');
+        expect(trigger()!.getAttribute('aria-label')).toBe('3 running 1 failed');
         expect(slot('task-tray-failed')!.getAttribute('aria-hidden')).toBe('true');
         expect(slot('task-tray-bar')!.getAttribute('aria-hidden')).toBe('true');
         expect(slot('task-tray-bar')!.getAttribute('role')).toBeNull();

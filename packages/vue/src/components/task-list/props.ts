@@ -8,6 +8,11 @@ export interface TaskListProps {
     items: TaskItem[];
     /** The list's name and the head's title; "Background tasks" when not given. */
     label?: string;
+    /**
+     * The level of the title as a heading, 1 to 5, with the groups' headings one below it. Without it
+     * the title is plain text and a group's heading is an `h3`. The look is the same at every level.
+     */
+    headingLevel?: 1 | 2 | 3 | 4 | 5;
     /** Draws the rows by state, failed first, each group capped at `groupLimit`. */
     grouped?: boolean;
     /** The rows a group shows before its Show all button. */
@@ -23,6 +28,8 @@ export interface TaskTrayProps {
     items: TaskItem[];
     /** The list's name and the head's title. */
     label?: string;
+    /** The level of the list's title as a heading, as `TaskList`'s `headingLevel`. */
+    headingLevel?: 1 | 2 | 3 | 4 | 5;
     /** Draws the list's rows by state. */
     grouped?: boolean;
     /** The rows a group shows before its Show all button. */

@@ -336,6 +336,29 @@ describe('TaskList', () => {
         expect(one(container, 'task-list-action')!.getAttribute('aria-describedby')).toBe(name);
     });
 
+    // Fails if: a final failure still offers Try again, or the focus is lost when it goes.
+    it('offers only Remove for a failure that stays one, and keeps the focus on it', () => {
+        const { container, update } = draw({ items: [invoices] });
+        const action = (at: number) => all(rows(container)[0]!, 'task-list-action')[at]!;
+        expect(labelsOf(container, 0)).toEqual(['Try again', 'Remove from list']);
+        for (const at of [0, 1]) {
+            act(() => action(at).focus());
+            update({ items: [{ ...invoices, retryable: false }] });
+            expect(labelsOf(container, 0)).toEqual(['Remove from list']);
+            expect(document.activeElement).toBe(action(0));
+            update({ items: [invoices] });
+        }
+    });
+
+    it('makes the title a heading at the given level, with the groups one below', () => {
+        const { container, update } = draw({ grouped: true });
+        expect(one(container, 'task-list-title')!.tagName).toBe('SPAN');
+        expect(one(container, 'task-list-group-heading')!.tagName).toBe('H3');
+        update({ headingLevel: 1 });
+        expect(one(container, 'task-list-title')!.tagName).toBe('H1');
+        expect(one(container, 'task-list-group-heading')!.tagName).toBe('H2');
+    });
+
     it('does not hold the timers for focus on the list itself, only on a control', () => {
         vi.useFakeTimers();
         const onRemove = vi.fn();

@@ -45,6 +45,8 @@ export type TaskTrayProps = Omit<
     items: TaskItem[];
     /** The list's name and the head's title. */
     label?: string;
+    /** The level of the list's title as a heading, as `TaskList`'s `headingLevel`. */
+    headingLevel?: 1 | 2 | 3 | 4 | 5;
     /** Draws the list's rows by state. */
     grouped?: boolean;
     /** The rows a group shows before its Show all button. */
@@ -133,6 +135,7 @@ const seen = (items: readonly TaskItem[]): TaskLike[] =>
 export function TaskTray({
     items,
     label,
+    headingLevel,
     grouped,
     groupLimit,
     clearDoneAfter,
@@ -351,6 +354,7 @@ export function TaskTray({
                             <TaskList
                                 items={items}
                                 label={label}
+                                headingLevel={headingLevel}
                                 grouped={grouped}
                                 groupLimit={groupLimit}
                                 expanded={expanded}

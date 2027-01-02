@@ -74,7 +74,7 @@ import type { TaskListProps } from './props';
  *
  * A row offers up to two actions chosen by its state (`taskActions` in core): Cancel while queued,
  * Pause (when `pausable`) and Cancel while running, Resume and Cancel while paused, Open and Remove
- * when done, Try again and Remove when failed or cancelled. A button is drawn only while its event
+ * when done, Try again (unless `retryable` is `false`) and Remove when failed or cancelled. A button is drawn only while its event
  * is listened for, and is described by the task's name. The buttons are keyed by position, so a
  * focused Pause that becomes Resume keeps focus; when the focused button's row loses that position
  * focus moves to the row's first action, and when the row leaves, to the next remaining row's
@@ -105,6 +105,7 @@ const props = withDefaults(
     >(),
     {
         label: undefined,
+        headingLevel: undefined,
         grouped: false,
         groupLimit: 5,
         clearDoneAfter: undefined,
@@ -198,7 +199,9 @@ const groupName = (group: TaskGroup): string =>
     })[group];
 
 const shownActions = (item: TaskItem): TaskAction[] =>
-    taskActions(item.state, item.pausable).filter((action) => listened(LISTENER[action]));
+    taskActions(item.state, item.pausable, item.retryable).filter((action) =>
+        listened(LISTENER[action]),
+    );
 
 const parts = (item: TaskItem): string[] => {
     const word = stateWord(item.state);
@@ -346,11 +349,14 @@ onMounted(() => {
     syncTimers();
 });
 
-// A signature of the tasks' ids and states, so a task changed in place, a push and a splice are
+// A signature of the tasks' ids, states and what they offer, so a task changed in place, a push and a splice are
 // noticed as well as a new array.
 const signature = () =>
     props.items
-        .map(({ id: taskId, state, tone }) => `${taskId}\u0000${state}\u0000${tone ?? ''}`)
+        .map(
+            ({ id: taskId, state, tone, retryable }) =>
+                `${taskId}\u0000${state}\u0000${tone ?? ''}\u0000${retryable !== false}`,
+        )
         .join('\u0001');
 
 watch(
@@ -412,11 +418,15 @@ onBeforeUnmount(() => clearer?.dispose());
         @focusout="onFocusOut"
     >
         <div data-slot="task-list-head" :class="TASK_LIST_HEAD">
-            <span :id="titleId" data-slot="task-list-title" :class="TASK_LIST_TITLE"
+            <component
+                :is="props.headingLevel === undefined ? 'span' : `h${props.headingLevel}`"
+                :id="titleId"
+                data-slot="task-list-title"
+                :class="TASK_LIST_TITLE"
                 >{{ props.label ?? labels.taskListName
                 }}<span aria-hidden="true" :class="TASK_LIST_COUNT">{{
                     props.items.length
-                }}</span></span
+                }}</span></component
             >
             <div :class="TASK_LIST_HEAD_ACTIONS">
                 <button
@@ -453,7 +463,8 @@ onBeforeUnmount(() => clearer?.dispose());
                 :key="section.group ?? 'all'"
                 :data-slot="section.group ? 'task-list-group' : undefined"
             >
-                <h3
+                <component
+                    :is="`h${props.headingLevel === undefined ? 3 : props.headingLevel + 1}`"
                     v-if="section.group"
                     :id="groupId(section.group)"
                     data-slot="task-list-group-heading"
@@ -461,7 +472,7 @@ onBeforeUnmount(() => clearer?.dispose());
                 >
                     {{ groupName(section.group) }}<span :class="TASK_LIST_GROUP_SEPARATOR">, </span
                     ><span :class="TASK_LIST_GROUP_COUNT">{{ section.items.length }}</span>
-                </h3>
+                </component>
                 <ul
                     :aria-labelledby="section.group ? groupId(section.group) : titleId"
                     :class="TASK_LIST_LIST"

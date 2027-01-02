@@ -528,7 +528,7 @@
   "taskListSummary": "W toku: {count}",
   "taskListSummaryFailed": "Nieudane: {count}",
   "taskListAllDone": "Wszystkie zadania zakończone",
-  "taskTrayName": "{summary}, {failed}",
+  "taskTrayName": "{summary} {failed}",
   "taskListAnnounceDone": "{name}: zakończono",
   "taskListAnnounceFailed": "{name}: niepowodzenie",
   "calendarViewTodayLabel": "Dzisiaj",

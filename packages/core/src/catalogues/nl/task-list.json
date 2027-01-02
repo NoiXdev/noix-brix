@@ -23,7 +23,7 @@
   "taskListSummary": "Bezig: {count}",
   "taskListSummaryFailed": "Mislukt: {count}",
   "taskListAllDone": "Alle taken voltooid",
-  "taskTrayName": "{summary}, {failed}",
+  "taskTrayName": "{summary} {failed}",
   "taskListAnnounceDone": "{name} voltooid",
   "taskListAnnounceFailed": "{name} mislukt"
 }

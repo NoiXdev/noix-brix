@@ -50,6 +50,12 @@ describe('taskActions', () => {
     ] as const)('offers a %s task (pausable %s) %j', (state, pausable, actions) => {
         expect(taskActions(state, pausable)).toEqual(actions);
     });
+
+    it('offers no retry for a task that cannot be tried again', () => {
+        expect(taskActions('failed', false, false)).toEqual(['remove']);
+        expect(taskActions('cancelled', false, false)).toEqual(['remove']);
+        expect(taskActions('running', true, false)).toEqual(['pause', 'cancel']);
+    });
 });
 
 describe('taskTone', () => {
@@ -218,7 +224,7 @@ describe('TASK_LIST_LABELS', () => {
     it('holds the 27 words of the task list and its tray, frozen', () => {
         expect(Object.keys(TASK_LIST_LABELS)).toHaveLength(27);
         expect(TASK_LIST_LABELS.taskListShowAll).toBe('Show all {count}');
-        expect(TASK_LIST_LABELS.taskTrayName).toBe('{summary}, {failed}');
+        expect(TASK_LIST_LABELS.taskTrayName).toBe('{summary} {failed}');
         expect(Object.isFrozen(TASK_LIST_LABELS)).toBe(true);
     });
 });

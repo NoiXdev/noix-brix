@@ -24,4 +24,9 @@ export interface TaskItem {
     kind?: 'upload' | 'download';
     /** A running task offers Pause. */
     pausable?: boolean;
+    /**
+     * Whether a failed or cancelled task offers Try again, `true` when not given. `false` for a failure
+     * that stays one, such as a file larger than allowed: the row then offers only Remove.
+     */
+    retryable?: boolean;
 }

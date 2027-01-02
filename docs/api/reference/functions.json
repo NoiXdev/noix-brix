@@ -10898,7 +10898,7 @@
           {
             "name": "taskActions",
             "kind": "function",
-            "signature": "(state: TaskState, pausable?: boolean) => TaskAction[]",
+            "signature": "(state: TaskState, pausable?: boolean, retryable?: boolean) => TaskAction[]",
             "value": null,
             "description": "The actions a task in this state offers, in the order they are drawn."
           },

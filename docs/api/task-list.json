@@ -39,6 +39,15 @@
             "source": "brix"
           },
           {
+            "name": "headingLevel",
+            "type": "1 | 2 | 3 | 4 | 5",
+            "required": false,
+            "default": "undefined",
+            "description": "The level of the title as a heading, 1 to 5, with the groups' headings one below it. Without it the title is plain text and a group's heading is an `h3`. The look is the same at every level.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "grouped",
             "type": "boolean",
             "required": false,
@@ -168,6 +177,15 @@
             "required": false,
             "default": "undefined",
             "description": "The list's name and the head's title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "headingLevel",
+            "type": "1 | 2 | 3 | 4 | 5",
+            "required": false,
+            "default": "undefined",
+            "description": "The level of the list's title as a heading, as `TaskList`'s `headingLevel`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -356,6 +374,15 @@
             "source": "brix"
           },
           {
+            "name": "headingLevel",
+            "type": "1 | 2 | 3 | 4 | 5",
+            "required": false,
+            "default": null,
+            "description": "The level of the title as a heading, 1 to 5, with the groups' headings one below it. Without it the title is plain text and a group's heading is an `h3`. The look is the same at every level.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "grouped",
             "type": "boolean",
             "required": false,
@@ -527,6 +554,15 @@
             "required": false,
             "default": null,
             "description": "The list's name and the head's title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "headingLevel",
+            "type": "1 | 2 | 3 | 4 | 5",
+            "required": false,
+            "default": null,
+            "description": "The level of the list's title as a heading, as `TaskList`'s `headingLevel`.",
             "kind": "prop",
             "source": "brix"
           },

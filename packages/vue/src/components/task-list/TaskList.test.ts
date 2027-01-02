@@ -354,6 +354,31 @@ describe('TaskList', () => {
         expect(action.attributes('aria-describedby')).toBe(name);
     });
 
+    // Fails if: a final failure still offers Try again, or the focus is lost when it goes.
+    it('offers only Remove for a failure that stays one, and keeps the focus on it', async () => {
+        const w = draw({ items: [invoices] });
+        const action = (at: number) =>
+            row(w, 0).findAll<HTMLElement>('[data-slot="task-list-action"]')[at]!.element;
+        expect(labelsOf(w, 0)).toEqual(['Try again', 'Remove from list']);
+        for (const at of [0, 1]) {
+            action(at).focus();
+            await w.setProps({ items: [{ ...invoices, retryable: false }] });
+            expect(labelsOf(w, 0)).toEqual(['Remove from list']);
+            expect(document.activeElement).toBe(action(0));
+            await w.setProps({ items: [invoices] });
+        }
+    });
+
+    it('makes the title a heading at the given level, with the groups one below', async () => {
+        const w = draw({ grouped: true });
+        const tag = (name: string) => w.get(`[data-slot="${name}"]`).element.tagName;
+        expect(tag('task-list-title')).toBe('SPAN');
+        expect(tag('task-list-group-heading')).toBe('H3');
+        await w.setProps({ headingLevel: 1 });
+        expect(tag('task-list-title')).toBe('H1');
+        expect(tag('task-list-group-heading')).toBe('H2');
+    });
+
     it('does not hold the timers for focus on the list itself, only on a control', async () => {
         // Only the timers are faked: Vue drops a DOM event stamped before its listener was
         // attached, which a frozen clock makes every event.

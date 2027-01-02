@@ -76,6 +76,11 @@ export type TaskListProps = Omit<
     items: TaskItem[];
     /** The list's name and the head's title; "Background tasks" when not given. */
     label?: string;
+    /**
+     * The level of the title as a heading, 1 to 5, with the groups' headings one below it. Without it
+     * the title is plain text and a group's heading is an `h3`. The look is the same at every level.
+     */
+    headingLevel?: 1 | 2 | 3 | 4 | 5;
     /** Draws the rows by state, failed first, each group capped at `groupLimit`. */
     grouped?: boolean;
     /** The rows a group shows before its Show all button. */
@@ -137,7 +142,7 @@ const seen = (items: TaskItem[]): Seen[] =>
  *
  * A row offers up to two actions chosen by its state (`taskActions` in core): Cancel while queued,
  * Pause (when `pausable`) and Cancel while running, Resume and Cancel while paused, Open and Remove
- * when done, Try again and Remove when failed or cancelled. A button is drawn only while its
+ * when done, Try again (unless `retryable` is `false`) and Remove when failed or cancelled. A button is drawn only while its
  * callback is given, and is described by the task's name. The buttons are keyed by position, so a
  * focused Pause that becomes Resume keeps focus; when the focused button's row loses that position
  * focus moves to the row's first action, and when the row leaves, to the next remaining row's
@@ -159,6 +164,7 @@ const seen = (items: TaskItem[]): Seen[] =>
 export function TaskList({
     items,
     label,
+    headingLevel,
     grouped = false,
     groupLimit = 5,
     clearDoneAfter,
@@ -228,7 +234,9 @@ export function TaskList({
     };
 
     const shownActions = (item: TaskItem): TaskAction[] =>
-        taskActions(item.state, item.pausable).filter((action) => callbacks[action] !== undefined);
+        taskActions(item.state, item.pausable, item.retryable).filter(
+            (action) => callbacks[action] !== undefined,
+        );
     const parts = (item: TaskItem): string[] => {
         const word = stateWord(item.state);
         const given = item.readout ? item.readout.split(' · ') : [];
@@ -452,6 +460,9 @@ export function TaskList({
         );
     };
 
+    const Title = headingLevel === undefined ? 'span' : (`h${headingLevel}` as const);
+    const GroupTitle = `h${headingLevel === undefined ? 3 : headingLevel + 1}` as 'h3';
+
     return (
         <div
             {...rest}
@@ -501,12 +512,12 @@ export function TaskList({
             }}
         >
             <div data-slot="task-list-head" className={TASK_LIST_HEAD}>
-                <span id={titleId} data-slot="task-list-title" className={TASK_LIST_TITLE}>
+                <Title id={titleId} data-slot="task-list-title" className={TASK_LIST_TITLE}>
                     {label ?? labels.taskListName}
                     <span aria-hidden="true" className={TASK_LIST_COUNT}>
                         {items.length}
                     </span>
-                </span>
+                </Title>
                 <div className={TASK_LIST_HEAD_ACTIONS}>
                     {unfinished && onCancelAll !== undefined ? (
                         <button
@@ -545,7 +556,7 @@ export function TaskList({
                         data-slot={section.group ? 'task-list-group' : undefined}
                     >
                         {section.group ? (
-                            <h3
+                            <GroupTitle
                                 id={groupId(section.group)}
                                 data-slot="task-list-group-heading"
                                 className={cn(
@@ -558,7 +569,7 @@ export function TaskList({
                                 <span className={TASK_LIST_GROUP_COUNT}>
                                     {section.items.length}
                                 </span>
-                            </h3>
+                            </GroupTitle>
                         ) : null}
                         <ul
                             aria-labelledby={section.group ? groupId(section.group) : titleId}

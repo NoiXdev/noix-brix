@@ -28,7 +28,7 @@ const taskList = {
     taskListSummary: '{count} running',
     taskListSummaryFailed: '{count} failed',
     taskListAllDone: 'All tasks finished',
-    taskTrayName: '{summary}, {failed}',
+    taskTrayName: '{summary} {failed}',
     taskListAnnounceDone: '{name} finished',
     taskListAnnounceFailed: '{name} failed',
 } satisfies Partial<UiLabels>;

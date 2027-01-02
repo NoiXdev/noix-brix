@@ -41,9 +41,9 @@ export function taskGroup(state: TaskState): TaskGroup {
  * The actions a task in this state offers, in the order they are drawn.
  *
  * Queued: cancel. Running: pause (when `pausable`) and cancel. Paused: resume and cancel. Done:
- * open and remove. Failed and cancelled: retry and remove.
+ * open and remove. Failed and cancelled: retry (unless `retryable` is `false`) and remove.
  */
-export function taskActions(state: TaskState, pausable = false): TaskAction[] {
+export function taskActions(state: TaskState, pausable = false, retryable = true): TaskAction[] {
     switch (state) {
         case 'queued':
             return ['cancel'];
@@ -54,7 +54,7 @@ export function taskActions(state: TaskState, pausable = false): TaskAction[] {
         case 'done':
             return ['open', 'remove'];
         default:
-            return ['retry', 'remove'];
+            return retryable ? ['retry', 'remove'] : ['remove'];
     }
 }
 

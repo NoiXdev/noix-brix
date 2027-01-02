@@ -528,7 +528,7 @@
   "taskListSummary": "În desfășurare: {count}",
   "taskListSummaryFailed": "Eșuate: {count}",
   "taskListAllDone": "Toate activitățile s-au finalizat",
-  "taskTrayName": "{summary}, {failed}",
+  "taskTrayName": "{summary} {failed}",
   "taskListAnnounceDone": "Finalizat: {name}",
   "taskListAnnounceFailed": "Eșuat: {name}",
   "calendarViewTodayLabel": "Astăzi",

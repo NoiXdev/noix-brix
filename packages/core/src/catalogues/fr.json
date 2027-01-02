@@ -528,7 +528,7 @@
   "taskListSummary": "{count} en cours",
   "taskListSummaryFailed": "Échecs : {count}",
   "taskListAllDone": "Toutes les tâches sont terminées",
-  "taskTrayName": "{summary}, {failed}",
+  "taskTrayName": "{summary} {failed}",
   "taskListAnnounceDone": "Terminé : {name}",
   "taskListAnnounceFailed": "Échec : {name}",
   "calendarViewTodayLabel": "Aujourd’hui",
