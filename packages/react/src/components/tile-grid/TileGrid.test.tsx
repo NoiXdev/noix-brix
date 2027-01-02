@@ -499,6 +499,26 @@ describe('dragging', () => {
         ]);
     });
 
+    it('says which keys a drag carries, once its payload is written', () => {
+        const said: unknown[] = [];
+        render(
+            <Page
+                rowDraggable
+                selectedKeys={['p1', 'p3']}
+                onRowDragStart={({ keys, event }) =>
+                    said.push([keys, readDragItems(event)?.items.length])
+                }
+            />,
+        );
+        drag('dragStart', tile(3), transfer());
+        fireEvent.dragEnd(tile(3));
+        drag('dragStart', tile(2), transfer());
+        expect(said).toEqual([
+            [['p1', 'p3'], 2],
+            [['p2'], 1],
+        ]);
+    });
+
     it("drops after the caller's own handler, and not when that one prevented it", () => {
         const order: string[] = [];
         let stop = false;

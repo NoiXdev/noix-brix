@@ -154,6 +154,8 @@ export type TileGridProps<T> = Omit<ComponentProps<'div'>, 'children' | 'onDrop'
     canDrop?: (row: T, event: DragEvent) => boolean;
     /** Something was dropped on an item `canDrop` took it for. */
     onRowDrop?: (payload: { key: string | number; event: DragEvent }) => void;
+    /** Called when a drag of items began, after its payload was written: the keys it carries. */
+    onRowDragStart?: (payload: { keys: (string | number)[]; event: DragEvent }) => void;
     /** The first page is on its way: without items, shapes of the tiles' size hold the place. */
     loading?: boolean;
     /** The next page is on its way: one line of shapes stands after the last tile. */
@@ -250,7 +252,8 @@ function tooltipOpen(): boolean {
  *
  * DRAGGING (`rowDraggable`, `canDrop`) is the table's (`DataTable`, DRAGGING ROWS) with the same
  * payload, so a tile can be dropped on a table row, a crumb or a tree row and the other way round. A
- * chosen tile carries the whole selection. A finger drags nothing and no key drags: offer "Move
+ * chosen tile carries the whole selection. `onRowDragStart` says which keys a drag
+ * carries. A finger drags nothing and no key drags: offer "Move
  * to…" in `rowActions` or in the bar.
  *
  * LONG LISTS (`virtual`). Only the lines in view and two beyond each edge are drawn, in a box that
@@ -292,6 +295,7 @@ export function TileGrid<T>({
     dragId,
     canDrop,
     onRowDrop,
+    onRowDragStart,
     loading = false,
     loadingMore = false,
     emptyText,
@@ -879,6 +883,7 @@ export function TileGrid<T>({
         setDraggedKeys(new Set(carried.map(textOf)));
         document.addEventListener('dragend', drag.current.ended, true);
         document.addEventListener('drop', drag.current.ended, true);
+        onRowDragStart?.({ keys: carried, event: event.nativeEvent });
     }
     function dragHover(event: ReactDragEvent<HTMLDivElement>, entering: boolean): void {
         if (canDrop === undefined) return;

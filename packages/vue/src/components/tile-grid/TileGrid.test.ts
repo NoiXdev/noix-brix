@@ -559,6 +559,23 @@ describe('dragging', () => {
         ]);
     });
 
+    it('says which keys a drag carries, once its payload is written', async () => {
+        const said: unknown[] = [];
+        await show({
+            rowDraggable: true,
+            selectedKeys: ['p1', 'p3'],
+            onRowDragStart: ({ keys, event }: { keys: unknown[]; event: DragEvent }) =>
+                said.push([keys, readDragItems(event)?.items.length]),
+        });
+        await drag('dragstart', tile(3), transfer());
+        await drag('dragend', tile(3), transfer());
+        await drag('dragstart', tile(2), transfer());
+        expect(said).toEqual([
+            [['p1', 'p3'], 2],
+            [['p2'], 1],
+        ]);
+    });
+
     it("drops after the caller's own handler, and not when that one prevented it", async () => {
         const order: string[] = [];
         let stop = false;

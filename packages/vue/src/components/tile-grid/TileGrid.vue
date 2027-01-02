@@ -161,7 +161,8 @@ import {
  *
  * DRAGGING (`rowDraggable`, `canDrop`) is the table's (`DataTable`, DRAGGING ROWS) with the same
  * payload, so a tile can be dropped on a table row, a crumb or a tree row and the other way round. A
- * chosen tile carries the whole selection. A finger drags nothing and no key drags: offer "Move
+ * chosen tile carries the whole selection. `rowDragStart` says which keys a drag
+ * carries. A finger drags nothing and no key drags: offer "Move
  * to…" in `rowActions` or in the bar.
  *
  * LONG LISTS (`virtual`). Only the lines in view and two beyond each edge are drawn, in a box that
@@ -218,6 +219,8 @@ const emit = defineEmits<{
     (e: 'rowMenuOpenChange', row: T, open: boolean): void;
     /** Something was dropped on an item `canDrop` took it for. */
     (e: 'rowDrop', payload: { key: string | number; event: DragEvent }): void;
+    /** A drag of items began, after its payload was written: the keys it carries. */
+    (e: 'rowDragStart', payload: { keys: (string | number)[]; event: DragEvent }): void;
     /** With `virtual`, the tiles in view reached near the last one. */
     (e: 'endReached'): void;
     /** The error's "Try again" was pressed; without a listener no button is drawn. */
@@ -814,6 +817,7 @@ function dragstart(given: Event): void {
     draggedKeys.value = new Set(carried.map(textOf));
     document.addEventListener('dragend', clearDragged, true);
     document.addEventListener('drop', clearDragged, true);
+    emit('rowDragStart', { keys: carried, event });
 }
 function dragHover(event: DragEvent, entering: boolean): void {
     if (props.canDrop === undefined) return;

@@ -273,6 +273,12 @@
             "source": "brix"
           },
           {
+            "name": "rowDragStart",
+            "payload": "payload: { keys: (string | number)[]; event: DragEvent }",
+            "description": "A drag of items began, after its payload was written: the keys it carries.",
+            "source": "brix"
+          },
+          {
             "name": "endReached",
             "payload": "",
             "description": "With `virtual`, the tiles in view reached near the last one.",
@@ -551,6 +557,15 @@
             "required": false,
             "default": null,
             "description": "Something was dropped on an item `canDrop` took it for.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRowDragStart",
+            "type": "(payload: { keys: (string | number)[]; event: DragEvent }) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when a drag of items began, after its payload was written: the keys it carries.",
             "kind": "callback",
             "source": "brix"
           },
