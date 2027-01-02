@@ -135,6 +135,19 @@ describe('IconPicker', () => {
             expect(star.textContent).toBe('*');
             expect(star.getAttribute('aria-hidden')).toBe('true');
         });
+
+        // Fails if: a field that draws its own label marks it differently from a `FormField` beside it.
+        it("draws the FormField's own required marker", () => {
+            const { container } = mountPicker({ label: 'Symbol', required: true });
+            const own = container.querySelector('label [data-slot="form-field-required"]')!;
+            const field = render(
+                <barrel.FormField label="Symbol" required>
+                    {() => <input />}
+                </barrel.FormField>,
+            );
+            const theirs = field.container.querySelector('[data-slot="form-field-required"]')!;
+            expect(own.outerHTML).toBe(theirs.outerHTML);
+        });
     });
 
     describe('what the page reaches it by', () => {

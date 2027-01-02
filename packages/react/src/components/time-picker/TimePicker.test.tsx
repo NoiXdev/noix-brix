@@ -321,7 +321,19 @@ describe('TimePicker', () => {
             const marker = container.querySelector('label span')!;
             expect(marker.textContent).toBe('*');
             expect(marker.getAttribute('aria-hidden')).toBe('true');
-            expect(marker.className).toContain('text-destructive');
+        });
+
+        // Fails if: a field that draws its own label marks it differently from a `FormField` beside it.
+        it("draws the FormField's own required marker", () => {
+            const { container } = mountPicker({ label: 'Start time', required: true });
+            const own = container.querySelector('label [data-slot="form-field-required"]')!;
+            const field = render(
+                <barrel.FormField label="Start time" required>
+                    {() => <input />}
+                </barrel.FormField>,
+            );
+            const theirs = field.container.querySelector('[data-slot="form-field-required"]')!;
+            expect(own.outerHTML).toBe(theirs.outerHTML);
         });
 
         it('puts className and style on the outer element and every other attribute on the input', () => {

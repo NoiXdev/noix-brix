@@ -440,7 +440,13 @@ const FIELD_FOCUS_OVER_HALO =
     >
         <Label v-if="!fieldWiring && props.label" :for="fieldId">
             {{ props.label }}
-            <span v-if="props.required" aria-hidden="true" class="text-destructive">*</span>
+            <span
+                v-if="props.required"
+                data-slot="form-field-required"
+                aria-hidden="true"
+                class="font-semibold"
+                >*</span
+            >
         </Label>
         <!-- The field box is the `input` slot: it is what a page's density settings size. -->
         <div

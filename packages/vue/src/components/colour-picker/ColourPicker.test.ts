@@ -992,3 +992,22 @@ describe('ColourPicker over a container that closes on a document Escape', () =>
         expect(document.activeElement).toBe(trigger());
     });
 });
+
+describe('ColourPicker, the required marker', () => {
+    // Fails if: a field that draws its own label marks it differently from a `FormField` beside it.
+    it("draws the FormField's own required marker", () => {
+        const MARKER = '[data-slot="form-field-required"]';
+        const own = mount(ColourPicker, {
+            props: { modelValue: '', label: 'Colour', required: true },
+        });
+        const field = mount(barrel.FormField, {
+            props: { label: 'Colour', required: true },
+            slots: { default: '<input />' },
+        });
+        expect(own.get(`label ${MARKER}`).element.outerHTML).toBe(
+            field.get(MARKER).element.outerHTML,
+        );
+        own.unmount();
+        field.unmount();
+    });
+});

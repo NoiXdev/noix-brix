@@ -1073,3 +1073,22 @@ describe('IconPicker with allowCustom', () => {
         expect(wrapper.emittedValues).toEqual(['🚲']);
     });
 });
+
+describe('IconPicker, the required marker', () => {
+    // Fails if: a field that draws its own label marks it differently from a `FormField` beside it.
+    it("draws the FormField's own required marker", () => {
+        const MARKER = '[data-slot="form-field-required"]';
+        const own = mount(IconPicker, {
+            props: { modelValue: '', label: 'Symbol', required: true },
+        });
+        const field = mount(barrel.FormField, {
+            props: { label: 'Symbol', required: true },
+            slots: { default: '<input />' },
+        });
+        expect(own.get(`label ${MARKER}`).element.outerHTML).toBe(
+            field.get(MARKER).element.outerHTML,
+        );
+        own.unmount();
+        field.unmount();
+    });
+});

@@ -611,7 +611,11 @@ export function TimePicker(props: TimePickerProps) {
                     <Label htmlFor={fieldId}>
                         {label}
                         {required ? (
-                            <span aria-hidden="true" className="text-destructive">
+                            <span
+                                data-slot="form-field-required"
+                                aria-hidden="true"
+                                className="font-semibold"
+                            >
                                 *
                             </span>
                         ) : null}

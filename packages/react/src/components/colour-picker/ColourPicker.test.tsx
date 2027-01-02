@@ -132,7 +132,19 @@ describe('ColourPicker', () => {
             const star = container.querySelector('label span')!;
             expect(star.textContent).toBe('*');
             expect(star.getAttribute('aria-hidden')).toBe('true');
-            expect(star.className).toContain('text-destructive');
+        });
+
+        // Fails if: a field that draws its own label marks it differently from a `FormField` beside it.
+        it("draws the FormField's own required marker", () => {
+            const { container } = mountPicker({ label: 'Colour', required: true });
+            const own = container.querySelector('label [data-slot="form-field-required"]')!;
+            const field = render(
+                <barrel.FormField label="Colour" required>
+                    {() => <input />}
+                </barrel.FormField>,
+            );
+            const theirs = field.container.querySelector('[data-slot="form-field-required"]')!;
+            expect(own.outerHTML).toBe(theirs.outerHTML);
         });
     });
 
