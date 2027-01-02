@@ -22,7 +22,7 @@ vi.mock('@noix-dev/brix-core', async (importOriginal) => {
         },
     };
 });
-import type { TreeNavRow } from './types';
+import type { TreeNavHandle, TreeNavRow } from './types';
 
 const Glyph = defineComponent({ render: () => h('svg', { 'data-testid': 'glyph' }) });
 
@@ -292,6 +292,37 @@ describe('TreeNav', () => {
         press(row('Trash'), 'Enter');
         press(row('Inbox'), 'Enter');
         expect(tree.emitted('select')).toEqual([['trash'], ['trash']]);
+    });
+
+    // Fails if: a drawn row is not brought into view, or a row that is not drawn is said to be there.
+    it('goes to a row by its key, and says when it is not drawn', async () => {
+        const scrolled: Element[] = [];
+        const own = Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView = function (this: Element) {
+            scrolled.push(this);
+        };
+        try {
+            const { tree, open } = draw();
+            const handle = () => tree.vm as unknown as TreeNavHandle;
+            expect(handle().revealRow('tyres')).toBe(false);
+            expect(handle().revealRow('nowhere', { focus: true })).toBe(false);
+            expect(scrolled).toEqual([]);
+            open.value = ['suppliers'];
+            await nextTick();
+            expect(handle().revealRow('tyres')).toBe(true);
+            expect(scrolled).toEqual([row('Tyres')]);
+            expect(document.activeElement).toBe(document.body);
+            handle().revealRow('brakes', { focus: true });
+            await nextTick();
+            expect(document.activeElement).toBe(row('Brakes and cables'));
+            expect(row('Brakes and cables').tabIndex).toBe(0);
+            expect(
+                document.querySelectorAll('[data-slot="tree-nav-row"][tabindex="0"]').length,
+            ).toBe(1);
+            expect(handle().list).toBe(document.querySelector('[data-slot="tree-nav"]'));
+        } finally {
+            Element.prototype.scrollIntoView = own;
+        }
     });
 
     // Fails if: the one tab stop is not the current row, the row focused last, or the first.

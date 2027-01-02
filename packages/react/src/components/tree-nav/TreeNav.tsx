@@ -48,6 +48,7 @@ import {
     useCallback,
     useEffect,
     useId,
+    useImperativeHandle,
     useLayoutEffect,
     useMemo,
     useRef,
@@ -138,6 +139,7 @@ import {
 } from './treeNavClasses';
 import { TREE_NAV_SECTION } from './treeNavContext';
 import type {
+    TreeNavHandle,
     TreeNavMoveAnswer,
     TreeNavMoveRequest,
     TreeNavRow,
@@ -150,6 +152,8 @@ export type TreeNavProps = Omit<
 > & {
     /** The tree's root, the `ul`. */
     ref?: Ref<HTMLUListElement>;
+    /** Reaches one row by its key (`revealRow`). `ref` stays the list. */
+    handleRef?: Ref<TreeNavHandle>;
     /** The rows, flat: a row names its parent by `parentKey`; siblings keep this order. */
     rows: TreeNavRow[];
     /** The key of the current page's row. Not read in `mode="select"`, where `selected` is. */
@@ -346,6 +350,9 @@ function startOf(el: HTMLElement, edge: 'top' | 'bottom' = 'top'): RowMenuPoint 
  * IN THE RAIL only the top rows that carry an icon are drawn (with the `icon` prop, every top
  * row), flat, named by their label and count (a folder's sum), with no chevron, menu or drop.
  *
+ * GOING TO A ROW. `handleRef` reaches `revealRow(key, { focus })`, which brings a drawn row into
+ * view, gives it the focus on request and says whether it was there, and `list`, the `ul`.
+ *
  * DROP TARGETS (`canDrop`). Something dragged from elsewhere with native drag and drop is asked
  * about on every `dragenter` and `dragover` over a row (`canDrop(row, event)`, the native event);
  * a row that takes it is marked, a refusal draws nothing and sets the drop effect to `none`, and a
@@ -410,6 +417,7 @@ function startOf(el: HTMLElement, edge: 'top' | 'bottom' = 'top'): RowMenuPoint 
  */
 export function TreeNav({
     ref,
+    handleRef,
     rows,
     current,
     mode = 'navigation',
@@ -742,6 +750,19 @@ export function TreeNav({
     const prefix = useRef('');
     const prefixTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const focusRow = (key: string) => rowEls.current.get(key)?.focus();
+    useImperativeHandle(handleRef, () => ({
+        revealRow(key, options) {
+            const el = byKey.has(key) ? rowEls.current.get(key) : undefined;
+            if (el === undefined) return false;
+            el.scrollIntoView?.({ block: 'nearest' });
+            // The row the focus is on is the tab stop.
+            if (options?.focus) el.focus({ preventScroll: true });
+            return true;
+        },
+        get list() {
+            return rootEl.current;
+        },
+    }));
 
     function rowAt(target: EventTarget | null): HTMLElement | null {
         if (!(target instanceof Element)) return null;

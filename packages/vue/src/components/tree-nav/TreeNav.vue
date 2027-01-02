@@ -134,7 +134,7 @@ import {
     TREE_NAV_TOGGLE_SPINNER,
 } from './treeNavClasses';
 import { TREE_NAV_SECTION, type TreeNavTotal } from './treeNavContext';
-import type { TreeNavMoveAnswer, TreeNavRow, TreeNavRowEndProps } from './types';
+import type { TreeNavHandle, TreeNavMoveAnswer, TreeNavRow, TreeNavRowEndProps } from './types';
 import type { TreeNavProps } from './props';
 
 /**
@@ -192,6 +192,9 @@ import type { TreeNavProps } from './props';
  *
  * IN THE RAIL only the top rows that carry an icon are drawn (with the `icon` slot, every top
  * row), flat, named by their label and count (a folder's sum), with no chevron, menu or drop.
+ *
+ * GOING TO A ROW. A template ref reaches `revealRow(key, { focus })`, which brings a drawn row into
+ * view, gives it the focus on request and says whether it was there, and `list`, the `ul`.
  *
  * DROP TARGETS (`canDrop`). Something dragged from elsewhere with native drag and drop is asked
  * about on every `dragenter` and `dragover` over a row (`canDrop(row, event)`); a row that takes
@@ -524,6 +527,20 @@ function rowAt(target: EventTarget | null): HTMLElement | null {
 function focusRow(key: string): void {
     rowEls.get(key)?.focus();
 }
+function revealRow(key: string, options?: { focus?: boolean }): boolean {
+    const el = byKey.value.has(key) ? rowEls.get(key) : undefined;
+    if (el === undefined) return false;
+    el.scrollIntoView?.({ block: 'nearest' });
+    // The row the focus is on is the tab stop.
+    if (options?.focus) el.focus({ preventScroll: true });
+    return true;
+}
+defineExpose<TreeNavHandle>({
+    revealRow,
+    get list() {
+        return root.value as HTMLUListElement | null;
+    },
+});
 
 const lastFocused = ref<string>();
 const entry = computed(() => treeNavEntry(walked.value, chosen.value, lastFocused.value));

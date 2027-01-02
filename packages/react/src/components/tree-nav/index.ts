@@ -8,6 +8,7 @@ export type { TreeNavProps } from './TreeNav';
 export { TreeNavSection } from './TreeNavSection';
 export type { TreeNavSectionProps } from './TreeNavSection';
 export type {
+    TreeNavHandle,
     TreeNavMoveAnswer,
     TreeNavMoveRequest,
     TreeNavRow,

@@ -165,7 +165,18 @@
             "description": "The caller's content at a row's end, before its kebab."
           }
         ],
-        "exposed": []
+        "exposed": [
+          {
+            "name": "revealRow",
+            "type": "(key: string, options?: { focus?: boolean | undefined; } | undefined) => boolean",
+            "description": "Brings a row into view, and with `focus` gives it the focus and the tree's tab stop. `false`\nwhen the row is not drawn: its folder is shut or not loaded, or the tree has no such row."
+          },
+          {
+            "name": "list",
+            "type": "HTMLUListElement | null",
+            "description": "The tree's list element, `null` before it is mounted."
+          }
+        ]
       },
       {
         "name": "TreeNavSection",
@@ -249,6 +260,15 @@
             "required": false,
             "default": null,
             "description": "The tree's root, the `ul`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "handleRef",
+            "type": "Ref<TreeNavHandle>",
+            "required": false,
+            "default": null,
+            "description": "Reaches one row by its key (`revealRow`). `ref` stays the list.",
             "kind": "prop",
             "source": "brix"
           },

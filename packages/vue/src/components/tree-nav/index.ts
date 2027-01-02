@@ -8,6 +8,7 @@ export type { TreeNavProps } from './props';
 export { default as TreeNavSection } from './TreeNavSection.vue';
 export type { TreeNavSectionProps } from './props';
 export type {
+    TreeNavHandle,
     TreeNavMoveAnswer,
     TreeNavMoveRequest,
     TreeNavRow,

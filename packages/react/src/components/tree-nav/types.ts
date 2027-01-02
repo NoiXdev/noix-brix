@@ -35,3 +35,17 @@ export interface TreeNavRowEndProps {
     /** Whether the row is an open folder. */
     open: boolean;
 }
+
+/**
+ * What a tree's handle reaches: one row by its key, and the list. It speaks of what is drawn at the
+ * moment of the call, so after the rows or `open` change, call it once they are rendered.
+ */
+export interface TreeNavHandle {
+    /**
+     * Brings a row into view, and with `focus` gives it the focus and the tree's tab stop. `false`
+     * when the row is not drawn: its folder is shut or not loaded, or the tree has no such row.
+     */
+    revealRow: (key: string, options?: { focus?: boolean }) => boolean;
+    /** The tree's list element, `null` before it is mounted. */
+    readonly list: HTMLUListElement | null;
+}

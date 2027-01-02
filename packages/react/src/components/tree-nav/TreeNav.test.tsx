@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +6,7 @@ import { LinkDoorProvider } from '../../linkDoor';
 import { NAV_COLLAPSED, NAV_COUNTS, NAV_DRAWER } from '../nav/navRegistry';
 import type { RowMenuAction } from '../row-actions/rowAction';
 import { TreeNav, type TreeNavProps } from './TreeNav';
-import type { TreeNavRow } from './types';
+import type { TreeNavHandle, TreeNavRow } from './types';
 
 const glyph = <svg data-testid="glyph" />;
 
@@ -310,6 +310,36 @@ describe('TreeNav', () => {
         press(row('Trash'), 'Enter');
         press(row('Inbox'), 'Enter');
         expect(onSelect.mock.calls).toEqual([['trash'], ['trash']]);
+    });
+
+    // Fails if: a drawn row is not brought into view, or a row that is not drawn is said to be there.
+    it('goes to a row by its key, and says when it is not drawn', () => {
+        const scrolled: Element[] = [];
+        const own = Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView = function (this: Element) {
+            scrolled.push(this);
+        };
+        try {
+            const handleRef = createRef<TreeNavHandle>();
+            const handle = () => handleRef.current!;
+            const { setOpen } = draw({ props: { handleRef } });
+            expect(handle().revealRow('tyres')).toBe(false);
+            expect(handle().revealRow('nowhere', { focus: true })).toBe(false);
+            expect(scrolled).toEqual([]);
+            setOpen(['suppliers']);
+            expect(handle().revealRow('tyres')).toBe(true);
+            expect(scrolled).toEqual([row('Tyres')]);
+            expect(document.activeElement).toBe(document.body);
+            act(() => void handle().revealRow('brakes', { focus: true }));
+            expect(document.activeElement).toBe(row('Brakes and cables'));
+            expect(row('Brakes and cables').tabIndex).toBe(0);
+            expect(
+                document.querySelectorAll('[data-slot="tree-nav-row"][tabindex="0"]').length,
+            ).toBe(1);
+            expect(handle().list).toBe(document.querySelector('[data-slot="tree-nav"]'));
+        } finally {
+            Element.prototype.scrollIntoView = own;
+        }
     });
 
     // Fails if: the one tab stop is not the current row, the row focused last, or the first.
