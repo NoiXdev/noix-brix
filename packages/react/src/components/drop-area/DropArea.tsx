@@ -90,7 +90,10 @@ export type DropAreaProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
     disabled?: boolean;
     /** Takes nothing, and says why in the panel while files are over the area; wins over `disabled`. */
     disabledReason?: string;
-    /** Files were dropped and taken: every one the area took, with the folders walked. */
+    /**
+     * Files were dropped and taken: every one the area took, with the folders walked.
+     * Called with an empty `files` for a drop that held only empty folders.
+     */
     onFiles?: (dropped: DroppedFiles) => void;
     /** A drop held files the area refused: each with its name, its path and the reason. */
     onReject?: (refused: DropAreaRefusal[]) => void;
@@ -130,8 +133,9 @@ const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1) |
  * be uploaded here", and the drop effect is `none`. A folder has no type and is never refused
  * while hovering. After a drop every file is sorted: of a type `accept` does not name, over
  * `maxBytes`, past `maxFiles`, a folder with `folders: false`, or one that could not be read. What
- * was taken is handed on once through `onFiles`, and what was refused once through `onReject`,
- * and the refusals are said under the area in one `role="alert"` region, a summary first and
+ * was taken is handed on once through `onFiles`, and what was refused once through `onReject`.
+ * A drop of empty folders alone is handed on through `onFiles` too, with an empty `files` and its
+ * `folders`. The refusals are said under the area in one `role="alert"` region, a summary first and
  * then one line each for the first five, with "And {count} more" for the rest, until the next drop
  * or `clearRefusals()` on the `ref`. An item the engine gave neither a path nor a file for is said
  * as "A dropped item could not be read."
@@ -430,7 +434,8 @@ export function DropArea({
         );
         setState(null);
         setStatus('');
-        if (taken.length > 0) now.onFiles?.({ ...dropped, files: taken });
+        if (taken.length > 0 || (refused.length === 0 && dropped.folders.length > 0))
+            now.onFiles?.({ ...dropped, files: taken });
         if (refused.length > 0) now.onReject?.(refused);
     }
 

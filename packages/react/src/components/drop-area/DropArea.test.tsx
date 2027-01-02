@@ -401,6 +401,29 @@ describe('DropArea', () => {
             expect(files.folders).toEqual(['Job 1042', 'Job 1042/photos', 'Job 1042/empty']);
         });
 
+        it('hands on a drop of empty folders alone, with their names and no file', async () => {
+            const view = draw();
+            const tree = folderEntry('Job 1042', '/Job 1042', [
+                folderEntry('photos', '/Job 1042/photos', []),
+            ]);
+            await dropOn(root(), { items: [itemOf(tree)] });
+            expect(view.onFiles.mock.calls).toEqual([
+                [expect.objectContaining({ files: [], folders: ['Job 1042', 'Job 1042/photos'] })],
+            ]);
+            expect(view.onReject).not.toHaveBeenCalled();
+        });
+
+        it('hands on nothing when every file of a folder was refused', async () => {
+            const view = draw({ accept: 'image/*' });
+            const sheet = fileOf('parts.pdf', 'application/pdf');
+            const tree = folderEntry('Job 1042', '/Job 1042', [
+                fileEntry(sheet, '/Job 1042/parts.pdf'),
+            ]);
+            await dropOn(root(), { items: [itemOf(tree)] });
+            expect(view.onFiles).not.toHaveBeenCalled();
+            expect(view.onReject).toHaveBeenCalledTimes(1);
+        });
+
         it('says it is reading, with the spinner and a count written at most every 200 ms', async () => {
             vi.useFakeTimers();
             const view = draw();

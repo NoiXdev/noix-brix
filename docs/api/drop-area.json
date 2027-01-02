@@ -107,7 +107,7 @@
           {
             "name": "files",
             "payload": "dropped: DroppedFiles",
-            "description": "Files were dropped and taken: every one the area took, with the folders walked.",
+            "description": "Files were dropped and taken: every one the area took, with the folders walked. Emitted with an empty `files` for a drop that held only empty folders.",
             "source": "brix"
           },
           {
@@ -248,7 +248,7 @@
             "type": "(dropped: DroppedFiles) => void",
             "required": false,
             "default": null,
-            "description": "Files were dropped and taken: every one the area took, with the folders walked.",
+            "description": "Files were dropped and taken: every one the area took, with the folders walked. Called with an empty `files` for a drop that held only empty folders.",
             "kind": "callback",
             "source": "brix"
           },
