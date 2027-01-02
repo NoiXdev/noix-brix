@@ -1,8 +1,8 @@
-<div data-slot="appearance-picker" data-layout="rows" class="bg-card text-card-foreground ring-foreground/10 divide-border divide-y overflow-hidden rounded-xl text-sm ring-1">
+<div data-slot="appearance-picker" data-layout="rows" class="@container/appearance-rows bg-card text-card-foreground ring-foreground/10 divide-border w-full divide-y overflow-hidden rounded-xl text-sm ring-1">
 <!-- The settings-page shape: one card, one row per setting, hairlines between. The
              reason is the first child so that the row rules (`divide-y`) stay on the rows. -->
 <!--v-if-->
-<div class="grid gap-3 px-6 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+<div class="grid gap-3 px-6 py-4 @min-[48rem]/appearance-rows:grid-cols-[minmax(15rem,1fr)_auto] @min-[48rem]/appearance-rows:items-center">
 <div>
 <h3 class="font-semibold">Theme</h3>
 <p class="text-muted-foreground mt-0.5 text-xs">The colour palette used across the whole application.</p>
@@ -34,7 +34,7 @@
 </button>
 </div>
 </div>
-<div class="grid gap-3 px-6 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+<div class="grid gap-3 px-6 py-4 @min-[48rem]/appearance-rows:grid-cols-[minmax(15rem,1fr)_auto] @min-[48rem]/appearance-rows:items-center">
 <div>
 <h3 class="font-semibold">Mode</h3>
 <p class="text-muted-foreground mt-0.5 text-xs">Follow the system setting, or pin light or dark.</p>
@@ -79,7 +79,7 @@
 </button>
 </div>
 </div>
-<div class="grid gap-3 px-6 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+<div class="grid gap-3 px-6 py-4 @min-[48rem]/appearance-rows:grid-cols-[minmax(15rem,1fr)_auto] @min-[48rem]/appearance-rows:items-center">
 <div>
 <h3 class="font-semibold">Table density</h3>
 <p class="text-muted-foreground mt-0.5 text-xs">How much room each table row takes.</p>
@@ -147,7 +147,7 @@
 </button>
 </div>
 </div>
-<div class="grid gap-3 px-6 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+<div class="grid gap-3 px-6 py-4 @min-[48rem]/appearance-rows:grid-cols-[minmax(15rem,1fr)_auto] @min-[48rem]/appearance-rows:items-center">
 <div>
 <h3 class="font-semibold">Page density</h3>
 <p class="text-muted-foreground mt-0.5 text-xs">How tightly record and form pages are packed.</p>

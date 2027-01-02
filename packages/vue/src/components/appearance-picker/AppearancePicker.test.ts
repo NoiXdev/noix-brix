@@ -1572,10 +1572,12 @@ const BASE_CASES: Record<string, unknown>[] = [
 // group's class string alone, `grid grid-cols-2` in place of `flex`.
 // Cases 3 to 5 retaken on 2026-12-25, when the trigger's note quoted noix light's new ring: the
 // comment's two figures alone, 3.28 to 4.09, as the readable snapshots below show.
+// Cases 0 to 2 retaken on 2027-01-02, when the rows layout turned to its own width: the card's
+// container and `w-full` and a row's two `sm:` utilities alone, as `rows.txt` shows.
 const BASE_MARKUP: [string, number][] = [
-    ['45543feabc9cc72f6a0ae7b06a613a6f025cdb90eaba5657935b6597cb45df08', 20549],
-    ['e01fbc09c7655c26580cf48e9f6c369b9a10cff1fa14d47b2ba7d8672819b04f', 20693],
-    ['9f7249c3a6e071dc8e9d3a575e633bfce9deee5b6014dee4e5d996f057f02cf2', 11787],
+    ['5f9ad55830bb11fbf1e6bdd83f55458b50c969a22fee87f287c73e64b60f5d1f', 20807],
+    ['ad223012370e4fde913062bbc47766da0612c461c8ce08527960d629e56bdae4', 20951],
+    ['6e132bcfb6b47206155bb3f4416a6b9db4aab2328ded9e98c684a05c9c56c22f', 11933],
     ['5a019475087e0afbfeeb70dd08b04648827ca5f97331c0445a47fc4e68e52300', 3632],
     ['329ce57da06d8daca23fa8bb2353ce32ae3edf48089165aeab93b642228c6a9f', 23335],
     ['7d189e28a2230ab2daac56e8a0d928abc8092330ddd056533c442376f71c03e0', 23479],
@@ -1787,6 +1789,36 @@ describe('themeLabels', () => {
         expect(picker.get('[data-testid="appearance-theme-graphite"]').text()).toBe('Graphite');
         expect(picker.get('[data-testid="appearance-theme-kingfisher"]').text()).toBe('Kingfisher');
         expect(picker.find('[data-testid="appearance-theme-ghost"]').exists()).toBe(false);
+    });
+});
+
+describe('the rows layout', () => {
+    // Fails if: the rows follow the window again, so a picker in a narrow column of a wide page
+    // squeezes its text; the container is queried by the element that declares it, which no
+    // browser resolves; the text loses its floor; or another layout becomes this container.
+    it("stacks a row by the picker's own width, and only in the rows layout", () => {
+        const page = mount(AppearancePicker, { props: { themes: THEMES, storagePrefix: 'k' } });
+        expect(page.classes()).toEqual(
+            expect.arrayContaining(['@container/appearance-rows', 'w-full']),
+        );
+        const rows = [...page.element.children];
+        expect(rows).toHaveLength(4);
+        for (const row of rows) {
+            expect([...row.classList]).toEqual([
+                'grid',
+                'gap-3',
+                'px-6',
+                'py-4',
+                '@min-[48rem]/appearance-rows:grid-cols-[minmax(15rem,1fr)_auto]',
+                '@min-[48rem]/appearance-rows:items-center',
+            ]);
+        }
+        for (const layout of ['popover', 'segment'] as const) {
+            const other = mount(AppearancePicker, {
+                props: { themes: THEMES, storagePrefix: 'k', layout, groups: ['mode'] },
+            });
+            expect(other.html()).not.toContain('appearance-rows');
+        }
     });
 });
 

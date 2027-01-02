@@ -1742,10 +1742,12 @@ const BASE_CASES: Record<string, unknown>[] = [
 // with that one segment added, as the readable snapshots below show line by line.
 // Cases 4 and 5 retaken when the panel drew the table density as two rows of two: the table
 // group's class string alone, `grid grid-cols-2` in place of `flex`.
+// Cases 0 to 2 retaken on 2027-01-02, when the rows layout turned to its own width: the card's
+// container and `w-full` and a row's two `sm:` utilities alone, as `rows.txt` shows.
 const BASE_MARKUP: [string, number][] = [
-    ['65dc50b20a28b6608276ef5b97cee6c5d63718fe59b6a6fb4f4a7bba88819eaa', 17909],
-    ['a2ad63d17b51cb59aa667d26ea7d4ce272bfc74699e05b24b476a2830411228a', 18053],
-    ['c6fe881b76c7c9c9c3202796f61d6bbe7372a61d702ac1efc8d92de0f0a54277', 10155],
+    ['01e326a46348e21ce693d7fdac84b685afc38f1c5b65be26dc4d38743b1b510f', 18167],
+    ['2408b0a9b54412647f3af9de5ba4a61dd0f03ff622ff6ac1b4cb5dea74d9aa49', 18311],
+    ['f91817ade6f63290fa45e549df4a88f679de8d9a6c4f9867e07bc70d93552894', 10301],
     ['7cd8a7af2c97afec6b06fbbae13adf74a20b1aaa0c98d0fbf4bd72db9867ed9a', 1803],
     ['a93c3c7b9e07fc2d4d913f4479d9ca52ac206b95ff2504ca11d30c09c6db72f1', 18252],
     ['f976a9f00e05c940f9d21bc87b7652b4d4d4bd0dd55a0349c871d511569284eb', 18396],
@@ -1980,6 +1982,44 @@ describe('themeLabels', () => {
             'Kingfisher',
         );
         expect(byId(picker.container, 'appearance-theme-ghost')).toBeNull();
+    });
+});
+
+describe('the rows layout', () => {
+    // Fails if: the rows follow the window again, so a picker in a narrow column of a wide page
+    // squeezes its text; the container is queried by the element that declares it, which no
+    // browser resolves; the text loses its floor; or another layout becomes this container.
+    it("stacks a row by the picker's own width, and only in the rows layout", () => {
+        const { container } = render(<AppearancePicker themes={THEMES} storagePrefix="k" />);
+        const root = container.querySelector<HTMLElement>('[data-layout="rows"]')!;
+        expect([...root.classList]).toEqual(
+            expect.arrayContaining(['@container/appearance-rows', 'w-full']),
+        );
+        const rows = [...root.children];
+        expect(rows).toHaveLength(4);
+        for (const row of rows) {
+            expect([...row.classList]).toEqual([
+                'grid',
+                'gap-3',
+                'px-6',
+                'py-4',
+                '@min-[48rem]/appearance-rows:grid-cols-[minmax(15rem,1fr)_auto]',
+                '@min-[48rem]/appearance-rows:items-center',
+            ]);
+        }
+        cleanup();
+        for (const layout of ['popover', 'segment'] as const) {
+            const other = render(
+                <AppearancePicker
+                    themes={THEMES}
+                    storagePrefix="k"
+                    layout={layout}
+                    groups={['mode']}
+                />,
+            );
+            expect(other.container.innerHTML).not.toContain('appearance-rows');
+            cleanup();
+        }
     });
 });
 

@@ -112,6 +112,11 @@ defineOptions({ inheritAttrs: false });
  *     picker's own panel look. Escape, a press outside and the focus return are the
  *     shell's, and the panel is named by its trigger rather than by the panel title.
  *
+ * `layout="rows"` stacks each row by the card's own width, not the window's: the options sit
+ * beside the title and description from 48rem and under them below that. The card takes its
+ * container's full width and cannot shrink to its content, so do not put it in a box that is
+ * sized by it.
+ *
  * `layout="segment"` draws ONE group and nothing around it, for a menu or a navigation column:
  * the segment at the container's full width, no card, no padding, no description. It draws the
  * first group of `groups` in the picker's own order, and warns once in development when `groups`
@@ -477,7 +482,15 @@ const GROUP_OF: Record<string, AppearanceGroupName> = {
     'page-density': 'pageDensity',
 };
 
-/** The rows layout: one row per group, in this order. */
+/**
+ * The rows layout: one row per group, in this order.
+ *
+ * The card is the container, so a row stacks by the picker's own width, not the window's. Beside
+ * each other from 48rem: 24px padding on both sides, the 12px gap, 240px for the description
+ * (about forty characters a line) and the widest group, four table densities in the longest
+ * shipped language with a glyph each, 463px with the chosen one's tick, are 763px. The text
+ * keeps its 15rem whatever the options hold: a wider group wraps inside its own track.
+ */
 const rowGroups = computed(() =>
     offeredGroups(themeGroup.value, modeGroup.value, densityGroup.value, pageDensityGroup.value),
 );
@@ -631,7 +644,7 @@ onUnmounted(() => {
         data-layout="rows"
         :class="
             cn(
-                'bg-card text-card-foreground ring-foreground/10 divide-border divide-y overflow-hidden rounded-xl text-sm ring-1',
+                '@container/appearance-rows bg-card text-card-foreground ring-foreground/10 divide-border w-full divide-y overflow-hidden rounded-xl text-sm ring-1',
                 props.class,
             )
         "
@@ -649,7 +662,7 @@ onUnmounted(() => {
         <div
             v-for="group in rowGroups"
             :key="group.name"
-            class="grid gap-3 px-6 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+            class="grid gap-3 px-6 py-4 @min-[48rem]/appearance-rows:grid-cols-[minmax(15rem,1fr)_auto] @min-[48rem]/appearance-rows:items-center"
         >
             <div>
                 <h3 class="font-semibold">{{ group.title }}</h3>
