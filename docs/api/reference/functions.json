@@ -9270,6 +9270,13 @@
             "description": "Registers an element whose right-click opens a row menu, so that a right-click on it while a row menu is open switches to its menu in one gesture (or, on the open menu's own target, moves the menu to the new point). `open` is called with the pointer's point and returns `false` when the element has nothing to open there; the right-click then only closes the open menu and the browser's own menu is left alone. Returns the function that takes the element back out. While any target is registered (or a `watchMenuPresses` watch is held), the secondary press is watched for `keepsBrowserMenu`. With `ownLink` the target is itself a link and the second right-click reads it as `keepsBrowserMenu` does."
           },
           {
+            "name": "rowMenuAnchorPlace",
+            "kind": "function",
+            "signature": "(anchor: Element | null) => RowMenuAnchorPlace | null",
+            "value": null,
+            "description": "Where the element a row menu belongs to sits in the window, read as the menu opens and handed to `scrollClosesRowMenu` at every scroll; `null` for a menu with no anchor in the document."
+          },
+          {
             "name": "rowMenuOpenElsewhere",
             "kind": "function",
             "signature": "(close: () => void) => boolean",
@@ -9279,7 +9286,7 @@
           {
             "name": "scrollClosesRowMenu",
             "kind": "function",
-            "signature": "(target: EventTarget | null, anchor: Element | null) => boolean",
+            "signature": "(target: EventTarget | null, anchor: Element | null, opened?: RowMenuAnchorPlace | null) => boolean",
             "value": null,
             "description": "Whether a scroll closes an open row menu, whose panel is fixed to the window and would not follow its row. `target` is the scroll event's target and `anchor` the element the menu belongs to: its target or row, else its kebab. A scroll of the window or the document, or of an element that holds the anchor (a scroll container round the row, also across the shadow root the anchor sits in), moves the anchor and closes the menu. A scroll of anything else cannot move it and leaves the menu open: the panel's own, the anchor's own or a box inside it, and a box beside the target, such as a focused field that resets its own scroll as a right-click takes the focus from it. With no anchor in the document every scroll outside the panel closes it."
           },
@@ -9291,7 +9298,7 @@
             "description": "Watches the secondary press on `doc` for `keepsBrowserMenu`, as a registered target does, for an element whose right-click is read by that rule but opens no row menu of its own and so is no target: the data table's rows that hand their right-click to the caller (`rowContextmenu`). Without a watch the press is not read, and a selection that existed before it does not keep the browser's menu. The watch is counted with the targets', so the press is watched while either holds. Returns the function that ends this watch; calling it again does nothing."
           }
         ],
-        "types": ["MenuTargetOptions", "MenuTargetPoint"]
+        "types": ["MenuTargetOptions", "MenuTargetPoint", "RowMenuAnchorPlace"]
       },
       {
         "id": "save-text-file",

@@ -94,6 +94,23 @@ const escape = async () => {
     await settle();
 };
 
+/**
+ * Runs `scroll` with every element 40px higher, as a scroll of the page or of a box leaves them. A
+ * row menu closes only once its anchor has moved (#371), and jsdom lays nothing out.
+ */
+function whileMoved(scroll: () => void): void {
+    const own = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+        const { left, top, width, height } = own.call(this);
+        return new DOMRect(left, top - 40, width, height);
+    };
+    try {
+        scroll();
+    } finally {
+        Element.prototype.getBoundingClientRect = own;
+    }
+}
+
 describe('RowActionsMenu', () => {
     // Fails if: the part draws a wrapper of its own, which a table cell would not expect.
     it('draws the kebab and nothing around it', async () => {
@@ -147,7 +164,7 @@ describe('RowActionsMenu', () => {
         });
         expect(control.open).toBe(true);
         act(() => {
-            document.body.dispatchEvent(new Event('scroll'));
+            whileMoved(() => document.body.dispatchEvent(new Event('scroll')));
         });
         await settle();
         expect(control.open).toBe(false);

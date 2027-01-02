@@ -7,7 +7,9 @@ import {
     menuHref,
     pressSwitchesMenu,
     rowMenuOpenElsewhere,
+    rowMenuAnchorPlace,
     scrollClosesRowMenu,
+    type RowMenuAnchorPlace,
 } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import {
@@ -296,10 +298,14 @@ function anchorElement(): Element | null {
     return kebab?.isConnected ? kebab : null;
 }
 
+/** Where the anchor was as the menu opened, for `scrollClosesRowMenu`. */
+let openedAt: RowMenuAnchorPlace | null = null;
+
 /**
  * A scroll that moves the menu's anchor closes it, because the panel is fixed to the window and
  * its row would move away under it: the page's, or a box that holds the anchor (a table's own).
- * Any other scroll leaves it open (`scrollClosesRowMenu`). The panel's **own** scroll is one, and
+ * One that has not moved the anchor since the menu opened, and any other scroll, leaves it open
+ * (`scrollClosesRowMenu`). The panel's **own** scroll is one, and
  * not a nicety: a menu longer than the window caps its height and scrolls inside that cap
  * (`menu/menuClasses.ts`), and the capture listener below sees that scroll like any other — so
  * without that rule the first ArrowDown past the cap closes the menu, and the rows the cap exists
@@ -310,7 +316,7 @@ function anchorElement(): Element | null {
  * closed the menu that click had just opened.
  */
 function onScrollAnywhere(event: Event): void {
-    if (scrollClosesRowMenu(event.target, anchorElement())) {
+    if (scrollClosesRowMenu(event.target, anchorElement(), openedAt)) {
         closeMenu();
     }
 }
@@ -337,6 +343,7 @@ watch(
             before = typeof document === 'undefined' ? null : focusBeforeRowMenu(document);
             openedReturn = props.returnFocus;
             if (props.dir === undefined) readDir.value = directionOf(anchorElement());
+            openedAt = rowMenuAnchorPlace(anchorElement());
             release = claimRowMenu(closeMenu, returnTarget);
             // Capture: a scroll inside any box (a table's own) does not bubble.
             window.addEventListener('scroll', onScrollAnywhere, true);

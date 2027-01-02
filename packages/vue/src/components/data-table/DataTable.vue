@@ -2197,6 +2197,7 @@ function onRowKeydown(event: KeyboardEvent, row: T): void {
     if (menuKey && event.target === element && menuActions(row).length > 0) {
         event.preventDefault();
         holdKeyContextmenu(element.ownerDocument);
+        showRow(row, element);
         openRowMenu(row, null, element);
         return;
     }
@@ -3190,6 +3191,29 @@ function revealRow(key: string | number): void {
         }
         pendingFocusKey.value = null;
     });
+}
+
+// A row that holds the focus, brought into view before its menu opens from a key: it may have been
+// scrolled away since. A windowed table scrolls its box first, clear of the sticky head.
+function showRow(row: T, element: HTMLElement): void {
+    const index = keyIndex.value.get(String(props.rowKey(row)));
+    const box = boxEl;
+    if (windowed.value && box !== null && index !== undefined && measured()) {
+        const top = scrollTopFor({
+            index,
+            rowHeight: sizes.rowHeight,
+            scrollTop: sizes.scrollTop,
+            viewportHeight: sizes.viewport,
+            offset: sizes.offset,
+            stickyHeight: sizes.stickyHeight,
+        });
+        if (top !== sizes.scrollTop) {
+            box.scrollTop = top;
+            sizes.scrollTop = top;
+            refreshWindow();
+        }
+    }
+    element.scrollIntoView?.({ block: 'nearest' });
 }
 
 // THE CURRENT ROW INTO VIEW. On mount and when `currentKey` changes, never on a sort, a filter or

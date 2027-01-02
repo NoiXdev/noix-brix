@@ -7,6 +7,7 @@ import {
     pressSwitchesMenu,
     registerMenuTarget,
     rowMenuOpenElsewhere,
+    rowMenuAnchorPlace,
     scrollClosesRowMenu,
     watchMenuPresses,
 } from './rowMenu';
@@ -721,6 +722,40 @@ describe('scrollClosesRowMenu', () => {
         expect(scrollClosesRowMenu(row.firstElementChild, row)).toBe(false);
         expect(scrollClosesRowMenu(panel, row)).toBe(false);
         expect(scrollClosesRowMenu(panel.firstElementChild, null)).toBe(false);
+    });
+
+    // Fails if: a scroll the browser reports a frame late, from before the menu opened, closes it, or
+    // one that moved the anchor no longer does (#371).
+    it('stays open for a scroll that has not moved the anchor since the menu opened', () => {
+        const { wrap, row } = page();
+        const at = { top: 120, left: 40 };
+        row.getBoundingClientRect = () => at as DOMRect;
+        const opened = rowMenuAnchorPlace(row);
+        expect(opened).toEqual({ element: row, top: 120, left: 40 });
+        for (const target of [window, document, document.body, wrap]) {
+            expect(scrollClosesRowMenu(target, row, opened)).toBe(false);
+        }
+        at.top = 119.6;
+        expect(scrollClosesRowMenu(wrap, row, opened)).toBe(false);
+        at.top = 118;
+        for (const target of [window, document, document.body, wrap]) {
+            expect(scrollClosesRowMenu(target, row, opened)).toBe(true);
+        }
+        at.top = 120;
+        at.left = 20;
+        expect(scrollClosesRowMenu(wrap, row, opened)).toBe(true);
+    });
+
+    it('goes by the tree alone for another anchor, and closes once the anchor has left', () => {
+        const { wrap, row } = page();
+        const opened = rowMenuAnchorPlace(row);
+        const other = document.createElement('div');
+        wrap.appendChild(other);
+        expect(scrollClosesRowMenu(wrap, other, opened)).toBe(true);
+        row.remove();
+        expect(scrollClosesRowMenu(wrap, row, opened)).toBe(true);
+        expect(rowMenuAnchorPlace(row)).toBeNull();
+        expect(rowMenuAnchorPlace(null)).toBeNull();
     });
 
     // Fails if: a menu with no anchor in the document stops closing on a scroll outside its panel.

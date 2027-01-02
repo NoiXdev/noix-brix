@@ -369,7 +369,11 @@ describe('the menu', () => {
         expect(screen.queryByRole('menuitem')).toBeNull();
         await waitFor(() => expect(focused()).toBe('sp2'));
 
+        // A row scrolled out of sight since it took the focus is brought back first (#371).
+        const shown = vi.fn();
+        tile(2).scrollIntoView = shown;
         key('F10', { shiftKey: true });
+        expect(shown).toHaveBeenCalledWith({ block: 'nearest' });
         expect(await screen.findByRole('menuitem', { name: 'Rename' })).toBeTruthy();
         fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
         await waitFor(() => expect(focused()).toBe('sp2'));

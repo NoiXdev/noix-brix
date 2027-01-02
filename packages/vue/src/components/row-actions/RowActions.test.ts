@@ -76,6 +76,23 @@ const afterFocusReturn = async (): Promise<void> => {
 const focusedTestid = (): string | undefined =>
     (document.activeElement as HTMLElement).dataset.testid;
 
+/**
+ * Runs `scroll` with every element 40px higher, as a scroll of the page or of a box leaves them. A
+ * row menu closes only once its anchor has moved (#371), and jsdom lays nothing out.
+ */
+function whileMoved(scroll: () => void): void {
+    const own = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+        const { left, top, width, height } = own.call(this);
+        return new DOMRect(left, top - 40, width, height);
+    };
+    try {
+        scroll();
+    } finally {
+        Element.prototype.getBoundingClientRect = own;
+    }
+}
+
 describe('RowActions', () => {
     it('renders the row content with a visible kebab and no open menu', () => {
         const wrapper = mountRow();
@@ -534,7 +551,8 @@ describe('RowActions', () => {
             // Flipped: the menu is above the cursor, not below it, and it was pulled left, so
             // its right edge and its bottom edge are inside the window.
             expect(side).toBe('top');
-            expect(x + MENU.width).toBeLessThanOrEqual(400);
+            // Eight pixels from the edge, the default of every menu panel (#373).
+            expect(x + MENU.width).toBe(392);
             expect(y + MENU.height).toBeLessThanOrEqual(300);
             expect(x).toBeGreaterThanOrEqual(0);
             expect(y).toBeGreaterThanOrEqual(0);
@@ -559,7 +577,7 @@ describe('RowActions', () => {
             await rightClick(wrapper);
             expect(menuOf()).not.toBeNull();
 
-            window.dispatchEvent(new Event('scroll'));
+            whileMoved(() => window.dispatchEvent(new Event('scroll')));
             await flushPromises();
             await afterFocusReturn();
 
@@ -601,14 +619,29 @@ describe('RowActions', () => {
             expect(menuOf()).not.toBeNull();
             elsewhere.remove();
 
-            wrapper.element.parentElement!.dispatchEvent(new Event('scroll', { bubbles: false }));
+            whileMoved(() =>
+                wrapper.element.parentElement!.dispatchEvent(
+                    new Event('scroll', { bubbles: false }),
+                ),
+            );
             await flushPromises();
             await afterFocusReturn();
             expect(menuOf()).toBeNull();
         });
 
         it('anchors the kebab path to the kebab and the right-click path to the cursor', async () => {
+            // A kebab at the end of its row, with room for the menu on both sides of it.
+            stubViewport();
+            // The engine watches a reference that has a place with one, which jsdom does not have.
+            vi.stubGlobal(
+                'IntersectionObserver',
+                class {
+                    observe(): void {}
+                    disconnect(): void {}
+                },
+            );
             const wrapper = mountRow();
+            kebabOf(wrapper).element.getBoundingClientRect = () => new DOMRect(300, 100, 20, 20);
             await openKebab(wrapper);
             expect(menuOf()?.getAttribute('data-align')).toBe('end');
             await press(document.activeElement, 'Escape');

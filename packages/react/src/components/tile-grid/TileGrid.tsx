@@ -632,6 +632,8 @@ export function TileGrid<T>({
             if ((rowActions?.(row) ?? []).length === 0) return;
             event.preventDefault();
             holdKeyContextmenu(element.ownerDocument);
+            // The row may have been scrolled out of sight since it took the focus.
+            element.scrollIntoView?.({ block: 'nearest' });
             setMenu({ key: keys[index]!, point: null, open: true });
             return;
         }

@@ -423,7 +423,11 @@ describe('the menu', () => {
         await vi.waitFor(() => expect(focused()).toBe('sp2'));
         expect(menuItem()).toBeNull();
 
+        // A row scrolled out of sight since it took the focus is brought back first (#371).
+        const shown = vi.fn();
+        tile(2).scrollIntoView = shown;
         await key('F10', { shiftKey: true });
+        expect(shown).toHaveBeenCalledWith({ block: 'nearest' });
         await flushPromises();
         expect(menuItem()).not.toBeNull();
         await key('Escape');

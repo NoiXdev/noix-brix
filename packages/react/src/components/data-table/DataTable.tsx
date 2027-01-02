@@ -3114,6 +3114,29 @@ export function DataTable<T>({
         }
         refreshWindow();
     }
+    // A row that holds the focus, brought into view before its menu opens from a key: it may have been
+    // scrolled away since. A windowed table scrolls its box first, clear of the sticky head.
+    function showRow(row: T, element: HTMLElement): void {
+        const index = keyIndex.get(String(rowKey(row)));
+        const box = boxRef.current;
+        const now = sizes.current;
+        if (windowed && box !== null && index !== undefined && measured()) {
+            const top = scrollTopFor({
+                index,
+                rowHeight: now.rowHeight,
+                scrollTop: now.scrollTop,
+                viewportHeight: now.viewport,
+                offset: now.offset,
+                stickyHeight: now.stickyHeight,
+            });
+            if (top !== now.scrollTop) {
+                box.scrollTop = top;
+                now.scrollTop = top;
+                refreshWindow();
+            }
+        }
+        element.scrollIntoView?.({ block: 'nearest' });
+    }
     // THE CURRENT ROW INTO VIEW. On mount and when `currentKey` changes, never on a sort, a filter
     // or a layout change. A windowed table scrolls its box to the row's place first, clear of the
     // sticky head, so the row is drawn; any other brings the drawn row into view by the nearest
@@ -3402,6 +3425,7 @@ export function DataTable<T>({
         if (menuKey && event.target === element && menuActions(row).length > 0) {
             event.preventDefault();
             holdKeyContextmenu(element.ownerDocument);
+            showRow(row, element);
             openRowMenu(row, null, element);
             return;
         }

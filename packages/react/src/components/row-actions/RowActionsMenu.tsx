@@ -20,7 +20,9 @@ import {
     menuHref,
     pressSwitchesMenu,
     rowMenuOpenElsewhere,
+    rowMenuAnchorPlace,
     scrollClosesRowMenu,
+    type RowMenuAnchorPlace,
     turnedClientPoint,
 } from '@noix-dev/brix-core';
 import { useFamilyLabels } from '../../lib/familyLabels';
@@ -418,15 +420,24 @@ export function RowActionsMenu({
         }
     });
 
+    // Where the anchor was as the menu opened, for `scrollClosesRowMenu`. Kept over a run of the
+    // effect below that only follows a new callback, which is not an opening.
+    const openedAt = useRef<RowMenuAnchorPlace | null>(null);
     useEffect(() => {
         if (!open) {
+            openedAt.current = null;
             return;
+        }
+        const anchor = anchorElement();
+        if (openedAt.current === null || openedAt.current.element !== anchor) {
+            openedAt.current = rowMenuAnchorPlace(anchor);
         }
         const release = claimRowMenu(closeMenu, returnTarget);
         /**
          * A scroll that moves the menu's anchor closes it, because the panel is fixed to the
          * window and its row would move away under it: the page's, or a box that holds the anchor
-         * (a table's own). Any other scroll leaves it open (`scrollClosesRowMenu`). The panel's
+         * (a table's own). One that has not moved the anchor since the menu opened, and any other
+         * scroll, leaves it open (`scrollClosesRowMenu`). The panel's
          * **own** scroll is one, and not a nicety: a menu longer than the window caps its height
          * and scrolls inside that cap (`menu/menuClasses.ts`), and the capture listener below sees
          * that scroll like any other, so without that rule the first ArrowDown past the cap closes
@@ -436,7 +447,7 @@ export function RowActionsMenu({
          * had just opened.
          */
         const onScrollAnywhere = (event: Event): void => {
-            if (scrollClosesRowMenu(event.target, anchorElement())) {
+            if (scrollClosesRowMenu(event.target, anchorElement(), openedAt.current)) {
                 closeMenu();
             }
         };

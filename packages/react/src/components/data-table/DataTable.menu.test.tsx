@@ -71,6 +71,23 @@ const tbody = (): string => mask(document.querySelector('tbody')!.outerHTML);
 
 // Pinned from the shipped sources before the target row: a table without `rowActions` renders
 // its body rows as it did, in flat mode and in tree mode.
+/**
+ * Runs `scroll` with every element 40px higher, as a scroll of the page or of a box leaves them. A
+ * row menu closes only once its anchor has moved (#371), and jsdom lays nothing out.
+ */
+function whileMoved(scroll: () => void): void {
+    const own = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+        const { left, top, width, height } = own.call(this);
+        return new DOMRect(left, top - 40, width, height);
+    };
+    try {
+        scroll();
+    } finally {
+        Element.prototype.getBoundingClientRect = own;
+    }
+}
+
 describe("DataTable's target row", () => {
     it("keeps today's row without rowActions", async () => {
         await mountJobs();
@@ -1123,7 +1140,7 @@ describe("DataTable's row menu on a scroll", () => {
         // Fails if: the table's own scroll box, which moves the row, stops closing the menu.
         it(`closes when the table's scroll box scrolls (${mode})`, async () => {
             await openOnRow(props);
-            scrollOn(document.querySelector('[data-slot="table-container"]')!);
+            whileMoved(() => scrollOn(document.querySelector('[data-slot="table-container"]')!));
             await settle();
             expect(panels()).toHaveLength(0);
         });

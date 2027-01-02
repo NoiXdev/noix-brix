@@ -209,7 +209,11 @@ describe('SortableTree, the tree', () => {
         );
         // The menu mirrors the buttons, "Move" first; the lock's row has no "Move".
         row('Pads').focus();
+        // A row scrolled out of sight since it took the focus is brought back first (#371).
+        const shown = vi.fn();
+        row('Pads').scrollIntoView = shown;
         press(row('Pads'), 'F10', { shiftKey: true });
+        expect(shown).toHaveBeenCalledWith({ block: 'nearest' });
         await settle();
         expect(menuRows()).toEqual(['Move', 'Add a sub-category', 'Remove']);
         document

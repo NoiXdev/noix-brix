@@ -116,6 +116,11 @@ function stubLayout(): void {
             const at = Array.from(this.parentElement!.children).indexOf(this);
             return rect(0, geometry.widths[at] ?? 0, geometry.head);
         }
+        // A control in a row moves with its row.
+        const row = this.closest('tr[data-row-key]');
+        if (row !== null && row !== this) {
+            return row.getBoundingClientRect();
+        }
         return rect(0, 0, 0);
     });
     vi.stubGlobal(
@@ -691,6 +696,19 @@ describe('DataTable with virtual', () => {
             await settle();
             expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-00006');
         });
+    });
+
+    it('scrolls back to a focused row before its menu opens from Shift+F10', async () => {
+        await mountWindowed({ rowActions: menuActions, rowActivatable: true });
+        act(() => rowEl(3)!.focus());
+        await scrollTo(320000);
+        fireEvent.keyDown(rowEl(3)!, { key: 'F10', shiftKey: true });
+        const back = box().scrollTop;
+        expect(back).toBeLessThan(200);
+        // The browser reports that scroll afterwards, and the menu stays open.
+        await settle();
+        await scrollTo(back);
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
     });
 
     it('keeps the row whose menu is open drawn', async () => {

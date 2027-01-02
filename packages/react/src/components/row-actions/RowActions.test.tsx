@@ -79,6 +79,23 @@ const outsidePress = async () => {
     await settle();
 };
 
+/**
+ * Runs `scroll` with every element 40px higher, as a scroll of the page or of a box leaves them. A
+ * row menu closes only once its anchor has moved (#371), and jsdom lays nothing out.
+ */
+function whileMoved(scroll: () => void): void {
+    const own = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+        const { left, top, width, height } = own.call(this);
+        return new DOMRect(left, top - 40, width, height);
+    };
+    try {
+        scroll();
+    } finally {
+        Element.prototype.getBoundingClientRect = own;
+    }
+}
+
 describe('RowActions', () => {
     // React compares keys as strings: an unprefixed key would give the unnamed row at index 0
     // and a row whose testid is "0" one key, where the Vue key keeps 0 and '0' apart.
@@ -554,7 +571,8 @@ describe('RowActions', () => {
             // Flipped: the menu is above the cursor, not below it, and it was pulled left, so
             // its right edge and its bottom edge are inside the window.
             expect(side).toBe('top');
-            expect(x + MENU.width).toBeLessThanOrEqual(400);
+            // Eight pixels from the edge, the default of every menu panel (#373).
+            expect(x + MENU.width).toBe(392);
             expect(y + MENU.height).toBeLessThanOrEqual(300);
             expect(x).toBeGreaterThanOrEqual(0);
             expect(y).toBeGreaterThanOrEqual(0);
@@ -576,9 +594,11 @@ describe('RowActions', () => {
             await rightClick(row);
             expect(menuOf()).not.toBeNull();
 
-            act(() => {
-                window.dispatchEvent(new Event('scroll'));
-            });
+            whileMoved(() =>
+                act(() => {
+                    window.dispatchEvent(new Event('scroll'));
+                }),
+            );
             await settle();
 
             expect(menuOf()).toBeNull();
@@ -624,15 +644,20 @@ describe('RowActions', () => {
             expect(menuOf()).not.toBeNull();
             elsewhere.remove();
 
-            act(() => {
-                row.parentElement!.dispatchEvent(new Event('scroll', { bubbles: false }));
-            });
+            whileMoved(() =>
+                act(() => {
+                    row.parentElement!.dispatchEvent(new Event('scroll', { bubbles: false }));
+                }),
+            );
             await settle();
             expect(menuOf()).toBeNull();
         });
 
         it('anchors the kebab path to the kebab and the right-click path to the cursor', async () => {
+            // A kebab at the end of its row, with room for the menu on both sides of it.
+            stubViewport();
             const { row } = await mountRow();
+            kebabOf('kebab').getBoundingClientRect = () => new DOMRect(300, 100, 20, 20);
             await openKebab();
             expect(menuOf()?.getAttribute('data-align')).toBe('end');
             await press(document.activeElement, 'Escape');

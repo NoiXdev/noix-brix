@@ -590,6 +590,8 @@ function keydown(given: Event): void {
         if ((props.rowActions?.(row) ?? []).length === 0) return;
         event.preventDefault();
         holdKeyContextmenu(element.ownerDocument);
+        // The row may have been scrolled out of sight since it took the focus.
+        element.scrollIntoView?.({ block: 'nearest' });
         menu.value = { key: keys.value[index]!, point: null, open: true };
         return;
     }

@@ -137,6 +137,23 @@ const settle = async (): Promise<void> => {
     await flushPromises();
 };
 
+/**
+ * Runs `scroll` with every element 40px higher, as a scroll of the page or of a box leaves them. A
+ * row menu closes only once its anchor has moved (#371), and jsdom lays nothing out.
+ */
+function whileMoved(scroll: () => void): void {
+    const own = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+        const { left, top, width, height } = own.call(this);
+        return new DOMRect(left, top - 40, width, height);
+    };
+    try {
+        scroll();
+    } finally {
+        Element.prototype.getBoundingClientRect = own;
+    }
+}
+
 describe('TreeNav', () => {
     // Fails if: the roles or the tree's positions drift from the tree view pattern.
     it('draws a tree of treeitems with their level, place and state', async () => {
@@ -453,7 +470,11 @@ describe('TreeNav', () => {
         await settle();
 
         row('Suppliers').focus();
+        // A row scrolled out of sight since it took the focus is brought back first (#371).
+        const shown = vi.fn();
+        row('Suppliers').scrollIntoView = shown;
         expect(press(row('Suppliers'), 'F10', { shiftKey: true }).defaultPrevented).toBe(true);
+        expect(shown).toHaveBeenCalledWith({ block: 'nearest' });
         await settle();
         expect(document.querySelector('[role="menuitem"]')!.textContent).toContain(
             'Rename Suppliers',
@@ -860,7 +881,9 @@ describe('TreeNav row menu on a scroll', () => {
     it.each(['tree', 'box'] as const)('closes when the %s scrolls', async (which) => {
         await openOnInbox();
         const tree = document.querySelector('[data-slot="tree-nav"]')!;
-        (which === 'tree' ? tree : tree.parentElement!).dispatchEvent(new Event('scroll'));
+        whileMoved(() =>
+            (which === 'tree' ? tree : tree.parentElement!).dispatchEvent(new Event('scroll')),
+        );
         await settle();
         expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
     });

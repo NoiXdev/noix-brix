@@ -56,6 +56,23 @@ function boxAt(el: HTMLElement, left: number, top: number): void {
     } as DOMRect);
 }
 
+/**
+ * Runs `scroll` with every element 40px higher, as a scroll of the page or of a box leaves them. A
+ * row menu closes only once its anchor has moved (#371), and jsdom lays nothing out.
+ */
+function whileMoved(scroll: () => void): void {
+    const own = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+        const { left, top, width, height } = own.call(this);
+        return new DOMRect(left, top - 40, width, height);
+    };
+    try {
+        scroll();
+    } finally {
+        Element.prototype.getBoundingClientRect = own;
+    }
+}
+
 describe('ContextMenu', () => {
     it('exports the family', () => {
         expect(Object.keys(family)).toEqual(['ContextMenu']);
@@ -769,7 +786,7 @@ describe('ContextMenu on a scroll (#191)', () => {
         contextOn(card());
         await settle();
         expect(panels()).toHaveLength(1);
-        scrollOn(which === 'box' ? box : window);
+        whileMoved(() => scrollOn(which === 'box' ? box : window));
         await settle();
         expect(panels()).toHaveLength(0);
     });

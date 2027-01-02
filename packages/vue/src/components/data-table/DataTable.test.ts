@@ -2738,6 +2738,9 @@ describe('DataTable stage 3', () => {
             const wrapper = mountJobs({ ...menu, rowActivatable: true });
             const row = bodyRow(wrapper);
             row.focus();
+            // A row scrolled out of sight since it took the focus is brought back first (#371).
+            const shown = vi.fn();
+            row.scrollIntoView = shown;
             const event = new KeyboardEvent('keydown', {
                 bubbles: true,
                 cancelable: true,
@@ -2746,6 +2749,7 @@ describe('DataTable stage 3', () => {
             row.dispatchEvent(event);
             await settle();
             expect(event.defaultPrevented).toBe(true);
+            expect(shown).toHaveBeenCalledWith({ block: 'nearest' });
             expect(panel()).not.toBeNull();
             expect(document.activeElement?.getAttribute('data-testid')).toBe('ready');
         });

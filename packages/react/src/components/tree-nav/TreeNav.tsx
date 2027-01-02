@@ -804,6 +804,8 @@ export function TreeNav({
             event.preventDefault();
             if (event.repeat) return;
             holdKeyContextmenu(el.ownerDocument);
+            // The row may have been scrolled out of sight since it took the focus.
+            el.scrollIntoView?.({ block: 'nearest' });
             openMenu(key, startOf(el));
             return;
         }

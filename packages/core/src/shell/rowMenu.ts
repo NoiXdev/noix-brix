@@ -538,6 +538,23 @@ export function focusBeforeRowMenu(doc: Document): HTMLElement | null {
     return active?.returnTo?.() ?? null;
 }
 
+/** Where a row menu's anchor was in the window as the menu opened (`rowMenuAnchorPlace`). */
+export interface RowMenuAnchorPlace {
+    element: Element;
+    top: number;
+    left: number;
+}
+
+/**
+ * Where the element a row menu belongs to sits in the window, read as the menu opens and handed to
+ * `scrollClosesRowMenu` at every scroll; `null` for a menu with no anchor in the document.
+ */
+export function rowMenuAnchorPlace(anchor: Element | null): RowMenuAnchorPlace | null {
+    if (anchor === null || !anchor.isConnected) return null;
+    const { top, left } = anchor.getBoundingClientRect();
+    return { element: anchor, top, left };
+}
+
 /**
  * Whether a scroll closes an open row menu, whose panel is fixed to the window and would not
  * follow its row. `target` is the scroll event's target and `anchor` the element the menu belongs
@@ -548,15 +565,33 @@ export function focusBeforeRowMenu(doc: Document): HTMLElement | null {
  * the target, such as a focused field that resets its own scroll as a right-click takes the focus
  * from it. With no anchor in the document every scroll outside the panel closes it.
  *
- * The rule reads the tree, not the layout, and misses two cases. A scroll beside the anchor that
- * reflows the page and moves it (content that grows as it scrolls) leaves the menu open. A sticky
- * or fixed anchor, which a page scroll does not move, still closes the menu on one.
+ * `opened` is the anchor's place as the menu opened (`rowMenuAnchorPlace`). With it a scroll closes
+ * the menu only once the anchor has moved by a pixel: a browser reports a scroll up to a frame after
+ * it happened, so one from before the menu opened (focus bringing the row into view) still arrives,
+ * and a sticky or fixed anchor does not move with its page at all. Without it, or for another
+ * anchor than the one it was read from, the tree alone decides.
+ *
+ * A scroll beside the anchor that reflows the page and moves it (content that grows as it scrolls)
+ * leaves the menu open.
  */
-export function scrollClosesRowMenu(target: EventTarget | null, anchor: Element | null): boolean {
+export function scrollClosesRowMenu(
+    target: EventTarget | null,
+    anchor: Element | null,
+    opened: RowMenuAnchorPlace | null = null,
+): boolean {
     if (target instanceof Element && target.closest(MENU_PANEL_SELECTOR) !== null) {
         return false;
     }
-    if (anchor === null || !anchor.isConnected || !(target instanceof Node)) {
+    if (anchor === null || !anchor.isConnected) {
+        return true;
+    }
+    if (opened !== null && opened.element === anchor) {
+        const { top, left } = anchor.getBoundingClientRect();
+        if (Math.abs(top - opened.top) < 1 && Math.abs(left - opened.left) < 1) {
+            return false;
+        }
+    }
+    if (!(target instanceof Node)) {
         return true;
     }
     if (target.nodeType === Node.DOCUMENT_NODE) {

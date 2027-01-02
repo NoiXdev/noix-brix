@@ -107,8 +107,21 @@ function stubLayout(): void {
             const at = Array.from(this.parentElement!.children).indexOf(this);
             return rect(0, geometry.widths[at] ?? 0, geometry.head);
         }
+        // A control in a row moves with its row.
+        const row = this.closest('tr[data-row-key]');
+        if (row !== null && row !== this) {
+            return row.getBoundingClientRect();
+        }
         return rect(0, 0, 0);
     });
+    // The engine watches a reference that has a place with one, which jsdom does not have.
+    vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+            observe(): void {}
+            disconnect(): void {}
+        },
+    );
     vi.stubGlobal(
         'ResizeObserver',
         class {
@@ -761,6 +774,27 @@ describe('DataTable with virtual', () => {
             await settle();
             expect(document.activeElement?.getAttribute('data-row-key')).toBe('part-00006');
         });
+    });
+
+    it('scrolls back to a focused row before its menu opens from Shift+F10', async () => {
+        const wrapper = mountWindowed({ rowActions: menuActions, rowActivatable: true });
+        await settle();
+        rowEl(wrapper, 3)!.focus();
+        await scrollTo(wrapper, 320000);
+        rowEl(wrapper, 3)!.dispatchEvent(
+            new KeyboardEvent('keydown', {
+                key: 'F10',
+                shiftKey: true,
+                bubbles: true,
+                cancelable: true,
+            }),
+        );
+        const back = box(wrapper).scrollTop;
+        expect(back).toBeLessThan(200);
+        // The browser reports that scroll afterwards, and the menu stays open.
+        await settle();
+        await scrollTo(wrapper, back);
+        expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
     });
 
     it('keeps the row whose menu is open drawn', async () => {

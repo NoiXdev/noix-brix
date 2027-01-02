@@ -1628,6 +1628,8 @@ export function GanttChart<T extends GanttTask = GanttTask>({
             event.preventDefault();
             if (event.repeat) return;
             holdKeyContextmenu(element.ownerDocument);
+            // The row may have been scrolled out of sight since it took the focus.
+            element.scrollIntoView?.({ block: 'nearest' });
             openMenu(key, startOf(element));
             return;
         }

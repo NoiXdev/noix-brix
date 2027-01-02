@@ -240,7 +240,11 @@ describe('GanttChart', () => {
     it('changes the progress in 5% steps from the row menu', async () => {
         const onChange = vi.fn<(change: GanttChartChange) => boolean>(() => true);
         const w = chart({ editable: true, onChange });
+        // A row scrolled out of sight since it took the focus is brought back first (#371).
+        const shown = vi.fn();
+        row(w, 'wait').element.scrollIntoView = shown;
         await key(w, 'wait', 'F10', { shiftKey: true });
+        expect(shown).toHaveBeenCalledWith({ block: 'nearest' });
         await flushPromises();
         const item = document.querySelector<HTMLElement>('[data-testid="gantt-chart-progress"]');
         expect(item).not.toBeNull();
