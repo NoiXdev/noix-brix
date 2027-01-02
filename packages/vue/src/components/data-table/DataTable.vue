@@ -3225,18 +3225,20 @@ const pillDrawn = computed(
     () => windowed.value && props.backToTop && (pillFar.value || pillFocused.value),
 );
 
-const BackToTopPill: FunctionalComponent = () =>
+const BackToTopPill: FunctionalComponent<{ place?: string }> = ({ place }) =>
     h(
         'button',
         {
             type: 'button',
             'data-slot': 'data-table-back-to-top',
+            class: cn(BACK_TO_TOP, place),
             onFocus: () => (pillFocused.value = true),
             onBlur: () => (pillFocused.value = false),
             onClick: backToTopPress,
         },
         [h(ArrowUpIcon, { 'aria-hidden': 'true' }), labels.value.tableBackToTop],
     );
+BackToTopPill.props = ['place'];
 
 function backToTopPress(): void {
     if (boxEl !== null) {
@@ -5022,17 +5024,11 @@ const BoundColumnMenu: FunctionalComponent = () =>
                             >{{ labels.statTileRetry }}</Button
                         >
                     </div>
-                    <BackToTopPill
-                        v-if="pillDrawn"
-                        :class="cn(BACK_TO_TOP, BACK_TO_TOP_ABOVE_ERROR)"
-                    />
+                    <BackToTopPill v-if="pillDrawn" :place="BACK_TO_TOP_ABOVE_ERROR" />
                 </div>
             </template>
             <template #foot>
-                <BackToTopPill
-                    v-if="pillDrawn && !(failed && rows.length > 0)"
-                    :class="BACK_TO_TOP"
-                />
+                <BackToTopPill v-if="pillDrawn && !(failed && rows.length > 0)" />
                 <span
                     v-if="statusDrawn"
                     role="status"
