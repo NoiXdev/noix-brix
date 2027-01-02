@@ -4,6 +4,7 @@ import {
     IMAGE_UPLOAD_LABELS,
     MAX_UPLOAD_BYTES,
     type AspectRatioText,
+    type ByteUnit,
     type CropResult,
     type CropVariant,
 } from '@noix-dev/brix-core';
@@ -94,6 +95,12 @@ export type ImageUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelec
      * when this names PDF; under the default the dropzone refuses it first.
      */
     accept?: string;
+    /**
+     * What a kilobyte counts in the sizes the dropzone writes, handed to `FileUpload` as given:
+     * 1000 bytes with `decimal`, 1024 with `binary`, which reads the limit as `100 MB` rather than
+     * `104.9 MB`. It changes no limit.
+     */
+    byteUnit?: ByteUnit;
     /** Blocks picking, adjusting and removing. */
     disabled?: boolean;
     /** The caller is saving: every action is blocked until it falls back to false. */
@@ -233,6 +240,7 @@ export function ImageUpload({
     hasFile,
     aspectRatio,
     accept,
+    byteUnit = 'decimal',
     disabled,
     busy,
     round = false,
@@ -274,6 +282,7 @@ export function ImageUpload({
                       MAX_UPLOAD_BYTES,
                       provided ||
                           (typeof document !== 'undefined' ? document.documentElement.lang : ''),
+                      byteUnit,
                   ),
               }));
 
@@ -455,6 +464,7 @@ export function ImageUpload({
                     }
                     label={label ?? labels?.fileLabel}
                     hint={hintInForce}
+                    byteUnit={byteUnit}
                     disabled={disabled}
                     loading={busy || convertingPdf}
                     className={round ? roundDropzoneClass : undefined}

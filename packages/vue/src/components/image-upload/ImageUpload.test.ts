@@ -1079,6 +1079,21 @@ describe('ImageUpload', () => {
             );
         });
 
+        // Fails if: the hint this component fills itself, or the dropzone it draws, keeps the other unit.
+        it.each([
+            ['without a converter', undefined, 'JPG or PNG · max. 100 MB'],
+            ['with a converter', vi.fn(), 'JPG, PNG or PDF · max. 100 MB'],
+        ])('writes its sizes in units of 1024 with byteUnit, %s', async (_, convertPdf, line) => {
+            const wrapper = mountStubbed({ convertPdf, byteUnit: 'binary' });
+            expect(wrapper.text()).toContain(line);
+            const photo = makeFile('frame.png');
+            Object.defineProperty(photo, 'size', { value: 100 * 1024 * 1024 + 1 });
+            await drop(wrapper, photo);
+            expect(wrapper.text()).toContain(
+                '“frame.png” is too large (100.1 MB) – the maximum is 100 MB.',
+            );
+        });
+
         it('lets a given hint win without a converter', () => {
             expect(mountStubbed({ convertPdf: undefined, hint: 'Photos only' }).text()).toContain(
                 'Photos only',

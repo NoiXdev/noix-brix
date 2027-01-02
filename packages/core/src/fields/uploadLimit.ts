@@ -9,6 +9,13 @@ import type { FileUploadLabels } from '../labels/file-upload';
  */
 export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
 
+/**
+ * What a kilobyte counts: `decimal` is 1000 bytes, as most systems show a file's size, and
+ * `binary` is 1024, for a limit that was set in 1024s (`5 * 1024 * 1024` then reads `5 MB`). The
+ * unit names are the same in both.
+ */
+export type ByteUnit = 'decimal' | 'binary';
+
 /** Whole megabytes, rounded up: a file over the limit never reads as the limit itself. */
 export function formatMegabytes(bytes: number): string {
     return `${Math.ceil(bytes / (1024 * 1024))} MB`;
@@ -22,9 +29,16 @@ export function formatMegabytes(bytes: number): string {
  * With `locale` the same rounded number is written in that language (`1,2 MB` for `de`), without
  * grouping; the units and the space are the same in every language. Without one, or with a tag
  * `Intl` refuses (`de_DE`), the number is written with a point.
+ *
+ * With `byteUnit` `binary` each unit is 1024 of the one before, under the same names and the same
+ * rounding: `1023 kB`, then `1 MB`.
  */
-export function formatBytes(bytes: number, locale?: string): string {
-    const [value, unit] = roundedBytes(bytes);
+export function formatBytes(
+    bytes: number,
+    locale?: string,
+    byteUnit: ByteUnit = 'decimal',
+): string {
+    const [value, unit] = roundedBytes(bytes, byteUnit);
     return `${writeNumber(value, locale)} ${unit}`;
 }
 
@@ -37,18 +51,20 @@ export function formatOverLimit(
     bytes: number,
     maxBytes: number,
     locale?: string,
+    byteUnit: ByteUnit = 'decimal',
 ): { size: string; max: string } {
-    const max = formatBytes(maxBytes, locale);
-    const [value, unit] = roundedBytes(bytes);
-    if (bytes <= maxBytes || formatBytes(bytes, locale) !== max) {
-        return { size: formatBytes(bytes, locale), max };
+    const max = formatBytes(maxBytes, locale, byteUnit);
+    const size = formatBytes(bytes, locale, byteUnit);
+    if (bytes <= maxBytes || size !== max) {
+        return { size, max };
     }
+    const [value, unit] = roundedBytes(bytes, byteUnit);
     const wide = unit !== 'B' && unit !== 'kB';
     const next = wide ? Number((value + 0.1).toFixed(1)) : value + 1;
     const above = UNITS[UNITS.indexOf(unit) + 1];
     return {
         size:
-            next >= 1000 && above !== undefined
+            next >= (byteUnit === 'binary' ? 1024 : 1000) && above !== undefined
                 ? `${writeNumber(1, locale)} ${above}`
                 : `${writeNumber(next, locale)} ${unit}`,
         max,
@@ -58,9 +74,16 @@ export function formatOverLimit(
 const UNITS = ['B', 'kB', 'MB', 'GB', 'TB'];
 
 /** The number a size is written as, already rounded, and its unit. */
-function roundedBytes(bytes: number): [value: number, unit: string] {
+function roundedBytes(bytes: number, byteUnit: ByteUnit): [value: number, unit: string] {
     if (!Number.isFinite(bytes) || bytes < 0) {
         return [0, 'B'];
+    }
+    if (byteUnit === 'binary') {
+        // A number that rounds up to 1024 is one of the next unit.
+        for (let at = 0, value = bytes; ; at += 1, value /= 1024) {
+            const rounded = at < 2 ? Math.round(value) : Number(value.toFixed(1));
+            if (rounded < 1024 || at === UNITS.length - 1) return [rounded, UNITS[at]!];
+        }
     }
     if (bytes < 1000) {
         return [Math.round(bytes), 'B'];
@@ -131,7 +154,8 @@ export interface UploadLimits {
 /**
  * Why a field that holds `held` does not take `file`, in the field's own words, or null when it
  * does. The file's own size is judged first, then the number of files, then their sizes together,
- * and only the first limit it breaks is named. Sizes are written by `formatOverLimit`.
+ * and only the first limit it breaks is named. Sizes are written by `formatOverLimit`, in the
+ * units `byteUnit` names.
  */
 export function uploadRefusal(
     file: File,
@@ -139,18 +163,24 @@ export function uploadRefusal(
     limits: UploadLimits,
     labels: Pick<FileUploadLabels, 'uploadTooLarge' | 'fileUploadTooMany' | 'fileUploadOverTotal'>,
     locale?: string,
+    byteUnit: ByteUnit = 'decimal',
 ): string | null {
     const { maxBytes, maxFiles, maxTotalBytes } = limits;
     const name = file.name;
     if (maxBytes !== undefined && file.size > maxBytes) {
-        const sizes = formatOverLimit(file.size, maxBytes, locale);
+        const sizes = formatOverLimit(file.size, maxBytes, locale, byteUnit);
         return formatLabel(labels.uploadTooLarge, { name, ...sizes });
     }
     if (maxFiles !== undefined && held.count + 1 > maxFiles) {
         return formatLabel(labels.fileUploadTooMany, { name, max: maxFiles });
     }
     if (maxTotalBytes !== undefined && held.bytes + file.size > maxTotalBytes) {
-        const { size, max } = formatOverLimit(held.bytes + file.size, maxTotalBytes, locale);
+        const { size, max } = formatOverLimit(
+            held.bytes + file.size,
+            maxTotalBytes,
+            locale,
+            byteUnit,
+        );
         return formatLabel(labels.fileUploadOverTotal, { name, total: size, max });
     }
     return null;

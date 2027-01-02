@@ -57,7 +57,8 @@ declare const process: { env: { NODE_ENV?: string } };
  * WORDING. The label and the hint come from the labels contract. The hint's limit is filled
  * from this component's own `maxBytes`, or `maxTotalBytes` where that is smaller, so it is true
  * by construction, and it is written as the refusal and the stored rows write a size (core's
- * `formatBytes`: the default limit, 100 × 1024 × 1024 bytes, reads `104.9 MB`). The accepted types stay
+ * `formatBytes`: the default limit, 100 × 1024 × 1024 bytes, reads `104.9 MB`, and `100 MB` with
+ * `byteUnit` `binary`, which all of them follow). The accepted types stay
  * as wording in the contract's hint (turning `accept` into prose is editorial); pass `hint`
  * to say something else.
  *
@@ -163,6 +164,7 @@ const props = withDefaults(
         removable: true,
         required: false,
         previewSize: 'sm',
+        byteUnit: 'decimal',
     },
 );
 
@@ -225,7 +227,7 @@ const removing = ref<StoredFile | null>(null);
 function details(file: StoredFile): string {
     return [
         fileTypeLabel(file.name, file.type),
-        file.size != null ? formatBytes(file.size, language.value) : null,
+        file.size != null ? formatBytes(file.size, language.value, props.byteUnit) : null,
     ]
         .filter((part) => part !== null)
         .join(' · ');
@@ -365,6 +367,7 @@ const shownHint = computed(
             max: formatBytes(
                 Math.min(props.maxBytes, props.maxTotalBytes ?? Infinity),
                 language.value,
+                props.byteUnit,
             ),
         }),
 );
@@ -389,7 +392,14 @@ function handOn(files: File[]): void {
             refuse(formatLabel(labels.value.fileUploadWrongType, { name: file.name }), false);
             continue;
         }
-        const message = uploadRefusal(file, held, props, labels.value, language.value);
+        const message = uploadRefusal(
+            file,
+            held,
+            props,
+            labels.value,
+            language.value,
+            props.byteUnit,
+        );
         if (message) {
             // The file's own size is judged first, so a file within it broke a limit on the whole.
             refuse(message, file.size <= props.maxBytes);

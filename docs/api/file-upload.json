@@ -129,6 +129,15 @@
             "source": "brix"
           },
           {
+            "name": "byteUnit",
+            "type": "ByteUnit",
+            "required": false,
+            "default": "'decimal'",
+            "description": "What a kilobyte counts in every size the field writes: 1000 bytes with `decimal`, 1024 with `binary`. Give `binary` where the limit was set in 1024s, as a server's usually is: `5 * 1024 * 1024` then reads `5 MB` rather than `5.2 MB`. It changes no limit.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "file",
             "type": "StoredFile | null",
             "required": false,
@@ -347,6 +356,15 @@
             "required": false,
             "default": null,
             "description": "The language the sizes and the size limit are written in; the provided language, else the page's `<html lang>`, when not given. With none of them, and for a tag `Intl` refuses, the number takes a point.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "byteUnit",
+            "type": "ByteUnit",
+            "required": false,
+            "default": "'decimal'",
+            "description": "What a kilobyte counts in every size the field writes: 1000 bytes with `decimal`, 1024 with `binary`. Give `binary` where the limit was set in 1024s, as a server's usually is: `5 * 1024 * 1024` then reads `5 MB` rather than `5.2 MB`. It changes no limit.",
             "kind": "prop",
             "source": "brix"
           },

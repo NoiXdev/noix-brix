@@ -66,6 +66,15 @@
             "source": "brix"
           },
           {
+            "name": "byteUnit",
+            "type": "ByteUnit",
+            "required": false,
+            "default": "'decimal'",
+            "description": "What a kilobyte counts in the sizes the dropzone writes, handed to `FileUpload` as given: 1000 bytes with `decimal`, 1024 with `binary`, which reads the limit as `100 MB` rather than `104.9 MB`. It changes no limit.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -253,6 +262,15 @@
             "required": false,
             "default": null,
             "description": "The file types the field takes, as for `<input type=\"file\" accept>`: the picker offers them, and the dropzone refuses a dropped or picked file of another type on its own line. The default is `image/jpeg,image/png`, with `application/pdf` beside them when `convertPdf` is given. So by default every other image type (WebP, GIF, SVG, AVIF, HEIC, BMP, TIFF, …) is refused, dropped or picked, where a dropped one used to open the dialog; name a type here to take it. Without `convertPdf` a PDF reaches the `onError` path (`uploadPdfUnsupported`) only when this names PDF; under the default the dropzone refuses it first.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "byteUnit",
+            "type": "ByteUnit",
+            "required": false,
+            "default": "'decimal'",
+            "description": "What a kilobyte counts in the sizes the dropzone writes, handed to `FileUpload` as given: 1000 bytes with `decimal`, 1024 with `binary`, which reads the limit as `100 MB` rather than `104.9 MB`. It changes no limit.",
             "kind": "prop",
             "source": "brix"
           },

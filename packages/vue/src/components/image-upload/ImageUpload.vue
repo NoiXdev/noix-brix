@@ -87,6 +87,7 @@ import type { ImageUploadProps } from './props';
 
 const props = withDefaults(defineProps<ImageUploadProps & /* @vue-ignore */ ElementPassThrough>(), {
     accept: undefined,
+    byteUnit: 'decimal',
     round: false,
     outputType: 'image/jpeg',
     allowOriginal: false,
@@ -188,7 +189,7 @@ const hintInForce = computed(
         (props.convertPdf
             ? undefined
             : formatLabel(contract.value.uploadHintImages, {
-                  max: formatBytes(MAX_UPLOAD_BYTES, language.value),
+                  max: formatBytes(MAX_UPLOAD_BYTES, language.value, props.byteUnit),
               })),
 );
 
@@ -292,6 +293,7 @@ onBeforeUnmount(revokeCreatedUrl);
             :accept="acceptInForce"
             :label="label ?? labels?.fileLabel"
             :hint="hintInForce"
+            :byte-unit="byteUnit"
             :disabled="disabled"
             :loading="busy || convertingPdf"
             :class="round ? roundDropzoneClass : undefined"

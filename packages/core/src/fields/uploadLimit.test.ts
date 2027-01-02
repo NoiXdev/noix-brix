@@ -132,3 +132,80 @@ describe('uploadRefusal', () => {
         );
     });
 });
+
+describe('sizes in units of 1024', () => {
+    const KB = 1024;
+    const GB = 1024 * MB;
+
+    // Fails if: a limit written in 1024s reads as a decimal figure, or a unit turns over at 1000.
+    it.each([
+        [0, '0 B'],
+        [512, '512 B'],
+        [1000, '1000 B'],
+        [1023, '1023 B'],
+        [KB, '1 kB'],
+        [84 * KB, '84 kB'],
+        [1000 * KB, '1000 kB'],
+        [1023 * KB, '1023 kB'],
+        [1023.5 * KB, '1 MB'],
+        [1.5 * MB, '1.5 MB'],
+        [5 * MB, '5 MB'],
+        [MAX_UPLOAD_BYTES, '100 MB'],
+        [1000 * MB, '1000 MB'],
+        [1023.9 * MB, '1023.9 MB'],
+        [1023.96 * MB, '1 GB'],
+        [3.4 * GB, '3.4 GB'],
+        [1500 * 1024 * GB, '1500 TB'],
+        [-1, '0 B'],
+        [Number.NaN, '0 B'],
+    ])('reads %d as %s', (bytes, text) => {
+        expect(formatBytes(bytes, undefined, 'binary')).toBe(text);
+    });
+
+    it("writes the number in the reader's language", () => {
+        expect(formatBytes(1.5 * MB, 'de', 'binary')).toBe('1,5 MB');
+        expect(formatBytes(1023 * KB, 'de', 'binary')).toBe('1023 kB');
+        expect(formatBytes(1.5 * MB, 'de_DE', 'binary')).toBe('1.5 MB');
+    });
+
+    // Fails if: naming the default changes a text, so that an application that sets nothing reads
+    // another size than before.
+    it('reads as it did without a unit when the unit is decimal', () => {
+        for (const bytes of [0, 999.6, 1000, 999_500, 5 * MB, MAX_UPLOAD_BYTES, 3.4e9]) {
+            expect(formatBytes(bytes, 'de', 'decimal')).toBe(formatBytes(bytes, 'de'));
+        }
+    });
+
+    // Fails if: a file one byte over reads as the limit, or the step turns over at 1000.
+    it.each([
+        [5 * MB + 1, 5 * MB, undefined, '5.1 MB', '5 MB'],
+        [5 * MB + 1, 5 * MB, 'de', '5,1 MB', '5 MB'],
+        [MAX_UPLOAD_BYTES + 1, MAX_UPLOAD_BYTES, undefined, '100.1 MB', '100 MB'],
+        [1000 * KB + 1, 1000 * KB, undefined, '1001 kB', '1000 kB'],
+        [1000 * MB + 1, 1000 * MB, undefined, '1000.1 MB', '1000 MB'],
+        [1023 * KB + 1, 1023 * KB, undefined, '1 MB', '1023 kB'],
+        [6 * MB, 5 * MB, undefined, '6 MB', '5 MB'],
+        [5 * MB, 5 * MB, undefined, '5 MB', '5 MB'],
+    ])('writes %d over %d in %s as %s and %s', (bytes, limit, locale, size, max) => {
+        expect(formatOverLimit(bytes, limit, locale, 'binary')).toEqual({ size, max });
+    });
+
+    it('carries the unit into a refusal, for one file and for the total', () => {
+        const limits = { maxBytes: 5 * MB, maxTotalBytes: 8 * MB };
+        const refusal = (bytes: number, held: number) =>
+            uploadRefusal(
+                fileOfSize(bytes),
+                { count: 1, bytes: held },
+                limits,
+                FILE_UPLOAD_LABELS,
+                'de',
+                'binary',
+            );
+        expect(refusal(5 * MB + 1, 0)).toBe(
+            '“report.pdf” is too large (5,1 MB) – the maximum is 5 MB.',
+        );
+        expect(refusal(4 * MB, 5.5 * MB)).toBe(
+            '“report.pdf” was not added – all files together would be 9,5 MB, the maximum is 8 MB.',
+        );
+    });
+});

@@ -9,6 +9,7 @@ import {
     MAX_UPLOAD_BYTES,
     safeHref,
     uploadRefusal,
+    type ByteUnit,
 } from '@noix-dev/brix-core';
 import {
     useCallback,
@@ -110,6 +111,12 @@ export type FileUploadProps = Omit<
      * not given. With none of them, and for a tag `Intl` refuses, the number takes a point.
      */
     locale?: string;
+    /**
+     * What a kilobyte counts in every size the field writes: 1000 bytes with `decimal`, 1024 with
+     * `binary`. Give `binary` where the limit was set in 1024s, as a server's usually is:
+     * `5 * 1024 * 1024` then reads `5 MB` rather than `5.2 MB`. It changes no limit.
+     */
+    byteUnit?: ByteUnit;
     /** The file the field holds, shown above the dropzone; picking or dropping replaces it. */
     file?: StoredFile | null;
     /** With `multiple`, the files the field holds, one row each above the dropzone. */
@@ -157,7 +164,8 @@ export type FileUploadProps = Omit<
  * WORDING. The label and the hint come from the labels contract. The hint's limit is filled
  * from this component's own `maxBytes`, or `maxTotalBytes` where that is smaller, so it is true
  * by construction, and it is written as the refusal and the stored rows write a size (core's
- * `formatBytes`: the default limit, 100 × 1024 × 1024 bytes, reads `104.9 MB`). The accepted types stay
+ * `formatBytes`: the default limit, 100 × 1024 × 1024 bytes, reads `104.9 MB`, and `100 MB` with
+ * `byteUnit` `binary`, which all of them follow). The accepted types stay
  * as wording in the contract's hint (turning `accept` into prose is editorial); pass `hint`
  * to say something else.
  *
@@ -268,6 +276,7 @@ export function FileUpload({
     required = false,
     previewSize = 'sm',
     locale,
+    byteUnit = 'decimal',
     onRemove,
     actions,
     icon,
@@ -462,7 +471,7 @@ export function FileUpload({
     function details(entry: StoredFile): string {
         return [
             fileTypeLabel(entry.name, entry.type),
-            entry.size != null ? formatBytes(entry.size, language) : null,
+            entry.size != null ? formatBytes(entry.size, language, byteUnit) : null,
         ]
             .filter((part) => part !== null)
             .join(' · ');
@@ -496,7 +505,7 @@ export function FileUpload({
     const shownHint =
         hint ??
         formatLabel(labels.uploadHint, {
-            max: formatBytes(Math.min(maxBytes, maxTotalBytes ?? Infinity), language),
+            max: formatBytes(Math.min(maxBytes, maxTotalBytes ?? Infinity), language, byteUnit),
         });
 
     /**
@@ -521,7 +530,7 @@ export function FileUpload({
                 continue;
             }
             const limits = { maxBytes, maxFiles, maxTotalBytes };
-            const message = uploadRefusal(file, held, limits, labels, language);
+            const message = uploadRefusal(file, held, limits, labels, language, byteUnit);
             if (message) {
                 // The file's own size is judged first, so a file within it broke a limit on the
                 // whole.

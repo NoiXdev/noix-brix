@@ -12193,7 +12193,7 @@
           {
             "name": "formatBytes",
             "kind": "function",
-            "signature": "(bytes: number, locale?: string) => string",
+            "signature": "(bytes: number, locale?: string, byteUnit?: ByteUnit) => string",
             "value": null,
             "description": "A file's size in decimal units, as a reader sees it beside a file's name: `512 B`, `84 kB`, `1.2 MB`, `3.4 GB`. Whole kilobytes, rounded; one decimal from a megabyte up, dropped when it is zero (`2 MB`). A negative or non-finite size reads `0 B`."
           },
@@ -12207,7 +12207,7 @@
           {
             "name": "formatOverLimit",
             "kind": "function",
-            "signature": "(bytes: number, maxBytes: number, locale?: string) => { size: string; max: string; }",
+            "signature": "(bytes: number, maxBytes: number, locale?: string, byteUnit?: ByteUnit) => { size: string; max: string; }",
             "value": null,
             "description": "A size over a limit and that limit, both as `formatBytes` writes them, for a refusal that names the two. A size that would round to the limit's own text is written one step above it (`105 MB` over `104.9 MB`), so a file that is refused never reads as one that fits."
           },
@@ -12223,10 +12223,10 @@
             "kind": "function",
             "signature": null,
             "value": null,
-            "description": "Why a field that holds `held` does not take `file`, in the field's own words, or null when it does. The file's own size is judged first, then the number of files, then their sizes together, and only the first limit it breaks is named. Sizes are written by `formatOverLimit`."
+            "description": "Why a field that holds `held` does not take `file`, in the field's own words, or null when it does. The file's own size is judged first, then the number of files, then their sizes together, and only the first limit it breaks is named. Sizes are written by `formatOverLimit`, in the units `byteUnit` names."
           }
         ],
-        "types": ["UploadHeld", "UploadLimits"]
+        "types": ["ByteUnit", "UploadHeld", "UploadLimits"]
       },
       {
         "id": "zoned-time",

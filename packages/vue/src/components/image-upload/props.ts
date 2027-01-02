@@ -1,6 +1,6 @@
 // The props types of the family's components, apart from the components so that a module
 // that names one never names a `.vue` file for a type.
-import type { AspectRatioText, CropVariant } from '@noix-dev/brix-core';
+import type { AspectRatioText, ByteUnit, CropVariant } from '@noix-dev/brix-core';
 
 /** Every string of the upload chain; an omitted member keeps the labels contract's wording. */
 export interface ImageUploadLabels {
@@ -81,6 +81,12 @@ export interface ImageUploadProps {
      * dropzone refuses it first.
      */
     accept?: string;
+    /**
+     * What a kilobyte counts in the sizes the dropzone writes, handed to `FileUpload` as given:
+     * 1000 bytes with `decimal`, 1024 with `binary`, which reads the limit as `100 MB` rather than
+     * `104.9 MB`. It changes no limit.
+     */
+    byteUnit?: ByteUnit;
     /** Blocks picking, adjusting and removing. */
     disabled?: boolean;
     /** The caller is saving: every action is blocked until it falls back to false. */

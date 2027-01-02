@@ -1,5 +1,6 @@
 // The props types of the family's components, apart from the components so that a module
 // that names one never names a `.vue` file for a type.
+import type { ByteUnit } from '@noix-dev/brix-core';
 import type { StoredFile } from './readout';
 import type { HTMLAttributes } from 'vue';
 
@@ -50,6 +51,12 @@ export interface FileUploadProps {
      * not given. With none of them, and for a tag `Intl` refuses, the number takes a point.
      */
     locale?: string;
+    /**
+     * What a kilobyte counts in every size the field writes: 1000 bytes with `decimal`, 1024 with
+     * `binary`. Give `binary` where the limit was set in 1024s, as a server's usually is:
+     * `5 * 1024 * 1024` then reads `5 MB` rather than `5.2 MB`. It changes no limit.
+     */
+    byteUnit?: ByteUnit;
     /** The file the field holds, shown above the dropzone; picking or dropping replaces it. */
     file?: StoredFile | null;
     /** With `multiple`, the files the field holds, one row each above the dropzone. */

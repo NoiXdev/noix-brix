@@ -532,6 +532,36 @@ describe('FileUpload', () => {
             const { container } = show({ maxTotalBytes: 25_000_000 });
             expect(container.textContent).toContain('max. 25 MB');
         });
+
+        // Fails if: one of the texts keeps the other unit, or a file one byte over reads as the limit.
+        it('writes the limit and a refusal in units of 1024 with byteUnit', () => {
+            const { container, said } = show({
+                maxBytes: 5 * MB,
+                byteUnit: 'binary',
+                locale: 'de',
+            });
+            expect(container.textContent).toContain('max. 5 MB');
+            drop(container, [fileOfSize(5 * MB + 1, 'scan.pdf')]);
+            expect(said()).toEqual(['“scan.pdf” is too large (5,1 MB) – the maximum is 5 MB.']);
+        });
+
+        // Fails if: the default limit, the stored file's size or the total is written in 1000s.
+        it('writes the default limit, a stored size and the total in units of 1024', () => {
+            expect(show({ byteUnit: 'binary' }).container.textContent).toContain('max. 100 MB');
+            const { container, said } = show({
+                multiple: true,
+                maxTotalBytes: 8 * MB,
+                byteUnit: 'binary',
+                locale: 'de',
+                files: [stored('quote.pdf', 1.5 * MB)],
+            });
+            expect(container.textContent).toContain('PDF · 1,5 MB');
+            expect(container.textContent).toContain('max. 8 MB');
+            drop(container, [fileOfSize(8 * MB, 'scan.pdf')]);
+            expect(said()).toEqual([
+                '“scan.pdf” was not added – all files together would be 9,5 MB, the maximum is 8 MB.',
+            ]);
+        });
     });
 
     describe('type check', () => {

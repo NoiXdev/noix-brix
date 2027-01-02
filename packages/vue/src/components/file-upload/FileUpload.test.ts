@@ -326,6 +326,39 @@ describe('FileUpload', () => {
             const wrapper = mount(FileUpload, { props: { maxTotalBytes: 25_000_000 } });
             expect(wrapper.text()).toContain('max. 25 MB');
         });
+
+        // Fails if: one of the texts keeps the other unit, or a file one byte over reads as the limit.
+        it('writes the limit and a refusal in units of 1024 with byteUnit', async () => {
+            const wrapper = mount(FileUpload, {
+                props: { maxBytes: 5 * MB, byteUnit: 'binary', locale: 'de' },
+            });
+            expect(wrapper.text()).toContain('max. 5 MB');
+            await drop(wrapper, [fileOfSize(5 * MB + 1, 'scan.pdf')]);
+            expect(refusals(wrapper)).toEqual([
+                '“scan.pdf” is too large (5,1 MB) – the maximum is 5 MB.',
+            ]);
+        });
+
+        // Fails if: the default limit, the stored file's size or the total is written in 1000s.
+        it('writes the default limit, a stored size and the total in units of 1024', async () => {
+            const plain = mount(FileUpload, { props: { byteUnit: 'binary' } });
+            expect(plain.text()).toContain('max. 100 MB');
+            const wrapper = mount(FileUpload, {
+                props: {
+                    multiple: true,
+                    maxTotalBytes: 8 * MB,
+                    byteUnit: 'binary',
+                    locale: 'de',
+                    files: [{ name: 'quote.pdf', size: 1.5 * MB, type: 'application/pdf' }],
+                },
+            });
+            expect(wrapper.text()).toContain('PDF · 1,5 MB');
+            expect(wrapper.text()).toContain('max. 8 MB');
+            await drop(wrapper, [fileOfSize(8 * MB, 'scan.pdf')]);
+            expect(refusals(wrapper)).toEqual([
+                '“scan.pdf” was not added – all files together would be 9,5 MB, the maximum is 8 MB.',
+            ]);
+        });
     });
 
     describe('type check', () => {
