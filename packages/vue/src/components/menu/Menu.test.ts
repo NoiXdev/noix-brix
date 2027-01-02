@@ -204,6 +204,73 @@ describe('MenuItem', () => {
     });
 });
 
+describe('MenuGroup', () => {
+    const at = (id: string) => document.body.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+
+    async function mountGroups(labelled: boolean, labelId?: string) {
+        const shown = ref(labelled);
+        const label = (id: string) =>
+            shown.value
+                ? [
+                      h(
+                          MenuLabel,
+                          { 'data-testid': id, ...(labelId ? { id: `${labelId}-${id}` } : {}) },
+                          () => id,
+                      ),
+                  ]
+                : [];
+        const host = defineComponent({
+            setup: () => () =>
+                h(MenuRoot, { defaultOpen: true, modal: false }, () => [
+                    h(MenuTrigger, null, () => 'open'),
+                    h(MenuContent, null, () => [
+                        h(MenuGroup, { 'data-testid': 'group', 'aria-label': 'Sort' }, () => [
+                            ...label('sort'),
+                            h(MenuItem, null, () => 'Row'),
+                        ]),
+                        h(
+                            MenuRadioGroup,
+                            { 'data-testid': 'radios', 'aria-label': 'Density', modelValue: 'a' },
+                            () => [
+                                ...label('density'),
+                                h(MenuRadioItem, { value: 'a' }, () => 'Normal'),
+                            ],
+                        ),
+                    ]),
+                ]),
+        });
+        mounted.push(mount(host, { attachTo: document.body }));
+        await flushPromises();
+        return shown;
+    }
+
+    it('is named by the MenuLabel inside it, by the id the label was given too', async () => {
+        await mountGroups(true);
+        expect(at('sort')?.id).not.toBe('');
+        expect(at('group')?.getAttribute('aria-labelledby')).toBe(at('sort')?.id);
+        expect(at('radios')?.getAttribute('aria-labelledby')).toBe(at('density')?.id);
+        reset();
+        await mountGroups(true, 'heading');
+        expect(at('sort')?.id).toBe('heading-sort');
+        expect(at('group')?.getAttribute('aria-labelledby')).toBe('heading-sort');
+    });
+
+    it('points at nothing without a label, so an aria-label names it', async () => {
+        const shown = await mountGroups(false);
+        for (const id of ['group', 'radios']) {
+            expect(at(id)?.getAttribute('role')).toBe('group');
+            expect(at(id)?.hasAttribute('aria-labelledby')).toBe(false);
+            expect(at(id)?.hasAttribute('aria-label')).toBe(true);
+        }
+        shown.value = true;
+        await flushPromises();
+        expect(at('group')?.getAttribute('aria-labelledby')).toBe(at('sort')?.id);
+        shown.value = false;
+        await flushPromises();
+        expect(at('group')?.hasAttribute('aria-labelledby')).toBe(false);
+    });
+});
+
 describe('MenuRadioItem', () => {
     async function mountRadios(
         slots: Record<string, (scope: { checked: boolean }) => unknown> = {},

@@ -389,7 +389,7 @@
         "name": "MenuGroup",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A group of rows inside a `MenuContent`. Put a `MenuLabel` first inside it and the group is named by that heading (`role=\"group\"`, `aria-labelledby`); a `MenuLabel` outside a group has no id and labels nothing, so the two are used together.",
+        "description": "A group of rows inside a `MenuContent`. Put a `MenuLabel` first inside it and the group is named by that heading (`role=\"group\"`, `aria-labelledby`); a `MenuLabel` outside a group has no id and labels nothing, so the two are used together. Without a label inside it writes no `aria-labelledby`, so an `aria-label` of yours names it.",
         "domTarget": null,
         "props": [
           {
@@ -534,7 +534,7 @@
         "name": "MenuRadioGroup",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "The set a `MenuRadioItem` belongs to: it holds the chosen value (`v-model`) and nothing else, and draws nothing. A radio item outside one has no group to report its choice to.",
+        "description": "The set a `MenuRadioItem` belongs to: it holds the chosen value (`v-model`) and nothing else, and draws nothing. A `MenuLabel` inside it names it, or an `aria-label` of yours without one. A radio item outside one has no group to report its choice to.",
         "domTarget": null,
         "props": [
           {
@@ -1605,7 +1605,7 @@
         "name": "MenuRadioGroup",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "The set a `MenuRadioItem` belongs to: it holds the chosen value (`value`, `defaultValue`, `onValueChange`) and draws nothing but a `role=\"group\"`, named by a `MenuLabel` inside it as a `MenuGroup` is. A radio item outside one has no group to report its choice to.",
+        "description": "The set a `MenuRadioItem` belongs to: it holds the chosen value (`value`, `defaultValue`, `onValueChange`) and draws nothing but a `role=\"group\"`, named by a `MenuLabel` inside it as a `MenuGroup` is, or by an `aria-label` of yours without one. A radio item outside one has no group to report its choice to.",
         "domTarget": null,
         "props": [
           {

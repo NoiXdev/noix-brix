@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DropdownMenuLabel, useForwardProps } from 'reka-ui';
 import type { ElementPassThrough } from '../../lib/passThrough';
+import { useNamesGroup } from './groupLabel';
 import type { MenuLabelProps } from './props';
 
 /**
@@ -16,6 +17,7 @@ import type { MenuLabelProps } from './props';
 const props = defineProps<MenuLabelProps & /* @vue-ignore */ ElementPassThrough>();
 
 const forwarded = useForwardProps(props);
+useNamesGroup();
 </script>
 
 <template>

@@ -37,7 +37,10 @@ export const RootTriggerId = createContext<IdClaim | null>(null);
 /** A sub-menu's trigger, read by `MenuSubContent`. */
 export const SubTriggerId = createContext<IdClaim | null>(null);
 
-/** A group's label: the generated id the label takes when it has none of its own, and a claim. */
+/**
+ * A group's label: the generated id the label takes when it has none of its own, and a claim. The
+ * label always claims the id it carries, so a group without one is named by nothing.
+ */
 export const GroupLabelId = createContext<(IdClaim & { generated: string }) | null>(null);
 
 /**

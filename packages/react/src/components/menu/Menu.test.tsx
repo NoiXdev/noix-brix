@@ -1025,6 +1025,51 @@ describe('MenuGroup', () => {
         expect(at('out')?.id).toBe('');
     });
 
+    it('points at nothing without a label, so an aria-label names it', async () => {
+        render(
+            <MenuRoot defaultOpen modal={false}>
+                <MenuTrigger>open</MenuTrigger>
+                <MenuContent>
+                    <MenuGroup data-testid="group" aria-label="Sort">
+                        <MenuItem>Row</MenuItem>
+                    </MenuGroup>
+                    <MenuRadioGroup data-testid="radios" aria-label="Density" value="a">
+                        <MenuRadioItem value="a">Normal</MenuRadioItem>
+                    </MenuRadioGroup>
+                </MenuContent>
+            </MenuRoot>,
+        );
+        await settle();
+        for (const [id, name] of [
+            ['group', 'Sort'],
+            ['radios', 'Density'],
+        ] as const) {
+            expect(at(id)?.hasAttribute('aria-labelledby')).toBe(false);
+            expect(at(id)?.getAttribute('aria-label')).toBe(name);
+        }
+    });
+
+    it('follows a label that comes and goes', async () => {
+        const menu = (labelled: boolean) => (
+            <MenuRoot defaultOpen modal={false}>
+                <MenuTrigger>open</MenuTrigger>
+                <MenuContent>
+                    <MenuGroup data-testid="group">
+                        {labelled ? <MenuLabel data-testid="in">Sort by</MenuLabel> : null}
+                        <MenuItem>Row</MenuItem>
+                    </MenuGroup>
+                </MenuContent>
+            </MenuRoot>
+        );
+        const view = render(menu(false));
+        await settle();
+        expect(at('group')?.hasAttribute('aria-labelledby')).toBe(false);
+        view.rerender(menu(true));
+        expect(at('group')?.getAttribute('aria-labelledby')).toBe(at('in')?.id);
+        view.rerender(menu(false));
+        expect(at('group')?.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
     it('follows a consumer id on its label, and keeps its own role and name', async () => {
         render(
             <MenuRoot defaultOpen modal={false}>

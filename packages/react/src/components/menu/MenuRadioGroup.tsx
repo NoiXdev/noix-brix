@@ -25,7 +25,7 @@ const RADIO_GROUP_STATE = ['role', 'aria-labelledby'] as const;
 /**
  * The set a `MenuRadioItem` belongs to: it holds the chosen value (`value`, `defaultValue`,
  * `onValueChange`) and draws nothing but a `role="group"`, named by a `MenuLabel` inside it as a
- * `MenuGroup` is. A radio item outside one has no group to report its choice to.
+ * `MenuGroup` is, or by an `aria-label` of yours without one. A radio item outside one has no group to report its choice to.
  *
  * This is a thin wrapper over the underlying library's radio group and exists so the package
  * owns its own surface. It adds no styling; every other prop passes through.

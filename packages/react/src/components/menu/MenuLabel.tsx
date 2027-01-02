@@ -21,9 +21,9 @@ export function MenuLabel({ id, asChild, children, ...consumer }: MenuLabelProps
             ? ownId(children.props.id)
             : undefined;
     const own = childId ?? ownId(id);
-    useClaim(group?.claim, own);
-    const rest = withoutState(consumer, []);
     const resolved = own ?? group?.generated;
+    useClaim(group?.claim, resolved);
+    const rest = withoutState(consumer, []);
 
     return (
         <MenuPrimitive.Label
