@@ -3,6 +3,7 @@ import { DESCRIPTION_LIST_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { computed, onBeforeUnmount, onMounted, onUpdated, reactive, useSlots } from 'vue';
 import type { FunctionalComponent, VNode } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import { BreakText } from '../../lib/BreakText';
 import { cn } from '../../lib/cn';
 import CutText from '../../lib/CutText.vue';
 import { hasContent } from '../../lib/slotContent';
@@ -224,7 +225,9 @@ onBeforeUnmount(() => observer?.disconnect());
                         data-slot="description-value"
                         data-wrap=""
                         :class="cn(DESCRIPTION_VALUE_WRAP, row.item.mono && DESCRIPTION_VALUE_MONO)"
-                        >{{ row.text }}</span
+                        ><BreakText v-if="row.item.mono" :text="row.text" /><template v-else>{{
+                            row.text
+                        }}</template></span
                     >
                     <Tooltip v-else :disabled="!cut.has(row.key)">
                         <template #trigger>

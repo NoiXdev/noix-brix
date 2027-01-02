@@ -2,6 +2,7 @@ import { DESCRIPTION_LIST_LABELS, formatLabel } from '@noix-dev/brix-core';
 import { useCallback, useLayoutEffect, useState } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import { BreakText } from '../../lib/BreakText';
 import { cn } from '../../lib/cn';
 import { CutText } from '../../lib/CutText';
 import { hasContent } from '../../lib/slotContent';
@@ -225,7 +226,7 @@ export function DescriptionList({
                                             item.mono && DESCRIPTION_VALUE_MONO,
                                         )}
                                     >
-                                        {text}
+                                        {item.mono ? <BreakText text={text} /> : text}
                                     </span>
                                 ) : (
                                     <Value text={text} mono={item.mono} />

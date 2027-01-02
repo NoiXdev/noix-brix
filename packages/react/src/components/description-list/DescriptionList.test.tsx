@@ -635,6 +635,10 @@ describe('DescriptionList with a mono value', () => {
             'min-w-0 whitespace-normal [overflow-wrap:anywhere] text-foreground font-mono',
         );
         expect(mono!.getAttribute('data-wrap')).toBe('');
+        // A break after each part, and not a character more.
+        expect(mono!.querySelectorAll('wbr')).toHaveLength(6);
+        expect(mono!.textContent).toBe(NUMBER);
+        expect(plain!.querySelector('wbr')).toBeNull();
         expect(mono!.closest('dd')!.className).toContain('items-start');
         expect(mono!.nextElementSibling!.getAttribute('data-slot')).toBe('copy-button');
         expect(plain!.className).not.toContain('font-mono');

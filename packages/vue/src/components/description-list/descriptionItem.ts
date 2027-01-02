@@ -19,7 +19,8 @@ export interface DescriptionItem {
     wrap?: boolean;
     /**
      * Draws a value drawn as text in the monospace face, for an identifier or a path. It wraps,
-     * anywhere, on as many lines as it needs; `wrap: false` keeps it on one line, cut. A value
+     * after a `_`, `.`, `-` or `/` where it can and anywhere else otherwise, on as many lines as it
+     * needs; copied text stays as it is. `wrap: false` keeps it on one line, cut. A value
      * drawn by the caller, and the empty mark, are left as they are drawn.
      */
     mono?: boolean;

@@ -14,6 +14,7 @@ export * from './workflow/ruleBuilder';
 export * from './workflow/workflow';
 export * from './workflow/workflowCatalogue';
 export * from './workflow/workflowWords';
+export * from './fields/breakText';
 export * from './fields/cropVariant';
 export * from './dataTable';
 export * from './calendar/dateInput';
