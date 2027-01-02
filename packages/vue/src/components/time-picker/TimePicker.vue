@@ -127,7 +127,9 @@ const READ_TYPED_TIMES = true;
  * columns alone, as before. Clear rests in `--muted-foreground` on `--popover` and takes
  * `--foreground` on its 10% `--primary` hover; Done is `--primary`, plain and on that hover: all
  * four are enforced pairs. The buttons keep the calendar footer's inset ring, because the panel's
- * other controls draw it (the third kind of inset ring in the recipe).
+ * other controls draw it (the third kind of inset ring in the recipe). At the touch size both are
+ * at least 48px high and wide, and the columns give up height where the window is short, so the
+ * footer stays in view.
  *
  * WORDING comes from the labels contract (`timePickerHour`, `timePickerMinute`,
  * `timePickerChoose`, `timePickerClear`, `timePickerDone`); `labels` overrides member by member
@@ -716,11 +718,13 @@ const OPTION =
                     </div>
                     <div
                         v-if="props.footer"
+                        data-slot="time-picker-footer"
                         class="border-border mt-2 flex items-center justify-between border-t pt-2"
                     >
                         <button
                             v-if="!required"
                             type="button"
+                            data-slot="time-picker-footer-button"
                             :class="
                                 cn(FOOTER_BUTTON, 'text-muted-foreground hover:text-foreground')
                             "
@@ -730,6 +734,7 @@ const OPTION =
                         </button>
                         <button
                             type="button"
+                            data-slot="time-picker-footer-button"
                             :class="cn(FOOTER_BUTTON, 'text-primary ms-auto')"
                             @click="closeToInput"
                         >

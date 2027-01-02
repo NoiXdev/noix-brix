@@ -149,6 +149,8 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='until-date-picker-toggle']": {},
     // The time picker's hour and minute rows, in its popover; their width is the column's.
     "[data-slot='time-picker-option']": {},
+    // The Clear and Done under the time picker's columns; "OK"-short words still get 48px.
+    "[data-slot='time-picker-footer-button']": { width: true },
     // The list fields' boxes (a press hands the caret to the input) and their rows.
     "[data-slot='multi-select-box']": {},
     "[data-slot='multi-select-option']": {},
@@ -541,6 +543,8 @@ const NOT_A_TARGET = new Set([
     "[data-slot='location-field-box'] > input",
     // The time picker's text: 16px in, and clear of the 48px clock at its end.
     "[data-slot='input']:has(> [data-slot='time-picker-trigger']) > input",
+    // The time picker's columns above its footer: a height that leaves the footer in view.
+    ":has(+ [data-slot='time-picker-footer']) [role='listbox']",
     `${DATES} > div > input`,
     "[data-slot='label']",
     "[data-slot='button'] svg:not([class*='size-'])",
@@ -1053,6 +1057,26 @@ describe('touch hit targets', () => {
         );
     });
 
+    // Fails if: the footer's buttons grow and the columns do not make room for them, so Done sits
+    // below the fold of a panel that scrolls.
+    it("leaves the time picker's footer in view under columns no taller than before", () => {
+        const columns = declared.get(":has(+ [data-slot='time-picker-footer']) [role='listbox']")!;
+        const height = columns.get('max-height')!;
+        expect(height).toContain('var(--reka-popover-content-available-height, 100vh) -');
+        const [least, most, rest] = height.match(/[\d.]+rem/g)!;
+        // The columns' own `max-h-44`, and one whole row at the least.
+        expect(px(most)).toBe(176);
+        expect(px(least)).toBe(MIN);
+        // The panel's padding and edges, a heading and its margin, and the footer: its margin,
+        // its rule, its padding and a button.
+        const button = px(
+            declared.get("[data-slot='time-picker-footer-button']")!.get('min-height'),
+        );
+        const around = 2 * 8 + 2 * 1 + (16 + 4) + (8 + 1 + 8 + button);
+        expect(px(rest)).toBeGreaterThanOrEqual(around);
+        expect(px(rest)).toBeLessThan(around + 8);
+    });
+
     it('draws the PinField box at 64 x 48 and the type at 18px', () => {
         const box = declared.get("[data-slot='input'][data-pin-box]")!;
         expect(px(box.get('min-width'))).toBe(64);
@@ -1071,6 +1095,7 @@ describe('touch hit targets', () => {
             "[data-slot='until-date-picker-toggle']",
             "[data-slot='until-date-picker-label']",
             "[data-slot='time-picker-option']",
+            "[data-slot='time-picker-footer-button']",
             "[data-slot='multi-select-box']",
             "[data-slot='multi-select-option']",
             "[data-slot='tag-input-box']",

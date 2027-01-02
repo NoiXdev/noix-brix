@@ -544,11 +544,16 @@ describe('control size CSS beside a page density', () => {
         ).toBeGreaterThan(0);
     });
 
-    it("needs no twin for the time picker's rows, clock and text, on which density sets nothing", () => {
-        // The rows and the clock are named by no density rule. The field box is the `input` slot,
+    it("needs no twin for the time picker's rows, footer, clock and text, on which density sets nothing", () => {
+        // The rows, the footer and the clock are named by no density rule. The field box is the `input` slot,
         // whose type has its twin above; density sets no padding on the input inside it, so the
         // text's 16px start and its end clear of the clock hold beside either density.
-        for (const slot of ['time-picker-option', 'time-picker-trigger']) {
+        for (const slot of [
+            'time-picker-option',
+            'time-picker-trigger',
+            'time-picker-footer',
+            'time-picker-footer-button',
+        ]) {
             const naming = densityRules.flatMap((rule) =>
                 rule.selectors.filter((s) => s.includes(`[data-slot='${slot}']`)),
             );

@@ -423,6 +423,19 @@ function expectTimes(panel: HTMLElement): void {
     for (const heading of panel.querySelectorAll('p')) expect(declared(heading).size).toBe(0);
 }
 
+/** With a footer the columns make room for it, and its two buttons take the touch size. */
+function expectFooter(panel: HTMLElement): void {
+    const buttons = panel.querySelectorAll('[data-slot="time-picker-footer-button"]');
+    expect(Array.from(buttons, (one) => one.textContent!.trim())).toEqual(['Clear', 'Done']);
+    for (const button of buttons)
+        expect(declared(button)).toEqual(
+            new Set(['min-width', 'min-height', 'border-radius', 'font-size']),
+        );
+    const lists = panel.querySelectorAll('[role="listbox"]');
+    expect(lists).toHaveLength(2);
+    for (const list of lists) expect(declared(list)).toEqual(new Set(['max-height']));
+}
+
 function NavIcon() {
     return <svg data-testid="nav-glyph" />;
 }
@@ -1627,6 +1640,17 @@ describe('the touch size reaches', () => {
         await onRoot(TOUCH, async () => {
             expectTimes(
                 await openTimes(<TimePicker value="16:30" onValueChange={noop} label="Pickup" />),
+            );
+        });
+    });
+
+    // Fails if: a footer button loses its slot, or the columns keep their height above it, at touch.
+    it("a time picker's footer buttons and the columns above them, through a touch root", async () => {
+        await onRoot(TOUCH, async () => {
+            expectFooter(
+                await openTimes(
+                    <TimePicker value="16:30" onValueChange={noop} label="Pickup" footer />,
+                ),
             );
         });
     });
