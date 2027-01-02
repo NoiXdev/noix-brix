@@ -3,6 +3,7 @@ import {
     Badge,
     FormField,
     Input,
+    NavItem,
     NavSidebar,
     TreeNav,
     TreeNavSection,
@@ -356,7 +357,8 @@ const actions = (row: TreeNavRow) => [
                 title="Disabled, capped and taking a drop"
                 note="Counts past 99 read 99+. A disabled row cannot be followed or dropped on.
                       Drag the part over a row: it is marked, a shut folder opens after a moment,
-                      and a drop on Trash is refused."
+                      and a drop on Trash is refused. Scrap bin below the tree is a single
+                      navigation row that takes a drop too."
             >
                 <div class="flex items-start gap-6">
                     <NavSidebar aria-label="Archive" data-testid="tree-nav-states">
@@ -367,6 +369,12 @@ const actions = (row: TreeNavRow) => [
                             :can-drop="(row) => row.key !== 'trash-2'"
                             @drop="({ key }) => (dropped = key)"
                         />
+                        <NavItem
+                            to="/tree-nav?folder=scrap"
+                            :can-drop="() => true"
+                            @drop="dropped = 'scrap'"
+                            >Scrap bin</NavItem
+                        >
                     </NavSidebar>
                     <div class="grid gap-2">
                         <span

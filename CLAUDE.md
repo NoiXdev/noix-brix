@@ -1592,6 +1592,10 @@ colours. Figures are the gate's own, pair path, in all three themes and both dar
 
 **No new entry arrived with the toast's action** (#349). Its label on the toast's `--popover` panel is the numeric keypad's entry in a dialog, the hundred-and-fifth of `pairs` (12.67 at worst, graphite dark), and its outset ring the eighty-fourth of `indicators` (4.09 at worst, noix light); both name the toast as a site.
 
+**No new entry arrived with the data table's error** (#366, `error` and `onRetry`). Without rows it is the empty state's error look in the table's place. With rows it is the tile grid's line below the table, `--destructive` on the page and on a card, the thirtieth and thirty-first of `pairs` (4.90 at worst, kingfisher light), with the back-to-top pill above it. While it stands, neither a windowed table nor a windowed tile grid asks for more by itself.
+
+**No new entry arrived with the navigation row's drop mark** (#378, `canDrop` on `NavItem`). It is the tree navigation's mark restated (`navRowDropClass`), and that mark's entries name the row as a site. A row in the rail is a target, where a tree's is not; none is in a drawer or with `aria-disabled`.
+
 **No new entry arrived with the selection bar** (#291). Its count, buttons, tooltips, rings and docked
 panel are entries already and name it as a site.
 
@@ -3511,7 +3515,7 @@ arrows with Ctrl, Meta or Shift beside Alt, and all of them without `reorder`, a
 
 **A toolbar is one tab stop and wraps.** The rich editor's (`role="toolbar"`, in both packages) is the first, by core's `connectToolbar`: ArrowLeft and ArrowRight in the reading direction, Home and End, the stop where it was left. ArrowUp and ArrowDown, and any key with a modifier, are the button's. A natively disabled tool is passed over and one with a reason stays reachable; where the focused tool is disabled, the next one takes the focus. `connectToolbar` writes the `tabindex`, so a tool sets none of its own. Each tool's tooltip repeats its name, so the tool leaves the tooltip's id out of its `aria-describedby`, as `TimerChip`'s controls do.
 
-**A native drag adds no key.** A data table row or a tile dragged onto a folder row, a crumb or a tree row,
+**A native drag adds no key.** A data table row or a tile dragged onto a folder row, a crumb, a tree row or a navigation row,
 and files dropped on a `DropArea`, are pointer gestures (ADR 0039); their keyboard way is a row or
 selection action of the caller's ("Move to…", `moveTo`) and the caller's upload buttons
 (`pickFiles`), never a key on the row. A Gantt chart's pointer link, drawn from a selected bar's
