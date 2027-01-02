@@ -74,6 +74,7 @@ import {
     frameSeparatorDrag,
     frameSeparatorStep,
     type DragState,
+    peekFocusReturn,
 } from '@noix-dev/brix-core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue';
 import { cn } from '../../lib/cn';
@@ -240,9 +241,10 @@ function focusPanel(): void {
 
 /**
  * The element that held the focus as the panel opened beside the main region, for the way back.
- * Read in the same flush as the change, before anything moves the focus.
+ * Read in the same flush as the change, before anything moves the focus. A menu row leaves with its
+ * menu, so what the menu held for the focus is kept beside it.
  */
-let openedFrom: HTMLElement | null = null;
+let openedFrom: readonly (HTMLElement | null)[] = [];
 /** The last element to take focus on the page was in the panel. */
 let focusedInPanel = false;
 function onDocumentFocus(event: FocusEvent): void {
@@ -254,7 +256,10 @@ watch(
     (now) => {
         if (!now || typeof document === 'undefined') return;
         const active = document.activeElement;
-        openedFrom = active instanceof HTMLElement && active !== document.body ? active : null;
+        openedFrom = [
+            active instanceof HTMLElement && active !== document.body ? active : null,
+            peekFocusReturn(),
+        ];
     },
     { flush: 'sync' },
 );
@@ -268,12 +273,12 @@ watch(
         // The sheet's own close reads the opener (`onSheetCloseFocus`), after this.
         if (sheet.value || typeof document === 'undefined') return;
         const from = openedFrom;
-        openedFrom = null;
+        openedFrom = [];
         const active = document.activeElement;
         if (!((active === null || active === document.body) && focusedInPanel)) return;
         focusedInPanel = false;
         // The opener, unless it went with the panel (a control of the caller's in it).
-        if (from !== null && focusTo(from)) return;
+        if (from.some((place) => focusTo(place))) return;
         focusTo(main.value);
     },
     { flush: 'post' },
@@ -317,7 +322,7 @@ function measure(): void {
                 carryIn = true;
             } else {
                 // A layout change opens nothing modal: the panel closes, and the focus stays.
-                openedFrom = null;
+                openedFrom = [];
                 focusedInPanel = false;
                 shown.value = false;
             }
@@ -380,14 +385,14 @@ function onSheetCloseFocus(event: Event): void {
         return;
     }
     const from = openedFrom;
-    openedFrom = null;
+    openedFrom = [];
     const content = event.target;
     const active = document.activeElement;
     const inSheet = (node: Node | null) =>
         content instanceof Node && node !== null && content.contains(node);
     if (active !== null && active !== document.body && !inSheet(active)) return;
     event.preventDefault();
-    if (from !== null && !inSheet(from) && focusTo(from)) return;
+    if (from.some((place) => !inSheet(place) && focusTo(place))) return;
     focusTo(main.value);
 }
 

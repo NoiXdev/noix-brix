@@ -1,3 +1,4 @@
+import { holdFocusReturn } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { createRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
@@ -213,6 +214,22 @@ describe('FrameInspector', () => {
             get(CLOSE).focus();
             fireEvent.click(get(CLOSE));
             expect(document.activeElement).toBe(toggle);
+        });
+
+        it('gives the focus back to what the menu held when its row opened the panel', () => {
+            const { get, state } = controlled(false);
+            const kebab = get('[data-toggle]');
+            const item = document.createElement('button');
+            document.body.append(item);
+            item.focus();
+            act(() => {
+                holdFocusReturn(kebab);
+                state.set(true);
+            });
+            item.remove();
+            get(CLOSE).focus();
+            fireEvent.click(get(CLOSE));
+            expect(document.activeElement).toBe(kebab);
         });
 
         it('gives it to the main region when the opener is in the panel', () => {

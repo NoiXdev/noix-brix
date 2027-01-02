@@ -36,6 +36,8 @@
  */
 
 let held: HTMLElement | null = null;
+/** What was held in this task, taken or not: for a layer that only records it. */
+let inTask: HTMLElement | null = null;
 
 /**
  * Holds `element` as the place the focus goes back to, for a layer that opens in this task.
@@ -46,7 +48,11 @@ export function holdFocusReturn(element: Element | null | undefined): void {
         return;
     }
     held = element;
+    inTask = element;
     setTimeout(() => {
+        if (inTask === element) {
+            inTask = null;
+        }
         if (held === element) {
             held = null;
         }
@@ -58,6 +64,15 @@ export function takeFocusReturn(): HTMLElement | null {
     const element = held;
     held = null;
     return element;
+}
+
+/**
+ * The element held in this task, without taking it: for a layer that is no dialog of its own (a
+ * frame's side panel) and may open in the same task as one that takes it. It answers after the
+ * element was taken too, until the task ends.
+ */
+export function peekFocusReturn(): HTMLElement | null {
+    return inTask;
 }
 
 const successors = new WeakMap<Element, () => Element | null | undefined>();

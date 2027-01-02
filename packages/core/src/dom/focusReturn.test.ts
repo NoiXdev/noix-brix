@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { holdFocusReturn, returnFocusTo, setFocusSuccessor, takeFocusReturn } from './focusReturn';
+import {
+    holdFocusReturn,
+    peekFocusReturn,
+    returnFocusTo,
+    setFocusSuccessor,
+    takeFocusReturn,
+} from './focusReturn';
 
 // The module's promises, from its docblock: a hold is taken once, the first hold in a task wins,
 // whatever nobody took is gone by the next task, and the return walks its targets past a
@@ -55,6 +61,16 @@ describe('holdFocusReturn and takeFocusReturn', () => {
         holdFocusReturn(second);
         timers[0]!();
         expect(takeFocusReturn()).toBe(second);
+    });
+
+    it('can be read without being taken, and after it was, until the task ends', async () => {
+        const trigger = button('Actions');
+        holdFocusReturn(trigger);
+        expect(peekFocusReturn()).toBe(trigger);
+        expect(takeFocusReturn()).toBe(trigger);
+        expect(peekFocusReturn()).toBe(trigger);
+        await nextTask();
+        expect(peekFocusReturn()).toBeNull();
     });
 
     it('ignores a missing element', () => {

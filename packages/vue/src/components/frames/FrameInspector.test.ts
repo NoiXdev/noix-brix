@@ -1,3 +1,4 @@
+import { holdFocusReturn } from '@noix-dev/brix-core';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue';
@@ -195,6 +196,22 @@ describe('FrameInspector', () => {
             await wrapper.get(CLOSE).trigger('click');
             await flushPromises();
             expect(document.activeElement).toBe(toggle);
+        });
+
+        it('gives the focus back to what the menu held when its row opened the panel', async () => {
+            const { wrapper, open } = controlled(false);
+            const kebab = el(wrapper, '[data-toggle]');
+            const item = document.createElement('button');
+            document.body.append(item);
+            item.focus();
+            holdFocusReturn(kebab);
+            open.value = true;
+            await flushPromises();
+            item.remove();
+            el(wrapper, CLOSE).focus();
+            await wrapper.get(CLOSE).trigger('click');
+            await flushPromises();
+            expect(document.activeElement).toBe(kebab);
         });
 
         it('gives it to the main region when the opener is in the panel', async () => {

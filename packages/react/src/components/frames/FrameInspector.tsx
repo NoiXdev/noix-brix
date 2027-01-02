@@ -8,6 +8,7 @@ import {
     frameSeparatorStep,
     type BreakpointName,
     type FrameInspectorSize,
+    peekFocusReturn,
 } from '@noix-dev/brix-core';
 import {
     useEffect,
@@ -347,26 +348,29 @@ export function FrameInspector({
     // The element that held the focus as the panel opened beside the main region, for the way
     // back; read before anything moves the focus. On close, after the update: the panel has gone,
     // and focus it held has fallen to the page. A sheet returns the focus itself.
-    const openedFrom = useRef<HTMLElement | null>(null);
+    // A menu row leaves with its menu, so what the menu held for the focus is kept beside it.
+    const openedFrom = useRef<readonly (HTMLElement | null)[]>([]);
     const previousOpen = useRef(open);
     useLayoutEffect(() => {
         if (previousOpen.current === open) return;
         previousOpen.current = open;
         if (open) {
             const active = document.activeElement;
-            openedFrom.current =
-                active instanceof HTMLElement && active !== document.body ? active : null;
+            openedFrom.current = [
+                active instanceof HTMLElement && active !== document.body ? active : null,
+                peekFocusReturn(),
+            ];
             return;
         }
         // The sheet's own close reads the opener (`onSheetCloseFocus`), after this.
         if (sheet) return;
         const from = openedFrom.current;
-        openedFrom.current = null;
+        openedFrom.current = [];
         const active = document.activeElement;
         if (!((active === null || active === document.body) && focusedInPanel.current)) return;
         focusedInPanel.current = false;
         // The opener, unless it went with the panel (a control of the caller's in it).
-        if (from !== null && focusTo(from)) return;
+        if (from.some((place) => focusTo(place))) return;
         focusTo(main.current);
         // Only a change of `open` moves anything; `sheet` is read as it stands.
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -411,7 +415,7 @@ export function FrameInspector({
                     } else {
                         // A layout change opens nothing modal: the panel closes, and the focus
                         // stays.
-                        openedFrom.current = null;
+                        openedFrom.current = [];
                         focusedInPanel.current = false;
                         live.current.setOpen(false);
                     }
@@ -466,14 +470,14 @@ export function FrameInspector({
             return;
         }
         const from = openedFrom.current;
-        openedFrom.current = null;
+        openedFrom.current = [];
         const content = event.target;
         const active = document.activeElement;
         const inSheet = (node: Node | null) =>
             content instanceof Node && node !== null && content.contains(node);
         if (active !== null && active !== document.body && !inSheet(active)) return;
         event.preventDefault();
-        if (from !== null && !inSheet(from) && focusTo(from)) return;
+        if (from.some((place) => !inSheet(place) && focusTo(place))) return;
         focusTo(main.current);
     };
 
