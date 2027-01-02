@@ -168,7 +168,7 @@ export function AppearanceView() {
                             themes={themes}
                             storagePrefix="brix"
                             layout="rows"
-                            className="max-w-2xl"
+                            className="max-w-4xl"
                         />
                     </DemoBlock>
 

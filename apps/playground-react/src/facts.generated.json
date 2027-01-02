@@ -18,7 +18,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 3442,
+    "lines": 3494,
     "roles": 22,
     "source": "brix",
     "tests": 1
@@ -40,7 +40,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 10,
     "fixed": 0,
-    "lines": 7914,
+    "lines": 8023,
     "roles": 89,
     "source": "brix",
     "tests": 6
@@ -230,8 +230,8 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 2466,
-    "roles": 43,
+    "lines": 2482,
+    "roles": 42,
     "source": "brix",
     "tests": 3
   },
@@ -266,7 +266,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 1892,
+    "lines": 1943,
     "roles": 13,
     "source": "brix",
     "tests": 3
@@ -332,12 +332,12 @@
       "icon": { "deps": [], "files": 92, "fixed": 0, "lines": 3151, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 43,
+    "files": 44,
     "fixed": 0,
-    "lines": 22861,
-    "roles": 150,
+    "lines": 23212,
+    "roles": 151,
     "source": "brix",
-    "tests": 27
+    "tests": 28
   },
   "date-picker": {
     "composes": {
@@ -502,7 +502,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 2805,
+    "lines": 2844,
     "roles": 32,
     "source": "brix",
     "tests": 2
@@ -592,8 +592,8 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 2608,
-    "roles": 35,
+    "lines": 2625,
+    "roles": 34,
     "source": "brix",
     "tests": 2
   },
@@ -614,7 +614,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1992,
+    "lines": 2017,
     "roles": 1,
     "source": "brix",
     "tests": 1
@@ -804,10 +804,10 @@
       "icon": { "deps": [], "files": 92, "fixed": 0, "lines": 3151, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "radix-ui"],
-    "files": 25,
+    "files": 26,
     "fixed": 0,
-    "lines": 7382,
-    "roles": 42,
+    "lines": 7581,
+    "roles": 45,
     "source": "brix",
     "tests": 11
   },
@@ -1152,7 +1152,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 12,
     "fixed": 0,
-    "lines": 5492,
+    "lines": 5633,
     "roles": 59,
     "source": "brix",
     "tests": 8
@@ -1252,7 +1252,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 12,
     "fixed": 0,
-    "lines": 4775,
+    "lines": 4778,
     "roles": 15,
     "source": "brix",
     "tests": 6
@@ -1308,7 +1308,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 1321,
+    "lines": 1328,
     "roles": 23,
     "source": "brix",
     "tests": 1
@@ -1384,7 +1384,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 7,
     "fixed": 0,
-    "lines": 1780,
+    "lines": 1823,
     "roles": 31,
     "source": "brix",
     "tests": 2
@@ -1404,7 +1404,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 2211,
+    "lines": 2359,
     "roles": 33,
     "source": "brix",
     "tests": 2
@@ -1416,8 +1416,8 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 2520,
-    "roles": 34,
+    "lines": 2543,
+    "roles": 33,
     "source": "brix",
     "tests": 3
   },
@@ -1426,7 +1426,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 575,
+    "lines": 576,
     "roles": 0,
     "source": "brix",
     "tests": 1
@@ -1448,7 +1448,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
     "fixed": 0,
-    "lines": 3804,
+    "lines": 3989,
     "roles": 30,
     "source": "brix",
     "tests": 2
@@ -1506,7 +1506,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 12,
     "fixed": 0,
-    "lines": 5512,
+    "lines": 5578,
     "roles": 19,
     "source": "brix",
     "tests": 6

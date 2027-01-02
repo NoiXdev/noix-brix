@@ -169,7 +169,7 @@ onUnmounted(() => {
                     :themes="themes"
                     storage-prefix="brix"
                     layout="rows"
-                    class="max-w-2xl"
+                    class="max-w-4xl"
                 />
             </DemoBlock>
 
