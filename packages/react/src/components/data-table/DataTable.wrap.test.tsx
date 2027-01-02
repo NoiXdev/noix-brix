@@ -174,10 +174,10 @@ describe('DataTable, a table without wrap', () => {
             "path server": "b86b986af64081e9",
             "plain": "3c8b56d7f388e477",
             "plain server": "87cd6d15aae26a5e",
-            "tree": "5bfb4068561bd798",
-            "tree server": "30d5b7ee25b62497",
-            "virtual": "c48faf6d27da5b53",
-            "virtual server": "733f5e6b39d3c464",
+            "tree": "f9a310c5bdcd7984",
+            "tree server": "4be7cc6d94e08a39",
+            "virtual": "400eccbc99bd410c",
+            "virtual server": "a1963c1e5d303b68",
           }
         `);
     });

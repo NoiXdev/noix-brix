@@ -1,15 +1,16 @@
 /*
  * The class strings of the parts a long windowed table adds, restated in each component package.
  *
- * THE STUCK HEAD. A windowed head that is not flush sticks 4px down, inside the box's ring room, on the surface the caller
+ * THE STUCK HEAD. A windowed head that is not flush sticks below the box's 4px ring room, where it sits at rest: a
+ * sticky offset counts from inside the box's padding, so it is 0. It is drawn on the surface the caller
  * names, and covers the 4px above it in that colour, so no row shows through the ring room while
  * the header box's outset ring still paints over it. The rule and the cover are one shadow value;
  * while stuck (`data-stuck` on the header row, which does not itself stick) one more value adds
  * the lift.
  */
-/** How far a stuck head sits below the box's top: the ring room, `top-1`. */
+/** How far a stuck head sits below the box's top: the ring room, the box's own `py-1`. */
 export const STICKY_SURFACE_TOP = 4;
-export const STICKY_HEAD_SURFACE = 'sticky top-1 z-10';
+export const STICKY_HEAD_SURFACE = 'sticky top-0 z-10';
 export const STICKY_HEAD_PAGE = 'bg-background';
 export const STICKY_HEAD_CARD = 'bg-card';
 export const STICKY_HEAD_PAGE_EDGE =

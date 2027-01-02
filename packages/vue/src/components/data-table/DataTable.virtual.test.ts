@@ -41,7 +41,15 @@ const cells = {
     'cell:stock': ({ row }: { row: Part }) => String(row.stock),
 };
 
-const geometry = { rowHeight: 32, head: 33, offset: 40, viewport: 640, widths: [] as number[] };
+const geometry = {
+    rowHeight: 32,
+    head: 33,
+    offset: 40,
+    viewport: 640,
+    widths: [] as number[],
+    /** Each row's own height by its index, for rows that differ; the rows then stack as drawn. */
+    own: null as null | ((index: number) => number),
+};
 const observers: { callback: () => void; targets: Element[] }[] = [];
 
 function box(wrapper: VueWrapper): HTMLElement {
@@ -75,6 +83,17 @@ function stubLayout(): void {
             const index = Number(key.replace(/^part-/, '')) - 1;
             const scrolled = (this.closest('[data-slot="table-container"]') as HTMLElement)
                 .scrollTop;
+            if (geometry.own !== null) {
+                let top = geometry.offset - scrolled;
+                for (let el = this.previousElementSibling; el; el = el.previousElementSibling) {
+                    const at = el.getAttribute('data-row-key');
+                    top +=
+                        at === null
+                            ? parseFloat(el.querySelector('td')?.style.height || '0')
+                            : geometry.own(Number(at.replace(/^part-/, '')) - 1);
+                }
+                return rect(top, 800, geometry.own(index));
+            }
             return rect(
                 geometry.offset + index * geometry.rowHeight - scrolled,
                 800,
@@ -113,6 +132,7 @@ beforeEach(() => {
     geometry.rowHeight = 32;
     geometry.viewport = 640;
     geometry.widths = [];
+    geometry.own = null;
     observers.length = 0;
 });
 
@@ -260,6 +280,35 @@ describe('DataTable with virtual', () => {
         const want = expectedWindow(0);
         expect(drawnKeys(wrapper)).toHaveLength(want.end - want.start);
         expect(spacerHeight(spacers(wrapper)[0]!)).toBe((20000 - want.end) * 22);
+    });
+
+    // #364: the first drawn row's height counts for every row, so each new height drew another
+    // window, whose first row had another height, for ever.
+    it('settles at the end of the list where the rows differ', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        geometry.own = (index) => 35 + (index % 2) * 3;
+        geometry.viewport = 320;
+        const wrapper = mountWindowed({ rows: ALL.slice(0, 400) });
+        await settle();
+        for (const top of [400 * 21, 400 * 35 - 320, 400 * 35 - 280]) {
+            await scrollTo(wrapper, top);
+            observers.forEach((observer) => observer.callback());
+            await settle();
+            expect(drawnKeys(wrapper).length).toBeGreaterThan(8);
+        }
+        expect(warn.mock.calls.flat().join(' ')).not.toContain('Maximum recursive updates');
+    });
+
+    it('keeps the row height for a difference below one pixel', async () => {
+        geometry.own = (index) => 32 + (index % 2) * 0.5;
+        const wrapper = mountWindowed();
+        await settle();
+        const counted = () =>
+            spacers(wrapper).reduce((sum, row) => sum + spacerHeight(row), 0) +
+            drawnKeys(wrapper).length * 32;
+        expect(counted()).toBe(20000 * 32);
+        await scrollTo(wrapper, 3216);
+        expect(counted()).toBe(20000 * 32);
     });
 
     it('writes aria-rowcount and aria-rowindex', async () => {
@@ -909,7 +958,7 @@ describe('DataTable with virtual', () => {
         const heads = wrapper.findAll('thead th');
         expect(heads.length).toBe(5);
         for (const head of heads) {
-            for (const name of ['sticky', 'top-1', 'z-10', 'bg-background']) {
+            for (const name of ['sticky', 'top-0', 'z-10', 'bg-background']) {
                 expect(head.classes()).toContain(name);
             }
             expect(head.classes()).toContain(
@@ -918,7 +967,6 @@ describe('DataTable with virtual', () => {
             expect(head.classes()).toContain(
                 '[[data-stuck]_&]:shadow-[inset_0_-1px_0_var(--border),0_-4px_0_var(--background),0_6px_14px_-8px_color-mix(in_oklab,var(--foreground)_18%,transparent)]',
             );
-            expect(head.classes()).not.toContain('top-0');
             for (const name of PINNED_CELL_WASH.split(' ')) {
                 expect(head.classes()).not.toContain(name);
             }

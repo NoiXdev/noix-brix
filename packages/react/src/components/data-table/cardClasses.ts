@@ -42,14 +42,15 @@ export const CARD_FOCUS_RING =
     'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 /**
- * The focus ring of an activatable row is the control-state recipe's inset form, for the reason
+ * The focus ring of an activatable row is the control-state recipe's inset form, drawn as an outline
+ * because WebKit paints no `box-shadow` on a `tr`, for the reason
  * `SortableHead` gives: the table's box scrolls sideways and clips the inline axis, so an outset
  * ring and its gap would be cut off at the first and the last column. Its ink is `--ring`, drawn
  * over the row's own fill, which is the row's wash while the pointer is over the row or the row is
  * chosen. Kept here beside the card's ring, which a `flush` card swaps for it.
  */
 export const ROW_FOCUS_RING =
-    'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+    'outline-none outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid';
 
 /**
  * A tree card's one `gridcell`, which holds everything the card draws. It takes the card's gap, so

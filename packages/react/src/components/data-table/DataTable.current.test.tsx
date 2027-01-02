@@ -139,20 +139,20 @@ describe('DataTable, a table without currentKey', () => {
         }
         expect(drawn).toMatchInlineSnapshot(`
           {
-            "activatable": "96027d583c740d38",
-            "activatable server": "298c27db5800f5c5",
+            "activatable": "a5f64e9401199e05",
+            "activatable server": "5f72daddf9790548",
             "cards": "10b6a47a683df77f",
-            "cards server": "9ad8a48f317f27c4",
+            "cards server": "70b219607e90e963",
             "flush": "00cf6b9517cd316b",
             "flush server": "0eb4b4857b684519",
             "flushCards": "4cbd89a4652fbd2f",
             "flushCards server": "0272190907c0d64f",
             "plain": "35ab11a09709e586",
             "plain server": "35ab11a09709e586",
-            "tree": "208d68f99c77364a",
-            "tree server": "99b19499e1ef127a",
-            "virtual": "9a3fe93959b4331d",
-            "virtual server": "bbf44535e6b2c108",
+            "tree": "7df6da0308b6ea32",
+            "tree server": "867a642f9253efdc",
+            "virtual": "b8c0a093bf13041e",
+            "virtual server": "a20131fea33158d4",
           }
         `);
     });
@@ -396,7 +396,7 @@ describe('DataTable, the current row (2, the look)', () => {
     // Fails if: the bar does not step in under the row's inset focus ring.
     it('2-3: steps the bar 2px in while the row shows its focus ring', () => {
         render(<Table currentKey={1053} rowActivatable />);
-        expect(classes(rowOf(1053))).toContain('focus-visible:ring-inset');
+        expect(classes(rowOf(1053))).toContain('focus-visible:outline-solid');
         expect(classes(rowOf(1053))).toContain(
             'focus-visible:[&>td:first-child]:after:inset-y-0.5',
         );
@@ -509,7 +509,7 @@ describe('DataTable, the current row (4, the cards)', () => {
         const card = rowOf(1053);
         expect(has(card, CARD_CURRENT_FLUSH.split(' '))).toBe(true);
         expect(classes(card)).not.toContain('after:inset-y-3');
-        expect(classes(card)).toContain('focus-visible:ring-inset');
+        expect(classes(card)).toContain('focus-visible:outline-solid');
         expect(card.getAttribute('tabindex')).toBe('0');
     });
 });

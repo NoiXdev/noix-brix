@@ -456,13 +456,13 @@ describe('DataTable cards, the row states', () => {
         expect(list()?.className).toContain('border-t');
         expect(card(1042).className).toContain('border-b');
         expect(card(1042).className).not.toContain('ring-1');
-        expect(card(1042).className).toContain('focus-visible:ring-inset');
+        expect(card(1042).className).toContain('focus-visible:outline-solid');
     });
 
     it('draws the outset ring on a card that is a stop, and none on one that is not', () => {
         mountJobs({ rowActivatable: (row: unknown) => (row as Job).id !== 1043 });
         expect(card(1042).className).toContain('focus-visible:ring-offset-2');
-        expect(card(1043).className).not.toContain('focus-visible:ring-2');
+        expect(card(1043).className).not.toContain('focus-visible:outline-2');
         expect(card(1043).hasAttribute('tabindex')).toBe(false);
         expect(card(1043).className).not.toContain('cursor-pointer');
     });

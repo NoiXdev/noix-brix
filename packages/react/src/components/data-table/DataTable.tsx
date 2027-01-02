@@ -22,6 +22,7 @@ import type {
 } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
+import { CutText } from '../../lib/CutText';
 import { hasContent, nodeOr } from '../../lib/slotContent';
 import { useEscapeGuard } from '../../lib/useEscapeGuard';
 import { useControllableState } from '../../lib/useControllableState';
@@ -608,7 +609,8 @@ function cutTextOf(el: HTMLElement): string | null {
 
 /**
  * The content of a truncated cell: cut to one line, and only while it is cut a tooltip trigger
- * that names its whole text, and a tab stop (a link is one already). Measured after every commit
+ * that shows its whole text, and a tab stop (a link is one already). The tooltip names a cut link;
+ * plain text needs no name, because it is whole in the document. Measured after every commit
  * and whenever its size changes: one observer per cell, built once for its element and not on
  * every render, and released when the cell goes.
  */
@@ -645,9 +647,7 @@ function CutCell({
 
     return (
         <Tooltip
-            as={
-                cut !== null && (link === null || linkLabel === undefined) ? 'label' : 'description'
-            }
+            as={cut !== null && link !== null && linkLabel === undefined ? 'label' : 'description'}
             disabled={cut === null}
             trigger={
                 link !== null ? (
@@ -662,14 +662,14 @@ function CutCell({
                         {children}
                     </Link>
                 ) : (
-                    <span
+                    <CutText
                         ref={ref}
                         data-slot="data-table-cell-text"
                         tabIndex={cut !== null ? 0 : undefined}
                         className={cn(CELL_TEXT, CUT_TEXT_FOCUS)}
                     >
                         {children}
-                    </span>
+                    </CutText>
                 )
             }
             content={cut}
@@ -1451,10 +1451,12 @@ type BodyEntry<T> =
  * are in the document, between two `aria-hidden` spacer rows that keep the scroll height of the
  * whole list; the table's own box scrolls on both axes, at most `virtualHeight` tall
  * (`'min(70vh, 40rem)'`). Every row is as tall as the first one drawn, measured and followed
- * through every density and the touch size, so a windowed table draws one line per row. The first
+ * through every density and the touch size, so a windowed table draws one line per row, and every
+ * row should have the same height: a difference below a pixel is taken as none, and one above it may
+ * leave the scroll height a little off. The first
  * render draws the first `VIRTUAL_INITIAL_ROWS` rows. A flush table's header sticks to the top of
- * the box on the opaque wash its pinned actions head draws; any other windowed header sticks 4px
- * down, inside the box's ring room, on the surface `stickySurface` names (`'page'`, the default, or
+ * the box on the opaque wash its pinned actions head draws; any other windowed header sticks
+ * below the box's 4px ring room, where it rests, on the surface `stickySurface` names (`'page'`, the default, or
  * `'card'`), with its 1px rule always and a lifted shadow while the box is scrolled (`data-stuck`
  * on the header row). The column widths the first window draws are measured and held
  * (`table-fixed`), and measured again when the visible columns, the box's width or the row height
@@ -2885,6 +2887,11 @@ export function DataTable<T>({
     // THE BOX'S MEASURES, read once mounted and on every resize of the box or the measured row.
     const boxRef = useRef<HTMLElement | null>(null);
     const measuredRow = useRef<Element | null>(null);
+    // The measured row's own last height, and whether another row's height was taken since the last
+    // scroll. Rows that differ would otherwise hand the height back and forth for ever: each
+    // height draws another window, whose first row has another height.
+    const ownRowHeight = useRef(0);
+    const heightTaken = useRef(false);
     const sizeObserver = useRef<ResizeObserver | null>(null);
     const warnedUnbounded = useRef(false);
 
@@ -2904,11 +2911,24 @@ export function DataTable<T>({
             const rect = first.getBoundingClientRect();
             const index = keyIndex.get(first.getAttribute('data-row-key') ?? '') ?? 0;
             if (rect.height > 0) {
-                now.rowHeight = rect.height;
                 // The box's own top border is above its content, so it is not part of the offset.
                 const top =
                     rect.top - box.getBoundingClientRect().top - box.clientTop + box.scrollTop;
-                now.offset = top - index * rect.height;
+                // The rows above this one are drawn at the height they were counted at.
+                const offset = top - index * (before > 0 ? before : rect.height);
+                if (before <= 0 || Math.abs(offset - now.offset) >= 0.5) now.offset = offset;
+                const another = measuredRow.current !== null && first !== measuredRow.current;
+                const grew = rect.height !== ownRowHeight.current;
+                ownRowHeight.current = rect.height;
+                if (before <= 0) {
+                    now.rowHeight = rect.height;
+                } else if (
+                    Math.abs(rect.height - before) >= 1 &&
+                    (another ? !heightTaken.current : grew)
+                ) {
+                    now.rowHeight = rect.height;
+                    if (another) heightTaken.current = true;
+                }
             }
             if (first !== measuredRow.current) {
                 if (measuredRow.current !== null) {
@@ -2922,11 +2942,9 @@ export function DataTable<T>({
         now.stickyHeight =
             thead === null
                 ? 0
-                : sticky
-                  ? thead.getBoundingClientRect().height
-                  : surfaceSticky
-                    ? thead.getBoundingClientRect().height + STICKY_SURFACE_TOP
-                    : 0;
+                : sticky || surfaceSticky
+                  ? thead.getBoundingClientRect().height + STICKY_SURFACE_TOP
+                  : 0;
         if (before > 0 && now.rowHeight !== before) {
             if (justFroze.current) {
                 justFroze.current = false;
@@ -2981,6 +2999,7 @@ export function DataTable<T>({
         const onScroll = (): void => {
             sizes.current.scrollTop = box.scrollTop;
             sizes.current.viewport = box.clientHeight;
+            heightTaken.current = false;
             setStuck(box.scrollTop > 0);
             setPillFar(handlers.current.backToTop && box.scrollTop > box.clientHeight);
             handlers.current.refreshWindow();

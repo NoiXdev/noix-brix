@@ -31,6 +31,7 @@ import {
     withKeys,
 } from 'vue';
 import { cn } from '../../lib/cn';
+import CutText from '../../lib/CutText.vue';
 import { hasContent } from '../../lib/slotContent';
 import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { takeListEscape } from '../../lib/escapeHold';
@@ -544,10 +545,12 @@ defineOptions({ inheritAttrs: false });
  * are in the document, between two `aria-hidden` spacer rows that keep the scroll height of the
  * whole list; the table's own box scrolls on both axes, at most `virtualHeight` tall
  * (`'min(70vh, 40rem)'`). Every row is as tall as the first one drawn, measured and followed
- * through every density and the touch size, so a windowed table draws one line per row. The server
+ * through every density and the touch size, so a windowed table draws one line per row, and every row
+ * should have the same height: a difference below a pixel is taken as none, and one above it may
+ * leave the scroll height a little off. The server
  * and the first client render draw the first `VIRTUAL_INITIAL_ROWS` rows. A flush table's header
  * sticks to the top of the box on the opaque wash its pinned actions head draws; any other windowed
- * header sticks 4px down, inside the box's ring room, on the surface `stickySurface` names
+ * header sticks below the box's 4px ring room, where it rests, on the surface `stickySurface` names
  * (`'page'`, the default, or `'card'`), with its 1px rule always and a lifted shadow while the box
  * is scrolled (`data-stuck` on the header row). The column widths the first window draws are
  * measured and held (`table-fixed`), and measured again when the visible columns, the box's width
@@ -2890,6 +2893,11 @@ function windowedRowAttrs(index: number, row: T): Record<string, unknown> {
 // THE BOX'S MEASURES, read after mount and on every resize of the box or the measured row.
 let boxEl: HTMLElement | null = null;
 let measuredRow: Element | null = null;
+// The measured row's own last height, and whether another row's height was taken since the last
+// scroll. Rows that differ would otherwise hand the height back and forth for ever: each height
+// draws another window, whose first row has another height.
+let ownRowHeight = 0;
+let heightTaken = false;
 let sizeObserver: ResizeObserver | undefined;
 let warnedUnbounded = false;
 
@@ -2913,10 +2921,20 @@ function measureWindow(): void {
         const rect = row.getBoundingClientRect();
         const index = keyIndex.value.get(row.getAttribute('data-row-key') ?? '') ?? 0;
         if (rect.height > 0) {
-            sizes.rowHeight = rect.height;
             // The box's own top border is above its content, so it is not part of the offset.
             const top = rect.top - box.getBoundingClientRect().top - box.clientTop + box.scrollTop;
-            sizes.offset = top - index * rect.height;
+            // The rows above this one are drawn at the height they were counted at.
+            const offset = top - index * (before > 0 ? before : rect.height);
+            if (before <= 0 || Math.abs(offset - sizes.offset) >= 0.5) sizes.offset = offset;
+            const another = measuredRow !== null && row !== measuredRow;
+            const grew = rect.height !== ownRowHeight;
+            ownRowHeight = rect.height;
+            if (before <= 0) {
+                sizes.rowHeight = rect.height;
+            } else if (Math.abs(rect.height - before) >= 1 && (another ? !heightTaken : grew)) {
+                sizes.rowHeight = rect.height;
+                if (another) heightTaken = true;
+            }
         }
         if (row !== measuredRow) {
             if (measuredRow !== null) {
@@ -2930,11 +2948,9 @@ function measureWindow(): void {
     sizes.stickyHeight =
         thead === null
             ? 0
-            : sticky.value
-              ? thead.getBoundingClientRect().height
-              : surfaceSticky.value
-                ? thead.getBoundingClientRect().height + STICKY_SURFACE_TOP
-                : 0;
+            : sticky.value || surfaceSticky.value
+              ? thead.getBoundingClientRect().height + STICKY_SURFACE_TOP
+              : 0;
     if (before > 0 && sizes.rowHeight !== before) {
         onRowHeightChange();
     }
@@ -2978,6 +2994,7 @@ function onBoxScroll(): void {
     }
     sizes.scrollTop = boxEl.scrollTop;
     sizes.viewport = boxEl.clientHeight;
+    heightTaken = false;
     syncScrollState();
     refreshWindow();
 }
@@ -4457,8 +4474,8 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                 v-if="column.truncate"
                                                 :as="
                                                     cut.has(cellId(row, column)) &&
-                                                    (linkIn(row, column) === undefined ||
-                                                        linkLabel(row) === undefined)
+                                                    linkIn(row, column) !== undefined &&
+                                                    linkLabel(row) === undefined
                                                         ? 'label'
                                                         : 'description'
                                                 "
@@ -4484,7 +4501,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                                 :row="row"
                                                                 layout="table" /></CellRun
                                                     ></component>
-                                                    <span
+                                                    <CutText
                                                         v-else
                                                         :ref="
                                                             (el) => track(cellId(row, column), el)
@@ -4503,7 +4520,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                                 :name="`cell:${column.key}`"
                                                                 :row="row"
                                                                 layout="table" /></CellRun
-                                                    ></span>
+                                                    ></CutText>
                                                 </template>
                                                 <template #content>{{
                                                     cutText.get(cellId(row, column))

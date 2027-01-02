@@ -2409,7 +2409,7 @@ describe('DataTable', () => {
             const view = mountKeys({ rowActivatable: false });
             expect(stops(view)).toEqual([null, null, null]);
             for (const row of rowEls(view)) {
-                expect(row.className).not.toContain('ring-inset');
+                expect(row.className).not.toContain('outline-solid');
             }
             expect(press(rowEls(view)[0]!, 'Enter')).toBe(false);
             expect(press(rowEls(view)[0]!, 'ArrowDown')).toBe(false);
@@ -2421,9 +2421,9 @@ describe('DataTable', () => {
             const tokens = classes(rowEls(mountKeys())[0]!);
             for (const token of [
                 'outline-none',
-                'focus-visible:ring-2',
-                'focus-visible:ring-inset',
-                'focus-visible:ring-ring',
+                'focus-visible:outline-2',
+                'focus-visible:outline-solid',
+                'outline-ring',
             ]) {
                 expect(tokens).toContain(token);
             }
@@ -2957,7 +2957,7 @@ describe('DataTable stage 3', () => {
         });
 
         // Fails if: a cut cell is not a tab stop with a tooltip, or one that fits still is.
-        it('cuts a truncated cell and names it in a tooltip only while cut', async () => {
+        it('cuts a truncated cell and shows its text in a tooltip only while cut, without a name', async () => {
             vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
             vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
                 this: HTMLElement,
@@ -2972,7 +2972,14 @@ describe('DataTable stage 3', () => {
             expect(spans).toHaveLength(2);
             expect(spans[0]!.getAttribute('tabindex')).toBe('0');
             expect(spans[1]!.hasAttribute('tabindex')).toBe(false);
-            expect(container.querySelectorAll('[data-slot="tooltip-name"]')).toHaveLength(1);
+            // A `span` with no role may carry no name (#374), and its text is whole in the document.
+            act(() => (spans[0] as HTMLElement).focus());
+            await settle();
+            expect(document.querySelector('[data-slot="tooltip"]')?.textContent).toContain('Brake');
+            expect(container.querySelectorAll('[data-slot="tooltip-name"]')).toHaveLength(0);
+            for (const name of ['aria-label', 'aria-labelledby', 'aria-describedby']) {
+                expect(spans[0]!.hasAttribute(name)).toBe(false);
+            }
             vi.restoreAllMocks();
         });
 
@@ -3006,23 +3013,6 @@ describe('DataTable stage 3', () => {
                 expect(span.classList.contains(name)).toBe(true);
             }
             expect(span.getAttribute('class')).not.toContain('ring-inset');
-            vi.restoreAllMocks();
-        });
-
-        // Fails if: a cut plain cell turns its tooltip into a description because the row's link,
-        // in another column, has a label of its own.
-        it('names a cut plain cell by its tooltip when the row link has a label', async () => {
-            cutBrake();
-            const { container } = mountJobs({
-                columns: [
-                    { key: 'id', label: 'Job' },
-                    { key: 'title', label: 'Work', truncate: true },
-                ],
-                rowHref: (row) => `/jobs/${row.id}`,
-                rowLinkLabel: (row) => `W-${row.id}, open the job`,
-            });
-            await settle();
-            expect(container.querySelectorAll('[data-slot="tooltip-name"]')).toHaveLength(1);
             vi.restoreAllMocks();
         });
 
@@ -3731,13 +3721,13 @@ describe('DataTable rows that open per row', () => {
         expect(refused.hasAttribute('data-body-row')).toBe(false);
         expect(refused.hasAttribute('aria-haspopup')).toBe(false);
         expect(refused.className).not.toContain('cursor-pointer');
-        expect(refused.className).not.toContain('ring-inset');
+        expect(refused.className).not.toContain('outline-solid');
         const open = rowOf(2);
         expect(open.getAttribute('tabindex')).toBe('0');
         expect(open.hasAttribute('data-body-row')).toBe(true);
         expect(open.getAttribute('aria-haspopup')).toBe('menu');
         expect(open.className).toContain('cursor-pointer');
-        expect(open.className).toContain('focus-visible:ring-inset');
+        expect(open.className).toContain('focus-visible:outline-solid');
     });
 
     // Fails if: the stop stays on the first drawn row although it does not open.

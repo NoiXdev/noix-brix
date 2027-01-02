@@ -1891,10 +1891,6 @@ do.
   `select/SelectValue.tsx:6-9` and `select/SelectItemText.tsx:6-9`, because Radix drops both on
   those parts; the Vue parts let `class` fall through. **Repair:** a wrapper element that takes
   them, which draws a node the Vue part does not, so a parity question first.
-- **A menu group with no label names nothing.** `menu/MenuGroup.tsx:38` always points
-  `aria-labelledby` at the label id, so a group with no `MenuLabel` in it names an id nothing
-  carries. reka does the same; not pinned. **Repair:** each label registers its presence and the
-  group writes `aria-labelledby` only while one is there, in both packages.
 - **A group's id reaches a label in a sub-panel, and id-less labels in one group share it.**
   `menu/MenuGroup.tsx:37` provides the id to everything below it, a sub-panel included; pinned in
   `menu/Menu.test.tsx:1048`, as reka does it. **Repair:** both panels reset the group context, and
@@ -6197,6 +6193,12 @@ never read as saying anything about the scripts.
   Its head carries `w-px` and the 12rem floor (`min-w-48`), and the body cell breaks anywhere, so the
   column should settle at the floor, pinned under `flush` or not; the suites pin the class strings.
 
+## Data table: the focus ring of a row in Safari
+
+- **Not seen in Safari** (#365): WebKit paints no `box-shadow` on a `tr`, so an activatable row's ring
+  is an `outline` now (`ROW_FOCUS_RING`). It was seen in Chromium with the keyboard; the report came
+  from Safari and the fix has not been looked at there.
+
 ## Data table: columns pinned to the start
 
 - **Not seen in a browser** (`pinned: 'start'`, #333): the insets core's `watchStartPins` measures,
@@ -6205,7 +6207,7 @@ never read as saying anything about the scripts.
   that keeps a control reached backwards beside the pins. The suites pin the strings and the numbers
   with a stubbed `ResizeObserver`.
 - **The start pins cover the start of an activatable row's focus ring**, as the actions cell covers
-  its end: the ring is the row's inset shadow, and an opaque cell is painted over it. What is left is
+  its end: the ring is the row's own outline, and an opaque cell is painted over it. What is left is
   the ring over the columns that scroll. **Repair:** draw the ring's top, bottom and start edges on
   the pinned cells while the row shows its focus, for both pins at once.
 - **Only a `flush` table pins.** The fills are opaque mixes over `--card`; a table on the page would
