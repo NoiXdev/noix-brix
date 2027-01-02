@@ -122,6 +122,15 @@
             "description": "What a screen reader hears for the count, in place of the number (\"3 unread\").",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "canDrop",
+            "type": "(event: DragEvent) => boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the row takes what is dragged over it, asked with the native event. Without it the row is no drop target. With it, a `drop` listener is called for a drop the row took.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -607,6 +616,15 @@
             "default": null,
             "description": "Called for a primary press without modifier keys on a row that has a string `to` and no `target` other than `_self`, after the consumer's own `onClick` and not at all when that prevented the default. Cancel the event and route. Given here it stands in for the one `NavSidebar` delivers, and it overrides the application's link door for this row. React-only.",
             "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "canDrop",
+            "type": "(event: DragEvent) => boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the row takes what is dragged over it, asked with the native event. Without it the row is no drop target. With it, `onDrop` is called for a drop the row took.",
+            "kind": "prop",
             "source": "brix"
           },
           {

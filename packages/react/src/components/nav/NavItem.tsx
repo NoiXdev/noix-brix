@@ -18,6 +18,7 @@ import {
     navRowCollapsedClass,
     navRowCurrentClass,
     navRowDepthClass,
+    navRowDropClass,
     navRowInteractiveClass,
     navRailDotClass,
     navRailDotToneClass,
@@ -31,11 +32,13 @@ import {
     NAV_COUNTS,
     NAV_COUNT_CAP,
     NAV_DEPTH,
+    NAV_DRAWER,
     NAV_FOLLOWED,
     NAV_GROUP,
     NAV_NAVIGATE,
 } from './navRegistry';
 import type { NavNavigate } from './navRegistry';
+import { useRowDrop } from './useRowDrop';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -71,6 +74,11 @@ export type NavItemProps = Omit<AnchorHTMLAttributes<HTMLElement>, 'children' | 
      * `NavSidebar` delivers, and it overrides the application's link door for this row. React-only.
      */
     onNavigate?: NavNavigate;
+    /**
+     * Whether the row takes what is dragged over it, asked with the native event. Without it the row
+     * is no drop target. With it, `onDrop` is called for a drop the row took.
+     */
+    canDrop?: (event: DragEvent) => boolean;
     /** The row's text, hidden in a rail. */
     children?: ReactNode;
 };
@@ -139,6 +147,14 @@ const NAME_GRACE_MS = 1500;
  * 0 or less, or one that is not a
  * finite number, draws nothing and adds nothing to the column's `onWaitingChange`.
  *
+ * A DROP TARGET (`canDrop`). Something dragged with native drag and drop is asked about on every
+ * `dragenter` and `dragover` over the row, with the native event. A row that takes it draws the tree
+ * navigation's mark (`data-drop-target`), claims the drag (core's `claimDrop`) and hears the drop
+ * through `onDrop`, which is then called for a drop it took and for no other; a refusal draws nothing
+ * and sets the drop effect to `none`. Read what is carried with core's `readDragItems`. A row in the
+ * rail is a target too; none is in a drawer or with `aria-disabled`. Dropping has no key of its own,
+ * so offer the same through an action.
+ *
  * THE ICON BOX SIZES ITS DIRECT SVG CHILD (15px open, 16px in a rail, as the record does), so a
  * size class on that svg does not win. An svg nested deeper is not reached.
  *
@@ -160,6 +176,7 @@ export function NavItem({
     countTone,
     countLabel,
     onNavigate,
+    canDrop,
     className,
     children,
     onClick,
@@ -252,6 +269,9 @@ export function NavItem({
         if (follows) followed?.();
     }
 
+    const disabled = rest['aria-disabled'] === true || rest['aria-disabled'] === 'true';
+    const drop = useRowDrop(use(NAV_DRAWER) || disabled ? undefined : canDrop, text, rest);
+
     // An anchor, the door's link component or a `div`, which take the same props here; the
     // element type is chosen at run time, so it is typed as any element.
     const Row = (link === null ? 'div' : link.as) as ElementType;
@@ -259,6 +279,7 @@ export function NavItem({
         <Row
             {...rest}
             {...link?.props}
+            {...drop.props}
             data-slot="nav-item"
             aria-current={current ? 'page' : undefined}
             aria-label={collapsed && link && text ? railName : undefined}
@@ -270,6 +291,7 @@ export function NavItem({
                 current && navRowCurrentClass,
                 current && inPanel && navRowBarlessClass,
                 collapsed && navRowCollapsedClass,
+                drop.marked && navRowDropClass,
                 className,
             )}
             onClick={handleClick}

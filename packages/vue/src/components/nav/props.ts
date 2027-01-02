@@ -27,6 +27,11 @@ export interface NavItemProps {
     countTone?: NavCountTone;
     /** What a screen reader hears for the count, in place of the number ("3 unread"). */
     countLabel?: string;
+    /**
+     * Whether the row takes what is dragged over it, asked with the native event. Without it the row
+     * is no drop target. With it, a `drop` listener is called for a drop the row took.
+     */
+    canDrop?: (event: DragEvent) => boolean;
     class?: HTMLAttributes['class'];
 }
 

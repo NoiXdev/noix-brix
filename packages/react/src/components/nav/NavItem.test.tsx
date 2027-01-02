@@ -7,7 +7,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NavItem } from './NavItem';
 import * as navClasses from './navClasses';
-import { NAV_COLLAPSED, NAV_DEPTH, NAV_GROUP } from './navRegistry';
+import { NAV_COLLAPSED, NAV_DEPTH, NAV_DRAWER, NAV_GROUP } from './navRegistry';
 import type { NavEntry, NavGroupApi } from './navRegistry';
 
 const ROW = '[data-slot="nav-item"]';
@@ -714,5 +714,73 @@ describe('NavItem types', () => {
             { title: 'Brakes' },
         ];
         expect(written).toHaveLength(1);
+    });
+});
+
+describe('NavItem as a drop target', () => {
+    /** A drag event jsdom can carry: an Event with a `dataTransfer` defined on it. */
+    async function drag(type: string, el: Element): Promise<Event> {
+        const event = new Event(type, { bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'dataTransfer', { value: { dropEffect: 'move', types: [] } });
+        await act(async () => void el.dispatchEvent(event));
+        return event;
+    }
+    const isMarked = (el: Element) =>
+        el.hasAttribute('data-drop-target') &&
+        navClasses.navRowDropClass.split(' ').every((name) => el.classList.contains(name));
+
+    // Fails if: the row is not marked while it takes a drag, keeps the mark, or drops what it refused.
+    it('marks the row while it takes a drag, and hands on only the drop it took', async () => {
+        const onDrop = vi.fn();
+        let takes = true;
+        const row = rowOf(
+            mountRow(
+                <NavItem to="/trash" canDrop={() => takes} onDrop={onDrop}>
+                    Trash
+                </NavItem>,
+            ).container,
+        );
+        expect((await drag('dragenter', row)).defaultPrevented).toBe(true);
+        expect(isMarked(row)).toBe(true);
+        await drag('dragenter', row.firstElementChild!);
+        await drag('dragleave', row);
+        expect(isMarked(row)).toBe(true);
+        expect((await drag('drop', row)).defaultPrevented).toBe(true);
+        expect(onDrop).toHaveBeenCalledTimes(1);
+        expect(isMarked(row)).toBe(false);
+
+        takes = false;
+        const over = await drag('dragover', row);
+        expect(over.defaultPrevented).toBe(false);
+        expect((over as DragEvent).dataTransfer!.dropEffect).toBe('none');
+        expect(isMarked(row)).toBe(false);
+        await drag('drop', row);
+        expect(onDrop).toHaveBeenCalledTimes(1);
+
+        takes = true;
+        await drag('dragenter', row);
+        await drag('dragend', document.body);
+        expect(isMarked(row)).toBe(false);
+    });
+
+    it('is no target in a drawer, disabled or without canDrop, and is one in the rail', async () => {
+        const canDrop = vi.fn(() => true);
+        for (const node of [
+            <NAV_DRAWER key="drawer" value>
+                <NavItem to="/trash" canDrop={canDrop} label="Trash" />
+            </NAV_DRAWER>,
+            <NavItem key="disabled" aria-disabled="true" canDrop={canDrop} label="Trash" />,
+            <NavItem key="plain" to="/trash" label="Trash" />,
+        ]) {
+            const row = rowOf(mountRow(node).container);
+            expect((await drag('dragenter', row)).defaultPrevented).toBe(false);
+            expect(isMarked(row)).toBe(false);
+            cleanup();
+        }
+        expect(canDrop).not.toHaveBeenCalled();
+        const railRow = <NavItem to="/trash" canDrop={canDrop} label="Trash" />;
+        const rail = rowOf(mountRow(railRow, { collapsed: true }).container);
+        await drag('dragenter', rail);
+        expect(isMarked(rail)).toBe(true);
     });
 });

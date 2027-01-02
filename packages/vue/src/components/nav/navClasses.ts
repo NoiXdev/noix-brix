@@ -74,6 +74,15 @@ export const navRowCurrentClass =
 export const navRowBarlessClass = 'before:content-none';
 
 /**
+ * A row's drop mark (`canDrop`), while something dragged is over it and it takes it: the tree
+ * navigation's (`TREE_NAV_ROW_DROP`), so the two rows of one column say it alike. A 10% `--primary`
+ * wash in place of the row's own fill, inside a 2px dashed `--primary` edge drawn inset. Every
+ * figure is a contract entry (invariant 3).
+ */
+export const navRowDropClass =
+    'bg-primary/10 hover:bg-primary/10 outline-2 outline-dashed outline-primary -outline-offset-2';
+
+/**
  * A collapsed row is its icon alone, centred, in the record's `.railicon` box: 38px by 34px
  * whatever the depth. The rail's gutter is 6px, so the current row's bar hangs 6px out
  * (`before:-start-1.5`) instead of the open column's 8px, which would put two of its three

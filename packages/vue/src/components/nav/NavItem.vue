@@ -33,6 +33,7 @@ import {
     navRowCollapsedClass,
     navRowCurrentClass,
     navRowDepthClass,
+    navRowDropClass,
     navRowInteractiveClass,
     navRailDotClass,
     navRailDotToneClass,
@@ -44,6 +45,7 @@ import {
     NAV_COUNTS,
     NAV_COUNT_CAP,
     NAV_DEPTH,
+    NAV_DRAWER,
     NAV_FOLLOWED,
     NAV_GROUP,
     followsInPlace,
@@ -51,6 +53,7 @@ import {
 import type { NavEntry } from './navRegistry';
 import type { LinkPassThrough } from '../../lib/passThrough';
 import type { NavItemProps } from './props';
+import { useRowDrop } from './useRowDrop';
 
 // The bundler replaces `process.env.NODE_ENV`; declared here so that a program without Node's
 // types reads this file.
@@ -88,6 +91,14 @@ declare const process: { env: { NODE_ENV?: string } };
  * value wins. What has NOT been looked at is the `router-link-active` class a `RouterLink` adds
  * by concatenation: it lands on the row beside this family's own classes and is a second marking
  * mechanism nothing here knows about.
+ *
+ * A DROP TARGET (`canDrop`). Something dragged with native drag and drop is asked about on every
+ * `dragenter` and `dragover` over the row, with the native event. A row that takes it draws the tree
+ * navigation's mark (`data-drop-target`), claims the drag (core's `claimDrop`) and hears the drop
+ * through `@drop`, which is then called for a drop it took and for no other; a refusal draws nothing
+ * and sets the drop effect to `none`. Read what is carried with core's `readDragItems`. A row in the
+ * rail is a target too; none is in a drawer or with `aria-disabled`. Dropping has no key of its own,
+ * so offer the same through an action.
  *
  * THE ICON BOX SIZES ITS DIRECT SVG CHILD (15px open, 16px in a rail, as the record does), so a
  * size class on that svg does not win. An svg nested deeper is not reached.
@@ -183,6 +194,15 @@ function textOf(nodes: VNode[] | undefined): string {
 }
 
 const text = computed(() => (props.label ?? textOf(slots.default?.())).trim());
+
+const drawer = inject(NAV_DRAWER, ref(false));
+const drop = useRowDrop(
+    () =>
+        drawer.value || attrs['aria-disabled'] === true || attrs['aria-disabled'] === 'true'
+            ? undefined
+            : props.canDrop,
+    () => text.value,
+);
 
 const cap = inject(NAV_COUNT_CAP, ref(undefined));
 const shown = computed(() => isNavCount(props.count));
@@ -316,8 +336,9 @@ onBeforeUnmount(stopNameCheck);
 <template>
     <component
         :is="drawn()?.is ?? 'div'"
-        v-bind="bound(drawn())"
+        v-bind="drop.bind(bound(drawn()))"
         data-slot="nav-item"
+        :data-drop-target="drop.marked.value ? '' : undefined"
         :aria-current="current ? 'page' : undefined"
         :aria-label="collapsed && drawn() && text ? railName : undefined"
         :title="collapsed && text ? text : undefined"
@@ -329,6 +350,7 @@ onBeforeUnmount(stopNameCheck);
                 current && navRowCurrentClass,
                 current && inPanel && navRowBarlessClass,
                 collapsed && navRowCollapsedClass,
+                drop.marked.value && navRowDropClass,
                 props.class,
             )
         "
