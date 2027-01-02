@@ -118,7 +118,7 @@ export const navLabelClass = 'min-w-0 flex-1 truncate text-start';
 export function navKidsClass(level: number): string {
     const pad = level <= 1 ? 'ps-[22px]' : level === 2 ? 'ps-[15px]' : 'ps-[13px]';
     const line = level <= 1 ? 'before:start-[14px]' : 'before:start-[7px]';
-    return `relative mt-px mb-0.5 grid gap-px ${pad} before:absolute before:inset-y-[3px] before:w-px before:bg-sidebar-border before:content-[""] ${line}`;
+    return `relative mt-px mb-0.5 grid grid-cols-[minmax(0,1fr)] gap-px ${pad} before:absolute before:inset-y-[3px] before:w-px before:bg-sidebar-border before:content-[""] ${line}`;
 }
 
 /**
@@ -147,7 +147,7 @@ export const navHoldsClass =
  * subtree; the contract gates the theme-level bindings only, so the dot, like the current row's
  * bar, is never the only cue to anything (it is decoration, and `aria-hidden`).
  */
-export const navSectionClass = 'grid shrink-0 gap-px';
+export const navSectionClass = 'grid shrink-0 grid-cols-[minmax(0,1fr)] gap-px';
 export const navSectionHeadClass = 'flex items-center gap-1.5 px-2 pt-[11px] pb-1';
 export const navSectionTitleClass =
     'min-w-0 truncate text-[9.5px] font-extrabold tracking-[0.08em] text-muted-foreground uppercase';

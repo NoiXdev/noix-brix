@@ -5,7 +5,7 @@
  */
 
 /** The tree, a column of 1px-gapped rows as the navigation column's. */
-export const TREE_NAV = 'grid gap-px';
+export const TREE_NAV = 'grid grid-cols-[minmax(0,1fr)] gap-px';
 
 /**
  * A row's own additions to the navigation row: the group the count and the kebab read their hover

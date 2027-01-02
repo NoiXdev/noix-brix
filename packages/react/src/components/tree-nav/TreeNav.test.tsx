@@ -160,7 +160,7 @@ describe('TreeNav', () => {
         expect(root.tagName).toBe('UL');
         expect(root.getAttribute('role')).toBe('tree');
         expect(root.getAttribute('aria-label')).toBe('Front desk');
-        expect(root.className).toBe('grid gap-px');
+        expect(root.className).toBe('grid grid-cols-[minmax(0,1fr)] gap-px');
         expect(names()).toEqual([
             'Inbox',
             'Drafts',
