@@ -10,6 +10,8 @@ export type MenuTargetPoint = { x: number; y: number };
 
 /** What keeps the browser's own menu: a link, an image or a field under the pointer. */
 const BROWSER_MENU_SELECTOR = 'a, img, input, textarea, select, [contenteditable]';
+/** Of those, what a person types into or picks from. */
+const FIELD_SELECTOR = 'input, textarea, select, [contenteditable]';
 
 /** The panel of an open row menu, which a right-click on it is left to. */
 const MENU_PANEL_SELECTOR = '[data-slot="menu-content"]';
@@ -141,13 +143,24 @@ function keepsAt(
     hit: Element | null,
     target: Element,
     point: MenuTargetPoint | null,
-    ownLink = false,
+    options: MenuTargetOptions,
+    shift: boolean,
 ): boolean {
+    const { ownLink = false } = options;
+    // The row's own link, where the caller gave it to the row menu. Shift leaves it to the browser.
+    const rowLink = shift ? undefined : options.rowLink;
+    const inRowLink = (from: Element): boolean => {
+        const link = rowLink === undefined ? null : from.closest(rowLink);
+        if (link === null || link === target || !target.contains(link)) return false;
+        const field = from.closest(FIELD_SELECTOR);
+        if (field !== null && link.contains(field)) return false;
+        return link.parentElement?.closest(BROWSER_MENU_SELECTOR) == null;
+    };
     // A target that is itself a link and says so (`ownLink`) is not one of the browser's: only
     // what is inside it, or round it, keeps the browser's menu.
     const browsers = (from: Element): boolean => {
         const found = from.closest(BROWSER_MENU_SELECTOR);
-        if (found === null) return false;
+        if (found === null || inRowLink(from)) return false;
         if (!ownLink || found !== target) return true;
         return target.parentElement?.closest(BROWSER_MENU_SELECTOR) != null;
     };
@@ -161,7 +174,7 @@ function keepsAt(
         }
         if (point !== null) {
             for (const each of target.querySelectorAll(BROWSER_MENU_SELECTOR)) {
-                if (boxHolds(each, point)) {
+                if (boxHolds(each, point) && !inRowLink(each)) {
                     return true;
                 }
             }
@@ -190,7 +203,7 @@ export function keepsBrowserMenu(
     const hit = event.target instanceof Element && !isPageRoot(event.target) ? event.target : null;
     const mouse = event as MouseEvent;
     const point = typeof mouse.clientX === 'number' ? { x: mouse.clientX, y: mouse.clientY } : null;
-    return keepsAt(hit, target, point, options.ownLink);
+    return keepsAt(hit, target, point, options, mouse.shiftKey === true);
 }
 
 /** How a menu target reads the browser's menu. */
@@ -201,11 +214,17 @@ export interface MenuTargetOptions {
      * inside it still does.
      */
     ownLink?: boolean;
+    /**
+     * A selector of the target's own link: a right-click on it, or on a picture in it, opens the
+     * row menu. With Shift held it is the browser's, and so is every other link in the target.
+     * Read at the press, so a getter follows a caller that changes its mind.
+     */
+    rowLink?: string;
 }
 
 type MenuTarget = {
     element: Element;
-    ownLink: boolean;
+    options: MenuTargetOptions;
     /** Opens the target's menu at the point; `false` when there is nothing to open there. */
     open: (point: MenuTargetPoint) => boolean | void;
 };
@@ -228,7 +247,7 @@ export function registerMenuTarget(
     open: (point: MenuTargetPoint) => boolean | void,
     options: MenuTargetOptions = {},
 ): () => void {
-    const entry: MenuTarget = { element, open, ownLink: options.ownLink === true };
+    const entry: MenuTarget = { element, open, options };
     const doc = element.ownerDocument;
     targets.add(entry);
     watchPresses(doc, 1);
@@ -450,7 +469,7 @@ function onContextmenuWhileOpen(event: MouseEvent): void {
         return;
     }
     const point = { x: event.clientX, y: event.clientY };
-    if (keepsAt(found.hit, found.entry.element, point, found.entry.ownLink)) {
+    if (keepsAt(found.hit, found.entry.element, point, found.entry.options, event.shiftKey)) {
         active?.close();
         return;
     }

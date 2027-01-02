@@ -153,6 +153,27 @@ describe('opensRowMenu', () => {
         expect(opensRowMenu(event, row)).toBe(false);
     });
 
+    // Fails if: the row's own link keeps the browser's menu although the caller gave it away, or
+    // the caller's other links, a field in the link or a press with Shift lose theirs.
+    it("gives the row's own link to the row menu with `rowLink`, but not with Shift", () => {
+        const options = { rowLink: '[data-own]' };
+        const html =
+            '<td><a data-own href="/jobs/1"><img alt="" src="data:,"><b>W-1</b></a><a class="other" href="/x">x</a></td>';
+        for (const selector of ['[data-own]', 'b', 'img']) {
+            const { event, row } = pressOn(html, selector);
+            expect(opensRowMenu(event, row), selector).toBe(false);
+            expect(opensRowMenu(event, row, options), selector).toBe(true);
+        }
+        const other = pressOn(html, '.other');
+        expect(opensRowMenu(other.event, other.row, options)).toBe(false);
+        const field = pressOn('<td><a data-own href="/jobs/1"><input></a></td>', 'input');
+        expect(opensRowMenu(field.event, field.row, options)).toBe(false);
+        const { row } = pressOn(html, 'b');
+        const shifted = new MouseEvent('contextmenu', { bubbles: true, shiftKey: true });
+        Object.defineProperty(shifted, 'target', { value: row.querySelector('b') });
+        expect(opensRowMenu(shifted, row, options)).toBe(false);
+    });
+
     // Fails if: selected text in the row stops keeping the browser's menu, or a selection the
     // press did not find (the word a right-click selects on macOS) keeps it.
     it('is false only for a selection in the row that the secondary press went down in', () => {

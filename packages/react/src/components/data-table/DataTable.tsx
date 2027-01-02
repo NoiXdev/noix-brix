@@ -72,6 +72,8 @@ import {
     isRowActivationTarget,
     nextSort,
     opensRowMenu,
+    createRowMenuReport,
+    type MenuTargetOptions,
     orderedColumns,
     registerMenuTarget,
     rowKeyAction,
@@ -423,6 +425,12 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     /** A row's menu: a kebab in the actions cell, and a right-click on the row. */
     rowActions?: (row: T) => RowMenuAction[];
     /**
+     * Gives the row's own link to the row's menu: a right-click on it, or on a picture in it, opens
+     * that menu, and with Shift held the browser's. Every other link in the row stays the
+     * browser's.
+     */
+    rowLinkMenu?: boolean;
+    /**
      * The key of the row a row is drawn under, or `null` for a row at the top. Given, the table
      * draws its rows as a tree. It answers the same type `rowKey` does: `'1'` names no row keyed
      * `1`. A key given twice keeps its first row in a tree.
@@ -536,6 +544,11 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
      * browser's menu away.
      */
     onRowContextmenu?: (row: T, event: globalThis.MouseEvent | globalThis.KeyboardEvent) => void;
+    /**
+     * Called when a row's menu opens or closes, however it does: the row and whether its menu is
+     * open. It is called before the menu takes the focus, so the selection may be changed in it.
+     */
+    onRowMenuOpenChange?: (row: T, open: boolean) => void;
 };
 
 // The row link's class: the breadcrumbs link (`breadcrumbs/Breadcrumbs.tsx`, `LINK`) without its
@@ -994,6 +1007,8 @@ class RowTargets<T> {
     private rowKey: (row: T) => SelectionKey = () => '';
     private rowActions: ((row: T) => RowMenuAction[]) | undefined;
     private open: (row: T, point: RowMenuPoint, tr: HTMLElement) => void = () => undefined;
+    /** One object for every row, read at the press, so a changed option reaches them all. */
+    private readonly options: MenuTargetOptions = {};
     private readonly refs = new Map<string, (tr: HTMLElement | null) => () => void>();
 
     update(
@@ -1001,7 +1016,9 @@ class RowTargets<T> {
         rowKey: (row: T) => SelectionKey,
         rowActions: ((row: T) => RowMenuAction[]) | undefined,
         open: (row: T, point: RowMenuPoint, tr: HTMLElement) => void,
+        rowLink: string | undefined,
     ): void {
+        this.options.rowLink = rowLink;
         this.rows = rows;
         this.rowKey = rowKey;
         this.rowActions = rowActions;
@@ -1014,13 +1031,17 @@ class RowTargets<T> {
         if (callback === undefined) {
             callback = (tr) => {
                 if (tr === null) return () => undefined;
-                return registerMenuTarget(tr, (point) => {
-                    const row = this.rows.find((each) => reactKey(this.rowKey(each)) === id);
-                    if (row === undefined || (this.rowActions?.(row) ?? []).length === 0) {
-                        return false;
-                    }
-                    this.open(row, point, tr);
-                });
+                return registerMenuTarget(
+                    tr,
+                    (point) => {
+                        const row = this.rows.find((each) => reactKey(this.rowKey(each)) === id);
+                        if (row === undefined || (this.rowActions?.(row) ?? []).length === 0) {
+                            return false;
+                        }
+                        this.open(row, point, tr);
+                    },
+                    this.options,
+                );
             };
             this.refs.set(id, callback);
         }
@@ -1036,6 +1057,8 @@ class RowTargets<T> {
 const EMPTY_INDEX: ReadonlyMap<string, number> = new Map();
 /** No row faded: one empty set, so clearing a fade that is not there renders nothing. */
 const EMPTY_KEYS: ReadonlySet<string> = new Set();
+/** The row's own link, which `rowLinkMenu` gives to the row's menu. */
+const ROW_LINK_SELECTOR = '[data-slot="data-table-row-link"]';
 const VIRTUAL_BOX = 'overflow-y-auto [overflow-anchor:none]';
 const STICKY_HEAD = 'sticky top-0 z-10';
 const STICKY_HEAD_RULE = 'shadow-[inset_0_-1px_0_var(--border)]';
@@ -1174,6 +1197,11 @@ type BodyEntry<T> =
  * row's menu at the pointer, in one gesture (`registerMenuTarget`). Opened from the row of a
  * `rowActivatable` table, the menu gives focus back to the row, and a dialog an action opens
  * returns there; otherwise to the kebab. `onNavigate` also reaches the menus' link rows.
+ * With `rowLinkMenu` a right-click on the row's own link opens the row's menu as well, and with
+ * Shift held the browser's; a link the caller draws in a cell stays the browser's.
+ * `onRowMenuOpenChange` says that a row's menu opened or closed, for every way it does, before the
+ * focus moves; a switch from one row to another is a close and an open, and a menu whose row leaves
+ * is closed with it.
  *
  * A MENU THE CALLER DRAWS (`onRowContextmenu`). A body row the table opens no menu of its own for
  * (no `rowActions`, or none for that row) hands its right-click to `onRowContextmenu` with the row
@@ -1602,6 +1630,8 @@ export function DataTable<T>({
     onRowDrop,
     onRowDragStart,
     onRowContextmenu,
+    onRowMenuOpenChange,
+    rowLinkMenu = false,
     onPointerDown,
     onDragStart,
     onDragEnd,
@@ -2330,7 +2360,7 @@ export function DataTable<T>({
 
     // A row press that follows its link goes through the anchor itself, so the same path routes it.
     function followLink(rowEl: Element): void {
-        rowEl.querySelector<HTMLElement>('[data-slot="data-table-row-link"]')?.click();
+        rowEl.querySelector<HTMLElement>(ROW_LINK_SELECTOR)?.click();
     }
 
     /** The row's name from `rowLabel`, or `undefined` for none or an empty one. */
@@ -2379,6 +2409,11 @@ export function DataTable<T>({
 
     // THE ROW MENU. The table holds the one open row menu; the registry closes any other.
     const [rowMenu, setRowMenu] = useState<RowMenuState | null>(null);
+    // Said from the handlers, before the state that draws the menu and moves the focus into it.
+    const [menuReport] = useState(() => createRowMenuReport<T>());
+    function sayRowMenu(row: T, open: boolean): void {
+        onRowMenuOpenChange?.(row, open);
+    }
 
     function menuActions(row: T): RowMenuAction[] {
         return rowActions?.(row) ?? [];
@@ -2389,6 +2424,7 @@ export function DataTable<T>({
     }
 
     function openRowMenu(row: T, point: RowMenuPoint | null, rowEl: HTMLElement): void {
+        menuReport.opened(rowKey(row), row, sayRowMenu);
         setRowMenu({ key: rowKey(row), point, row: rowEl, open: true });
         holdRefused(row, rowEl);
     }
@@ -2396,6 +2432,8 @@ export function DataTable<T>({
     // The kebab's own toggles; an open from the kebab has no point and no row to go back to.
     function onMenuOpen(row: T, next: boolean): void {
         const key = rowKey(row);
+        if (next) menuReport.opened(key, row, sayRowMenu);
+        else menuReport.closed(key, sayRowMenu);
         setRowMenu((prev) =>
             next
                 ? { key, point: null, row: null, open: true }
@@ -2410,6 +2448,19 @@ export function DataTable<T>({
         setRowMenu((prev) => (prev !== null && prev.key === key ? { ...prev, point } : prev));
     }
 
+    // A menu whose row is no longer drawn with one (it left the rows, its group was folded, its
+    // actions are gone) has gone with it: it is closed here, or it would open again by itself when
+    // the row comes back.
+    useLayoutEffect(() => {
+        if (rowMenu?.open !== true) return;
+        const row = rows.find((each) => rowKey(each) === rowMenu.key);
+        const drawn = rootEl.current?.querySelector('[data-menu-open]') != null;
+        if (row !== undefined && drawn && menuActions(row).length > 0) return;
+        menuReport.closed(rowMenu.key, sayRowMenu);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- only the commit shows that the row is not drawn
+        setRowMenu(null);
+    });
+
     /**
      * The body rows with a menu, each registered as a target of the second right-click
      * (`registerMenuTarget`): with any row menu open, a right-click on one of them opens its menu
@@ -2419,8 +2470,9 @@ export function DataTable<T>({
      * cleanup. The row a right-click opens is looked up when it is opened, from the latest rows.
      */
     const [rowTargets] = useState(() => new RowTargets<T>());
+    const menuOptions = { rowLink: rowLinkMenu ? ROW_LINK_SELECTOR : undefined };
     useLayoutEffect(() => {
-        rowTargets.update(rows, rowKey, rowActions, openRowMenu);
+        rowTargets.update(rows, rowKey, rowActions, openRowMenu, menuOptions.rowLink);
     });
 
     function menuReturn(row: T): (() => HTMLElement | null) | undefined {
@@ -2444,7 +2496,7 @@ export function DataTable<T>({
             (!own && onRowContextmenu === undefined) ||
             !(event.target instanceof Node) ||
             !element.contains(event.target) ||
-            !opensRowMenu(event.nativeEvent, element)
+            !opensRowMenu(event.nativeEvent, element, menuOptions)
         ) {
             return;
         }

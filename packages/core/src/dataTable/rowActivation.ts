@@ -1,4 +1,4 @@
-import { keepsBrowserMenu } from '../shell/rowMenu';
+import { keepsBrowserMenu, type MenuTargetOptions } from '../shell/rowMenu';
 
 /** Whether rows open: one answer for the table, or one per row. */
 export type RowActivatable<T> = boolean | ((row: T) => boolean);
@@ -97,12 +97,15 @@ function selectionReaches(target: Element, scope: Node): boolean {
  * Called from the row's own `contextmenu` handler, before it prevents the browser's menu or hands
  * the right-click to the caller; a row with nothing in its menu and no one to hand it to should
  * not call it at all, and opens nothing.
+ *
+ * `options.rowLink` names the row's own link, whose right-click then opens the row menu too, but
+ * with Shift held; give `registerMenuTarget` the same options, or a second right-click differs.
  */
-export function opensRowMenu(event: Event, row: Node): boolean {
+export function opensRowMenu(event: Event, row: Node, options?: MenuTargetOptions): boolean {
     if (!(event.target instanceof Element) || !(row instanceof Element)) {
         return false;
     }
-    return !keepsBrowserMenu(event, row);
+    return !keepsBrowserMenu(event, row, options);
 }
 
 /**

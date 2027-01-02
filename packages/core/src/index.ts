@@ -196,6 +196,7 @@ export * from './messages/richEditorFeatures';
 export * from './fields/rowDrafts';
 export * from './fields/rowErrors';
 export * from './shell/rowMenu';
+export * from './shell/rowMenuReport';
 export * from './dom/saveTextFile';
 export * from './dom/shortcutKeys';
 export * from './dom/toolbarFocus';

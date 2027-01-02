@@ -223,3 +223,88 @@ describe("DataTable hands a row's right-click to the caller", () => {
         expect(remove.mock.calls.filter((call) => call[0] === 'pointerdown')).toHaveLength(1);
     });
 });
+
+describe("a row's own link and its menu", () => {
+    const rowActions = () => [{ label: 'Open', handler: () => undefined }];
+    const link = (id: number) =>
+        row(id).querySelector<HTMLElement>('[data-slot="data-table-row-link"]')!;
+
+    // Fails if: the link opens the row's menu unasked, or a link the caller drew does when asked.
+    it("opens the row's menu from the row's link only with rowLinkMenu", async () => {
+        mountJobs({ rowHref: (each: unknown) => `/jobs/${(each as Job).id}`, rowActions });
+        await flushPromises();
+        expect(rightClick(link(1)).defaultPrevented).toBe(false);
+        mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+        mountJobs({
+            rowHref: (each: unknown) => `/jobs/${(each as Job).id}`,
+            rowActions,
+            rowLinkMenu: true,
+        });
+        await flushPromises();
+        expect(rightClick(row(3).querySelector('a[href="/bikes/3"]')!).defaultPrevented).toBe(
+            false,
+        );
+        expect(rightClick(link(1)).defaultPrevented).toBe(true);
+        await flushPromises();
+        expect(row(1).hasAttribute('data-menu-open')).toBe(true);
+    });
+});
+
+describe('a row menu says that it opened and closed', () => {
+    const rowActions = () => [{ label: 'Open', handler: () => undefined }];
+
+    function listening() {
+        const said: string[] = [];
+        const on = (each: unknown, open: boolean) =>
+            said.push(
+                `${(each as Job).id} ${open} ${document.activeElement?.closest('[role="menu"]') ? 'in' : 'out'}`,
+            );
+        return { said, on };
+    }
+
+    // Fails if: one way to open is silent, or is said once the menu already holds the focus.
+    it('says each way it opens before the menu takes the focus, and a switch as two', async () => {
+        const { said, on } = listening();
+        mountJobs({ rowActivatable: true, rowActions, onRowMenuOpenChange: on });
+        await flushPromises();
+        rightClick(row(1));
+        expect(said).toEqual(['1 true out']);
+        await flushPromises();
+        rightClick(row(2));
+        await flushPromises();
+        expect(said.map((each) => each.replace(/ (in|out)$/, ''))).toEqual([
+            '1 true',
+            '1 false',
+            '2 true',
+        ]);
+        key(document.activeElement!, { key: 'Escape' });
+        await flushPromises();
+        expect(said).toHaveLength(4);
+        expect(said[3]).toMatch(/^2 false/);
+        row(3).focus();
+        key(row(3), { key: 'F10', shiftKey: true });
+        expect(said[4]).toBe('3 true out');
+        await flushPromises();
+        key(document.activeElement!, { key: 'Escape' });
+        await flushPromises();
+        said.length = 0;
+        const kebab = row(1).querySelector('[data-testid="data-table-row-menu-1"]')!;
+        kebab.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        expect(said).toEqual(['1 true out']);
+    });
+
+    // Fails if: a menu whose row left is never said to close, or opens by itself when it is back.
+    it('closes with its row, and stays closed when the row is back', async () => {
+        const { said, on } = listening();
+        const { wrapper } = mountJobs({ rowActions, onRowMenuOpenChange: on });
+        await flushPromises();
+        rightClick(row(2));
+        await flushPromises();
+        await wrapper.setProps({ rows: jobs.filter((each) => each.id !== 2) } as never);
+        await flushPromises();
+        await wrapper.setProps({ rows: jobs } as never);
+        await flushPromises();
+        expect(said.map((each) => each.replace(/ (in|out)$/, ''))).toEqual(['2 true', '2 false']);
+        expect(document.querySelector('[data-menu-open]')).toBeNull();
+    });
+});

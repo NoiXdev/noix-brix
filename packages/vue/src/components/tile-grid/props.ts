@@ -26,6 +26,12 @@ export interface TileGridProps<T> {
     rowActivatable?: RowActivatable<T>;
     /** A tile's menu: a button in its foot, a right press on it, and the menu key. */
     rowActions?: (row: T) => RowMenuAction[];
+    /**
+     * Gives a tile's own link to the tile's menu: a right-click on it, or on a picture in it, opens
+     * that menu, and with Shift held the browser's. Every other link in the tile stays the
+     * browser's.
+     */
+    rowLinkMenu?: boolean;
     /** The chosen keys, owned by the caller. Passing them at all is what draws the boxes. */
     selectedKeys?: (string | number)[];
     /** Whether an item may be chosen. Unset, every one may; a refused one draws a disabled box. */

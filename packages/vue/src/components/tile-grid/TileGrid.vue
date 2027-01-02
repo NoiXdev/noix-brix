@@ -37,6 +37,8 @@ import {
     isRowActivationTarget,
     isRowDraggable,
     opensRowMenu,
+    createRowMenuReport,
+    type MenuTargetOptions,
     reachesEnd,
     refocusKeyAfterLeave,
     registerMenuTarget,
@@ -145,6 +147,11 @@ import {
  * button are not tab stops. When the focused tile leaves `rows`, the tile in its place takes the
  * focus.
  *
+ * THE MENU (`rowActions`) is the table's row menu. A right press on a tile's link is the browser's
+ * unless `rowLinkMenu` gives it to the tile's menu; with Shift held it is the browser's again.
+ * `rowMenuOpenChange` says that a menu opened or closed, for every way it does, before the focus
+ * moves.
+ *
  * WHAT IS SAID. A `grid` in which each tile is one row with one cell, so a screen reader hears "row
  * 8 of 214" however many columns there are. The tile's name is its title and its second line. A
  * group is a `rowgroup` named by its heading, which is not counted. Give the grid an `aria-label`.
@@ -179,6 +186,7 @@ const props = withDefaults(defineProps<TileGridProps<T> & /* @vue-ignore */ Elem
     rowHref: undefined,
     rowActivatable: true,
     rowActions: undefined,
+    rowLinkMenu: false,
     selectedKeys: undefined,
     selectable: undefined,
     currentKey: null,
@@ -203,6 +211,11 @@ const emit = defineEmits<{
     (e: 'update:selectedKeys', keys: (string | number)[]): void;
     /** A plain press on a tile without a destination, or Enter on it. */
     (e: 'rowActivate', row: T): void;
+    /**
+     * A tile's menu opened or closed, however it did: the item and whether its menu is open. Emitted
+     * before the menu takes the focus, so the selection may be changed in it.
+     */
+    (e: 'rowMenuOpenChange', row: T, open: boolean): void;
     /** Something was dropped on an item `canDrop` took it for. */
     (e: 'rowDrop', payload: { key: string | number; event: DragEvent }): void;
     /** With `virtual`, the tiles in view reached near the last one. */
@@ -592,7 +605,7 @@ function keydown(given: Event): void {
         holdKeyContextmenu(element.ownerDocument);
         // The row may have been scrolled out of sight since it took the focus.
         element.scrollIntoView?.({ block: 'nearest' });
-        menu.value = { key: keys.value[index]!, point: null, open: true };
+        showMenu(index, null);
         return;
     }
     if (event.key === 'Enter') {
@@ -649,22 +662,49 @@ function keydown(given: Event): void {
 
 // ---- The menus ---------------------------------------------------------------------------------
 
+// Said from the handlers, before the state that draws the menu and moves the focus into it.
+const menuReport = createRowMenuReport<T>();
+function sayMenu(row: T, open: boolean): void {
+    emit('rowMenuOpenChange', row, open);
+}
+function showMenu(index: number, point: { x: number; y: number } | null): void {
+    menuReport.opened(keys.value[index]!, props.rows[index]!, sayMenu);
+    menu.value = { key: keys.value[index]!, point, open: true };
+}
+/** One object for every tile, read at the press, so a changed option reaches them all. */
+const menuOptions: MenuTargetOptions = {
+    get rowLink() {
+        return props.rowLinkMenu ? 'a[data-slot="tile-grid-title"]' : undefined;
+    },
+};
+
 function contextmenu(given: Event): void {
     const event = given as MouseEvent;
     const found = tileAt(event.target);
     if (found === null || event.defaultPrevented) return;
     if ((props.rowActions?.(props.rows[found.index]!) ?? []).length === 0) return;
-    if (!opensRowMenu(event, found.element)) return;
+    if (!opensRowMenu(event, found.element, menuOptions)) return;
     event.preventDefault();
-    menu.value = {
-        key: keys.value[found.index]!,
-        point: rowMenuPoint(event, found.element),
-        open: true,
-    };
+    showMenu(found.index, rowMenuPoint(event, found.element));
 }
+// A menu whose tile is no longer drawn with one has gone with it: it is closed here, or it would
+// open again by itself when the item comes back.
+onUpdated(() => {
+    const open = menu.value;
+    if (open?.open !== true) return;
+    const at = places.value.get(textOf(open.key));
+    const drawn = grid.value?.querySelector('[data-menu-open]') != null;
+    if (at !== undefined && drawn && (props.rowActions?.(props.rows[at]!) ?? []).length > 0) return;
+    menuReport.closed(open.key, sayMenu);
+    menu.value = null;
+});
 function menuOpened(key: SelectionKey, next: boolean): void {
-    if (next) menu.value = { key, point: null, open: true };
-    else if (menu.value?.key === key) menu.value = { ...menu.value, open: false };
+    if (next) {
+        showMenu(places.value.get(textOf(key))!, null);
+        return;
+    }
+    menuReport.closed(key, sayMenu);
+    if (menu.value?.key === key) menu.value = { ...menu.value, open: false };
 }
 function menuMoved(key: SelectionKey, point: { x: number; y: number } | null): void {
     if (menu.value?.key === key) menu.value = { ...menu.value, point };
@@ -685,13 +725,20 @@ function seatTargets(): void {
         setFocusSuccessor(element, () => elementOf(stopKey.value) ?? root.value);
         targets.set(
             element,
-            registerMenuTarget(element, (point) => {
-                const at = places.value.get(element.dataset.tileKey!);
-                if (at === undefined || (props.rowActions?.(props.rows[at]!) ?? []).length === 0) {
-                    return false;
-                }
-                menu.value = { key: keys.value[at]!, point, open: true };
-            }),
+            registerMenuTarget(
+                element,
+                (point) => {
+                    const at = places.value.get(element.dataset.tileKey!);
+                    if (
+                        at === undefined ||
+                        (props.rowActions?.(props.rows[at]!) ?? []).length === 0
+                    ) {
+                        return false;
+                    }
+                    showMenu(at, point);
+                },
+                menuOptions,
+            ),
         );
     }
 }

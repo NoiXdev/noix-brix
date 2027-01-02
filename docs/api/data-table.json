@@ -351,6 +351,15 @@
             "source": "brix"
           },
           {
+            "name": "rowLinkMenu",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Gives the row's own link to the row's menu: a right-click on it, or on a picture in it, opens that menu, and with Shift held the browser's. Every other link in the row stays the browser's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "actionsWrap",
             "type": "boolean",
             "required": false,
@@ -613,6 +622,12 @@
             "name": "rowContextmenu",
             "payload": "row: T, event: MouseEvent | KeyboardEvent",
             "description": "A right-click on a body row the table opens no menu of its own for (no `rowActions`, or none for that row), or the ContextMenu key or Shift+F10 on such a row while it holds focus: the row and the event (`contextmenu`, or the key's `keydown`). The table does not prevent the event's default: call `event.preventDefault()` to keep the browser's menu away.",
+            "source": "brix"
+          },
+          {
+            "name": "rowMenuOpenChange",
+            "payload": "row: T, open: boolean",
+            "description": "A row's menu opened or closed, however it did: the row and whether its menu is open. Emitted before the menu takes the focus, so the selection may be changed in it.",
             "source": "brix"
           }
         ],
@@ -1546,6 +1561,15 @@
             "source": "brix"
           },
           {
+            "name": "rowLinkMenu",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Gives the row's own link to the row's menu: a right-click on it, or on a picture in it, opens that menu, and with Shift held the browser's. Every other link in the row stays the browser's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "parentKey",
             "type": "(row: T) => string | number | null",
             "required": false,
@@ -1803,6 +1827,15 @@
             "required": false,
             "default": null,
             "description": "Called for a right-click on a body row the table opens no menu of its own for (no `rowActions`, or none for that row), or the ContextMenu key or Shift+F10 on such a row while it holds focus: the row and the native event (`contextmenu`, or the key's `keydown`). The table does not prevent the event's default: call `event.preventDefault()` to keep the browser's menu away.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRowMenuOpenChange",
+            "type": "(row: T, open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when a row's menu opens or closes, however it does: the row and whether its menu is open. It is called before the menu takes the focus, so the selection may be changed in it.",
             "kind": "callback",
             "source": "brix"
           }

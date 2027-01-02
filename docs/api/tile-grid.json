@@ -93,6 +93,15 @@
             "source": "brix"
           },
           {
+            "name": "rowLinkMenu",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Gives a tile's own link to the tile's menu: a right-click on it, or on a picture in it, opens that menu, and with Shift held the browser's. Every other link in the tile stays the browser's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "selectedKeys",
             "type": "(string | number)[]",
             "required": false,
@@ -249,6 +258,12 @@
             "name": "rowActivate",
             "payload": "row: T",
             "description": "A plain press on a tile without a destination, or Enter on it.",
+            "source": "brix"
+          },
+          {
+            "name": "rowMenuOpenChange",
+            "payload": "row: T, open: boolean",
+            "description": "A tile's menu opened or closed, however it did: the item and whether its menu is open. Emitted before the menu takes the focus, so the selection may be changed in it.",
             "source": "brix"
           },
           {
@@ -420,6 +435,24 @@
             "default": null,
             "description": "A tile's menu: a button in its foot, a right press on it, and the menu key.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowLinkMenu",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Gives a tile's own link to the tile's menu: a right-click on it, or on a picture in it, opens that menu, and with Shift held the browser's. Every other link in the tile stays the browser's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRowMenuOpenChange",
+            "type": "(row: T, open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when a tile's menu opens or closes, however it does: the item and whether its menu is open. It is called before the menu takes the focus, so the selection may be changed in it.",
+            "kind": "callback",
             "source": "brix"
           },
           {

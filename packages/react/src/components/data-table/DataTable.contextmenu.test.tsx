@@ -240,3 +240,105 @@ describe("DataTable hands a row's right-click to the caller", () => {
         expect(event.defaultPrevented).toBe(false);
     });
 });
+
+describe("a row's own link and its menu", () => {
+    const rowActions = () => [{ label: 'Open', handler: () => undefined }];
+    const link = (id: number) =>
+        row(id).querySelector<HTMLElement>('[data-slot="data-table-row-link"]')!;
+
+    // Fails if: the link opens the row's menu unasked, or a link the caller drew does when asked.
+    it("opens the row's menu from the row's link only with rowLinkMenu", async () => {
+        await mountJobs({ rowHref: (each: Job) => `/jobs/${each.id}`, rowActions });
+        await settle();
+        expect(rightClick(link(1)).defaultPrevented).toBe(false);
+        cleanup();
+        await mountJobs({
+            rowHref: (each: Job) => `/jobs/${each.id}`,
+            rowActions,
+            rowLinkMenu: true,
+        });
+        await settle();
+        expect(rightClick(row(3).querySelector('a[href="/bikes/3"]')!).defaultPrevented).toBe(
+            false,
+        );
+        expect(rightClick(link(1)).defaultPrevented).toBe(true);
+        await settle();
+        expect(row(1).hasAttribute('data-menu-open')).toBe(true);
+    });
+});
+
+describe('a row menu says that it opened and closed', () => {
+    const rowActions = () => [{ label: 'Open', handler: () => undefined }];
+
+    function listening() {
+        const said: string[] = [];
+        const on = (each: Job, open: boolean) =>
+            said.push(
+                `${each.id} ${open} ${document.activeElement?.closest('[role="menu"]') ? 'in' : 'out'}`,
+            );
+        return { said, on };
+    }
+
+    // Fails if: one way to open is silent, or is said once the menu already holds the focus.
+    it('says each way it opens before the menu takes the focus, and a switch as two', async () => {
+        const { said, on } = listening();
+        await mountJobs({ rowActivatable: true, rowActions, onRowMenuOpenChange: on });
+        await settle();
+        rightClick(row(1));
+        expect(said).toEqual(['1 true out']);
+        await settle();
+        rightClick(row(2));
+        await settle();
+        expect(said.map((each) => each.replace(/ (in|out)$/, ''))).toEqual([
+            '1 true',
+            '1 false',
+            '2 true',
+        ]);
+        key(document.activeElement!, { key: 'Escape' });
+        await settle();
+        expect(said).toHaveLength(4);
+        expect(said[3]).toMatch(/^2 false/);
+        act(() => row(3).focus());
+        key(row(3), { key: 'F10', shiftKey: true });
+        expect(said[4]).toBe('3 true out');
+        await settle();
+        key(document.activeElement!, { key: 'Escape' });
+        await settle();
+        said.length = 0;
+        const kebab = row(1).querySelector('[data-testid="data-table-row-menu-1"]')!;
+        act(() => {
+            kebab.dispatchEvent(
+                new MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }),
+            );
+        });
+        expect(said).toEqual(['1 true out']);
+    });
+
+    // Fails if: a menu whose row left is never said to close, or opens by itself when it is back.
+    it('closes with its row, and stays closed when the row is back', async () => {
+        const { said, on } = listening();
+        const table = (rows: Job[]) => (
+            <DataTable<Job>
+                columns={columns}
+                rows={rows}
+                rowKey={(each) => each.id}
+                visibleKeys={['customer', 'bike']}
+                sort={null}
+                columnMenu={false}
+                cells={cells}
+                rowActions={rowActions}
+                onRowMenuOpenChange={on}
+            />
+        );
+        const { rerender } = render(table(jobs));
+        await settle();
+        rightClick(row(2));
+        await settle();
+        rerender(table(jobs.filter((each) => each.id !== 2)));
+        await settle();
+        rerender(table(jobs));
+        await settle();
+        expect(said.map((each) => each.replace(/ (in|out)$/, ''))).toEqual(['2 true', '2 false']);
+        expect(document.querySelector('[data-menu-open]')).toBeNull();
+    });
+});

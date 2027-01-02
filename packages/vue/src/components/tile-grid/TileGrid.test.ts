@@ -450,6 +450,64 @@ describe('the menu', () => {
         expect(menuItem()).not.toBeNull();
     });
 
+    const rightPress = async (on: Element, init: MouseEventInit = {}) => {
+        await pointerdown(on, { button: 2 });
+        return fire(
+            on,
+            new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, ...init }),
+        );
+    };
+
+    it("opens from the tile's link only with rowLinkMenu, and not with Shift", async () => {
+        const { props } = await show({
+            rowActions,
+            rowHref: (row: Photo) => `/photos/${row.id}`,
+        });
+        const title = () => tile(2).querySelector('a')!;
+        expect(await rightPress(title())).toBe(true);
+        props.rowLinkMenu = true;
+        await nextTick();
+        expect(await rightPress(title(), { shiftKey: true })).toBe(true);
+        expect(await rightPress(title())).toBe(false);
+        await flushPromises();
+        expect(menuItem()).not.toBeNull();
+    });
+
+    // Fails if: an opening is said late, twice or not at all, or the change it makes shuts the menu.
+    it('says that it opened before it takes the focus, and lets the caller choose the tile', async () => {
+        const said: string[] = [];
+        const { props } = await show({ selectedKeys: ['p1'] });
+        props.rowActions = () => [
+            {
+                label: `Delete ${(props.selectedKeys as string[]).join(' ')}`,
+                handler: () => undefined,
+            },
+        ];
+        props.onRowMenuOpenChange = (row: Photo, open: boolean) => {
+            const inMenu = document.activeElement?.closest('[role="menu"]') != null;
+            said.push(`${row.id} ${open} ${inMenu}`);
+            if (open) props.selectedKeys = [row.id];
+        };
+        await nextTick();
+        await rightPress(tile(3));
+        expect(said).toEqual(['p3 true false']);
+        await flushPromises();
+        expect(menuItem()!.textContent).toContain('Delete p3');
+        await rightPress(tile(2));
+        await flushPromises();
+        await vi.waitFor(() => expect(menuItem()!.textContent).toContain('Delete p2'));
+        await key('Escape');
+        await vi.waitFor(() => expect(focused()).toBe('sp2'));
+        await key('ContextMenu');
+        expect(said.map((each) => each.replace(/ \w+$/, ''))).toEqual([
+            'p3 true',
+            'p3 false',
+            'p2 true',
+            'p2 false',
+            'p2 true',
+        ]);
+    });
+
     it('keeps the selection when Escape closes it', async () => {
         await show({ rowActions, selectedKeys: ['p1'] });
         await start(1);

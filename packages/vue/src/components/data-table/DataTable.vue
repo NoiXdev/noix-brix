@@ -81,6 +81,8 @@ import {
     isRowActivationTarget,
     nextSort,
     opensRowMenu,
+    createRowMenuReport,
+    type MenuTargetOptions,
     orderedColumns,
     registerMenuTarget,
     rowKeyAction,
@@ -367,6 +369,11 @@ defineOptions({ inheritAttrs: false });
  * another row closes it and opens that row's menu at the pointer, in one gesture
  * (`registerMenuTarget`). Opened from the row of a `rowActivatable` table, the menu gives focus
  * back to the row on close, and a dialog an action opens returns there; otherwise to the kebab.
+ * With `rowLinkMenu` a right-click on the row's own link opens the row's menu as well, and with
+ * Shift held the browser's; a link the caller draws in a cell stays the browser's.
+ * `rowMenuOpenChange` says that a row's menu opened or closed, for every way it does, before the
+ * focus moves; a switch from one row to another is a close and an open, and a menu whose row leaves
+ * is closed with it.
  *
  * A MENU THE CALLER DRAWS (`rowContextmenu`). A body row the table opens no menu of its own for
  * (no `rowActions`, or none for that row) hands its right-click to a `rowContextmenu` listener
@@ -637,6 +644,7 @@ const props = withDefaults(
         rowHref: undefined,
         rowLinkLabel: undefined,
         rowLinkColumn: undefined,
+        rowLinkMenu: false,
         rowLabel: undefined,
         // No default: `undefined` is a table that does not sort.
         sort: undefined,
@@ -697,6 +705,11 @@ const emit = defineEmits<{
      * event's default: call `event.preventDefault()` to keep the browser's menu away.
      */
     (e: 'rowContextmenu', row: T, event: MouseEvent | KeyboardEvent): void;
+    /**
+     * A row's menu opened or closed, however it did: the row and whether its menu is open. Emitted
+     * before the menu takes the focus, so the selection may be changed in it.
+     */
+    (e: 'rowMenuOpenChange', row: T, open: boolean): void;
 }>();
 
 // One `cell:<key>` slot per column renders that column's cell body; `actions` renders the
@@ -1741,6 +1754,11 @@ type RowMenuState = {
     open: boolean;
 };
 const rowMenu = ref<RowMenuState | null>(null);
+// Said from the handlers, before the state that draws the menu and moves the focus into it.
+const menuReport = createRowMenuReport<T>();
+function sayRowMenu(row: T, open: boolean): void {
+    emit('rowMenuOpenChange', row, open);
+}
 
 function menuActions(row: T): RowMenuAction[] {
     return props.rowActions?.(row) ?? [];
@@ -1771,14 +1789,17 @@ function menuPoint(row: T): { x: number; y: number } | null {
 }
 
 function openRowMenu(row: T, point: { x: number; y: number } | null, rowEl: HTMLElement): void {
+    menuReport.opened(props.rowKey(row), row, sayRowMenu);
     rowMenu.value = { key: props.rowKey(row), point, row: rowEl, open: true };
 }
 
 // The kebab's own toggles; an open from the kebab has no point and no row to go back to.
 function onMenuOpen(row: T, next: boolean): void {
     if (next) {
+        menuReport.opened(props.rowKey(row), row, sayRowMenu);
         rowMenu.value = { key: props.rowKey(row), point: null, row: null, open: true };
     } else if (isMenuOf(row)) {
+        menuReport.closed(props.rowKey(row), sayRowMenu);
         rowMenu.value = { ...rowMenu.value!, open: false };
     }
 }
@@ -1788,6 +1809,28 @@ function onMenuPoint(row: T, point: { x: number; y: number } | null): void {
         rowMenu.value = { ...rowMenu.value!, point };
     }
 }
+
+// A menu whose row is no longer drawn with one (it left the rows, its group was folded, its actions
+// are gone) has gone with it: it is closed here, or it would open again by itself when the row comes
+// back.
+onUpdated(() => {
+    const menu = rowMenu.value;
+    if (menu?.open !== true) return;
+    const row = rowByKey(menu.key);
+    const drawn = rootEl.value?.querySelector('[data-menu-open]') != null;
+    if (row !== undefined && drawn && menuActions(row).length > 0) return;
+    menuReport.closed(menu.key, sayRowMenu);
+    rowMenu.value = null;
+});
+
+/** The row's own link, which `rowLinkMenu` gives to the row's menu. */
+const ROW_LINK_SELECTOR = '[data-slot="data-table-row-link"]';
+/** One object for every row, read at the press, so a changed option reaches them all. */
+const menuOptions: MenuTargetOptions = {
+    get rowLink() {
+        return props.rowLinkMenu ? ROW_LINK_SELECTOR : undefined;
+    },
+};
 
 /**
  * The body rows with a menu, each registered as a target of the second right-click
@@ -1817,13 +1860,17 @@ function menuTarget(ref: unknown, row: T, items: RowMenuAction[]): void {
     held?.release();
     menuTargets.delete(key);
     if (wanted !== null) {
-        const release = registerMenuTarget(wanted, (point) => {
-            const current = rowByKey(key);
-            if (current === undefined || menuActions(current).length === 0) {
-                return false;
-            }
-            openRowMenu(current, point, wanted as HTMLElement);
-        });
+        const release = registerMenuTarget(
+            wanted,
+            (point) => {
+                const current = rowByKey(key);
+                if (current === undefined || menuActions(current).length === 0) {
+                    return false;
+                }
+                openRowMenu(current, point, wanted as HTMLElement);
+            },
+            menuOptions,
+        );
         menuTargets.set(key, { element: wanted, release });
     }
 }
@@ -1851,7 +1898,7 @@ function onRowContextmenu(event: MouseEvent, row: T): void {
         return;
     }
     const own = menuActions(row).length > 0;
-    if ((!own && !listened('onRowContextmenu')) || !opensRowMenu(event, element)) {
+    if ((!own && !listened('onRowContextmenu')) || !opensRowMenu(event, element, menuOptions)) {
         return;
     }
     if (!own) {

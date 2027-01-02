@@ -785,3 +785,30 @@ describe('scrollClosesRowMenu', () => {
         expect(scrollClosesRowMenu(row, row)).toBe(false);
     });
 });
+
+describe("a second right-click on the row's own link", () => {
+    // Fails if: the switch reads the link otherwise than the row's own `contextmenu` does.
+    it('moves the menu there with `rowLink`, read at the press, and only closes it with Shift', () => {
+        document.body.innerHTML = '<div id="row"><a data-own href="/jobs/1">W-1</a></div>';
+        const row = document.getElementById('row')!;
+        const link = row.querySelector('a')!;
+        const open = vi.fn();
+        const options: { rowLink?: string } = {};
+        releases.push(registerMenuTarget(row, open, options));
+        const close = vi.fn();
+        releases.push(claimRowMenu(close));
+        contextmenu(link);
+        expect([open.mock.calls.length, close.mock.calls.length]).toEqual([0, 1]);
+        options.rowLink = '[data-own]';
+        expect(contextmenu(link).defaultPrevented).toBe(true);
+        expect(open).toHaveBeenCalledTimes(1);
+        const shifted = new MouseEvent('contextmenu', {
+            bubbles: true,
+            cancelable: true,
+            shiftKey: true,
+        });
+        link.dispatchEvent(shifted);
+        expect(shifted.defaultPrevented).toBe(false);
+        expect(open).toHaveBeenCalledTimes(1);
+    });
+});

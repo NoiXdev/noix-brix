@@ -31,6 +31,8 @@ import {
     isRowActivationTarget,
     isRowDraggable,
     opensRowMenu,
+    createRowMenuReport,
+    type MenuTargetOptions,
     reachesEnd,
     refocusKeyAfterLeave,
     registerMenuTarget,
@@ -119,6 +121,17 @@ export type TileGridProps<T> = Omit<ComponentProps<'div'>, 'children' | 'onDrop'
     onNavigate?: LinkNavigate;
     /** A tile's menu: a button in its foot, a right press on it, and the menu key. */
     rowActions?: (row: T) => RowMenuAction[];
+    /**
+     * Gives a tile's own link to the tile's menu: a right-click on it, or on a picture in it, opens
+     * that menu, and with Shift held the browser's. Every other link in the tile stays the
+     * browser's.
+     */
+    rowLinkMenu?: boolean;
+    /**
+     * Called when a tile's menu opens or closes, however it does: the item and whether its menu is
+     * open. It is called before the menu takes the focus, so the selection may be changed in it.
+     */
+    onRowMenuOpenChange?: (row: T, open: boolean) => void;
     /** The chosen keys, owned by the caller. Passing them at all is what draws the boxes. */
     selectedKeys?: (string | number)[];
     /** Asked for with the new keys. A key that is not among `rows` is never dropped but by Escape. */
@@ -223,6 +236,11 @@ function tooltipOpen(): boolean {
  * button are not tab stops. When the focused tile leaves `rows`, the tile in its place takes the
  * focus.
  *
+ * THE MENU (`rowActions`) is the table's row menu. A right press on a tile's link is the browser's
+ * unless `rowLinkMenu` gives it to the tile's menu; with Shift held it is the browser's again.
+ * `onRowMenuOpenChange` says that a menu opened or closed, for every way it does, before the focus
+ * moves.
+ *
  * WHAT IS SAID. A `grid` in which each tile is one row with one cell, so a screen reader hears "row
  * 8 of 214" however many columns there are. The tile's name is its title and its second line. A
  * group is a `rowgroup` named by its heading, which is not counted. Give the grid an `aria-label`.
@@ -261,6 +279,8 @@ export function TileGrid<T>({
     onRowActivate,
     onNavigate,
     rowActions,
+    rowLinkMenu = false,
+    onRowMenuOpenChange,
     selectedKeys,
     onSelectedKeysChange,
     selectable,
@@ -634,7 +654,7 @@ export function TileGrid<T>({
             holdKeyContextmenu(element.ownerDocument);
             // The row may have been scrolled out of sight since it took the focus.
             element.scrollIntoView?.({ block: 'nearest' });
-            setMenu({ key: keys[index]!, point: null, open: true });
+            showMenu(index, null);
             return;
         }
         if (event.key === 'Enter') {
@@ -690,25 +710,47 @@ export function TileGrid<T>({
 
     // ---- The menus -----------------------------------------------------------------------------
 
+    // Said from the handlers, before the state that draws the menu and moves the focus into it.
+    const [menuReport] = useState(() => createRowMenuReport<T>());
+    const rowLink = rowLinkMenu ? 'a[data-slot="tile-grid-title"]' : undefined;
+    function sayMenu(row: T, open: boolean): void {
+        onRowMenuOpenChange?.(row, open);
+    }
+    function showMenu(index: number, point: RowMenuPoint | null): void {
+        menuReport.opened(keys[index]!, rows[index]!, sayMenu);
+        setMenu({ key: keys[index]!, point, open: true });
+    }
+
     function rightPress(event: ReactMouseEvent<HTMLDivElement>): void {
         const found = tileAt(event.target);
         if (found === null || event.defaultPrevented) return;
         if ((rowActions?.(rows[found.index]!) ?? []).length === 0) return;
-        if (!opensRowMenu(event.nativeEvent, found.element)) return;
+        if (!opensRowMenu(event.nativeEvent, found.element, { rowLink })) return;
         event.preventDefault();
-        setMenu({
-            key: keys[found.index]!,
-            point: rowMenuPoint(event.nativeEvent, found.element),
-            open: true,
-        });
+        showMenu(found.index, rowMenuPoint(event.nativeEvent, found.element));
     }
+
+    // A menu whose tile is no longer drawn with one has gone with it: it is closed here, or it
+    // would open again by itself when the item comes back.
+    useLayoutEffect(() => {
+        if (menu?.open !== true) return;
+        const at = places.get(textOf(menu.key));
+        const drawn = grid.current?.querySelector('[data-menu-open]') != null;
+        if (at !== undefined && drawn && (rowActions?.(rows[at]!) ?? []).length > 0) return;
+        menuReport.closed(menu.key, sayMenu);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- only the commit shows that the tile is not drawn
+        setMenu(null);
+    });
 
     // Every drawn tile is a target of the second right press, and hands a dialog that outlives it to
     // the stop.
-    const latest = useRef({ rows, places, rowActions, keys });
+    const latest = useRef({ rows, places, rowActions, showMenu });
+    /** One object for every tile, read at the press, so a changed option reaches them all. */
+    const menuOptions = useRef<MenuTargetOptions>({});
     const targets = useRef(new Map<HTMLElement, () => void>());
     useLayoutEffect(() => {
-        latest.current = { rows, places, rowActions, keys };
+        latest.current = { rows, places, rowActions, showMenu };
+        menuOptions.current.rowLink = rowLink;
         const seated = targets.current;
         const drawn = new Set(drawnTiles(grid.current));
         for (const [element, release] of seated) {
@@ -721,14 +763,21 @@ export function TileGrid<T>({
             setFocusSuccessor(element, () => elementOf(stop.current) ?? root.current);
             seated.set(
                 element,
-                registerMenuTarget(element, (point) => {
-                    const now = latest.current;
-                    const at = now.places.get(element.dataset.tileKey!);
-                    if (at === undefined || (now.rowActions?.(now.rows[at]!) ?? []).length === 0) {
-                        return false;
-                    }
-                    setMenu({ key: now.keys[at]!, point, open: true });
-                }),
+                registerMenuTarget(
+                    element,
+                    (point) => {
+                        const now = latest.current;
+                        const at = now.places.get(element.dataset.tileKey!);
+                        if (
+                            at === undefined ||
+                            (now.rowActions?.(now.rows[at]!) ?? []).length === 0
+                        ) {
+                            return false;
+                        }
+                        now.showMenu(at, point);
+                    },
+                    menuOptions.current,
+                ),
             );
         }
     });
@@ -910,15 +959,14 @@ export function TileGrid<T>({
                 }
                 menuOpen={own?.open === true}
                 menuPoint={own?.point ?? null}
-                onMenuOpenChange={(next) =>
-                    setMenu((now) =>
-                        next
-                            ? { key, point: null, open: true }
-                            : now?.key === key
-                              ? { ...now, open: false }
-                              : now,
-                    )
-                }
+                onMenuOpenChange={(next) => {
+                    if (next) {
+                        showMenu(index, null);
+                        return;
+                    }
+                    menuReport.closed(key, sayMenu);
+                    setMenu((now) => (now?.key === key ? { ...now, open: false } : now));
+                }}
                 onMenuPointChange={(point) =>
                     setMenu((now) => (now?.key === key ? { ...now, point } : now))
                 }

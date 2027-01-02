@@ -390,6 +390,59 @@ describe('the menu', () => {
         await waitFor(() => expect(tile(1).hasAttribute('data-menu-open')).toBe(true));
     });
 
+    it("opens from the tile's link only with rowLinkMenu, and not with Shift", async () => {
+        const rowHref = (row: Photo) => `/photos/${row.id}`;
+        const { rerender } = render(<Page rowActions={rowActions} rowHref={rowHref} />);
+        const title = () => tile(2).querySelector('a')!;
+        const at = { clientX: 5, clientY: 5 };
+        expect(fireEvent.contextMenu(title(), at)).toBe(true);
+        rerender(<Page rowActions={rowActions} rowHref={rowHref} rowLinkMenu />);
+        expect(fireEvent.contextMenu(title(), { ...at, shiftKey: true })).toBe(true);
+        expect(fireEvent.contextMenu(title(), at)).toBe(false);
+        expect(await screen.findByRole('menuitem', { name: 'Rename' })).toBeTruthy();
+    });
+
+    // Fails if: an opening is said late, twice or not at all, or the change it makes shuts the menu.
+    it('says that it opened before it takes the focus, and lets the caller choose the tile', async () => {
+        const said: string[] = [];
+        function Chooser() {
+            const [keys, setKeys] = useState<(string | number)[]>(['p1']);
+            return (
+                <TileGrid
+                    rows={photos(8)}
+                    rowKey={(row) => row.id}
+                    rowLabel={(row) => row.name}
+                    selectedKeys={keys}
+                    onSelectedKeysChange={setKeys}
+                    rowActions={() => [
+                        { label: `Delete ${keys.join(' ')}`, handler: () => undefined },
+                    ]}
+                    onRowMenuOpenChange={(row, open) => {
+                        const inMenu = document.activeElement?.closest('[role="menu"]') != null;
+                        said.push(`${row.id} ${open} ${inMenu}`);
+                        if (open) setKeys([row.id]);
+                    }}
+                />
+            );
+        }
+        render(<Chooser />);
+        fireEvent.contextMenu(tile(3), { clientX: 5, clientY: 5 });
+        expect(said).toEqual(['p3 true false']);
+        expect(await screen.findByRole('menuitem', { name: 'Delete p3' })).toBeTruthy();
+        fireEvent.contextMenu(tile(2), { clientX: 5, clientY: 5 });
+        expect(await screen.findByRole('menuitem', { name: 'Delete p2' })).toBeTruthy();
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        await waitFor(() => expect(focused()).toBe('sp2'));
+        key('ContextMenu');
+        expect(said.map((each) => each.replace(/ \w+$/, ''))).toEqual([
+            'p3 true',
+            'p3 false',
+            'p2 true',
+            'p2 false',
+            'p2 true',
+        ]);
+    });
+
     it('keeps the selection when Escape closes it', async () => {
         render(<Page rowActions={rowActions} selectedKeys={['p1']} />);
         start(1);
