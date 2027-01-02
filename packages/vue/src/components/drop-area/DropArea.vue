@@ -82,7 +82,9 @@ import type { DropAreaProps } from './props';
  * DISABLED. `disabled` takes nothing and draws nothing: a drop is prevented, so the engine does
  * not open the file in the tab, and the drop effect is `none`. With `disabledReason` (which wins
  * over `disabled`) the panel shows the lock, "You can't upload here" (with `target`, "… to
- * {target}") and the reason. Nothing fades: the region is the caller's.
+ * {target}") and the reason. Nothing fades: the region is the caller's. A target inside the area
+ * that claims the drag still takes it, in both cases: with `disabledReason` the panel names that
+ * target, as it does in an area that takes files, and shows the lock everywhere else.
  *
  * THE MESSAGE SLOT replaces the panel's contents (the tile and the two lines) in every state, with
  * `{ state, name }`; the panel's box stays.
@@ -244,18 +246,20 @@ function onDocumentDrag(event: Event): void {
         if (transfer) transfer.dropEffect = 'none';
         return;
     }
+    // A target inside that takes the files does so whatever this area takes itself.
+    const claim = innerClaim(drag);
     if (props.disabled && !withReason()) {
         state.value = null;
+        if (claim) return;
         if (transfer) transfer.dropEffect = 'none';
         return;
     }
-    if (withReason()) {
+    if (withReason() && !claim) {
         state.value = 'disabled';
         claimName.value = undefined;
         if (transfer) transfer.dropEffect = 'none';
         return;
     }
-    const claim = innerClaim(drag);
     if (claim) {
         // An unnamed claim is another area's: this one draws nothing over it.
         state.value = claim.name === '' ? null : 'into';

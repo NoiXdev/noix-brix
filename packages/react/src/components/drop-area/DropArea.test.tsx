@@ -694,6 +694,30 @@ describe('DropArea', () => {
             expect(message()!.textContent).toContain('The job is closed.');
             expect(message()!.querySelector('rect')).not.toBeNull();
         });
+
+        it('lets a target inside take the files while it is disabled itself', async () => {
+            for (const props of [
+                { disabledReason: 'The list takes no files.' },
+                { disabled: true },
+            ]) {
+                draw(props);
+                child().addEventListener('dragover', (event) => {
+                    claimDrop(event as DragEvent, 'Invoices');
+                    (event as DragEvent).dataTransfer!.dropEffect = 'copy';
+                });
+                await enter();
+                const over = send(child(), 'dragover');
+                await settle();
+                expect(over.dataTransfer!.dropEffect).toBe('copy');
+                if (props.disabledReason === undefined) expect(message()).toBeNull();
+                else expect(message()!.textContent).toContain('Drop to upload into “Invoices”');
+                send(root(), 'dragover');
+                await settle();
+                if (props.disabledReason === undefined) expect(message()).toBeNull();
+                else expect(message()!.textContent).toContain('The list takes no files.');
+                cleanup();
+            }
+        });
     });
 
     describe('slot', () => {

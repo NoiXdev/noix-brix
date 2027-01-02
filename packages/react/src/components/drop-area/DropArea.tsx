@@ -150,7 +150,9 @@ const nameOf = (path: string): string => path.slice(path.lastIndexOf('/') + 1) |
  * DISABLED. `disabled` takes nothing and draws nothing: a drop is prevented, so the engine does
  * not open the file in the tab, and the drop effect is `none`. With `disabledReason` (which wins
  * over `disabled`) the panel shows the lock, "You can't upload here" (with `target`, "… to
- * {target}") and the reason. Nothing fades: the region is the caller's.
+ * {target}") and the reason. Nothing fades: the region is the caller's. A target inside the area
+ * that claims the drag still takes it, in both cases: with `disabledReason` the panel names that
+ * target, as it does in an area that takes files, and shows the lock everywhere else.
  *
  * THE MESSAGE PROP replaces the panel's contents (the tile and the two lines) in every state: a
  * node, or a function of `{ state, name }`; the panel's box stays.
@@ -310,18 +312,20 @@ export function DropArea({
             if (transfer) transfer.dropEffect = 'none';
             return;
         }
+        // A target inside that takes the files does so whatever this area takes itself.
+        const claim = innerClaim(event);
         if (now.disabled && !withReason) {
             setState(null);
+            if (claim) return;
             if (transfer) transfer.dropEffect = 'none';
             return;
         }
-        if (withReason) {
+        if (withReason && !claim) {
             setState('disabled');
             setClaimName(undefined);
             if (transfer) transfer.dropEffect = 'none';
             return;
         }
-        const claim = innerClaim(event);
         if (claim) {
             // An unnamed claim is another area's: this one draws nothing over it.
             setState(claim.name === '' ? null : 'into');
