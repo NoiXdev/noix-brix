@@ -135,7 +135,6 @@ import {
     TREE_NAV_TOGGLE_SHUT,
     TREE_NAV_TOGGLE_SPACER,
     TREE_NAV_TOGGLE_SPINNER,
-    TREE_NAV_TOGGLE_TARGET,
 } from './treeNavClasses';
 import { TREE_NAV_SECTION } from './treeNavContext';
 import type {
@@ -313,7 +312,7 @@ function startOf(el: HTMLElement, edge: 'top' | 'bottom' = 'top'): RowMenuPoint 
  * (`treeNavExpand`, `treeNavCollapse`), for a pointer and for a screen reader's reading cursor; it
  * stays out of the tab order, because the tree is one tab stop and ArrowRight and ArrowLeft open
  * and shut the folder, and it never keeps the focus: a press, or focus that reaches it some other
- * way (a screen reader's cursor), puts the focus on its row. Its hit area is 24px, wider than the
+ * way (a screen reader's cursor), puts the focus on its row. Its hit area is 24px, as in every tree, wider than the
  * glyph. Space outside a running type-ahead prefix selects the row too. The row is named by its
  * label, its spoken count and its end (`aria-labelledby`), so the chevron's name is not part of
  * the row's.
@@ -1748,7 +1747,7 @@ export function TreeNav({
             <Toggle
                 {...named}
                 data-slot="tree-nav-toggle"
-                className={cn(TREE_NAV_TOGGLE, selecting && TREE_NAV_TOGGLE_TARGET)}
+                className={TREE_NAV_TOGGLE}
                 onClick={(event: MouseEvent<HTMLElement>) => {
                     event.preventDefault();
                     event.stopPropagation();

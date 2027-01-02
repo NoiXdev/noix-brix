@@ -268,13 +268,13 @@ describe('TreeNav in mode="select"', () => {
         expect(down.defaultPrevented).toBe(true);
     });
 
-    it('gives the chevron a 24px hit area, and a navigation chevron none', async () => {
+    it('gives the chevron a 24px hit area, in a navigation tree too', async () => {
         draw();
         expect(toggle('Workshop').className).toContain('after:-inset-[4.5px]');
         draw({ props: { mode: 'navigation' } });
         const spans = [...document.querySelectorAll('span[data-slot="tree-nav-toggle"]')];
         expect(spans.length).toBeGreaterThan(0);
-        for (const span of spans) expect(span.className).not.toContain('after:');
+        for (const span of spans) expect(span.className).toContain('after:-inset-[4.5px]');
     });
 
     it('names a row by its label, its summed count and its end, each id once', async () => {

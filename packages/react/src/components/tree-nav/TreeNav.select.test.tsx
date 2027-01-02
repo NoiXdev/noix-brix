@@ -259,12 +259,12 @@ describe('TreeNav in mode="select"', () => {
         expect(down.defaultPrevented).toBe(true);
     });
 
-    it('gives the chevron a 24px hit area, and a navigation chevron none', () => {
+    it('gives the chevron a 24px hit area, in a navigation tree too', () => {
         draw();
         expect(toggle('Workshop').className).toContain('after:-inset-[4.5px]');
         cleanup();
         render(<TreeNav rows={GROUPS} aria-label="Groups" />);
-        expect(toggle('Workshop').className).not.toContain('after:');
+        expect(toggle('Workshop').className).toContain('after:-inset-[4.5px]');
     });
 
     it('names a row by its label, its summed count and its end, each id once', () => {
