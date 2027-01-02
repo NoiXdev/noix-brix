@@ -31,6 +31,7 @@ import { useLinkDoor, type DrawnLink } from '../../lib/linkDoor';
 import type { LinkNavigate } from '../../lib/linkPress';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { Button } from '../button';
+import { EmptyState } from '../empty-state';
 import { Checkbox } from '../checkbox';
 import { ArrowUpIcon, ChevronDownIcon, ChevronsUpDownIcon } from '../icon';
 import { useUiLanguage } from '../../language';
@@ -149,6 +150,10 @@ import {
     STICKY_HEAD_SURFACE,
     STICKY_SURFACE_TOP,
     BACK_TO_TOP,
+    BACK_TO_TOP_ABOVE_ERROR,
+    TABLE_ERROR,
+    TABLE_ERROR_FLUSH,
+    TABLE_ERROR_WORDS,
     PLACEHOLDER_END,
     PLACEHOLDER_ROW,
     PLACEHOLDER_WIDTHS,
@@ -474,6 +479,10 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     rowCount?: number;
     /** The next page is on its way: the loading row is drawn after the last row. */
     loadingMore?: boolean;
+    /** What could not be loaded: in the rows' place without rows, else a line below them. */
+    error?: string;
+    /** The error's "Try again"; without it no button is drawn. */
+    onRetry?: () => void;
     /**
      * The surface a windowed table that is not `flush` sits on, which its stuck head takes as its
      * ground: `'page'` (`--background`) or `'card'` (`--card`).
@@ -1222,6 +1231,12 @@ type BodyEntry<T> =
  * same holds while a modal menu of the caller's is open, where a second right-click only
  * dismisses it.
  *
+ * WHAT COULD NOT BE LOADED (`error`, and "Try again" with `onRetry`) is the tile grid's: without rows
+ * it takes their place, as an `EmptyState` in the table's body (or the cards' box) after `loading`
+ * and before the empty state, and with rows it is a line below the table, its totals and its
+ * footer, outside a windowed box, and below the cards. Both are `role="alert"`. While there is an
+ * error `onEndReached` asks for nothing.
+ *
  * TREE ROWS (`parentKey`). A row whose `parentKey` names another row's key is drawn under it,
  * in the first drawn column: one 24px step of `padding-inline-start` per level, and the caret
  * before the content (`ExpandCaret`, out of the tab order), whose press opens or closes the row's
@@ -1615,6 +1630,8 @@ export function DataTable<T>({
     virtualHeight = 'min(70vh, 40rem)',
     rowCount,
     loadingMore = false,
+    error,
+    onRetry,
     onEndReached,
     stickySurface = 'page',
     selectionCount = false,
@@ -2165,6 +2182,7 @@ export function DataTable<T>({
 
     // No column to draw means no row to draw: a row of no cells is nothing, not a record.
     const showsRows = rows.length > 0 && visibleColumns.length > 0;
+    const failed = error !== undefined && error !== '';
 
     // THE PANEL'S WIDTH. An expanded panel is a `colSpan` cell, so it is as wide as the table, and
     // a table wider than its scroll box would carry the panel off screen with the row cells. Its
@@ -2897,12 +2915,12 @@ export function DataTable<T>({
         );
         if (!reachesEnd(viewEnd, rows.length, threshold)) {
             endArmed.current = true;
-        } else if (endArmed.current && rows.length > 0 && !loadingMore && !loading) {
+        } else if (endArmed.current && rows.length > 0 && !loadingMore && !loading && !failed) {
             endArmed.current = false;
             latest.current.onEndReached?.();
         }
         // A load that ends is a moment to ask again: a list too short to scroll gets no scroll.
-    }, [windowed, viewEnd, rows.length, geometry, loadingMore, loading]);
+    }, [windowed, viewEnd, rows.length, geometry, loadingMore, loading, failed]);
 
     // FROZEN COLUMN WIDTHS. The automatic layout sizes columns from the rows that are drawn, so
     // they would reflow while scrolling: the widths the first measured window draws are held
@@ -4216,6 +4234,30 @@ export function DataTable<T>({
         endMark();
     }
 
+    const errorState = failed ? (
+        <EmptyState
+            role="alert"
+            variant="error"
+            description={error}
+            onRetry={onRetry === undefined ? undefined : () => onRetry()}
+        />
+    ) : null;
+    function pill(place?: string): ReactNode {
+        return windowed && backToTop && (pillFar || pillFocused) ? (
+            <button
+                type="button"
+                data-slot="data-table-back-to-top"
+                className={cn(BACK_TO_TOP, place)}
+                onFocus={() => setPillFocused(true)}
+                onBlur={() => setPillFocused(false)}
+                onClick={backToTopPress}
+            >
+                <ArrowUpIcon aria-hidden="true" />
+                {labels.tableBackToTop}
+            </button>
+        ) : null;
+    }
+
     return (
         <div
             {...rootProps}
@@ -4478,6 +4520,15 @@ export function DataTable<T>({
                     <TableBody className={cn(loading && 'opacity-60 transition-opacity')}>
                         {loading && rows.length === 0 ? (
                             <TableLoadingRow colspan={colspan} label={loadingLabel} />
+                        ) : failed && rows.length === 0 ? (
+                            <TableRow
+                                data-testid="data-table-error"
+                                className="hover:bg-transparent"
+                            >
+                                <TableCell colSpan={colspan} className={EMPTY_SLOT_CELL}>
+                                    {errorState}
+                                </TableCell>
+                            </TableRow>
                         ) : !showsRows ? (
                             <TableEmpty
                                 data-testid="data-table-empty"
@@ -5125,7 +5176,14 @@ export function DataTable<T>({
                         </div>
                     ) : null}
                     {/* The first load and the empty state: TableEmpty's states, in a box with the card's edge. */}
-                    {!showsRows ? (
+                    {failed && rows.length === 0 && !loading ? (
+                        <div
+                            data-testid="data-table-error"
+                            className={flush ? CARD_STATE_FLUSH : CARD_STATE}
+                        >
+                            {errorState}
+                        </div>
+                    ) : !showsRows ? (
                         <div
                             data-testid={
                                 loading && rows.length === 0
@@ -5277,19 +5335,24 @@ export function DataTable<T>({
                 </div>
             ) : null}
             {/* After the box and its footer, which are inside it: the root's foot is the box's. */}
-            {windowed && backToTop && (pillFar || pillFocused) ? (
-                <button
-                    type="button"
-                    data-slot="data-table-back-to-top"
-                    className={BACK_TO_TOP}
-                    onFocus={() => setPillFocused(true)}
-                    onBlur={() => setPillFocused(false)}
-                    onClick={backToTopPress}
+            {failed && rows.length > 0 ? (
+                <div
+                    data-slot="data-table-error"
+                    className={cn(TABLE_ERROR, flush && TABLE_ERROR_FLUSH)}
                 >
-                    <ArrowUpIcon aria-hidden="true" />
-                    {labels.tableBackToTop}
-                </button>
-            ) : null}
+                    <div role="alert" className={TABLE_ERROR_WORDS}>
+                        <span>{error}</span>
+                        {onRetry !== undefined ? (
+                            <Button variant="outline" size="sm" onClick={() => onRetry()}>
+                                {labels.statTileRetry}
+                            </Button>
+                        ) : null}
+                    </div>
+                    {pill(BACK_TO_TOP_ABOVE_ERROR)}
+                </div>
+            ) : (
+                pill()
+            )}
             {choosesRows || statusDrawn ? (
                 <>
                     {choosesRows ? (

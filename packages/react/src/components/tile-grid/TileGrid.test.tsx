@@ -642,6 +642,21 @@ describe('a long list', () => {
         expect(onEndReached).toHaveBeenCalledTimes(2);
     });
 
+    it('asks for nothing while there is an error', () => {
+        layOut();
+        const onEndReached = vi.fn();
+        const page = (error?: string) => (
+            <Page rows={photos(60)} virtual error={error} onEndReached={onEndReached} />
+        );
+        const { rerender } = render(page('No answer'));
+        scrollTo(3400);
+        scrollTo(0);
+        scrollTo(3400);
+        expect(onEndReached).not.toHaveBeenCalled();
+        rerender(page());
+        expect(onEndReached).toHaveBeenCalledTimes(1);
+    });
+
     it('brings the current tile into view without the focus', () => {
         layOut();
         const { rerender } = render(<Page rows={photos(300)} virtual currentKey="p1" />);

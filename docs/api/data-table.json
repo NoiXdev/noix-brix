@@ -477,6 +477,15 @@
             "source": "brix"
           },
           {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "What could not be loaded: in the rows' place without rows, else a line below them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "stickySurface",
             "type": "'page' | 'card'",
             "required": false,
@@ -604,6 +613,12 @@
             "name": "endReached",
             "payload": "",
             "description": "The windowed rows reached near the last row.",
+            "source": "brix"
+          },
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The error's \"Try again\" was pressed; without a listener no button is drawn.",
             "source": "brix"
           },
           {
@@ -1693,6 +1708,24 @@
             "default": "false",
             "description": "The next page is on its way: the loading row is drawn after the last row.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What could not be loaded: in the rows' place without rows, else a line below them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The error's \"Try again\"; without it no button is drawn.",
+            "kind": "callback",
             "source": "brix"
           },
           {

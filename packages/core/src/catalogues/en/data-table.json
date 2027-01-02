@@ -33,6 +33,7 @@
   "tableSelectedCount": "Selected: {count} of {total}",
   "tableClearSelection": "Clear selection",
   "tableBackToTop": "Back to top",
+  "statTileRetry": "Try again",
   "descriptionEmpty": "Not set",
   "sortableListHandle": "Reorder {label}, position {position} of {count}",
   "sortableListInstructions": "Press Space or Enter to pick up. Arrow keys move. Space or Enter drops. Escape cancels.",

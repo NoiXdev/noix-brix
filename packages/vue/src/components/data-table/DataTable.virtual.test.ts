@@ -850,6 +850,18 @@ describe('DataTable with virtual', () => {
             }
         });
 
+        // Fails if: an error at the end keeps asking the source that just failed.
+        it('asks for nothing while there is an error, and again once it is gone', async () => {
+            const wrapper = mountWindowed({ rows: ALL.slice(0, 1000), error: 'No answer' });
+            await settle();
+            await scrollTo(wrapper, 1000 * 32);
+            expect(wrapper.emitted('endReached')).toBeUndefined();
+            expect(wrapper.find('[data-slot="data-table-error"]').text()).toBe('No answer');
+            await wrapper.setProps({ error: undefined } as never);
+            await settle();
+            expect(wrapper.emitted('endReached')).toHaveLength(1);
+        });
+
         it('asks again when a load on a list too short to scroll ends after the append', async () => {
             const wrapper = mountWindowed({ rows: ALL.slice(0, 5) });
             await settle();

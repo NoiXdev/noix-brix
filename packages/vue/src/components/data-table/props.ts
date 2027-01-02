@@ -202,6 +202,8 @@ export interface DataTableProps<T> {
     rowCount?: number;
     /** The next page is on its way: the loading row is drawn after the last row. */
     loadingMore?: boolean;
+    /** What could not be loaded: in the rows' place without rows, else a line below them. */
+    error?: string;
     /**
      * The surface a windowed table that is not `flush` sits on, which its stuck head takes
      * as its ground: `'page'` (`--background`) or `'card'` (`--card`).

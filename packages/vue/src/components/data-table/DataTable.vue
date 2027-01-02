@@ -41,6 +41,7 @@ import { useListened } from '../../lib/listened';
 import { useLanguageOrRuntime } from '../../lib/pageLanguage';
 import { useAnchorDoor, type DrawnLink } from '../../lib/routerLink';
 import { Button } from '../button';
+import { EmptyState } from '../empty-state';
 import { Checkbox } from '../checkbox';
 import { ArrowUpIcon, ChevronDownIcon, ChevronsUpDownIcon } from '../icon';
 import {
@@ -153,6 +154,10 @@ import {
     STICKY_HEAD_SURFACE,
     STICKY_SURFACE_TOP,
     BACK_TO_TOP,
+    BACK_TO_TOP_ABOVE_ERROR,
+    TABLE_ERROR,
+    TABLE_ERROR_FLUSH,
+    TABLE_ERROR_WORDS,
     PLACEHOLDER_END,
     PLACEHOLDER_ROW,
     PLACEHOLDER_WIDTHS,
@@ -356,6 +361,12 @@ defineOptions({ inheritAttrs: false });
  * menu's kebab `tableRowActionsNamed`, and its carets, a panel's and a tree row's,
  * `tableExpandRowNamed` / `tableCollapseRowNamed`. Unset, or empty for a row, all keep the plain
  * names.
+ *
+ * WHAT COULD NOT BE LOADED (`error`, and "Try again" with a `retry` listener) is the tile grid's: without rows
+ * it takes their place, as an `EmptyState` in the table's body (or the cards' box) after `loading`
+ * and before the empty state, and with rows it is a line below the table, its totals and its
+ * footer, outside a windowed box, and below the cards. Both are `role="alert"`. While there is an
+ * error `endReached` asks for nothing.
  *
  * A ROW MENU (`rowActions`). Each row with actions gets a kebab in the trailing actions cell
  * (after the `actions` slot's content), and a right-click anywhere on the body row opens the same
@@ -645,6 +656,7 @@ const props = withDefaults(
         rowLinkLabel: undefined,
         rowLinkColumn: undefined,
         rowLinkMenu: false,
+        error: undefined,
         rowLabel: undefined,
         // No default: `undefined` is a table that does not sort.
         sort: undefined,
@@ -694,6 +706,8 @@ const emit = defineEmits<{
     (e: 'update:openKeys', keys: (string | number)[]): void;
     /** The windowed rows reached near the last row. */
     (e: 'endReached'): void;
+    /** The error's "Try again" was pressed; without a listener no button is drawn. */
+    (e: 'retry'): void;
     /** Something was dropped on a row `canDrop` took it for: the row's key and the drop's event. */
     (e: 'rowDrop', payload: { key: string | number; event: DragEvent }): void;
     /** A drag of rows began, after its payload was written: the keys it carries. */
@@ -932,6 +946,9 @@ function emptyAnchor(part: VNode): VNode {
  */
 const RootFoot: FunctionalComponent = (_, { slots: parts }) => {
     const preview = (parts.default?.() ?? []).map(emptyAnchor);
+    if (failed.value && props.rows.length > 0) {
+        return [...(parts.error?.() ?? []), ...preview, ...(parts.foot?.() ?? [])];
+    }
     if (!props.backToTop && !statusDrawn.value) {
         return preview[0] ?? null;
     }
@@ -1374,6 +1391,7 @@ const colspan = computed(() =>
 
 // No column to draw means no row to draw: a row of no cells is nothing, not a record.
 const showsRows = computed(() => props.rows.length > 0 && visibleColumns.value.length > 0);
+const failed = computed(() => props.error !== undefined && props.error !== '');
 
 const chosen = computed(() => new Set(props.selectedKeys));
 
@@ -2805,7 +2823,7 @@ function refreshWindow(): void {
     const count = props.rows.length;
     if (!reachesEnd(view.value.end, count, threshold())) {
         armed = true;
-    } else if (armed && count > 0 && !props.loadingMore && !props.loading) {
+    } else if (armed && count > 0 && !props.loadingMore && !props.loading && !failed.value) {
         armed = false;
         emit('endReached');
     }
@@ -2821,7 +2839,7 @@ watch(
 // page lands under the placeholders: the window must ask again.
 watch([windowed, windowCount, keepIndices, () => props.rows.length], refreshWindow);
 // A load that ends is a moment to ask again: a list too short to scroll gets no scroll to ask on.
-watch([() => props.loadingMore, () => props.loading], refreshWindow);
+watch([() => props.loadingMore, () => props.loading, failed], refreshWindow);
 
 /** The windowed body's entries: rows with their actions, the gaps, and the loading row. */
 type BodyEntry = {
@@ -3198,6 +3216,19 @@ const pillFocused = ref(false);
 const pillDrawn = computed(
     () => windowed.value && props.backToTop && (pillFar.value || pillFocused.value),
 );
+
+const BackToTopPill: FunctionalComponent = () =>
+    h(
+        'button',
+        {
+            type: 'button',
+            'data-slot': 'data-table-back-to-top',
+            onFocus: () => (pillFocused.value = true),
+            onBlur: () => (pillFocused.value = false),
+            onClick: backToTopPress,
+        },
+        [h(ArrowUpIcon, { 'aria-hidden': 'true' }), labels.value.tableBackToTop],
+    );
 
 function backToTopPress(): void {
     if (boxEl !== null) {
@@ -4359,6 +4390,20 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     :colspan="colspan"
                     :label="loadingLabel"
                 />
+                <TableRow
+                    v-else-if="failed && rows.length === 0"
+                    data-testid="data-table-error"
+                    class="hover:bg-transparent"
+                >
+                    <TableCell :colspan="colspan" :class="EMPTY_SLOT_CELL">
+                        <EmptyState
+                            role="alert"
+                            variant="error"
+                            :description="error"
+                            v-bind="listened('onRetry') ? { onRetry: () => emit('retry') } : {}"
+                        />
+                    </TableCell>
+                </TableRow>
                 <TableEmpty
                     v-else-if="!showsRows"
                     data-testid="data-table-empty"
@@ -4823,7 +4868,19 @@ const BoundColumnMenu: FunctionalComponent = () =>
             </div>
             <!-- The first load and the empty state: TableEmpty's states, in a box with the card's edge. -->
             <div
-                v-if="!showsRows"
+                v-if="failed && rows.length === 0 && !loading"
+                data-testid="data-table-error"
+                :class="flush ? CARD_STATE_FLUSH : CARD_STATE"
+            >
+                <EmptyState
+                    role="alert"
+                    variant="error"
+                    :description="error"
+                    v-bind="listened('onRetry') ? { onRetry: () => emit('retry') } : {}"
+                />
+            </div>
+            <div
+                v-else-if="!showsRows"
                 :data-testid="
                     loading && rows.length === 0 ? 'data-table-loading' : 'data-table-empty'
                 "
@@ -4942,18 +4999,32 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 />
                 <span ref="previewLabelEl" data-slot="data-table-drag-label" />
             </div>
-            <template #foot>
-                <button
-                    v-if="pillDrawn"
-                    type="button"
-                    data-slot="data-table-back-to-top"
-                    :class="BACK_TO_TOP"
-                    @focus="pillFocused = true"
-                    @blur="pillFocused = false"
-                    @click="backToTopPress"
+            <template #error>
+                <div
+                    data-slot="data-table-error"
+                    :class="cn(TABLE_ERROR, flush && TABLE_ERROR_FLUSH)"
                 >
-                    <ArrowUpIcon aria-hidden="true" />{{ labels.tableBackToTop }}
-                </button>
+                    <div role="alert" :class="TABLE_ERROR_WORDS">
+                        <span>{{ error }}</span>
+                        <Button
+                            v-if="listened('onRetry')"
+                            variant="outline"
+                            size="sm"
+                            @click="emit('retry')"
+                            >{{ labels.statTileRetry }}</Button
+                        >
+                    </div>
+                    <BackToTopPill
+                        v-if="pillDrawn"
+                        :class="cn(BACK_TO_TOP, BACK_TO_TOP_ABOVE_ERROR)"
+                    />
+                </div>
+            </template>
+            <template #foot>
+                <BackToTopPill
+                    v-if="pillDrawn && !(failed && rows.length > 0)"
+                    :class="BACK_TO_TOP"
+                />
                 <span
                     v-if="statusDrawn"
                     role="status"

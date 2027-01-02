@@ -32,6 +32,17 @@ export const SELECTION_REST_MS = 500;
 export const BACK_TO_TOP =
     'bg-foreground text-background absolute start-1/2 bottom-3 z-10 inline-flex h-7 -translate-x-1/2 rtl:translate-x-1/2 items-center gap-1.5 rounded-full px-3 text-xs font-semibold shadow-[0_4px_14px_color-mix(in_oklab,var(--foreground)_22%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
+/**
+ * The line below the rows that says what could not be loaded, the tile grid's (`TILE_GRID_ERROR`):
+ * below the table's box rather than in it, so it is in view however far a windowed box is scrolled.
+ * It holds the back-to-top pill while it is drawn, which then sits above it at the box's foot.
+ */
+export const TABLE_ERROR =
+    'text-destructive relative flex flex-wrap items-center justify-center gap-2 pt-3 text-sm';
+export const TABLE_ERROR_FLUSH = 'px-4 pb-3';
+export const TABLE_ERROR_WORDS = 'flex flex-wrap items-center justify-center gap-2';
+export const BACK_TO_TOP_ABOVE_ERROR = 'bottom-[calc(100%+0.75rem)]';
+
 /** A reserved row (`reserveRows`): the row's rule and nothing else, no hover, no stop. */
 export const PLACEHOLDER_ROW = 'border-b';
 /** A reserved row's skeleton line on a right-aligned column, at the column's end. */

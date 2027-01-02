@@ -33,6 +33,7 @@
   "tableSelectedCount": "Zaznaczone: {count} z {total}",
   "tableClearSelection": "Wyczyść zaznaczenie",
   "tableBackToTop": "Do góry",
+  "statTileRetry": "Spróbuj ponownie",
   "descriptionEmpty": "Nie ustawiono",
   "sortableListHandle": "Zmień kolejność: {label}, pozycja {position} z {count}",
   "sortableListInstructions": "Naciśnij Spację lub Enter, aby podnieść. Strzałki przesuwają. Spacja lub Enter upuszcza. Escape anuluje.",

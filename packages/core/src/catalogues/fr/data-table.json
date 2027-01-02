@@ -33,6 +33,7 @@
   "tableSelectedCount": "Sélection : {count} sur {total}",
   "tableClearSelection": "Effacer la sélection",
   "tableBackToTop": "Retour en haut",
+  "statTileRetry": "Réessayer",
   "descriptionEmpty": "Non renseigné",
   "sortableListHandle": "Réordonner {label}, position {position} sur {count}",
   "sortableListInstructions": "Appuyez sur Espace ou Entrée pour soulever. Les flèches déplacent. Espace ou Entrée dépose. Échap annule.",

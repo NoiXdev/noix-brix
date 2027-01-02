@@ -20,6 +20,7 @@ import {
     sortableListKeySpace,
     sortableListMoved,
     sortableListPickedUp,
+    statTileRetry,
     sortableListRemoved,
     tableActions,
     tableClearSelection,
@@ -53,6 +54,7 @@ const dataTable = {
     sortableListKeySpace,
     // A documented word: the caller's own row or selection action says it; the table draws none.
     moveTo,
+    statTileRetry,
     tableEmpty: 'No entries',
     tableExpandRow: 'Expand',
     tableCollapseRow: 'Collapse',

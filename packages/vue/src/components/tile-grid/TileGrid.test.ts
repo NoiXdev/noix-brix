@@ -710,6 +710,24 @@ describe('a long list', () => {
         expect(onEndReached).toHaveBeenCalledTimes(2);
     });
 
+    it('asks for nothing while there is an error', async () => {
+        layOut();
+        const onEndReached = vi.fn();
+        const { props } = await show({
+            rows: photos(60),
+            virtual: true,
+            error: 'No answer',
+            onEndReached,
+        });
+        await scrollTo(3400);
+        await scrollTo(0);
+        await scrollTo(3400);
+        expect(onEndReached).not.toHaveBeenCalled();
+        props.error = undefined;
+        await flushPromises();
+        expect(onEndReached).toHaveBeenCalledTimes(1);
+    });
+
     it('brings the current tile into view without the focus', async () => {
         layOut();
         const { props } = await show({ rows: photos(300), virtual: true, currentKey: 'p1' });

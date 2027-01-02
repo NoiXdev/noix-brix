@@ -418,6 +418,8 @@ function showCurrent(): void {
     else elementOf(shownCurrent)?.scrollIntoView?.({ block: 'nearest' });
 }
 
+// While there is an error nothing is asked for: its "Try again" is the reader's.
+const failed = computed(() => props.error !== undefined && props.error !== '');
 // More is asked for once per length of the list, and again after the view has left its end.
 let asked: number | null = null;
 function askForMore(): void {
@@ -427,7 +429,13 @@ function askForMore(): void {
         sizes.value.columns * tilePageLines(now.viewport, sizes.value.tileHeight, TILE_GRID_GAP);
     const count = props.rows.length;
     if (!reachesEnd(view.value.end, count, near)) asked = null;
-    else if (count > 0 && !props.loading && !props.loadingMore && asked !== count) {
+    else if (
+        count > 0 &&
+        !props.loading &&
+        !props.loadingMore &&
+        !failed.value &&
+        asked !== count
+    ) {
         asked = count;
         emit('endReached');
     }
@@ -858,7 +866,6 @@ const columns = computed(() => ({
     gridTemplateColumns: `repeat(auto-fill, minmax(min(${props.minTileWidth}px, 100%), 1fr))`,
 }));
 const previewStyle = computed(() => ({ aspectRatio: String(props.previewRatio) }));
-const failed = computed(() => props.error !== undefined && props.error !== '');
 
 function tile(index: number) {
     const row = props.rows[index]!;

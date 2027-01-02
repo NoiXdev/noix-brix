@@ -33,6 +33,7 @@
   "tableSelectedCount": "Ausgewählt: {count} von {total}",
   "tableClearSelection": "Auswahl aufheben",
   "tableBackToTop": "Nach oben",
+  "statTileRetry": "Erneut versuchen",
   "descriptionEmpty": "Nicht gesetzt",
   "sortableListHandle": "{label} verschieben, Position {position} von {count}",
   "sortableListInstructions": "Mit Leertaste oder Enter aufnehmen. Pfeiltasten verschieben. Leertaste oder Enter legt ab. Escape bricht ab.",

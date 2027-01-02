@@ -759,6 +759,19 @@ describe('DataTable with virtual', () => {
             }
         });
 
+        // Fails if: an error at the end keeps asking the source that just failed.
+        it('asks for nothing while there is an error, and again once it is gone', async () => {
+            const rows = ALL.slice(0, 1000);
+            const { ended, rerender } = await mountWindowed({ rows, error: 'No answer' });
+            await scrollTo(1000 * 32);
+            expect(ended).not.toHaveBeenCalled();
+            expect(document.querySelector('[data-slot="data-table-error"]')?.textContent).toBe(
+                'No answer',
+            );
+            await rerender({ rows, error: undefined });
+            expect(ended).toHaveBeenCalledTimes(1);
+        });
+
         it('asks again when a load on a list too short to scroll ends after the append', async () => {
             const { ended, rerender } = await mountWindowed({ rows: ALL.slice(0, 5) });
             expect(ended).toHaveBeenCalledTimes(1);

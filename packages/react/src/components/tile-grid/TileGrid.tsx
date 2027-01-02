@@ -503,6 +503,8 @@ export function TileGrid<T>({
         else elementOf(currentKey)?.scrollIntoView?.({ block: 'nearest' });
     }, [currentKey, virtual, geometry, places, bring, elementOf]);
 
+    // While there is an error nothing is asked for: its "Try again" is the reader's.
+    const failed = error !== undefined && error !== '';
     // More is asked for once per length of the list, and again after the view has left its end.
     const asked = useRef<number | null>(null);
     useEffect(() => {
@@ -510,7 +512,13 @@ export function TileGrid<T>({
         const near =
             sizes.columns * tilePageLines(geometry.viewport, sizes.tileHeight, TILE_GRID_GAP);
         if (!reachesEnd(viewEnd, rows.length, near)) asked.current = null;
-        else if (rows.length > 0 && !loading && !loadingMore && asked.current !== rows.length) {
+        else if (
+            rows.length > 0 &&
+            !loading &&
+            !loadingMore &&
+            !failed &&
+            asked.current !== rows.length
+        ) {
             asked.current = rows.length;
             onEndReached?.();
         }
@@ -1058,7 +1066,6 @@ export function TileGrid<T>({
         </div>
     );
 
-    const failed = error !== undefined && error !== '';
     let body: ReactNode;
     if (hasTiles) {
         body = (

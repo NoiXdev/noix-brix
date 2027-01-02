@@ -33,6 +33,7 @@
   "tableSelectedCount": "Geselecteerd: {count} van {total}",
   "tableClearSelection": "Selectie wissen",
   "tableBackToTop": "Terug naar boven",
+  "statTileRetry": "Opnieuw proberen",
   "descriptionEmpty": "Niet ingesteld",
   "sortableListHandle": "{label} verplaatsen, positie {position} van {count}",
   "sortableListInstructions": "Druk op Spatie of Enter om op te pakken. De pijltoetsen verplaatsen. Spatie of Enter zet het neer. Escape annuleert.",

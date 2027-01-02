@@ -33,6 +33,7 @@
   "tableSelectedCount": "Selectate: {count} din {total}",
   "tableClearSelection": "Ștergeți selecția",
   "tableBackToTop": "Înapoi la început",
+  "statTileRetry": "Încercați din nou",
   "descriptionEmpty": "Nesetat",
   "sortableListHandle": "Reordonați {label}, poziția {position} din {count}",
   "sortableListInstructions": "Apăsați Spațiu sau Enter pentru a ridica. Săgețile mută. Spațiu sau Enter plasează. Escape anulează.",
