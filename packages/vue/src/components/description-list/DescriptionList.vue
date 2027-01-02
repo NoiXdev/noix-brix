@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, onUpdated, reactive, useSlots } f
 import type { FunctionalComponent, VNode } from 'vue';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
+import CutText from '../../lib/CutText.vue';
 import { hasContent } from '../../lib/slotContent';
 import { CopyButton } from '../copy';
 import { Tooltip } from '../tooltip';
@@ -51,8 +52,8 @@ import type { DescriptionListProps } from './props';
  * drawn and never throws. A long value is cut with an ellipsis on one line. Only while it is
  * actually cut, measured after mount and whenever the value's size changes, the value is a tab
  * stop and the trigger of a tooltip that holds the whole text, on focus and on hover. While the
- * value is cut the tooltip names it rather than describing it (`as="label"`): the value already
- * reads as its own text, and a description would have a screen reader say it twice. A value that
+ * value is cut the tooltip neither names nor describes it: the value is whole in the document and
+ * reads as its own text, and either would be a second reading or a name its element may not carry. A value that
  * fits is neither focusable nor a tooltip trigger, and draws no hidden copy of its text. A value given through the `value` slot is drawn as
  * given: it is not measured and has no tooltip; a slot that renders nothing falls back to the text.
  *
@@ -134,7 +135,8 @@ function measure(key: string, el: HTMLElement): void {
 function measureAll(): void {
     elements.forEach((el, key) => measure(key, el));
 }
-function track(key: string, el: unknown): void {
+function track(key: string, ref: unknown): void {
+    const el = (ref as { $el?: unknown } | null)?.$el;
     if (!(el instanceof HTMLElement)) {
         // The element left (Vue calls a function ref with null only when its element unmounts).
         // It is not unobserved here: `release` runs once the render is done and stops watching
@@ -224,20 +226,16 @@ onBeforeUnmount(() => observer?.disconnect());
                         :class="cn(DESCRIPTION_VALUE_WRAP, row.item.mono && DESCRIPTION_VALUE_MONO)"
                         >{{ row.text }}</span
                     >
-                    <Tooltip
-                        v-else
-                        :as="cut.has(row.key) ? 'label' : 'description'"
-                        :disabled="!cut.has(row.key)"
-                    >
+                    <Tooltip v-else :disabled="!cut.has(row.key)">
                         <template #trigger>
-                            <span
+                            <CutText
                                 :ref="(el) => track(row.key, el)"
                                 data-slot="description-value"
                                 :tabindex="cut.has(row.key) ? 0 : undefined"
                                 :class="
                                     cn(DESCRIPTION_VALUE, row.item.mono && DESCRIPTION_VALUE_MONO)
                                 "
-                                >{{ row.text }}</span
+                                >{{ row.text }}</CutText
                             >
                         </template>
                         <template #content>{{ row.text }}</template>

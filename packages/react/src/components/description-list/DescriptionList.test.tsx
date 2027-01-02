@@ -275,6 +275,9 @@ describe('DescriptionList', () => {
         await settle();
         expect(document.querySelector('[data-slot="tooltip"]')).not.toBeNull();
         expect(values()[0]!.hasAttribute('aria-describedby')).toBe(false);
+        // A `span` with no role may carry no name, and the text is whole in the document (#374).
+        expect(values()[0]!.hasAttribute('aria-labelledby')).toBe(false);
+        expect(document.querySelector('[data-slot="tooltip-name"]')).toBeNull();
     });
 
     it('keeps an unbroken long value from widening the list', () => {

@@ -3,6 +3,7 @@ import { useCallback, useLayoutEffect, useState } from 'react';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
 import { cn } from '../../lib/cn';
+import { CutText } from '../../lib/CutText';
 import { hasContent } from '../../lib/slotContent';
 import { CopyButton } from '../copy';
 import { Tooltip } from '../tooltip';
@@ -77,17 +78,16 @@ function Value({ text, mono }: { text: string; mono?: boolean }) {
 
     return (
         <Tooltip
-            as={cut ? 'label' : 'description'}
             disabled={!cut}
             trigger={
-                <span
+                <CutText
                     ref={ref}
                     data-slot="description-value"
                     tabIndex={cut ? 0 : undefined}
                     className={cn(DESCRIPTION_VALUE, mono && DESCRIPTION_VALUE_MONO)}
                 >
                     {text}
-                </span>
+                </CutText>
             }
             content={text}
         />
@@ -112,8 +112,8 @@ function Value({ text, mono }: { text: string; mono?: boolean }) {
  * drawn and never throws. A long value is cut with an ellipsis on one line. Only while it is
  * actually cut, measured after mount and whenever the value's size changes, the value is a tab
  * stop and the trigger of a tooltip that holds the whole text, on focus and on hover. While the
- * value is cut the tooltip names it rather than describing it (`as="label"`): the value already
- * reads as its own text, and a description would have a screen reader say it twice. A value that
+ * value is cut the tooltip neither names nor describes it: the value is whole in the document and
+ * reads as its own text, and either would be a second reading or a name its element may not carry. A value that
  * fits is neither focusable nor a tooltip trigger, and draws no hidden copy of its text. A value given through the `value` render prop is drawn
  * as given: it is not measured and has no tooltip; one that renders nothing falls back to the text.
  *
