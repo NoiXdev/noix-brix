@@ -250,7 +250,7 @@
             "type": "'now' | (string & {}) | number",
             "required": false,
             "default": "undefined",
-            "description": "What the full and the stacked layout open at, next to the names, where the range is wider than the box: `'now'`, a day ('YYYY-MM-DD') or an instant. The day columns open on its day; the hours on that day's start, or on the hour before the instant where it would be out of view. Applied once mounted and again when the days shown, the scale or the layout change, never while the reader scrolls the same days, and not when this value alone changes. A target the grid does not show moves nothing. Only the grid's own scroller moves.",
+            "description": "What the full and the stacked layout open at, next to the names, where the range is wider than the box: `'now'`, a day ('YYYY-MM-DD') or an instant. The day columns open on its day; the hours on that day's start, or on the hour before the instant where it would be out of view. Applied once the days shown are drawn, which takes a row: on mount, or when the first rows arrive. Applied again when the days shown, the scale or the layout change, and when rows come back after there were none; never while the reader scrolls the same days, for other rows, or when this value alone changes. A target the grid does not show moves nothing. Only the grid's own scroller moves.",
             "kind": "prop",
             "source": "brix"
           },
@@ -662,7 +662,7 @@
             "type": "'now' | (string & {}) | number",
             "required": false,
             "default": null,
-            "description": "What the full and the stacked layout open at, next to the names, where the range is wider than the box: `'now'`, a day ('YYYY-MM-DD') or an instant. The day columns open on its day; the hours on that day's start, or on the hour before the instant where it would be out of view. Applied once mounted and again when the days shown, the scale or the layout change, never while the reader scrolls the same days, and not when this value alone changes. A target the grid does not show moves nothing. Only the grid's own scroller moves.",
+            "description": "What the full and the stacked layout open at, next to the names, where the range is wider than the box: `'now'`, a day ('YYYY-MM-DD') or an instant. The day columns open on its day; the hours on that day's start, or on the hour before the instant where it would be out of view. Applied once the days shown are drawn, which takes a row: on mount, or when the first rows arrive. Applied again when the days shown, the scale or the layout change, and when rows come back after there were none; never while the reader scrolls the same days, for other rows, or when this value alone changes. A target the grid does not show moves nothing. Only the grid's own scroller moves.",
             "kind": "prop",
             "source": "brix"
           },

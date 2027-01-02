@@ -760,6 +760,43 @@ describe('AvailabilityGrid, the head', () => {
         expect(hours).toHaveLength(24);
     });
 
+    /** Each day's name over its hours, and the day's stretch it sticks inside. */
+    const days = () =>
+        [...$('[data-slot="availability-grid-axis"]')!.querySelectorAll('span')]
+            .filter((s) => has(s, 'pt-[3px]'))
+            .map((name) => ({ name, day: name.parentElement! }));
+
+    it("keeps each day's name beside the names while its hours scroll, inside its own day", () => {
+        // 25 hours and 24: each box is as wide as its own day, and ends where the next one starts.
+        draw({ date: '2026-10-25', days: 2, hours: [0, 24], now: undefined, draft: undefined });
+        expect(days().map(({ day }) => [day.style.insetInlineStart, day.style.width])).toEqual([
+            ['0%', `${(1500 / 2940) * 100}%`],
+            [`${(1500 / 2940) * 100}%`, `${(1440 / 2940) * 100}%`],
+        ]);
+        for (const { name, day } of days()) {
+            expect(has(name, 'sticky')).toBe(true);
+            expect(has(name, 'start-[220px]')).toBe(true);
+            // A box that clipped would be what the name sticks to, in place of the scroller.
+            expect(day.className).not.toMatch(/overflow/);
+            expect(has(day, 'pointer-events-none')).toBe(true);
+            expect(day.closest('[aria-hidden="true"]')).not.toBeNull();
+        }
+    });
+
+    it("keeps a stacked grid's day names at the scroller's start", () => {
+        draw({ days: 2, layout: 'compact', compactLayout: 'stacked' });
+        expect(days()).toHaveLength(2);
+        for (const { name } of days()) {
+            expect(has(name, 'start-0')).toBe(true);
+            expect(has(name, 'start-[220px]')).toBe(false);
+        }
+    });
+
+    it('names no day over the hours of one', () => {
+        draw();
+        expect(days()).toEqual([]);
+    });
+
     it('labels each hour where it starts on a day the clocks spring forward', () => {
         draw({
             date: '2026-03-29',
@@ -801,7 +838,7 @@ describe('AvailabilityGrid, the head', () => {
         expect(hours[2]!.querySelector('br')).not.toBeNull();
         // Monday's name and the day rule stand where Sunday really ends.
         const names = [...axis.querySelectorAll('span')].filter((s) => has(s, 'pt-[3px]'));
-        expect(names[1]!.style.insetInlineStart).toBe(`${(1500 / 2940) * 100}%`);
+        expect(names[1]!.parentElement!.style.insetInlineStart).toBe(`${(1500 / 2940) * 100}%`);
         const rule = $('[data-slot="availability-grid-timeline"] .w-0\\.5')!;
         expect(rule.style.insetInlineStart).toBe(`${(1500 / 2940) * 100}%`);
         // A range in the hour that comes twice says which of its two starts each end is (the

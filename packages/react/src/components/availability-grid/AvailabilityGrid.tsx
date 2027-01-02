@@ -152,6 +152,8 @@ import {
     AVAILABILITY_DAY_HEAD_NUMBER,
     AVAILABILITY_DAY_HEAD_WEEKDAY,
     AVAILABILITY_DAY_LABEL,
+    AVAILABILITY_DAY_LABEL_STACKED,
+    AVAILABILITY_DAY_SPAN,
     AVAILABILITY_DAY_MARK,
     AVAILABILITY_DAY_MORE,
     AVAILABILITY_DAY_ROW,
@@ -339,9 +341,11 @@ export interface AvailabilityGridProps extends Omit<
      * What the full and the stacked layout open at, next to the names, where the range is wider than
      * the box: `'now'`, a day ('YYYY-MM-DD') or an instant. The day columns open on its day; the
      * hours on that day's start, or on the hour before the instant where it would be out of view.
-     * Applied once mounted and again when the days shown, the scale or the layout change, never
-     * while the reader scrolls the same days, and not when this value alone changes. A target the
-     * grid does not show moves nothing. Only the grid's own scroller moves.
+     * Applied once the days shown are drawn, which takes a row: on mount, or when the first rows
+     * arrive. Applied again when the days shown, the scale or the layout change, and when rows come
+     * back after there were none; never while the reader scrolls the same days, for other rows, or
+     * when this value alone changes. A target the grid does not show moves nothing. Only the grid's
+     * own scroller moves.
      */
     initialScroll?: 'now' | (string & {}) | number;
     /**
@@ -627,7 +631,11 @@ function minutesAt(axis: AvailabilityAxis, element: Element | null, x: number): 
  * a day with no working hours. `fitDayRows` makes a row only as tall as its fullest shown day.
  *
  * WHERE IT OPENS (`initialScroll`): at its start, unless a day, an instant or `'now'` is given, which
- * the grid's own scroller brings next to the names where the range is wider than the box.
+ * the grid's own scroller brings next to the names where the range is wider than the box. Where the
+ * rows arrive after the days, it opens there as the first of them does.
+ *
+ * SEVERAL DAYS OF HOURS each have their name over them, which stays beside the names while any of
+ * the day's hours are in view, until the next day's pushes it out.
  *
  * A ROW WITHOUT A PRESS (`row.pressable: false`): its empty time and its days take none and a free
  * day does not say so; its blocks are pressed as before.
@@ -974,8 +982,10 @@ export function AvailabilityGrid({
     );
     /** A drag that just ended swallows the click its release makes on a row. */
     const dropped = useRef(0);
-    // `initialScroll`: applied once the days are drawn and again when other days, another scale or
-    // another layout are, and never for anything else, so a reader's own scrolling is left alone.
+    // `initialScroll`: applied once the days are drawn, which takes a row, and again when other days,
+    // another scale or another layout are, or the first row after there were none, and never for
+    // anything else, so a reader's own scrolling is left alone.
+    const scrolls = !compact && rows.length > 0;
     const shownRange = `${dayScale ? 'days' : 'hours'} ${stacked ? 'stacked' : 'full'} ${
         dayScale ? `${columns[0]} ${columns.length}` : `${axis.days[0]} ${axis.days.length}`
     }`;
@@ -1006,8 +1016,8 @@ export function AvailabilityGrid({
         latestOpening.current = opening;
     });
     useLayoutEffect(() => {
-        if (!compact) latestOpening.current();
-    }, [compact, shownRange]);
+        if (scrolls) latestOpening.current();
+    }, [scrolls, shownRange]);
     const live = useRef({ axis, snap, write });
     useLayoutEffect(() => {
         live.current = { axis, snap, write };
@@ -1215,6 +1225,7 @@ export function AvailabilityGrid({
         ? axis.days.map((day, index) => ({
               key: day,
               at: axis.starts[index]!,
+              end: axis.starts[index + 1] ?? axis.total,
               label: text.dayName(day),
           }))
         : [];
@@ -2644,12 +2655,18 @@ export function AvailabilityGrid({
                                                     {dayMarks.map((mark) => (
                                                         <span
                                                             key={mark.key}
-                                                            className={AVAILABILITY_DAY_LABEL}
-                                                            style={{
-                                                                insetInlineStart: percent(mark.at),
-                                                            }}
+                                                            className={AVAILABILITY_DAY_SPAN}
+                                                            style={box(mark.at, mark.end)}
                                                         >
-                                                            {mark.label}
+                                                            <span
+                                                                className={cn(
+                                                                    AVAILABILITY_DAY_LABEL,
+                                                                    stacked &&
+                                                                        AVAILABILITY_DAY_LABEL_STACKED,
+                                                                )}
+                                                            >
+                                                                {mark.label}
+                                                            </span>
                                                         </span>
                                                     ))}
                                                     {hourMarks.map((mark) => (

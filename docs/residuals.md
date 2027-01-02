@@ -8270,7 +8270,8 @@ boxes.
     keeps the first block ringed until it lifts.
   - **"+n" opens in a disabled grid.** Its panel's rows are `aria-disabled` and press nothing, as
     the entries do; the list stays readable.
-- **`initialScroll` is read again when other days are shown, never when it changes alone**, so a
+- **`initialScroll` is read again when other days are shown or
+  when rows come back after there were none, never when it changes alone**, so a
   caller who wants to jump within the days shown has no way to (issue #344). Seen in Chromium in
   both packages, and right to left in React; the stacked phone layout was not looked at.
 - **A proposed meeting still says whether a `pressable: false` row is free during it**: the words are

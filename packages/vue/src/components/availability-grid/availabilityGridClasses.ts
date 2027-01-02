@@ -253,8 +253,22 @@ export const AVAILABILITY_RETRY =
 export const AVAILABILITY_HOUR_LABEL =
     'pointer-events-none absolute top-1 ps-1 text-[10.5px] leading-3 text-muted-foreground tabular-nums';
 export const AVAILABILITY_HOUR_LABEL_UNDER_DAY = 'top-[18px]';
+/**
+ * A day's own stretch of that line, as wide as its hours. Its name sticks inside it, so it is pushed
+ * out by the day's end and never reaches the next name. The stretch ends 18px early, the room a
+ * grid opened on a day's start keeps beside the names (`AVAILABILITY_CELL_INSET`), or the tail of
+ * the day before would stand in it. It clips nothing: a box that did would be what the name sticks
+ * to, in place of the scroller.
+ */
+export const AVAILABILITY_DAY_SPAN = 'pointer-events-none absolute top-0 pe-[18px]';
+/**
+ * The name, which stays beside the 220px name column while any of its day's hours are in view, and
+ * is cut where the day is narrower than it. Stacked, the names take no column and it stays at the
+ * scroller's start.
+ */
 export const AVAILABILITY_DAY_LABEL =
-    'pointer-events-none absolute top-0 px-1.5 pt-[3px] text-[11.5px] leading-[14px] font-bold whitespace-nowrap text-foreground';
+    'sticky start-[220px] block w-fit max-w-full truncate px-1.5 pt-[3px] text-[11.5px] leading-[14px] font-bold text-foreground';
+export const AVAILABILITY_DAY_LABEL_STACKED = 'start-0';
 
 /**
  * The range's band in the head: the 10% wash and its times, 20px tall, off the head's foot. Its

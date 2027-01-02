@@ -145,6 +145,8 @@ import {
     AVAILABILITY_DAY_HEAD_NUMBER,
     AVAILABILITY_DAY_HEAD_WEEKDAY,
     AVAILABILITY_DAY_LABEL,
+    AVAILABILITY_DAY_LABEL_STACKED,
+    AVAILABILITY_DAY_SPAN,
     AVAILABILITY_DAY_MARK,
     AVAILABILITY_DAY_MORE,
     AVAILABILITY_DAY_ROW,
@@ -348,7 +350,11 @@ declare const process: { env: { NODE_ENV?: string } };
  * a day with no working hours. `fitDayRows` makes a row only as tall as its fullest shown day.
  *
  * WHERE IT OPENS (`initialScroll`): at its start, unless a day, an instant or `'now'` is given, which
- * the grid's own scroller brings next to the names where the range is wider than the box.
+ * the grid's own scroller brings next to the names where the range is wider than the box. Where the
+ * rows arrive after the days, it opens there as the first of them does.
+ *
+ * SEVERAL DAYS OF HOURS each have their name over them, which stays beside the names while any of
+ * the day's hours are in view, until the next day's pushes it out.
  *
  * A ROW WITHOUT A PRESS (`row.pressable: false`): its empty time and its days take none and a free
  * day does not say so; its blocks are pressed as before.
@@ -802,15 +808,16 @@ const root = useTemplateRef<HTMLElement>('root');
 const scroller = useTemplateRef<HTMLElement>('scroller');
 const headTimeline = useTemplateRef<HTMLElement>('headTimeline');
 
-// `initialScroll`: applied once the days are drawn and again when other days, another scale or
-// another layout are, and never for anything else, so a reader's own scrolling is left alone.
+// `initialScroll`: applied once the days are drawn, which takes a row, and again when other days,
+// another scale or another layout are, or the first row after there were none, and never for anything
+// else, so a reader's own scrolling is left alone.
 const shownDays = computed(() => {
     const days = dayScale.value ? columns.value : axis.value.days;
     const kind = `${dayScale.value ? 'days' : 'hours'} ${stacked.value ? 'stacked' : 'full'}`;
     return `${kind} ${days[0]} ${days.length}`;
 });
 watch(
-    () => (mounted.value && !compact.value ? shownDays.value : null),
+    () => (mounted.value && !compact.value && props.rows.length > 0 ? shownDays.value : null),
     (shown) => {
         if (shown !== null) openAt();
     },
@@ -1057,6 +1064,7 @@ const dayMarks = computed(() =>
         ? axis.value.days.map((day, index) => ({
               key: day,
               at: axis.value.starts[index]!,
+              end: axis.value.starts[index + 1] ?? axis.value.total,
               label: text.value.dayName(day),
           }))
         : [],
@@ -2239,9 +2247,17 @@ const lengthText = computed(() =>
                                         <span
                                             v-for="mark in dayMarks"
                                             :key="mark.key"
-                                            :class="AVAILABILITY_DAY_LABEL"
-                                            :style="{ insetInlineStart: percent(mark.at) }"
-                                            >{{ mark.label }}</span
+                                            :class="AVAILABILITY_DAY_SPAN"
+                                            :style="box(mark.at, mark.end)"
+                                            ><span
+                                                :class="
+                                                    cn(
+                                                        AVAILABILITY_DAY_LABEL,
+                                                        stacked && AVAILABILITY_DAY_LABEL_STACKED,
+                                                    )
+                                                "
+                                                >{{ mark.label }}</span
+                                            ></span
                                         >
                                         <span
                                             v-for="mark in hourMarks"

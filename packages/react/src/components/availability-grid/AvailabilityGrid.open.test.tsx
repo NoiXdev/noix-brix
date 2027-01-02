@@ -93,6 +93,12 @@ describe('AvailabilityGrid, where it opens', () => {
     beforeEach(layOut);
     const week = { scale: 'hours', date: '2026-12-07', days: 7, hours: [6, 24] } as const;
     const thursday = 3 * 18 * 56;
+    /** The hours, the day columns and the stacked hours, each with its today out of view. */
+    const VIEWS = [
+        { ...week },
+        { date: '2026-12-01', dayColumns: 'month' },
+        { ...week, layout: 'compact', compactLayout: 'stacked' },
+    ] as const;
 
     it('stays at its start without the prop, and for a day it does not show', () => {
         draw({ ...week });
@@ -124,6 +130,41 @@ describe('AvailabilityGrid, where it opens', () => {
         expect(scroller().scrollLeft).toBe(7);
         again({ ...month, date: '2026-12-01' });
         expect(scroller().scrollLeft).toBe(9 * 56);
+    });
+
+    it('opens once the rows arrive, for days that were set before them', () => {
+        for (const view of VIEWS) {
+            draw({ ...view, initialScroll: 'now' });
+            const opened = scroller().scrollLeft;
+            expect(opened).toBeGreaterThan(0);
+            // Mounted without rows.
+            draw({ ...view, initialScroll: 'now', rows: [] });
+            expect(scroller()).toBeUndefined();
+            again({ ...view, initialScroll: 'now', rows });
+            expect(scroller().scrollLeft).toBe(opened);
+            // The days change while there are no rows.
+            draw({ ...view, initialScroll: 'now', date: '2026-11-01' });
+            again({ ...view, initialScroll: 'now', date: '2026-11-01', rows: [] });
+            again({ ...view, initialScroll: 'now', rows: [] });
+            again({ ...view, initialScroll: 'now', rows });
+            expect(scroller().scrollLeft).toBe(opened);
+        }
+    });
+
+    it('moves nothing for later rows, and opens again once all were gone', () => {
+        for (const view of VIEWS) {
+            const shown = { ...view, initialScroll: 'now' } as const;
+            draw({ ...shown, rows: rows.slice(1) });
+            const opened = scroller().scrollLeft;
+            scroller().scrollLeft = 7;
+            again({ ...shown, rows });
+            again({ ...shown, rows: rows.slice(0, 1) });
+            again({ ...shown, rows: [{ id: 'stand', name: 'Stand 2' }] });
+            expect(scroller().scrollLeft).toBe(7);
+            again({ ...shown, rows: [] });
+            again({ ...shown, rows });
+            expect(scroller().scrollLeft).toBe(opened);
+        }
     });
 });
 
