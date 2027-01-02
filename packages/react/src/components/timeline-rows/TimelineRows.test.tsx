@@ -762,6 +762,186 @@ describe('TimelineRows', () => {
             });
         });
 
+        describe('a hold that moves nothing', () => {
+            /** Ends half an hour past the bench's 15:00, and starts off the 15-minute step. */
+            const LATE: TimelineBlock[] = [
+                { id: 'late', rowId: 'bench-1', start: '14:00', end: '15:30', title: 'Late job' },
+                { id: 'odd', rowId: 'bench-1', start: '10:07', end: '11:07', title: 'Odd job' },
+            ];
+            const touch = (type: string, x: number, y: number) =>
+                new PointerEvent(type, {
+                    bubbles: true,
+                    cancelable: true,
+                    pointerId: 1,
+                    pointerType: 'touch',
+                    isPrimary: true,
+                    button: 0,
+                    buttons: type === 'pointerup' ? 0 : 1,
+                    clientX: x,
+                    clientY: y,
+                });
+            const copied = () =>
+                document.querySelector<HTMLElement>('[data-slot="timeline-rows-copy"]');
+            const alerted = () =>
+                document.querySelector('[data-slot="timeline-rows-alert"]')!.textContent;
+            /** Presses `target` with a finger for 300ms, past the engine's hold, then moves by `by`. */
+            async function hold(target: Element, x: number, by: number[]) {
+                await settle();
+                act(() => void target.dispatchEvent(touch('pointerdown', x, 20)));
+                await act(() => new Promise<void>((resolve) => setTimeout(resolve, 300)));
+                for (const step of by) {
+                    act(() => void window.dispatchEvent(touch('pointermove', x + step, 20)));
+                }
+                await settle();
+                expect(copied()).not.toBeNull();
+            }
+            async function letGo(target: Element, x: number) {
+                act(() => {
+                    window.dispatchEvent(touch('pointerup', x, 20));
+                    fireEvent.click(target, { detail: 1 });
+                });
+                await settle();
+            }
+            /** The press changed nothing, opened once and said nothing. */
+            function untouched(id: string, name: string) {
+                expect(changes).toEqual([]);
+                expect(opened).toEqual([id]);
+                expect(block(id).getAttribute('aria-label')).toBe(name);
+                expect(live()).toBe('');
+                expect(alerted()).toBe('');
+            }
+            const late = 'Late job, Bench 1, 14:00 to 15:30';
+            const odd = 'Odd job, Bench 1, 10:07 to 11:07';
+
+            it('leaves a block past its window where it is, and its copy too', async () => {
+                mount({ openOn: 'press', initial: LATE });
+                layOut();
+                await hold(block('late'), 470, []);
+                expect(copied()!.style.insetInlineStart).toBe(block('late').style.insetInlineStart);
+                expect(copied()!.style.width).toBe(block('late').style.width);
+                await letGo(block('late'), 470);
+                untouched('late', late);
+            });
+
+            it('takes a trembling finger as the same hold', async () => {
+                mount({ openOn: 'press', initial: LATE });
+                layOut();
+                await hold(block('late'), 470, [3, -4, 2]);
+                await letGo(block('late'), 472);
+                untouched('late', late);
+            });
+
+            it('takes a mouse that wobbled by less than half a step as a press', async () => {
+                mount({ openOn: 'press', initial: LATE });
+                layOut();
+                await dragFrom(block('late'), [470, 20], [477, 20]);
+                expect(copied()).not.toBeNull();
+                act(() => {
+                    window.dispatchEvent(pointer('pointerup', 477, 20));
+                    fireEvent.click(block('late'), { detail: 1 });
+                });
+                await settle();
+                untouched('late', late);
+            });
+
+            it('snaps no block that starts off the step', async () => {
+                mount({ openOn: 'press', initial: LATE });
+                layOut();
+                await hold(block('odd'), 230, [2]);
+                await letGo(block('odd'), 232);
+                untouched('odd', odd);
+            });
+
+            it.each(['start', 'end'])('leaves the %s edge where it is', async (edge) => {
+                mount({ openOn: 'press', initial: LATE });
+                layOut();
+                const id = edge === 'start' ? 'odd' : 'late';
+                act(() => block(id).focus());
+                await settle();
+                const handle = block(id).querySelector(`[data-edge="${edge}"]`)!;
+                await hold(handle, 500, [1]);
+                await letGo(handle, 501);
+                untouched(id, edge === 'start' ? odd : late);
+            });
+
+            it('takes a drag out and back as a press, over other rows too', async () => {
+                mount({ openOn: 'press', initial: LATE });
+                layOut();
+                await dragFrom(block('late'), [470, 20], [380, 120]);
+                act(() => void window.dispatchEvent(pointer('pointermove', 471, 20)));
+                await settle();
+                act(() => {
+                    window.dispatchEvent(pointer('pointerup', 471, 20));
+                    fireEvent.click(block('late'), { detail: 1 });
+                });
+                await settle();
+                untouched('late', late);
+            });
+
+            it('leaves it where it is over a row that cannot hold it', async () => {
+                mount({
+                    initial: LATE,
+                    rows: [
+                        ROWS[0]!,
+                        {
+                            id: 'bench-3',
+                            label: 'Bench 3',
+                            window: { start: '16:00', end: '17:00' },
+                        },
+                    ],
+                });
+                layOut();
+                await dragFrom(block('late'), [470, 20], [471, 120]);
+                await release([471, 120]);
+                expect(changes).toEqual([]);
+            });
+
+            it('asks for the clamped times once it was dragged to the edge', async () => {
+                mount({ openOn: 'press', initial: LATE });
+                layOut();
+                await dragFrom(block('late'), [470, 20], [490, 20]);
+                await release([490, 20]);
+                expect(changes).toEqual([
+                    expect.objectContaining({ id: 'late', start: '13:30', end: '15:00' }),
+                ]);
+                expect(opened).toEqual([]);
+            });
+
+            it('asks for the clamped end once its edge was dragged by half a step', async () => {
+                mount({ initial: LATE });
+                layOut();
+                act(() => block('late').focus());
+                await settle();
+                const end = block('late').querySelector('[data-edge="end"]')!;
+                await dragFrom(end, [550, 20], [542, 20]);
+                await release([542, 20]);
+                expect(changes).toEqual([
+                    expect.objectContaining({ id: 'late', start: '14:00', end: '15:00' }),
+                ]);
+            });
+
+            it('moves a block to another row with its own time, off the step or not', async () => {
+                mount({
+                    initial: [{ ...LATE[1]!, start: '13:07', end: '14:07' }],
+                });
+                layOut();
+                await dragFrom(block('odd'), [420, 20], [421, 120]);
+                await release([421, 120]);
+                expect(changes).toEqual([
+                    expect.objectContaining({ rowId: 'bench-2', start: '13:07', end: '14:07' }),
+                ]);
+            });
+
+            it.each(['late', 'odd'])('asks nothing when Space lifts and drops %s', async (id) => {
+                mount({ openOn: 'press', initial: LATE });
+                await key(id, ' ');
+                await key(id, ' ');
+                expect(changes).toEqual([]);
+                expect(opened).toEqual([]);
+                expect(block(id).getAttribute('aria-label')).toBe(id === 'late' ? late : odd);
+            });
+        });
+
         it('never drags a locked block', async () => {
             mount();
             layOut();

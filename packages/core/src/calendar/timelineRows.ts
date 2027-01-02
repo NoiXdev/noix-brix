@@ -246,7 +246,9 @@ export type TimelineDragKind = 'move' | 'start' | 'end';
 /**
  * A span after a pointer drag of `delta` minutes, snapped to `step` and clamped to `window`. A move
  * keeps the length; an edge moves alone and never comes closer than one step to the other (or the
- * span's own length, when that is shorter).
+ * span's own length, when that is shorter). A `delta` under half a step moves nothing: the span comes
+ * back as it was, neither snapped nor clamped, also where it starts off the step or reaches past the
+ * window.
  */
 export function timelineDrag(
     span: TimelineSpan,
@@ -258,6 +260,7 @@ export function timelineDrag(
     const safe = timelineStep(step);
     const shortest = Math.min(safe, span.end - span.start);
     const shift = Number.isFinite(delta) ? delta : 0;
+    if (Math.abs(shift) < safe / 2) return { start: span.start, end: span.end };
     if (kind === 'start') {
         const start = timelineSnap(span.start + shift, safe);
         return {

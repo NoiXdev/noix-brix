@@ -11016,7 +11016,7 @@
             "kind": "function",
             "signature": "(span: TimelineSpan, kind: TimelineDragKind, delta: number, window: TimelineSpan, step: number) => TimelineSpan",
             "value": null,
-            "description": "A span after a pointer drag of `delta` minutes, snapped to `step` and clamped to `window`. A move keeps the length; an edge moves alone and never comes closer than one step to the other (or the span's own length, when that is shorter)."
+            "description": "A span after a pointer drag of `delta` minutes, snapped to `step` and clamped to `window`. A move keeps the length; an edge moves alone and never comes closer than one step to the other (or the span's own length, when that is shorter). A `delta` under half a step moves nothing: the span comes back as it was, neither snapped nor clamped, also where it starts off the step or reaches past the window."
           },
           {
             "name": "timelineFits",

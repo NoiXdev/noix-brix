@@ -88,7 +88,7 @@
             "type": "'double' | 'press'",
             "required": false,
             "default": "'double'",
-            "description": "What opens a block besides Enter: `'double'`, a double click (the default), or `'press'`, a single press or tap that changed nothing, a drag that ended where the block was included. The focus never opens.",
+            "description": "What opens a block besides Enter: `'double'`, a double click (the default), or `'press'`, a single press or tap that changed nothing, or a drag that ended in the block's row less than half a step from where it began. The focus never opens.",
             "kind": "prop",
             "source": "brix"
           },
@@ -254,7 +254,7 @@
             "type": "'double' | 'press'",
             "required": false,
             "default": "'double'",
-            "description": "What opens a block besides Enter: `'double'`, a double click (the default), or `'press'`, a single press or tap that changed nothing, a drag that ended where the block was included. The focus never opens.",
+            "description": "What opens a block besides Enter: `'double'`, a double click (the default), or `'press'`, a single press or tap that changed nothing, or a drag that ended in the block's row less than half a step from where it began. The focus never opens.",
             "kind": "prop",
             "source": "brix"
           },

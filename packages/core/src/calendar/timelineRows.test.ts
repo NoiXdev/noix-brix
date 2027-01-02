@@ -262,6 +262,20 @@ describe('timelineDrag', () => {
     it('reads a delta that is not a number as none', () => {
         expect(timelineDrag(span, 'move', Number.NaN, window, 15)).toEqual(span);
     });
+
+    it('moves nothing by less than half a step, off the step or past the window', () => {
+        const odd = { start: 607, end: 667 };
+        const past = { start: 840, end: 930 };
+        for (const kind of ['move', 'start', 'end'] as const) {
+            for (const delta of [0, 7, -7]) {
+                expect(timelineDrag(odd, kind, delta, window, 15)).toEqual(odd);
+                expect(timelineDrag(past, kind, delta, window, 15)).toEqual(past);
+            }
+        }
+        expect(timelineDrag(odd, 'move', 8, window, 15)).toEqual({ start: 615, end: 675 });
+        expect(timelineDrag(past, 'move', 8, window, 15)).toEqual({ start: 810, end: 900 });
+        expect(timelineDrag(past, 'end', -8, window, 15)).toEqual({ start: 840, end: 900 });
+    });
 });
 
 describe('timelineRowPlace', () => {

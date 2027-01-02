@@ -150,24 +150,26 @@ import type { TimelineRowsProps } from './props';
  * is given. Blocks that overlap stack into lanes (core's `timelineLanes`), and the row grows.
  *
  * MOVING AND RESIZING. A POINTER drags a block along the axis and onto another row, and a selected
- * block's edge handles change its start or its end, all snapped to `step` minutes (15 by
- * default) and clamped to the row's window. A block lands in another row only when that row's
- * window can hold its length; over one that cannot, it stays in its own (core's
- * `timelineRowPlace`). A touch press must be held still for a moment before it drags, so a scroll
- * moves nothing (core's pointer engine). The block stays behind as a ghost and a copy shows where
- * it would land; Escape puts it back. The KEYBOARD carries it as the calendar view's hours do:
- * Space lifts it, ArrowLeft and ArrowRight move it a step in the reading direction, ArrowUp and
- * ArrowDown move it to the nearest row that way whose window holds it, Shift with ArrowLeft or
- * ArrowRight moves its end, everything clamped; Space or Enter drops, Tab drops and moves on, and
- * Escape puts it back and is cancelled in the capture phase (core's `carryEscapeGuard`), so a
- * dialog round the rows stays open. A held Space or Enter acts once. A hint bar under the rows
- * names the keys, and a polite live region says each place. Enter on a block at rest opens it
- * (`open`); so does a double click, or with `open-on="press"` a single press or tap that did not
- * become a drag, an assistive technology's click included, a press that dragged but ended where
- * the block was (a wobble past the 4px threshold, or a drag that came back), and a press on a
- * selected block's edge handle that did not drag (never the focus alone, the click a key makes, a
- * drag Escape put back, nor a carried block; a double click then opens once, whether or not its
- * second press drags).
+ * block's edge handles change its start or its end, all snapped to `step` minutes (15 by default)
+ * and clamped to the row's window. A block lands in another row only when that row's window can
+ * hold its length; over one that cannot, it stays in its own (core's `timelineRowPlace`). Moved to
+ * another row by less than half a step along, it keeps its own time, clamped to that row's window.
+ * A touch press must be held still for a moment before it drags, so a scroll moves nothing (core's
+ * pointer engine). The block stays behind as a ghost and a copy shows where it would land; Escape
+ * puts it back. The KEYBOARD carries it as the calendar view's hours do: Space lifts it, ArrowLeft
+ * and ArrowRight move it a step in the reading direction, ArrowUp and ArrowDown move it to the
+ * nearest row that way whose window holds it, Shift with ArrowLeft or ArrowRight moves its end,
+ * everything clamped; Space or Enter drops, Tab drops and moves on, and Escape puts it back and is
+ * cancelled in the capture phase (core's `carryEscapeGuard`), so a dialog round the rows stays
+ * open. A held Space or Enter acts once. A hint bar under the rows names the keys, and a polite
+ * live region says each place. Enter on a block at rest opens it (`open`); so does a double click,
+ * or with `open-on="press"` a single press or tap that did not become a drag, an assistive
+ * technology's click included, a press that dragged but ended less than half a step from where it
+ * began, in the block's own row (a finger held still, a wobble past the 4px threshold, or a drag
+ * that came back), which changes no time, also of a block that reaches past its window or starts
+ * off the step, and a press on a selected block's edge handle that did not drag (never the focus
+ * alone, the click a key makes, a drag Escape put back, nor a carried block; a double click then
+ * opens once, whether or not its second press drags).
  *
  * THE HIT AREA. A press lands on a block within 44px of time across, 48px under the touch control
  * size, however narrow the block is drawn: a transparent hit area centred on the block, clamped
@@ -989,7 +991,7 @@ function draggedPlace(state: DragState): TimelinePlace | null {
             ...timelineDrag(home, pressed.kind, delta, windowOf(home.rowId)!, step.value),
         };
     }
-    // Snapped, then clamped into the row under the pointer when it holds the block.
+    // Snapped from half a step on, then clamped into the row under the pointer when it holds the block.
     const moved = timelineDrag(
         home,
         'move',
@@ -997,11 +999,14 @@ function draggedPlace(state: DragState): TimelinePlace | null {
         { start: -Infinity, end: Infinity },
         step.value,
     );
-    return timelineRowPlace(
+    const landed = timelineRowPlace(
         rowWindows.value,
         { rowId: home.rowId, ...moved },
         state.target?.container ?? null,
     );
+    // Neither half a step along nor onto another row: the block has not moved, so it keeps its own
+    // place, which the clamp would change for a block that reaches past its window.
+    return moved.start === home.start && landed.rowId === home.rowId ? home : landed;
 }
 
 const drag = usePointerDrag(box, {
