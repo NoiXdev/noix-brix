@@ -142,6 +142,7 @@ describe('DataTable, a tree as cards', () => {
         expect(steps).toEqual(['', '16px', '32px', '48px', '48px']);
         expect(path('sintered')).toBeNull();
         expect(path('four')!.textContent).toBe('Brakes / Disc brakes / Brake pads / Sintered');
+        expect(path('four')!.querySelectorAll('wbr')).toHaveLength(3);
         expect(path('four')!.className).toContain('text-muted-foreground');
         expect(path('four')!.nextElementSibling!.getAttribute('data-slot')).toBe(
             'data-table-card-head',

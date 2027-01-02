@@ -21,6 +21,7 @@ import type {
     Ref,
 } from 'react';
 import { useFamilyLabels } from '../../lib/familyLabels';
+import { BreakText } from '../../lib/BreakText';
 import { cn } from '../../lib/cn';
 import { CutText } from '../../lib/CutText';
 import { hasContent, nodeOr } from '../../lib/slotContent';
@@ -543,8 +544,12 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
 // table's box pays the 4px block axis.
 const ROW_LINK =
     'rounded-[5px] no-underline underline-offset-[3px] hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
-// The cut text of a truncated cell, on its span or on its row link.
+// The cut text of a truncated cell.
 const CELL_TEXT = 'block truncate';
+// A row link is only as wide as its text, so the room beside a short name is the row's: a press there
+// opens or chooses the row, and a right-click its menu. At the bottom of its line, or a clipped
+// inline box would stand on the text's baseline and make the row taller.
+const LINK_TEXT = 'inline-block max-w-full truncate align-bottom';
 // A cut cell's span is a tab stop, so it draws the recipe's ring, outset with its gap, as the cut
 // row link beside it does (`ROW_LINK`). Nothing clips it: the span's own `truncate` clips its text,
 // not its ring, the cell clips nothing, and the table's box leaves room as for the link. The
@@ -557,6 +562,9 @@ const EMPTY_SLOT_CELL = 'whitespace-normal';
 
 // The footer's look is the shipped `TableFooter`'s, its weight the body's.
 const FOOTER = 'font-normal';
+// The head's box keeps 4px at its end, so its 24px target does not reach into the sort button that
+// starts where the next cell does (WCAG 2.5.8).
+const SELECT_HEAD = 'w-px [&:has([role=checkbox])]:pr-1';
 // The totals row takes the shipped `TableFooter`'s weight back, and no hover wash of its own: a
 // wash over the footer's `bg-muted/50` would be a ground no contract entry measures.
 const TOTALS_ROW = 'font-medium hover:bg-transparent has-aria-expanded:bg-transparent';
@@ -656,7 +664,7 @@ function CutCell({
                         ref={ref}
                         data-slot="data-table-row-link"
                         aria-label={linkLabel}
-                        className={cn(ROW_LINK, CELL_TEXT)}
+                        className={cn(ROW_LINK, LINK_TEXT)}
                         onClick={onLinkClick}
                     >
                         {children}
@@ -1784,7 +1792,7 @@ export function DataTable<T>({
                     data-slot="data-table-tree-path"
                     className={cn(TREE_PATH, isChosen(row) && 'text-foreground')}
                 >
-                    {`${path} / `}
+                    <BreakText text={`${path} / `} />
                 </span>
                 {content}
             </>
@@ -3723,7 +3731,7 @@ export function DataTable<T>({
                         data-slot="data-table-tree-path"
                         className={cn(TREE_PATH, isChosen(row) && 'text-foreground')}
                     >
-                        {path}
+                        <BreakText text={path} />
                     </span>
                 )}
                 {cardCell(row, column)}
@@ -3900,7 +3908,7 @@ export function DataTable<T>({
                         data-slot="data-table-tree-path"
                         className={cn(CARD_TREE_PATH, isChosen(row) && 'text-foreground')}
                     >
-                        {path}
+                        <BreakText text={path} />
                     </span>
                 )}
                 {cardHead(row, items)}
@@ -4349,7 +4357,7 @@ export function DataTable<T>({
                             {hasSelection ? (
                                 <TableHead
                                     {...pinProps(0)}
-                                    className={cn('w-px', pinnedHead(0))}
+                                    className={cn(SELECT_HEAD, pinnedHead(0))}
                                     style={{ ...frozenStyle('select'), ...pinProps(0).style }}
                                     onKeyDown={
                                         windowed

@@ -2429,6 +2429,9 @@ describe('DataTable stage 3', () => {
             const cell = bodyRow(wrapper).querySelector('td')!;
             const anchor = cell.querySelector('a[data-slot="data-table-row-link"]')!;
             expect(anchor.classList.contains('truncate')).toBe(true);
+            // Only as wide as its text: the room beside it is the row's.
+            expect(anchor.className).toContain('inline-block max-w-full');
+            expect(anchor.classList.contains('block')).toBe(false);
             expect(anchor.hasAttribute('tabindex')).toBe(false);
             expect(cell.querySelector('[data-slot="data-table-cell-text"]')).toBeNull();
             expect(cell.querySelectorAll('a, [tabindex]')).toHaveLength(1);

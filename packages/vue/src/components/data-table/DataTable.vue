@@ -30,6 +30,7 @@ import {
     watch,
     withKeys,
 } from 'vue';
+import { BreakText } from '../../lib/BreakText';
 import { cn } from '../../lib/cn';
 import CutText from '../../lib/CutText.vue';
 import { hasContent } from '../../lib/slotContent';
@@ -1230,7 +1231,7 @@ const CellRun: FunctionalComponent<{ path: string; chosen: boolean }> = (run, { 
                       'data-slot': 'data-table-tree-path',
                       class: cn(TREE_PATH, run.chosen && 'text-foreground'),
                   },
-                  run.path,
+                  h(BreakText, { text: run.path }),
               ),
               slots.default?.(),
           ];
@@ -1493,8 +1494,15 @@ const anchorDoor = useAnchorDoor();
 // table's box pays the 4px block axis.
 const ROW_LINK =
     'rounded-[5px] no-underline underline-offset-[3px] hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
-// The cut text of a truncated cell, on its span or on its row link.
+// The cut text of a truncated cell.
 const CELL_TEXT = 'block truncate';
+// A row link is only as wide as its text, so the room beside a short name is the row's: a press there
+// opens or chooses the row, and a right-click its menu. At the bottom of its line, or a clipped
+// inline box would stand on the text's baseline and make the row taller.
+const LINK_TEXT = 'inline-block max-w-full truncate align-bottom';
+// The head's box keeps 4px at its end, so its 24px target does not reach into the sort button that
+// starts where the next cell does (WCAG 2.5.8).
+const SELECT_HEAD = 'w-px [&:has([role=checkbox])]:pr-1';
 // A cut cell's span is a tab stop, so it draws the recipe's ring, outset with its gap, as the cut
 // row link beside it does (`ROW_LINK`). Nothing clips it: the span's own `truncate` clips its text,
 // not its ring, the cell clips nothing, and the table's box leaves room as for the link. The
@@ -3576,7 +3584,13 @@ function cardTitle(row: T, column: DataTableColumn): VNode {
     const run = [...cardCell(row, column)];
     if (path !== '') {
         const pathClass = cn(TREE_PATH, isChosen(row) && 'text-foreground');
-        run.unshift(h('span', { 'data-slot': 'data-table-tree-path', class: pathClass }, path));
+        run.unshift(
+            h(
+                'span',
+                { 'data-slot': 'data-table-tree-path', class: pathClass },
+                h(BreakText, { text: path }),
+            ),
+        );
     }
     const href = linkOf(row);
     let content: VNode | VNode[] = run;
@@ -3788,7 +3802,11 @@ function cardItem(row: T, items: RowMenuAction[]): VNode {
     if (path !== '') {
         const deepClass = cn(CARD_TREE_PATH, isChosen(row) && 'text-foreground');
         children.unshift(
-            h('span', { 'data-slot': 'data-table-tree-path', class: deepClass }, path),
+            h(
+                'span',
+                { 'data-slot': 'data-table-tree-path', class: deepClass },
+                h(BreakText, { text: path }),
+            ),
         );
     }
     if (hasExpansion.value && isExpanded(row)) {
@@ -4230,7 +4248,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                 >
                     <TableHead
                         v-if="hasSelection"
-                        :class="cn('w-px', pinnedHead(0))"
+                        :class="cn(SELECT_HEAD, pinnedHead(0))"
                         v-bind="{
                             ...frozenHead('select'),
                             ...headCellListeners(),
@@ -4516,7 +4534,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                                         v-bind="rowLinkBind(linkIn(row, column)!)"
                                                         data-slot="data-table-row-link"
                                                         :aria-label="linkLabel(row)"
-                                                        :class="cn(ROW_LINK, CELL_TEXT)"
+                                                        :class="cn(ROW_LINK, LINK_TEXT)"
                                                         ><CellRun
                                                             :path="pathRun(row, column)"
                                                             :chosen="isChosen(row)"
