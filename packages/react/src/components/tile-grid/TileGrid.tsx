@@ -744,13 +744,13 @@ export function TileGrid<T>({
 
     // A menu whose tile is no longer drawn with one has gone with it: it is closed here, or it
     // would open again by itself when the item comes back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the commit shows that the tile is not drawn
     useLayoutEffect(() => {
         if (menu?.open !== true) return;
         const at = places.get(textOf(menu.key));
         const drawn = grid.current?.querySelector('[data-menu-open]') != null;
         if (at !== undefined && drawn && (rowActions?.(rows[at]!) ?? []).length > 0) return;
         menuReport.closed(menu.key, sayMenu);
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- only the commit shows that the tile is not drawn
         setMenu(null);
     });
 

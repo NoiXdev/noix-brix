@@ -2471,13 +2471,13 @@ export function DataTable<T>({
     // A menu whose row is no longer drawn with one (it left the rows, its group was folded, its
     // actions are gone) has gone with it: it is closed here, or it would open again by itself when
     // the row comes back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the commit shows that the row is not drawn
     useLayoutEffect(() => {
         if (rowMenu?.open !== true) return;
         const row = rows.find((each) => rowKey(each) === rowMenu.key);
         const drawn = rootEl.current?.querySelector('[data-menu-open]') != null;
         if (row !== undefined && drawn && menuActions(row).length > 0) return;
         menuReport.closed(rowMenu.key, sayRowMenu);
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- only the commit shows that the row is not drawn
         setRowMenu(null);
     });
 

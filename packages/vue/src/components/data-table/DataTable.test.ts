@@ -2295,7 +2295,9 @@ describe('DataTable stage 3', () => {
                     { key: 'title', label: 'Work', truncate: true },
                 ],
             });
-            const [id, title] = [...wrapper.element.querySelectorAll<HTMLElement>('thead th')];
+            const [id, title] = [
+                ...(wrapper.element as HTMLElement).querySelectorAll<HTMLElement>('thead th'),
+            ];
             expect([id!.style.width, id!.style.minWidth]).toEqual(['9rem', '9rem']);
             expect([title!.style.width, title!.style.minWidth]).toEqual(['100%', '']);
         });
